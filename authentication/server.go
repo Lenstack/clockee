@@ -14,7 +14,7 @@ import (
 var (
 	databaseManager = sqldb.NewDatabase("clockee", sqldb.DatabaseConfig{Migrations: "./migrations"})
 	cacheManager    = cache.NewCluster("clockee", cache.ClusterConfig{EvictionPolicy: cache.AllKeysLRU})
-	secretKey       = "my-secret-key"
+	secretKey       = "a-string-secret-at-least-256-bits-long"
 )
 
 //encore:authhandler
