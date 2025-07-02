@@ -9,13 +9,16 @@ import (
 	"encore.dev/storage/sqldb"
 )
 
-var databaseManager = sqldb.NewDatabase("clockee", sqldb.DatabaseConfig{
-	Migrations: "./migrations",
-})
+// Database and cache initialization.
+var (
+	databaseManager = sqldb.NewDatabase("clockee", sqldb.DatabaseConfig{
+		Migrations: "./migrations",
+	})
 
-var cacheManager = cache.NewCluster("clockee", cache.ClusterConfig{
-	EvictionPolicy: cache.AllKeysLRU,
-})
+	cacheManager = cache.NewCluster("clockee", cache.ClusterConfig{
+		EvictionPolicy: cache.AllKeysLRU,
+	})
+)
 
 //encore:authhandler
 func AuthenticationHandler(ctx context.Context, access_token string) (auth.UID, error) {
