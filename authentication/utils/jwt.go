@@ -8,18 +8,27 @@ import (
 	"github.com/golang-jwt/jwt/v5"
 )
 
+const (
+	AccessToken  = "access_token"
+	RefreshToken = "refresh_token"
+)
+
 // Payload defines the structure of the JWT token claims.
 type PayloadJWT struct {
-	UserID string `json:"user_id"`
+	UserId string `json:"user_id"`
+	Type   string `json:"type"`
 	jwt.RegisteredClaims
 }
 
 // GenerateJWT generates a signed JWT token for a given user.
-// It takes the user ID, secret key, and token expiration duration.
+// It takes the user ID, secret key, token type, and token expiration duration.
 // Returns the token as a string or an error if it fails.
-func GenerateJWT(userID string, secretKey string, expiration time.Duration) (string, error) {
-	// Validate inputs
-	if userID == "" {
+func GenerateJWT(userId string, secretKey string, tokenType string, expiration time.Duration) (string, error) {
+	// Validate
+	if tokenType != AccessToken && tokenType != RefreshToken {
+		return "", errors.New("invalid token type")
+	}
+	if userId == "" {
 		return "", errors.New("userID cannot be empty")
 	}
 	if secretKey == "" {
@@ -31,7 +40,8 @@ func GenerateJWT(userID string, secretKey string, expiration time.Duration) (str
 
 	// Create payload with user ID and expiration time
 	payload := &PayloadJWT{
-		UserID: userID,
+		UserId: userId,
+		Type:   tokenType,
 		RegisteredClaims: jwt.RegisteredClaims{
 			ExpiresAt: jwt.NewNumericDate(time.Now().Add(expiration)),
 			IssuedAt:  jwt.NewNumericDate(time.Now()),

@@ -2,6 +2,8 @@ package authentication
 
 import (
 	"context"
+	"errors"
+	"time"
 
 	"encore.app/authentication/dto"
 	"encore.app/authentication/utils"
@@ -24,8 +26,14 @@ func AuthenticationHandler(ctx context.Context, access_token string) (auth.UID, 
 	if err != nil {
 		return "", err
 	}
+
+	// Validate the JWT token type
+	if payload.Type != utils.AccessToken {
+		return "", errors.New("invalid token type")
+	}
+
 	// Return the UserID as the auth.UID
-	return auth.UID(payload.UserID), nil
+	return auth.UID(payload.UserId), nil
 }
 
 //encore:api public method=POST path=/sign_up
@@ -35,7 +43,22 @@ func SignUp(ctx context.Context, req *dto.SignUpRequest) (*dto.SignUpResponse, e
 
 //encore:api public method=POST path=/sign_in
 func SignIn(ctx context.Context, req *dto.SignInRequest) (*dto.SignInResponse, error) {
-	return nil, nil
+	// Generate the JWT token
+	accessToken, err := utils.GenerateJWT("test", secretKey, utils.AccessToken, time.Hour*24*7)
+	if err != nil {
+		return nil, err
+	}
+
+	refreshToken, err := utils.GenerateJWT("test", secretKey, utils.RefreshToken, time.Hour*24*7*30)
+	if err != nil {
+		return nil, err
+	}
+	// Return the access token
+	return &dto.SignInResponse{
+		AccessToken:  accessToken,
+		RefreshToken: refreshToken,
+		ExpiresAt:    time.Now().Add(time.Hour * 24 * 7).Unix(),
+	}, nil
 }
 
 //encore:api auth method=POST path=/sign_out
@@ -50,5 +73,30 @@ func Me(ctx context.Context) (*dto.MeResponse, error) {
 
 //encore:api auth method=POST path=/refresh_token
 func RefreshToken(ctx context.Context, req *dto.RefreshTokenRequest) (*dto.RefreshTokenResponse, error) {
+	return nil, nil
+}
+
+//encore:api auth method=GET path=/organizations
+func GetOrganizations(ctx context.Context) (*dto.GetOrganizationsResponse, error) {
+	return nil, nil
+}
+
+//encore:api auth method=GET path=/organizations/:organizationId
+func GetOrganization(ctx context.Context, organizationId string) (*dto.GetOrganizationResponse, error) {
+	return nil, nil
+}
+
+//encore:api auth method=POST path=/organizations
+func CreateOrganization(ctx context.Context, req *dto.CreateOrganizationRequest) (*dto.CreateOrganizationResponse, error) {
+	return nil, nil
+}
+
+//encore:api auth method=PUT path=/organizations/:organizationId
+func UpdateOrganization(ctx context.Context, organizationId string, req *dto.UpdateOrganizationRequest) (*dto.UpdateOrganizationResponse, error) {
+	return nil, nil
+}
+
+//encore:api auth method=DELETE path=/organizations/:organizationId
+func DeleteOrganization(ctx context.Context, organizationId string) (*dto.DeleteOrganizationResponse, error) {
 	return nil, nil
 }
