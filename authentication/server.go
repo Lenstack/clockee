@@ -85,7 +85,7 @@ func SignInMagicLink(ctx context.Context, req *dto.SignInMagicLinkRequest) (*dto
 }
 
 //encore:api public method=POST path=/magic-link/verify
-func MagicLinkVerify(ctx context.Context, token string, redirectURL string) (*dto.MagicLinkVerifyResponse, error) {
+func MagicLinkVerify(ctx context.Context, req *dto.MagicLinkVerifyRequest) (*dto.MagicLinkVerifyResponse, error) {
 	return nil, nil
 }
 
