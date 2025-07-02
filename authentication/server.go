@@ -1,0 +1,48 @@
+package authentication
+
+import (
+	"context"
+
+	"encore.app/authentication/dto"
+	"encore.dev/beta/auth"
+	"encore.dev/storage/cache"
+	"encore.dev/storage/sqldb"
+)
+
+var databaseManager = sqldb.NewDatabase("clockee", sqldb.DatabaseConfig{
+	Migrations: "./migrations",
+})
+
+var cacheManager = cache.NewCluster("clockee", cache.ClusterConfig{
+	EvictionPolicy: cache.AllKeysLRU,
+})
+
+//encore:authhandler
+func AuthenticationHandler(ctx context.Context, access_token string) (auth.UID, error) {
+	return auth.UID(access_token), nil
+}
+
+//encore:api public method=POST path=/sign_up
+func SignUp(ctx context.Context, req *dto.SignUpRequest) (*dto.SignUpResponse, error) {
+	return nil, nil
+}
+
+//encore:api public method=POST path=/sign_in
+func SignIn(ctx context.Context, req *dto.SignInRequest) (*dto.SignInResponse, error) {
+	return nil, nil
+}
+
+//encore:api auth method=POST path=/sign_out
+func SignOut(ctx context.Context, req *dto.SignOutRequest) (*dto.SignOutResponse, error) {
+	return nil, nil
+}
+
+//encore:api auth method=POST path=/me
+func Me(ctx context.Context) (*dto.MeResponse, error) {
+	return nil, nil
+}
+
+//encore:api auth method=POST path=/refresh_token
+func RefreshToken(ctx context.Context, req *dto.RefreshTokenRequest) (*dto.RefreshTokenResponse, error) {
+	return nil, nil
+}

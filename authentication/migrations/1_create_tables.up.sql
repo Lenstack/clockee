@@ -1,0 +1,162 @@
+-- Table: users
+-- Stores user information, including authentication and profile details
+CREATE TABLE users (
+    id UUID PRIMARY KEY,
+    name TEXT NOT NULL,
+    email VARCHAR(255) NOT NULL UNIQUE,
+    email_verified BOOLEAN NOT NULL,
+    image TEXT,
+    role TEXT,
+    banned BOOLEAN,
+    ban_reason TEXT,
+    ban_expires TIMESTAMP WITH TIME ZONE,
+    two_factor_enabled BOOLEAN,
+    stripe_customer_id TEXT,
+    created_at TIMESTAMP WITH TIME ZONE,
+    updated_at TIMESTAMP WITH TIME ZONE
+);
+
+-- Indices for frequent queries
+CREATE INDEX idx_users_email ON users (email);
+CREATE INDEX idx_users_stripe_customer_id ON users (stripe_customer_id);
+
+-- Table: organizations
+-- Stores organization details, including name, slug, and metadata
+CREATE TABLE organizations (
+    id UUID PRIMARY KEY,
+    name TEXT NOT NULL,
+    slug VARCHAR(255) NOT NULL UNIQUE,
+    image TEXT,
+    metadata JSONB,
+    created_at TIMESTAMP WITH TIME ZONE,
+    updated_at TIMESTAMP WITH TIME ZONE
+);
+
+-- Index for lookups by slug
+CREATE INDEX idx_organizations_slug ON organizations (slug);
+
+-- Table: accounts
+-- Stores authentication provider details for users
+CREATE TABLE accounts (
+    id UUID PRIMARY KEY,
+    account_id TEXT NOT NULL UNIQUE,
+    provider_id TEXT NOT NULL,
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    id_token TEXT,
+    access_token TEXT,
+    refresh_token TEXT,
+    access_token_expires_at TIMESTAMP WITH TIME ZONE,
+    refresh_token_expires_at TIMESTAMP WITH TIME ZONE,
+    scope TEXT,
+    password TEXT,
+    created_at TIMESTAMP WITH TIME ZONE,
+    updated_at TIMESTAMP WITH TIME ZONE
+);
+
+-- Indices for frequent queries
+CREATE INDEX idx_accounts_user_id ON accounts (user_id);
+CREATE INDEX idx_accounts_account_id ON accounts (account_id);
+
+-- Table: invitations
+-- Stores organization invitations sent to users
+CREATE TABLE invitations (
+    id UUID PRIMARY KEY,
+    organization_id UUID NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+    inviter_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    email VARCHAR(255) NOT NULL,
+    role TEXT,
+    status TEXT NOT NULL,
+    expires_at TIMESTAMP WITH TIME ZONE,
+    created_at TIMESTAMP WITH TIME ZONE,
+    updated_at TIMESTAMP WITH TIME ZONE
+);
+
+-- Indices for frequent queries
+CREATE INDEX idx_invitations_organization_id ON invitations (organization_id);
+CREATE INDEX idx_invitations_inviter_id ON invitations (inviter_id);
+CREATE INDEX idx_invitations_email ON invitations (email);
+
+-- Table: members
+-- Stores organization membership details
+CREATE TABLE members (
+    id UUID PRIMARY KEY,
+    organization_id UUID NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    role TEXT NOT NULL,
+    created_at TIMESTAMP WITH TIME ZONE,
+    updated_at TIMESTAMP WITH TIME ZONE
+);
+
+-- Indices for frequent queries
+CREATE INDEX idx_members_organization_id ON members (organization_id);
+CREATE INDEX idx_members_user_id ON members (user_id);
+
+-- Table: sessions
+-- Stores user session information for authentication
+CREATE TABLE sessions (
+    id UUID PRIMARY KEY,
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    token TEXT NOT NULL UNIQUE,
+    ip_address TEXT,
+    user_agent TEXT,
+    impersonated_by TEXT,
+    active_organization_id UUID REFERENCES organizations(id) ON DELETE SET NULL,
+    expires_at TIMESTAMP WITH TIME ZONE,
+    created_at TIMESTAMP WITH TIME ZONE,
+    updated_at TIMESTAMP WITH TIME ZONE
+);
+
+-- Indices for frequent queries
+CREATE INDEX idx_sessions_user_id ON sessions (user_id);
+CREATE INDEX idx_sessions_token ON sessions (token);
+CREATE INDEX idx_sessions_active_organization_id ON sessions (active_organization_id);
+
+-- Table: subscriptions
+-- Stores subscription details for billing
+CREATE TABLE subscriptions (
+    id UUID PRIMARY KEY,
+    plan TEXT NOT NULL,
+    reference_id TEXT NOT NULL UNIQUE,
+    stripe_customer_id TEXT,
+    stripe_subscription_id TEXT,
+    status TEXT,
+    period_start TIMESTAMP WITH TIME ZONE,
+    period_end TIMESTAMP WITH TIME ZONE,
+    cancel_at_period_end BOOLEAN,
+    seats INTEGER,
+    created_at TIMESTAMP WITH TIME ZONE,
+    updated_at TIMESTAMP WITH TIME ZONE
+);
+
+-- Indices for frequent queries
+CREATE INDEX idx_subscriptions_stripe_customer_id ON subscriptions (stripe_customer_id);
+CREATE INDEX idx_subscriptions_reference_id ON subscriptions (reference_id);
+
+-- Table: two_factor
+-- Stores two-factor authentication details for users
+CREATE TABLE two_factor (
+    id UUID PRIMARY KEY,
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    secret TEXT NOT NULL,
+    backup_codes TEXT NOT NULL,
+    created_at TIMESTAMP WITH TIME ZONE,
+    updated_at TIMESTAMP WITH TIME ZONE
+);
+
+-- Index for frequent queries
+CREATE INDEX idx_two_factor_user_id ON two_factor (user_id);
+
+-- Table: verifications
+-- Stores verification tokens for user actions (e.g., email verification)
+CREATE TABLE verifications (
+    id UUID PRIMARY KEY,
+    identifier TEXT NOT NULL,
+    value TEXT NOT NULL,
+    expires_at TIMESTAMP WITH TIME ZONE NOT NULL,
+    created_at TIMESTAMP WITH TIME ZONE,
+    updated_at TIMESTAMP WITH TIME ZONE
+);
+
+-- Indices for frequent queries
+CREATE INDEX idx_verifications_identifier ON verifications (identifier);
+CREATE INDEX idx_verifications_expires_at ON verifications (expires_at);
