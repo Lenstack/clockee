@@ -138,3 +138,8 @@ func GetMembers(ctx context.Context, organizationId string) (*dto.GetMembersResp
 func DeleteMember(ctx context.Context, organizationId string, memberId string) (*dto.DeleteMemberResponse, error) {
 	return nil, nil
 }
+
+//encore:api auth method=PATCH path=/organizations/:organizationId/members/:memberId/role
+func UpdateMemberRole(ctx context.Context, organizationId string, memberId string, req *dto.UpdateMemberRoleRequest) (*dto.UpdateMemberRoleResponse, error) {
+	return nil, nil
+}
