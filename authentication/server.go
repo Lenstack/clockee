@@ -124,6 +124,11 @@ func CancelInvitation(ctx context.Context, organizationId string, invitationId s
 	return nil, nil
 }
 
+//encore:api public method=POST path=/organizations/:organizationId/invitations/:invitationId/reject
+func RejectInvitation(ctx context.Context, organizationId string, invitationId string) (*dto.RejectInvitationResponse, error) {
+	return nil, nil
+}
+
 //encore:api auth method=GET path=/organizations/:organizationId/members
 func GetMembers(ctx context.Context, organizationId string) (*dto.GetMembersResponse, error) {
 	return nil, nil
