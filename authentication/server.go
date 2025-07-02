@@ -79,6 +79,16 @@ func RefreshToken(ctx context.Context, req *dto.RefreshTokenRequest) (*dto.Refre
 	return nil, nil
 }
 
+//encore:api public method=POST path=/sign_in/magic-link
+func SignInMagicLink(ctx context.Context, req *dto.SignInMagicLinkRequest) (*dto.SignInMagicLinkResponse, error) {
+	return nil, nil
+}
+
+//encore:api public method=POST path=/magic-link/verify
+func MagicLinkVerify(ctx context.Context, token string, redirectURL string) (*dto.MagicLinkVerifyResponse, error) {
+	return nil, nil
+}
+
 //encore:api auth method=GET path=/organizations
 func GetOrganizations(ctx context.Context) (*dto.GetOrganizationsResponse, error) {
 	return nil, nil
