@@ -53,6 +53,9 @@ func SignIn(ctx context.Context, req *dto.SignInRequest) (*dto.SignInResponse, e
 	if err != nil {
 		return nil, err
 	}
+
+	// Store tokens on cache
+
 	// Return the access token
 	return &dto.SignInResponse{
 		AccessToken:  accessToken,
@@ -98,5 +101,35 @@ func UpdateOrganization(ctx context.Context, organizationId string, req *dto.Upd
 
 //encore:api auth method=DELETE path=/organizations/:organizationId
 func DeleteOrganization(ctx context.Context, organizationId string) (*dto.DeleteOrganizationResponse, error) {
+	return nil, nil
+}
+
+//encore:api auth method=GET path=/organizations/:organizationId/invitations
+func GetInvitations(ctx context.Context, organizationId string) (*dto.GetInvitationsResponse, error) {
+	return nil, nil
+}
+
+//encore:api auth method=POST path=/organizations/:organizationId/invitations
+func CreateInvitation(ctx context.Context, organizationId string, req *dto.CreateInvitationRequest) (*dto.CreateInvitationResponse, error) {
+	return nil, nil
+}
+
+//encore:api auth method=POST path=/organizations/:organizationId/invitations/:invitationId/accept
+func AcceptInvitation(ctx context.Context, organizationId string, invitationId string) (*dto.AcceptInvitationResponse, error) {
+	return nil, nil
+}
+
+//encore:api auth method=DELETE path=/organizations/:organizationId/invitations/:invitationId/cancel
+func CancelInvitation(ctx context.Context, organizationId string, invitationId string) (*dto.CancelInvitationResponse, error) {
+	return nil, nil
+}
+
+//encore:api auth method=GET path=/organizations/:organizationId/members
+func GetMembers(ctx context.Context, organizationId string) (*dto.GetMembersResponse, error) {
+	return nil, nil
+}
+
+//encore:api auth method=DELETE path=/organizations/:organizationId/members/:memberId
+func DeleteMember(ctx context.Context, organizationId string, memberId string) (*dto.DeleteMemberResponse, error) {
 	return nil, nil
 }
