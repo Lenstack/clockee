@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"encore.app/authentication/dto"
+	"encore.app/authentication/utils"
 	"encore.dev/beta/auth"
 	"encore.dev/storage/cache"
 	"encore.dev/storage/sqldb"
@@ -11,18 +12,20 @@ import (
 
 // Database and cache initialization.
 var (
-	databaseManager = sqldb.NewDatabase("clockee", sqldb.DatabaseConfig{
-		Migrations: "./migrations",
-	})
-
-	cacheManager = cache.NewCluster("clockee", cache.ClusterConfig{
-		EvictionPolicy: cache.AllKeysLRU,
-	})
+	databaseManager = sqldb.NewDatabase("clockee", sqldb.DatabaseConfig{Migrations: "./migrations"})
+	cacheManager    = cache.NewCluster("clockee", cache.ClusterConfig{EvictionPolicy: cache.AllKeysLRU})
+	secretKey       = "my-secret-key"
 )
 
 //encore:authhandler
 func AuthenticationHandler(ctx context.Context, access_token string) (auth.UID, error) {
-	return auth.UID(access_token), nil
+	// Validate the JWT token using the utils package
+	payload, err := utils.ValidateJWT(access_token, secretKey)
+	if err != nil {
+		return "", err
+	}
+	// Return the UserID as the auth.UID
+	return auth.UID(payload.UserID), nil
 }
 
 //encore:api public method=POST path=/sign_up
