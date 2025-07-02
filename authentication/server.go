@@ -114,12 +114,12 @@ func CreateInvitation(ctx context.Context, organizationId string, req *dto.Creat
 	return nil, nil
 }
 
-//encore:api auth method=POST path=/organizations/:organizationId/invitations/:invitationId/accept
+//encore:api public method=POST path=/organizations/:organizationId/invitations/:invitationId/accept
 func AcceptInvitation(ctx context.Context, organizationId string, invitationId string) (*dto.AcceptInvitationResponse, error) {
 	return nil, nil
 }
 
-//encore:api auth method=DELETE path=/organizations/:organizationId/invitations/:invitationId/cancel
+//encore:api public method=POST path=/organizations/:organizationId/invitations/:invitationId/cancel
 func CancelInvitation(ctx context.Context, organizationId string, invitationId string) (*dto.CancelInvitationResponse, error) {
 	return nil, nil
 }
