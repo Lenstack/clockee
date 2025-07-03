@@ -22,6 +22,16 @@ var (
 	cacheManager    = cache.NewCluster("clockee", cache.ClusterConfig{EvictionPolicy: cache.AllKeysLRU})
 )
 
+var Sessions = cache.NewStringKeyspace[string](cacheManager, cache.KeyspaceConfig{
+	KeyPattern:    "sessions/:key",
+	DefaultExpiry: cache.ExpireIn(30 * 24 * time.Hour),
+})
+
+var Blacklist = cache.NewStringKeyspace[string](cacheManager, cache.KeyspaceConfig{
+	KeyPattern:    "blacklist/:key",
+	DefaultExpiry: cache.ExpireIn(30 * 24 * time.Hour),
+})
+
 //encore:authhandler
 func AuthenticationHandler(ctx context.Context, access_token string) (auth.UID, error) {
 	// Validate the JWT token using the utils package
