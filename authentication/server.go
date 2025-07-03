@@ -102,6 +102,11 @@ func MagicLinkVerify(ctx context.Context, req *dto.MagicLinkVerifyRequest) (*dto
 	return nil, nil
 }
 
+//encore:api public method=POST path=/sign_in/social
+func SignInSocial(ctx context.Context, req *dto.SignInSocialRequest) (*dto.SignInSocialResponse, error) {
+	return nil, nil
+}
+
 //encore:api auth method=GET path=/organizations
 func GetOrganizations(ctx context.Context) (*dto.GetOrganizationsResponse, error) {
 	return nil, nil
