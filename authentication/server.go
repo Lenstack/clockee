@@ -12,17 +12,20 @@ import (
 	"encore.dev/storage/sqldb"
 )
 
+var secrets struct {
+	SecretKey string
+}
+
 // Database and cache initialization.
 var (
 	databaseManager = sqldb.NewDatabase("clockee", sqldb.DatabaseConfig{Migrations: "./migrations"})
 	cacheManager    = cache.NewCluster("clockee", cache.ClusterConfig{EvictionPolicy: cache.AllKeysLRU})
-	secretKey       = "a-string-secret-at-least-256-bits-long"
 )
 
 //encore:authhandler
 func AuthenticationHandler(ctx context.Context, access_token string) (auth.UID, error) {
 	// Validate the JWT token using the utils package
-	payload, err := utils.ValidateJWT(access_token, secretKey)
+	payload, err := utils.ValidateJWT(access_token, secrets.SecretKey)
 	if err != nil {
 		return "", err
 	}
@@ -44,12 +47,12 @@ func SignUp(ctx context.Context, req *dto.SignUpRequest) (*dto.SignUpResponse, e
 //encore:api public method=POST path=/sign_in
 func SignIn(ctx context.Context, req *dto.SignInRequest) (*dto.SignInResponse, error) {
 	// Generate the JWT token
-	accessToken, err := utils.GenerateJWT("test", secretKey, utils.AccessToken, time.Hour*24*7)
+	accessToken, err := utils.GenerateJWT("test", secrets.SecretKey, utils.AccessToken, time.Hour*24*7)
 	if err != nil {
 		return nil, err
 	}
 
-	refreshToken, err := utils.GenerateJWT("test", secretKey, utils.RefreshToken, time.Hour*24*7*30)
+	refreshToken, err := utils.GenerateJWT("test", secrets.SecretKey, utils.RefreshToken, time.Hour*24*7*30)
 	if err != nil {
 		return nil, err
 	}
