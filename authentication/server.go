@@ -41,12 +41,6 @@ func AuthenticationHandler(ctx context.Context, access_token string) (auth.UID, 
 
 //encore:api public method=POST path=/sign_up
 func SignUp(ctx context.Context, req *dto.SignUpRequest) (*dto.SignUpResponse, error) {
-	// Validate the request using the utils package
-	validateError := utils.Validate(req)
-	if validateError != nil {
-		return nil, validateError
-	}
-
 	return nil, nil
 }
 
