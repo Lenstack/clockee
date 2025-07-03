@@ -96,12 +96,14 @@ CREATE INDEX idx_members_user_id ON members (user_id);
 CREATE TABLE sessions (
     id UUID PRIMARY KEY,
     user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    token TEXT NOT NULL UNIQUE,
+    access_token TEXT NOT NULL UNIQUE,
+    refresh_token TEXT NOT NULL UNIQUE,
     ip_address TEXT,
     user_agent TEXT,
     impersonated_by TEXT,
     active_organization_id UUID REFERENCES organizations(id) ON DELETE SET NULL,
-    expires_at TIMESTAMP WITH TIME ZONE,
+    access_token_expires_at TIMESTAMP WITH TIME ZONE,
+    refresh_token_expires_at TIMESTAMP WITH TIME ZONE,
     created_at TIMESTAMP WITH TIME ZONE,
     updated_at TIMESTAMP WITH TIME ZONE
 );
