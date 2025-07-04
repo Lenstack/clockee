@@ -9,6 +9,7 @@ import (
 	"encore.app/authentication/utils"
 	"encore.dev/beta/auth"
 	"encore.dev/storage/cache"
+	"encore.dev/storage/objects"
 	"encore.dev/storage/sqldb"
 )
 
@@ -20,6 +21,7 @@ var secrets struct {
 var (
 	databaseManager = sqldb.NewDatabase("clockee", sqldb.DatabaseConfig{Migrations: "./migrations"})
 	cacheManager    = cache.NewCluster("clockee", cache.ClusterConfig{EvictionPolicy: cache.AllKeysLRU})
+	storageManager  = objects.NewBucket("clockee", objects.BucketConfig{Versioned: false})
 )
 
 var Sessions = cache.NewStringKeyspace[string](cacheManager, cache.KeyspaceConfig{
