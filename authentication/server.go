@@ -11,7 +11,6 @@ import (
 	"encore.dev/storage/cache"
 	"encore.dev/storage/objects"
 	"encore.dev/storage/sqldb"
-	"github.com/go-playground/validator/v10"
 )
 
 var secrets struct {
@@ -34,9 +33,6 @@ var Blacklist = cache.NewStringKeyspace[string](cacheManager, cache.KeyspaceConf
 	KeyPattern:    "blacklist/:key",
 	DefaultExpiry: cache.ExpireIn(30 * 24 * time.Hour),
 })
-
-// Validator instance for DTO validation
-var validate = validator.New()
 
 //encore:authhandler
 func AuthenticationHandler(ctx context.Context, access_token string) (auth.UID, error) {
