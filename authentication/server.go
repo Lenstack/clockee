@@ -13,6 +13,7 @@ import (
 	"encore.dev/storage/sqldb"
 )
 
+// Load secrets
 var secrets struct {
 	SecretKey string
 }
@@ -24,11 +25,13 @@ var (
 	storageManager  = objects.NewBucket("clockee", objects.BucketConfig{Versioned: false})
 )
 
+// Sessions cache
 var Sessions = cache.NewStringKeyspace[string](cacheManager, cache.KeyspaceConfig{
 	KeyPattern:    "sessions/:key",
 	DefaultExpiry: cache.ExpireIn(30 * 24 * time.Hour),
 })
 
+// Blacklist cache
 var Blacklist = cache.NewStringKeyspace[string](cacheManager, cache.KeyspaceConfig{
 	KeyPattern:    "blacklist/:key",
 	DefaultExpiry: cache.ExpireIn(30 * 24 * time.Hour),
