@@ -50,6 +50,11 @@ func AuthenticationHandler(ctx context.Context, access_token string) (auth.UID, 
 		return "", errors.New("invalid token type")
 	}
 
+	// Check if token is blacklisted
+	if _, err := Blacklist.Get(ctx, access_token); err == nil {
+		return "", errors.New("token is blacklisted")
+	}
+
 	// Return the UserID as the auth.UID
 	return auth.UID(payload.UserId), nil
 }
@@ -60,6 +65,7 @@ func SignUp(ctx context.Context, req *dto.SignUpRequest) (*dto.SignUpResponse, e
 	if err := utils.ValidateStruct(req); err != nil {
 		return nil, err
 	}
+
 	return nil, nil
 }
 
