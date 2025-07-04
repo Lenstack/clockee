@@ -1,8 +1,8 @@
 package dto
 
 type UpdateOrganizationRequest struct {
-	Name string `json:"name"`
-	Slug string `json:"slug"`
+	Name string `json:"name" validate:"required,min=3,max=32"`
+	Slug string `json:"slug" validate:"required,min=3,max=32"`
 }
 
 type UpdateOrganizationResponse struct {

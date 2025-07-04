@@ -3,7 +3,7 @@ package dto
 import "encore.app/authentication/entities"
 
 type UpdateMemberRoleRequest struct {
-	Role string `json:"role"`
+	Role string `json:"role" validate:"required,oneof=owner admin member"`
 }
 
 type UpdateMemberRoleResponse struct {
