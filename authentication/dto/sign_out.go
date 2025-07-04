@@ -1,7 +1,7 @@
 package dto
 
 type SignOutRequest struct {
-	RefreshToken string `json:"refresh_token"`
+	RefreshToken string `json:"refresh_token" validate:"required"`
 }
 
 type SignOutResponse struct {

@@ -1,9 +1,9 @@
 package dto
 
 type SignInSocialRequest struct {
-	Provider    string   `json:"provider"`
-	CallBackURL string   `json:"callback_url"`
-	Scopes      []string `json:"scopes"`
+	Provider    string   `json:"provider" validate:"required,oneof=google facebook discord"`
+	CallBackURL string   `json:"callback_url" validate:"required,url"`
+	Scopes      []string `json:"scopes" validate:"omitempty,unique"`
 }
 
 type SignInSocialResponse struct {
