@@ -56,34 +56,28 @@ func AuthenticationHandler(ctx context.Context, access_token string) (auth.UID, 
 
 //encore:api public method=POST path=/sign_up
 func SignUp(ctx context.Context, req *dto.SignUpRequest) (*dto.SignUpResponse, error) {
+	// Validate the request body
+	if err := utils.ValidateStruct(req); err != nil {
+		return nil, err
+	}
 	return nil, nil
 }
 
 //encore:api public method=POST path=/sign_in
 func SignIn(ctx context.Context, req *dto.SignInRequest) (*dto.SignInResponse, error) {
-	// Generate the JWT token
-	accessToken, err := utils.GenerateJWT("test", secrets.SecretKey, utils.AccessToken, time.Hour*24*7)
-	if err != nil {
+	// Validate the request body
+	if err := utils.ValidateStruct(req); err != nil {
 		return nil, err
 	}
-
-	refreshToken, err := utils.GenerateJWT("test", secrets.SecretKey, utils.RefreshToken, time.Hour*24*7*30)
-	if err != nil {
-		return nil, err
-	}
-
-	// Store tokens on cache
-
-	// Return the access token
-	return &dto.SignInResponse{
-		AccessToken:  accessToken,
-		RefreshToken: refreshToken,
-		ExpiresAt:    time.Now().Add(time.Hour * 24 * 7).Unix(),
-	}, nil
+	return nil, nil
 }
 
 //encore:api auth method=POST path=/sign_out
 func SignOut(ctx context.Context, req *dto.SignOutRequest) (*dto.SignOutResponse, error) {
+	// Validate the request body
+	if err := utils.ValidateStruct(req); err != nil {
+		return nil, err
+	}
 	return nil, nil
 }
 
@@ -94,21 +88,37 @@ func Me(ctx context.Context) (*dto.MeResponse, error) {
 
 //encore:api auth method=POST path=/refresh_token
 func RefreshToken(ctx context.Context, req *dto.RefreshTokenRequest) (*dto.RefreshTokenResponse, error) {
+	// Validate the request body
+	if err := utils.ValidateStruct(req); err != nil {
+		return nil, err
+	}
 	return nil, nil
 }
 
 //encore:api public method=POST path=/sign_in/magic-link
 func SignInMagicLink(ctx context.Context, req *dto.SignInMagicLinkRequest) (*dto.SignInMagicLinkResponse, error) {
+	// Validate the request body
+	if err := utils.ValidateStruct(req); err != nil {
+		return nil, err
+	}
 	return nil, nil
 }
 
 //encore:api public method=POST path=/magic-link/verify
 func MagicLinkVerify(ctx context.Context, req *dto.MagicLinkVerifyRequest) (*dto.MagicLinkVerifyResponse, error) {
+	// Validate the request body
+	if err := utils.ValidateStruct(req); err != nil {
+		return nil, err
+	}
 	return nil, nil
 }
 
 //encore:api public method=POST path=/sign_in/social
 func SignInSocial(ctx context.Context, req *dto.SignInSocialRequest) (*dto.SignInSocialResponse, error) {
+	// Validate the request body
+	if err := utils.ValidateStruct(req); err != nil {
+		return nil, err
+	}
 	return nil, nil
 }
 
@@ -124,11 +134,19 @@ func GetOrganization(ctx context.Context, organizationId string) (*dto.GetOrgani
 
 //encore:api auth method=POST path=/organizations
 func CreateOrganization(ctx context.Context, req *dto.CreateOrganizationRequest) (*dto.CreateOrganizationResponse, error) {
+	// Validate the request body
+	if err := utils.ValidateStruct(req); err != nil {
+		return nil, err
+	}
 	return nil, nil
 }
 
 //encore:api auth method=PUT path=/organizations/:organizationId
 func UpdateOrganization(ctx context.Context, organizationId string, req *dto.UpdateOrganizationRequest) (*dto.UpdateOrganizationResponse, error) {
+	// Validate the request body
+	if err := utils.ValidateStruct(req); err != nil {
+		return nil, err
+	}
 	return nil, nil
 }
 
@@ -144,6 +162,10 @@ func GetInvitations(ctx context.Context, organizationId string) (*dto.GetInvitat
 
 //encore:api auth method=POST path=/organizations/:organizationId/invitations
 func CreateInvitation(ctx context.Context, organizationId string, req *dto.CreateInvitationRequest) (*dto.CreateInvitationResponse, error) {
+	// Validate the request body
+	if err := utils.ValidateStruct(req); err != nil {
+		return nil, err
+	}
 	return nil, nil
 }
 
@@ -174,5 +196,9 @@ func DeleteMember(ctx context.Context, organizationId string, memberId string) (
 
 //encore:api auth method=PATCH path=/organizations/:organizationId/members/:memberId/role
 func UpdateMemberRole(ctx context.Context, organizationId string, memberId string, req *dto.UpdateMemberRoleRequest) (*dto.UpdateMemberRoleResponse, error) {
+	// Validate the request body
+	if err := utils.ValidateStruct(req); err != nil {
+		return nil, err
+	}
 	return nil, nil
 }
