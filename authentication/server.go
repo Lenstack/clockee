@@ -246,7 +246,62 @@ func SignOut(ctx context.Context, req *dto.SignOutRequest) (*dto.SignOutResponse
 
 //encore:api auth method=POST path=/me
 func Me(ctx context.Context) (*dto.MeResponse, error) {
-	return nil, nil
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	// UserId to string
+	userIDStr := string(userID)
+
+	// Check cache first
+	cachedUserID, err := Sessions.Get(ctx, userIDStr)
+	if err == nil && cachedUserID == userIDStr {
+		var user entities.User
+		err = databaseManager.QueryRow(ctx, `
+			SELECT id, name, email, email_verified, image, role, banned, ban_reason, ban_expires, two_factor_enabled, stripe_customer_id, created_at, updated_at
+			FROM users WHERE id = $1`, userID).Scan(
+			&user.Id, &user.Name, &user.Email, &user.EmailVerified, &user.Image, &user.Role,
+			&user.Banned, &user.BanReason, &user.BanExpires, &user.TwoFactorEnabled, &user.StripeCustomerId, &user.CreatedAt, &user.UpdatedAt)
+		if err != nil {
+			return nil, errors.New("failed to fetch user: " + err.Error())
+		}
+		return &dto.MeResponse{User: &user}, nil
+	}
+
+	// Fetch from database
+	var user entities.User
+	err = databaseManager.QueryRow(ctx, `
+		SELECT id, name, email, email_verified, image, role, banned, ban_reason, ban_expires, two_factor_enabled, stripe_customer_id, created_at, updated_at
+		FROM users WHERE id = $1`, userID).Scan(
+		&user.Id, &user.Name, &user.Email, &user.EmailVerified, &user.Image, &user.Role,
+		&user.Banned, &user.BanReason, &user.BanExpires, &user.TwoFactorEnabled, &user.StripeCustomerId, &user.CreatedAt, &user.UpdatedAt)
+	if err != nil {
+		return nil, errors.New("failed to fetch user: " + err.Error())
+	}
+
+	// Fetch session
+	var session entities.Session
+	err = databaseManager.QueryRow(ctx, `
+		SELECT id, user_id, access_token, refresh_token, access_token_expires_at, refresh_token_expires_at, created_at, updated_at
+		FROM sessions WHERE user_id = $1`, userID).Scan(
+		&session.Id, &session.UserId, &session.AccessToken, &session.RefreshToken, &session.AccessTokenExpiresAt, &session.RefreshTokenExpiresAt, &session.CreatedAt, &session.UpdatedAt)
+	if err != nil {
+		return nil, errors.New("failed to fetch session: " + err.Error())
+	}
+
+	// Update cache
+	err = Sessions.Set(ctx, userIDStr, userIDStr)
+	if err != nil {
+		return nil, errors.New("failed to cache user: " + err.Error())
+	}
+
+	return &dto.MeResponse{
+		Code:    200,
+		Message: "",
+		User:    &user,
+		Session: &session,
+	}, nil
 }
 
 //encore:api auth method=POST path=/refresh_token
