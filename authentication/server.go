@@ -6,11 +6,13 @@ import (
 	"time"
 
 	"encore.app/authentication/dto"
+	"encore.app/authentication/entities"
 	"encore.app/authentication/utils"
 	"encore.dev/beta/auth"
 	"encore.dev/storage/cache"
 	"encore.dev/storage/objects"
 	"encore.dev/storage/sqldb"
+	"github.com/google/uuid"
 )
 
 // Load secrets
@@ -61,12 +63,71 @@ func AuthenticationHandler(ctx context.Context, access_token string) (auth.UID, 
 
 //encore:api public method=POST path=/sign_up
 func SignUp(ctx context.Context, req *dto.SignUpRequest) (*dto.SignUpResponse, error) {
-	// Validate the request body
+	// Validate request
 	if err := utils.ValidateStruct(req); err != nil {
-		return nil, err
+		return nil, errors.New("invalid request: " + err.Error())
 	}
 
-	return nil, nil
+	// Start transaction
+	tx, err := databaseManager.Begin(ctx)
+	if err != nil {
+		return nil, errors.New("failed to begin transaction: " + err.Error())
+	}
+	defer tx.Rollback()
+
+	// Check if email already exists
+	var count int
+	err = tx.QueryRow(ctx, "SELECT COUNT(*) FROM users WHERE email = $1", req.Email).Scan(&count)
+	if err != nil {
+		return nil, errors.New("failed to check email: " + err.Error())
+	}
+	if count > 0 {
+		return nil, errors.New("email already exists")
+	}
+
+	// Hash password
+	hashedPassword, err := utils.HashPassword(req.Password)
+	if err != nil {
+		return nil, errors.New("failed to hash password: " + err.Error())
+	}
+
+	// Insert user
+	userID := uuid.New().String()
+	user := &entities.User{
+		Id:            userID,
+		Name:          req.Name,
+		Email:         req.Email,
+		EmailVerified: false,
+		CreatedAt:     utils.Ptr(time.Now()),
+		UpdatedAt:     utils.Ptr(time.Now()),
+	}
+	_, err = tx.Exec(ctx, `
+		INSERT INTO users (id, name, email, email_verified, created_at, updated_at)
+		VALUES ($1, $2, $3, $4, $5, $6)`,
+		user.Id, user.Name, user.Email, user.EmailVerified, user.CreatedAt, user.UpdatedAt)
+	if err != nil {
+		return nil, errors.New("failed to create user: " + err.Error())
+	}
+
+	// Insert account
+	accountID := uuid.New().String()
+	_, err = tx.Exec(ctx, `
+		INSERT INTO accounts (id, account_id, provider_id, user_id, password, created_at, updated_at)
+		VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+		accountID, accountID, "email", userID, hashedPassword, time.Now(), time.Now())
+	if err != nil {
+		return nil, errors.New("failed to create account: " + err.Error())
+	}
+
+	// Commit transaction
+	if err = tx.Commit(); err != nil {
+		return nil, errors.New("failed to commit transaction: " + err.Error())
+	}
+
+	return &dto.SignUpResponse{
+		Code:    201,
+		Message: "sign up has been successful",
+	}, nil
 }
 
 //encore:api public method=POST path=/sign_in
@@ -75,7 +136,73 @@ func SignIn(ctx context.Context, req *dto.SignInRequest) (*dto.SignInResponse, e
 	if err := utils.ValidateStruct(req); err != nil {
 		return nil, err
 	}
-	return nil, nil
+
+	// Find user by email
+	var user entities.User
+	var account entities.Account
+	err := databaseManager.QueryRow(ctx, `
+		SELECT u.id, u.name, u.email, u.email_verified, a.password
+		FROM users u
+		JOIN accounts a ON u.id = a.user_id
+		WHERE u.email = $1 AND a.provider_id = 'email'`,
+		req.Email).Scan(&user.Id, &user.Name, &user.Email, &user.EmailVerified, &account.Password)
+	if err != nil {
+		if err == sqldb.ErrNoRows {
+			return nil, errors.New("invalid email or password")
+		}
+		return nil, errors.New("failed to find user: " + err.Error())
+	}
+
+	// Verify password
+	if err = utils.ComparePassword(*account.Password, req.Password); err != nil {
+		return nil, errors.New("invalid email or password")
+	}
+
+	// Check if user is banned
+	if user.Banned != nil && *user.Banned {
+		return nil, errors.New("user is banned")
+	}
+
+	// Generate tokens
+	accessToken, err := utils.GenerateJWT(user.Id, secrets.SecretKey, utils.AccessToken, 15*time.Minute)
+	if err != nil {
+		return nil, errors.New("failed to generate access token: " + err.Error())
+	}
+	refreshToken, err := utils.GenerateJWT(user.Id, secrets.SecretKey, utils.RefreshToken, 30*24*time.Hour)
+	if err != nil {
+		return nil, errors.New("failed to generate refresh token: " + err.Error())
+	}
+
+	// Store session in cache
+	sessionID := uuid.New().String()
+	session := &entities.Session{
+		Id:                    sessionID,
+		UserId:                user.Id,
+		AccessToken:           accessToken,
+		RefreshToken:          refreshToken,
+		AccessTokenExpiresAt:  utils.Ptr(time.Now().Add(15 * time.Minute)),
+		RefreshTokenExpiresAt: utils.Ptr(time.Now().Add(30 * 24 * time.Hour)),
+		CreatedAt:             utils.Ptr(time.Now()),
+		UpdatedAt:             utils.Ptr(time.Now()),
+	}
+	err = Sessions.Set(ctx, sessionID, session.UserId)
+	if err != nil {
+		return nil, errors.New("failed to cache session: " + err.Error())
+	}
+
+	// Insert session in database
+	_, err = databaseManager.Exec(ctx, `
+		INSERT INTO sessions (id, user_id, access_token, refresh_token, access_token_expires_at, refresh_token_expires_at, created_at, updated_at)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+		session.Id, session.UserId, session.AccessToken, session.RefreshToken, session.AccessTokenExpiresAt, session.RefreshTokenExpiresAt, session.CreatedAt, session.UpdatedAt)
+	if err != nil {
+		return nil, errors.New("failed to create session: " + err.Error())
+	}
+	return &dto.SignInResponse{
+		AccessToken:  accessToken,
+		RefreshToken: refreshToken,
+		ExpiresAt:    time.Now().Add(15 * time.Minute).Unix(),
+	}, nil
 }
 
 //encore:api auth method=POST path=/sign_out
@@ -83,6 +210,33 @@ func SignOut(ctx context.Context, req *dto.SignOutRequest) (*dto.SignOutResponse
 	// Validate the request body
 	if err := utils.ValidateStruct(req); err != nil {
 		return nil, err
+	}
+
+	// Get authenticated user
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	// UserId to string
+	userIDStr := string(userID)
+
+	// Blacklist tokens
+	err := Blacklist.Set(ctx, req.AccessToken, userIDStr)
+	if err != nil {
+		return nil, errors.New("failed to blacklist access token: " + err.Error())
+	}
+	err = Blacklist.Set(ctx, req.RefreshToken, userIDStr)
+	if err != nil {
+		return nil, errors.New("failed to blacklist refresh token: " + err.Error())
+	}
+
+	// Delete session from database
+	_, err = databaseManager.Exec(ctx, `
+		DELETE FROM sessions WHERE access_token = $1 OR refresh_token = $2`,
+		req.AccessToken, req.RefreshToken)
+	if err != nil {
+		return nil, errors.New("failed to delete session: " + err.Error())
 	}
 	return nil, nil
 }
