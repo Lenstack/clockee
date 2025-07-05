@@ -450,7 +450,6 @@ func MagicLinkVerify(ctx context.Context, req *dto.MagicLinkVerifyRequest) (*dto
 		userID := uuid.New().String()
 		user = entities.User{
 			Id:            userID,
-			Name:          "",
 			Email:         verification.Identifier,
 			EmailVerified: true, // Verified by magic link
 			CreatedAt:     utils.Ptr(time.Now()),
