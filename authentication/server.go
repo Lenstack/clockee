@@ -1086,7 +1086,7 @@ func DeleteMember(ctx context.Context, organizationId string, memberId string) (
 		}
 		return nil, errors.New("failed to verify membership: " + err.Error())
 	}
-	if role != "admin" {
+	if role != "admin" && role != "owner" {
 		return nil, errors.New("only admins can delete members")
 	}
 
