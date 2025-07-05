@@ -498,7 +498,78 @@ func CreateInvitation(ctx context.Context, organizationId string, req *dto.Creat
 	if err := utils.ValidateStruct(req); err != nil {
 		return nil, err
 	}
-	return nil, nil
+
+	// Get authenticated user
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	// Start transaction
+	tx, err := databaseManager.Begin(ctx)
+	if err != nil {
+		return nil, errors.New("failed to begin transaction: " + err.Error())
+	}
+	defer tx.Rollback()
+
+	// Verify user is admin of organization
+	var role string
+	err = tx.QueryRow(ctx, `
+		SELECT role FROM members WHERE user_id = $1 AND organization_id = $2`,
+		userID, organizationId).Scan(&role)
+	if err != nil {
+		if err == sqldb.ErrNoRows {
+			return nil, errors.New("user is not a member of the organization")
+		}
+		return nil, errors.New("failed to verify membership: " + err.Error())
+	}
+	if role != "admin" && role != "owner" {
+		return nil, errors.New("only admins and owners can create invitations")
+	}
+
+	// Check if email is already a member
+	var count int
+	err = tx.QueryRow(ctx, `
+		SELECT COUNT(*) FROM members m
+		JOIN users u ON m.user_id = u.id
+		WHERE m.organization_id = $1 AND u.email = $2`,
+		organizationId, req.Email).Scan(&count)
+	if err != nil {
+		return nil, errors.New("failed to check membership: " + err.Error())
+	}
+	if count > 0 {
+		return nil, errors.New("user is already a member")
+	}
+
+	// Insert invitation
+	invitationID := uuid.New().String()
+	invitation := &entities.Invitation{
+		Id:             invitationID,
+		OrganizationId: organizationId,
+		InviterId:      string(userID),
+		Email:          req.Email,
+		Role:           &req.Role,
+		Status:         "pending",
+		ExpiresAt:      utils.Ptr(time.Now().Add(7 * 24 * time.Hour)),
+		CreatedAt:      utils.Ptr(time.Now()),
+		UpdatedAt:      utils.Ptr(time.Now()),
+	}
+	_, err = tx.Exec(ctx, `
+		INSERT INTO invitations (id, organization_id, inviter_id, email, role, status, expires_at, created_at, updated_at)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+		invitation.Id, invitation.OrganizationId, invitation.InviterId, invitation.Email, invitation.Role, invitation.Status, invitation.ExpiresAt, invitation.CreatedAt, invitation.UpdatedAt)
+	if err != nil {
+		return nil, errors.New("failed to create invitation: " + err.Error())
+	}
+
+	// Commit transaction
+	if err := tx.Commit(); err != nil {
+		return nil, errors.New("failed to commit transaction: " + err.Error())
+	}
+
+	// TODO: Send invitation email (out of scope for this implementation)
+
+	return &dto.CreateInvitationResponse{Invitation: invitation}, nil
 }
 
 //encore:api public method=POST path=/organizations/:organizationId/invitations/:invitationId/accept
