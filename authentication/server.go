@@ -434,7 +434,38 @@ func GetOrganizations(ctx context.Context) (*dto.GetOrganizationsResponse, error
 
 //encore:api auth method=GET path=/organizations/:organizationId
 func GetOrganization(ctx context.Context, organizationId string) (*dto.GetOrganizationResponse, error) {
-	return nil, nil
+	// Get authenticated user
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	// Verify membership
+	var count int
+	err := databaseManager.QueryRow(ctx, `
+		SELECT COUNT(*) FROM members WHERE user_id = $1 AND organization_id = $2`,
+		userID, organizationId).Scan(&count)
+	if err != nil {
+		return nil, errors.New("failed to verify membership: " + err.Error())
+	}
+	if count == 0 {
+		return nil, errors.New("user is not a member of the organization")
+	}
+
+	// Fetch organization
+	var org entities.Organization
+	err = databaseManager.QueryRow(ctx, `
+		SELECT id, name, slug, image, metadata, created_at, updated_at
+		FROM organizations WHERE id = $1`, organizationId).Scan(
+		&org.Id, &org.Name, &org.Slug, &org.Image, &org.Metadata, &org.CreatedAt, &org.UpdatedAt)
+	if err != nil {
+		if err == sqldb.ErrNoRows {
+			return nil, errors.New("organization not found")
+		}
+		return nil, errors.New("failed to fetch organization: " + err.Error())
+	}
+
+	return &dto.GetOrganizationResponse{Organization: &org}, nil
 }
 
 //encore:api auth method=POST path=/organizations
@@ -509,7 +540,74 @@ func UpdateOrganization(ctx context.Context, organizationId string, req *dto.Upd
 	if err := utils.ValidateStruct(req); err != nil {
 		return nil, err
 	}
-	return nil, nil
+	// Get authenticated user
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	// Start transaction
+	tx, err := databaseManager.Begin(ctx)
+	if err != nil {
+		return nil, errors.New("failed to begin transaction: " + err.Error())
+	}
+	defer tx.Rollback()
+
+	// Verify user is admin
+	var role string
+	err = tx.QueryRow(ctx, `
+		SELECT role FROM members WHERE user_id = $1 AND organization_id = $2`,
+		userID, organizationId).Scan(&role)
+	if err != nil {
+		if err == sqldb.ErrNoRows {
+			return nil, errors.New("user is not a member of the organization")
+		}
+		return nil, errors.New("failed to verify membership: " + err.Error())
+	}
+	if role != "admin" {
+		return nil, errors.New("only admins can update organizations")
+	}
+
+	// Check if slug is unique (if provided)
+	if req.Slug != "" {
+		var count int
+		err = tx.QueryRow(ctx, `
+			SELECT COUNT(*) FROM organizations WHERE slug = $1 AND id != $2`,
+			req.Slug, organizationId).Scan(&count)
+		if err != nil {
+			return nil, errors.New("failed to check slug: " + err.Error())
+		}
+		if count > 0 {
+			return nil, errors.New("slug already exists")
+		}
+	}
+
+	// Update organization
+	org := &entities.Organization{
+		Id:        organizationId,
+		Name:      req.Name,
+		Slug:      req.Slug,
+		Image:     req.Image,
+		Metadata:  req.Metadata,
+		UpdatedAt: utils.Ptr(time.Now()),
+	}
+	_, err = tx.Exec(ctx, `
+		UPDATE organizations SET name = $1, slug = $2, image = $3, metadata = $4, updated_at = $5
+		WHERE id = $6`,
+		org.Name, org.Slug, org.Image, org.Metadata, org.UpdatedAt, org.Id)
+	if err != nil {
+		return nil, errors.New("failed to update organization: " + err.Error())
+	}
+
+	// Commit transaction
+	if err := tx.Commit(); err != nil {
+		return nil, errors.New("failed to commit transaction: " + err.Error())
+	}
+
+	return &dto.UpdateOrganizationResponse{
+		Code:    200,
+		Message: "organization has been updated successfully",
+	}, nil
 }
 
 //encore:api auth method=DELETE path=/organizations/:organizationId
