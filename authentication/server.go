@@ -574,7 +574,91 @@ func CreateInvitation(ctx context.Context, organizationId string, req *dto.Creat
 
 //encore:api public method=POST path=/organizations/:organizationId/invitations/:invitationId/accept
 func AcceptInvitation(ctx context.Context, organizationId string, invitationId string) (*dto.AcceptInvitationResponse, error) {
-	return nil, nil
+	// Get authenticated user
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	// Start transaction
+	tx, err := databaseManager.Begin(ctx)
+	if err != nil {
+		return nil, errors.New("failed to begin transaction: " + err.Error())
+	}
+	defer tx.Rollback()
+
+	// Fetch invitation
+	var invitation entities.Invitation
+	err = tx.QueryRow(ctx, `
+		SELECT id, organization_id, inviter_id, email, role, status, expires_at
+		FROM invitations WHERE id = $1 AND organization_id = $2`,
+		invitationId, organizationId).Scan(
+		&invitation.Id, &invitation.OrganizationId, &invitation.InviterId, &invitation.Email,
+		&invitation.Role, &invitation.Status, &invitation.ExpiresAt)
+	if err != nil {
+		if err == sqldb.ErrNoRows {
+			return nil, errors.New("invitation not found")
+		}
+		return nil, errors.New("failed to fetch invitation: " + err.Error())
+	}
+
+	// Verify invitation
+	if invitation.Status != "pending" {
+		return nil, errors.New("invitation is not pending")
+	}
+	if invitation.ExpiresAt != nil && invitation.ExpiresAt.Before(time.Now()) {
+		return nil, errors.New("invitation has expired")
+	}
+
+	// Verify user email matches invitation
+	var userEmail string
+	err = tx.QueryRow(ctx, "SELECT email FROM users WHERE id = $1", userID).Scan(&userEmail)
+	if err != nil {
+		return nil, errors.New("failed to fetch user: " + err.Error())
+	}
+	if userEmail != invitation.Email {
+		return nil, errors.New("user email does not match invitation")
+	}
+
+	// Check if user is already a member
+	var count int
+	err = tx.QueryRow(ctx, `
+		SELECT COUNT(*) FROM members WHERE user_id = $1 AND organization_id = $2`,
+		userID, organizationId).Scan(&count)
+	if err != nil {
+		return nil, errors.New("failed to check membership: " + err.Error())
+	}
+	if count > 0 {
+		return nil, errors.New("user is already a member")
+	}
+
+	// Update invitation status
+	_, err = tx.Exec(ctx, `
+		UPDATE invitations SET status = $1, updated_at = $2 WHERE id = $3`,
+		"accepted", time.Now(), invitationId)
+	if err != nil {
+		return nil, errors.New("failed to update invitation: " + err.Error())
+	}
+
+	// Insert member
+	memberID := uuid.New().String()
+	_, err = tx.Exec(ctx, `
+		INSERT INTO members (id, organization_id, user_id, role, created_at, updated_at)
+		VALUES ($1, $2, $3, $4, $5, $6)`,
+		memberID, organizationId, userID, *invitation.Role, time.Now(), time.Now())
+	if err != nil {
+		return nil, errors.New("failed to create member: " + err.Error())
+	}
+
+	// Commit transaction
+	if err := tx.Commit(); err != nil {
+		return nil, errors.New("failed to commit transaction: " + err.Error())
+	}
+
+	return &dto.AcceptInvitationResponse{
+		Code:    200,
+		Message: "invitation has been accepted",
+	}, nil
 }
 
 //encore:api public method=POST path=/organizations/:organizationId/invitations/:invitationId/cancel
