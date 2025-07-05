@@ -427,7 +427,7 @@ func GetOrganizations(ctx context.Context) (*dto.GetOrganizationsResponse, error
 	}
 	return &dto.GetOrganizationsResponse{
 		Code:          200,
-		Message:       "organizations has been fetched",
+		Message:       "organizations has been retrieved",
 		Organizations: organizations,
 	}, nil
 }
