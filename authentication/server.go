@@ -310,7 +310,64 @@ func RefreshToken(ctx context.Context, req *dto.RefreshTokenRequest) (*dto.Refre
 	if err := utils.ValidateStruct(req); err != nil {
 		return nil, err
 	}
-	return nil, nil
+	// Validate refresh token
+	payload, err := utils.ValidateJWT(req.RefreshToken, secrets.SecretKey)
+	if err != nil {
+		return nil, errors.New("invalid refresh token: " + err.Error())
+	}
+	if payload.Type != utils.RefreshToken {
+		return nil, errors.New("invalid token type")
+	}
+
+	// Check if token is blacklisted
+	if _, err := Blacklist.Get(ctx, req.RefreshToken); err == nil {
+		return nil, errors.New("refresh token is blacklisted")
+	}
+
+	// Verify session exists
+	var session entities.Session
+	err = databaseManager.QueryRow(ctx, `
+		SELECT id, user_id, access_token, refresh_token, access_token_expires_at, refresh_token_expires_at
+		FROM sessions WHERE refresh_token = $1`, req.RefreshToken).Scan(
+		&session.Id, &session.UserId, &session.AccessToken, &session.RefreshToken,
+		&session.AccessTokenExpiresAt, &session.RefreshTokenExpiresAt)
+	if err != nil {
+		if err == sqldb.ErrNoRows {
+			return nil, errors.New("invalid refresh token")
+		}
+		return nil, errors.New("failed to fetch session: " + err.Error())
+	}
+
+	// Generate new tokens
+	accessToken, err := utils.GenerateJWT(session.UserId, secrets.SecretKey, utils.AccessToken, 15*time.Minute)
+	if err != nil {
+		return nil, errors.New("failed to generate access token: " + err.Error())
+	}
+	newRefreshToken, err := utils.GenerateJWT(session.UserId, secrets.SecretKey, utils.RefreshToken, 30*24*time.Hour)
+	if err != nil {
+		return nil, errors.New("failed to generate refresh token: " + err.Error())
+	}
+
+	// Update session in database
+	_, err = databaseManager.Exec(ctx, `
+		UPDATE sessions SET access_token = $1, refresh_token = $2, access_token_expires_at = $3, refresh_token_expires_at = $4, updated_at = $5
+		WHERE id = $6`,
+		accessToken, newRefreshToken, time.Now().Add(15*time.Minute), time.Now().Add(30*24*time.Hour), time.Now(), session.Id)
+	if err != nil {
+		return nil, errors.New("failed to update session: " + err.Error())
+	}
+
+	// Update cache
+	err = Sessions.Set(ctx, session.Id, session.UserId)
+	if err != nil {
+		return nil, errors.New("failed to cache session: " + err.Error())
+	}
+
+	return &dto.RefreshTokenResponse{
+		AccessToken:  accessToken,
+		RefreshToken: newRefreshToken,
+		ExpiresAt:    time.Now().Add(15 * time.Minute).Unix(),
+	}, nil
 }
 
 //encore:api public method=POST path=/sign_in/magic-link
