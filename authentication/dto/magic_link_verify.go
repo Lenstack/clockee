@@ -2,7 +2,7 @@ package dto
 
 type MagicLinkVerifyRequest struct {
 	Token       string `query:"token" validate:"required"`
-	RedirectURL string `query:"redirect_url" validate:"required,url"`
+	RedirectURL string `query:"redirect_url" validate:"required"`
 }
 
 type MagicLinkVerifyResponse struct {
