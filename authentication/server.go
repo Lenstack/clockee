@@ -445,9 +445,7 @@ func MagicLinkVerify(ctx context.Context, req *dto.MagicLinkVerifyRequest) (*dto
 		&user.Id, &user.Name, &user.Email, &user.EmailVerified, &user.Image, &user.Role,
 		&user.Banned, &user.BanReason, &user.BanExpires, &user.TwoFactorEnabled, &user.StripeCustomerId, &user.CreatedAt, &user.UpdatedAt)
 	if err != nil {
-		if err != sqldb.ErrNoRows {
-			return nil, errors.New("failed to fetch user: " + err.Error())
-		}
+
 		// Create new user
 		userID := uuid.New().String()
 		user = entities.User{
