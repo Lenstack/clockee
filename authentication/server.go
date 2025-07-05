@@ -320,7 +320,7 @@ func RefreshToken(ctx context.Context, req *dto.RefreshTokenRequest) (*dto.Refre
 	}
 
 	// Check if token is blacklisted
-	if _, err := Blacklist.Get(ctx, req.RefreshToken); err == nil {
+	if _, err = Blacklist.Get(ctx, req.RefreshToken); err == nil {
 		return nil, errors.New("refresh token is blacklisted")
 	}
 
