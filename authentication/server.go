@@ -298,7 +298,7 @@ func Me(ctx context.Context) (*dto.MeResponse, error) {
 
 	return &dto.MeResponse{
 		Code:    200,
-		Message: "",
+		Message: "user has been retrieved successfully",
 		User:    &user,
 		Session: &session,
 	}, nil
