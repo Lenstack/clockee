@@ -422,7 +422,87 @@ func MagicLinkVerify(ctx context.Context, req *dto.MagicLinkVerifyRequest) (*dto
 	if err := utils.ValidateStruct(req); err != nil {
 		return nil, err
 	}
-	return nil, nil
+
+	// Verify token
+	var verification entities.Verification
+	err := databaseManager.QueryRow(ctx, `
+		SELECT id, identifier, value, expires_at
+		FROM verifications WHERE value = $1`, req.Token).Scan(
+		&verification.Id, &verification.Identifier, &verification.Value, &verification.ExpiresAt)
+	if err != nil {
+		if err == sqldb.ErrNoRows {
+			return nil, errors.New("invalid verification token")
+		}
+		return nil, errors.New("failed to fetch verification: " + err.Error())
+	}
+
+	// Check expiration
+	if verification.ExpiresAt.Before(time.Now()) {
+		return nil, errors.New("verification token has expired")
+	}
+
+	// Find user by email
+	var user entities.User
+	err = databaseManager.QueryRow(ctx, `
+		SELECT id, name, email, email_verified, image, role, banned, ban_reason, ban_expires, two_factor_enabled, stripe_customer_id, created_at, updated_at
+		FROM users WHERE email = $1`, verification.Identifier).Scan(
+		&user.Id, &user.Name, &user.Email, &user.EmailVerified, &user.Image, &user.Role,
+		&user.Banned, &user.BanReason, &user.BanExpires, &user.TwoFactorEnabled, &user.StripeCustomerId, &user.CreatedAt, &user.UpdatedAt)
+	if err != nil {
+		return nil, errors.New("failed to fetch user: " + err.Error())
+	}
+
+	// Check if user is banned
+	if user.Banned != nil && *user.Banned {
+		return nil, errors.New("user is banned")
+	}
+
+	// Delete verification token
+	_, err = databaseManager.Exec(ctx, `DELETE FROM verifications WHERE id = $1`, verification.Id)
+	if err != nil {
+		return nil, errors.New("failed to delete verification: " + err.Error())
+	}
+
+	// Generate tokens
+	accessToken, err := utils.GenerateJWT(user.Id, secrets.SecretKey, utils.AccessToken, 15*time.Minute)
+	if err != nil {
+		return nil, errors.New("failed to generate access token: " + err.Error())
+	}
+	refreshToken, err := utils.GenerateJWT(user.Id, secrets.SecretKey, utils.RefreshToken, 30*24*time.Hour)
+	if err != nil {
+		return nil, errors.New("failed to generate refresh token: " + err.Error())
+	}
+
+	// Store session
+	sessionID := uuid.New().String()
+	session := &entities.Session{
+		Id:                    sessionID,
+		UserId:                user.Id,
+		AccessToken:           accessToken,
+		RefreshToken:          refreshToken,
+		AccessTokenExpiresAt:  utils.Ptr(time.Now().Add(15 * time.Minute)),
+		RefreshTokenExpiresAt: utils.Ptr(time.Now().Add(30 * 24 * time.Hour)),
+		CreatedAt:             utils.Ptr(time.Now()),
+		UpdatedAt:             utils.Ptr(time.Now()),
+	}
+	err = Sessions.Set(ctx, sessionID, session.UserId)
+	if err != nil {
+		return nil, errors.New("failed to cache session: " + err.Error())
+	}
+	_, err = databaseManager.Exec(ctx, `
+		INSERT INTO sessions (id, user_id, access_token, refresh_token, access_token_expires_at, refresh_token_expires_at, created_at, updated_at)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+		session.Id, session.UserId, session.AccessToken, session.RefreshToken,
+		session.AccessTokenExpiresAt, session.RefreshTokenExpiresAt, session.CreatedAt, session.UpdatedAt)
+	if err != nil {
+		return nil, errors.New("failed to create session: " + err.Error())
+	}
+
+	return &dto.MagicLinkVerifyResponse{
+		AccessToken:  accessToken,
+		RefreshToken: refreshToken,
+		ExpiresAt:    time.Now().Add(15 * time.Minute).Unix(),
+	}, nil
 }
 
 //encore:api public method=POST path=/sign_in/social
