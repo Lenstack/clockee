@@ -378,17 +378,6 @@ func SignInMagicLink(ctx context.Context, req *dto.SignInMagicLinkRequest) (*dto
 		return nil, err
 	}
 
-	// Find user by email
-	var userID string
-	err := databaseManager.QueryRow(ctx, `
-		SELECT id FROM users WHERE email = $1`, req.Email).Scan(&userID)
-	if err != nil {
-		if err == sqldb.ErrNoRows {
-			return nil, errors.New("user not found")
-		}
-		return nil, errors.New("failed to find user: " + err.Error())
-	}
-
 	// Generate verification token
 	token, err := utils.GenerateRandomToken(32)
 	if err != nil {
@@ -423,9 +412,16 @@ func MagicLinkVerify(ctx context.Context, req *dto.MagicLinkVerifyRequest) (*dto
 		return nil, err
 	}
 
+	// Start transaction
+	tx, err := databaseManager.Begin(ctx)
+	if err != nil {
+		return nil, errors.New("failed to begin transaction: " + err.Error())
+	}
+	defer tx.Rollback()
+
 	// Verify token
 	var verification entities.Verification
-	err := databaseManager.QueryRow(ctx, `
+	err = tx.QueryRow(ctx, `
 		SELECT id, identifier, value, expires_at
 		FROM verifications WHERE value = $1`, req.Token).Scan(
 		&verification.Id, &verification.Identifier, &verification.Value, &verification.ExpiresAt)
@@ -441,15 +437,52 @@ func MagicLinkVerify(ctx context.Context, req *dto.MagicLinkVerifyRequest) (*dto
 		return nil, errors.New("verification token has expired")
 	}
 
-	// Find user by email
+	// Check if user exists
 	var user entities.User
-	err = databaseManager.QueryRow(ctx, `
+	err = tx.QueryRow(ctx, `
 		SELECT id, name, email, email_verified, image, role, banned, ban_reason, ban_expires, two_factor_enabled, stripe_customer_id, created_at, updated_at
 		FROM users WHERE email = $1`, verification.Identifier).Scan(
 		&user.Id, &user.Name, &user.Email, &user.EmailVerified, &user.Image, &user.Role,
 		&user.Banned, &user.BanReason, &user.BanExpires, &user.TwoFactorEnabled, &user.StripeCustomerId, &user.CreatedAt, &user.UpdatedAt)
 	if err != nil {
-		return nil, errors.New("failed to fetch user: " + err.Error())
+		if err != sqldb.ErrNoRows {
+			return nil, errors.New("failed to fetch user: " + err.Error())
+		}
+		// Create new user
+		userID := uuid.New().String()
+		user = entities.User{
+			Id:            userID,
+			Name:          verification.Identifier, // Default name is email
+			Email:         verification.Identifier,
+			EmailVerified: true, // Verified by magic link
+			CreatedAt:     utils.Ptr(time.Now()),
+			UpdatedAt:     utils.Ptr(time.Now()),
+		}
+		_, err = tx.Exec(ctx, `
+			INSERT INTO users (id, name, email, email_verified, created_at, updated_at)
+			VALUES ($1, $2, $3, $4, $5, $6)`,
+			user.Id, user.Name, user.Email, user.EmailVerified, user.CreatedAt, user.UpdatedAt)
+		if err != nil {
+			return nil, errors.New("failed to create user: " + err.Error())
+		}
+
+		// Create account (no password for magic link)
+		accountID := uuid.New().String()
+		account := entities.Account{
+			Id:         accountID,
+			AccountId:  accountID,
+			ProviderId: "magic_link",
+			UserId:     userID,
+			CreatedAt:  utils.Ptr(time.Now()),
+			UpdatedAt:  utils.Ptr(time.Now()),
+		}
+		_, err = tx.Exec(ctx, `
+			INSERT INTO accounts (id, account_id, provider_id, user_id, created_at, updated_at)
+			VALUES ($1, $2, $3, $4, $5, $6)`,
+			account.Id, account.AccountId, account.ProviderId, account.UserId, account.CreatedAt, account.UpdatedAt)
+		if err != nil {
+			return nil, errors.New("failed to create account: " + err.Error())
+		}
 	}
 
 	// Check if user is banned
@@ -457,8 +490,8 @@ func MagicLinkVerify(ctx context.Context, req *dto.MagicLinkVerifyRequest) (*dto
 		return nil, errors.New("user is banned")
 	}
 
-	// Delete verification token
-	_, err = databaseManager.Exec(ctx, `DELETE FROM verifications WHERE id = $1`, verification.Id)
+	// Delete verification token to prevent reuse
+	_, err = tx.Exec(ctx, `DELETE FROM verifications WHERE id = $1`, verification.Id)
 	if err != nil {
 		return nil, errors.New("failed to delete verification: " + err.Error())
 	}
@@ -489,13 +522,18 @@ func MagicLinkVerify(ctx context.Context, req *dto.MagicLinkVerifyRequest) (*dto
 	if err != nil {
 		return nil, errors.New("failed to cache session: " + err.Error())
 	}
-	_, err = databaseManager.Exec(ctx, `
+	_, err = tx.Exec(ctx, `
 		INSERT INTO sessions (id, user_id, access_token, refresh_token, access_token_expires_at, refresh_token_expires_at, created_at, updated_at)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
 		session.Id, session.UserId, session.AccessToken, session.RefreshToken,
 		session.AccessTokenExpiresAt, session.RefreshTokenExpiresAt, session.CreatedAt, session.UpdatedAt)
 	if err != nil {
 		return nil, errors.New("failed to create session: " + err.Error())
+	}
+
+	// Commit transaction
+	if err := tx.Commit(); err != nil {
+		return nil, errors.New("failed to commit transaction: " + err.Error())
 	}
 
 	return &dto.MagicLinkVerifyResponse{
