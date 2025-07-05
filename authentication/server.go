@@ -1062,7 +1062,71 @@ func GetMembers(ctx context.Context, organizationId string) (*dto.GetMembersResp
 
 //encore:api auth method=DELETE path=/organizations/:organizationId/members/:memberId
 func DeleteMember(ctx context.Context, organizationId string, memberId string) (*dto.DeleteMemberResponse, error) {
-	return nil, nil
+	// Get authenticated user
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	// Start transaction
+	tx, err := databaseManager.Begin(ctx)
+	if err != nil {
+		return nil, errors.New("failed to begin transaction: " + err.Error())
+	}
+	defer tx.Rollback()
+
+	// Verify user is admin
+	var role string
+	err = tx.QueryRow(ctx, `
+		SELECT role FROM members WHERE user_id = $1 AND organization_id = $2`,
+		userID, organizationId).Scan(&role)
+	if err != nil {
+		if err == sqldb.ErrNoRows {
+			return nil, errors.New("user is not a member of the organization")
+		}
+		return nil, errors.New("failed to verify membership: " + err.Error())
+	}
+	if role != "admin" {
+		return nil, errors.New("only admins can delete members")
+	}
+
+	// Verify member exists
+	var count int
+	err = tx.QueryRow(ctx, `
+		SELECT COUNT(*) FROM members WHERE id = $1 AND organization_id = $2`,
+		memberId, organizationId).Scan(&count)
+	if err != nil {
+		return nil, errors.New("failed to verify member: " + err.Error())
+	}
+	if count == 0 {
+		return nil, errors.New("member not found")
+	}
+
+	// Prevent self-deletion
+	var memberUserID string
+	err = tx.QueryRow(ctx, `SELECT user_id FROM members WHERE id = $1`, memberId).Scan(&memberUserID)
+	if err != nil {
+		return nil, errors.New("failed to fetch member: " + err.Error())
+	}
+	if memberUserID == string(userID) {
+		return nil, errors.New("cannot delete yourself")
+	}
+
+	// Delete member
+	_, err = tx.Exec(ctx, `DELETE FROM members WHERE id = $1`, memberId)
+	if err != nil {
+		return nil, errors.New("failed to delete member: " + err.Error())
+	}
+
+	// Commit transaction
+	if err := tx.Commit(); err != nil {
+		return nil, errors.New("failed to commit transaction: " + err.Error())
+	}
+
+	return &dto.DeleteMemberResponse{
+		Code:    200,
+		Message: "member deleted successfully",
+	}, nil
 }
 
 //encore:api auth method=PATCH path=/organizations/:organizationId/members/:memberId/role
