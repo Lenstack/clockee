@@ -238,7 +238,10 @@ func SignOut(ctx context.Context, req *dto.SignOutRequest) (*dto.SignOutResponse
 	if err != nil {
 		return nil, errors.New("failed to delete session: " + err.Error())
 	}
-	return nil, nil
+	return &dto.SignOutResponse{
+		Code:    200,
+		Message: "sign out has been successful",
+	}, nil
 }
 
 //encore:api auth method=POST path=/me
