@@ -399,7 +399,37 @@ func SignInSocial(ctx context.Context, req *dto.SignInSocialRequest) (*dto.SignI
 
 //encore:api auth method=GET path=/organizations
 func GetOrganizations(ctx context.Context) (*dto.GetOrganizationsResponse, error) {
-	return nil, nil
+	// Get authenticated user
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	// Fetch organizations from members
+	rows, err := databaseManager.Query(ctx, `
+		SELECT o.id, o.name, o.slug, o.image, o.metadata, o.created_at, o.updated_at
+		FROM organizations o
+		JOIN members m ON o.id = m.organization_id
+		WHERE m.user_id = $1`, userID)
+	if err != nil {
+		return nil, errors.New("failed to fetch organizations: " + err.Error())
+	}
+	defer rows.Close()
+
+	organizations := []*entities.Organization{}
+	for rows.Next() {
+		var org entities.Organization
+		err := rows.Scan(&org.Id, &org.Name, &org.Slug, &org.Image, &org.Metadata, &org.CreatedAt, &org.UpdatedAt)
+		if err != nil {
+			return nil, errors.New("failed to scan organization: " + err.Error())
+		}
+		organizations = append(organizations, &org)
+	}
+	return &dto.GetOrganizationsResponse{
+		Code:          200,
+		Message:       "organizations has been fetched",
+		Organizations: organizations,
+	}, nil
 }
 
 //encore:api auth method=GET path=/organizations/:organizationId
