@@ -9,6 +9,7 @@ import (
 	"encore.app/authentication/entities"
 	"encore.app/authentication/utils"
 	"encore.dev/beta/auth"
+	"encore.dev/rlog"
 	"encore.dev/storage/cache"
 	"encore.dev/storage/objects"
 	"encore.dev/storage/sqldb"
@@ -376,7 +377,43 @@ func SignInMagicLink(ctx context.Context, req *dto.SignInMagicLinkRequest) (*dto
 	if err := utils.ValidateStruct(req); err != nil {
 		return nil, err
 	}
-	return nil, nil
+
+	// Find user by email
+	var userID string
+	err := databaseManager.QueryRow(ctx, `
+		SELECT id FROM users WHERE email = $1`, req.Email).Scan(&userID)
+	if err != nil {
+		if err == sqldb.ErrNoRows {
+			return nil, errors.New("user not found")
+		}
+		return nil, errors.New("failed to find user: " + err.Error())
+	}
+
+	// Generate verification token
+	token, err := utils.GenerateRandomToken(32)
+	if err != nil {
+		return nil, errors.New("failed to generate verification token: " + err.Error())
+	}
+
+	// Insert verification token
+	verificationID := uuid.New().String()
+	expiresAt := time.Now().Add(15 * time.Minute)
+	_, err = databaseManager.Exec(ctx, `
+		INSERT INTO verifications (id, identifier, value, expires_at, created_at, updated_at)
+		VALUES ($1, $2, $3, $4, $5, $6)`,
+		verificationID, req.Email, token, expiresAt, time.Now(), time.Now())
+	if err != nil {
+		return nil, errors.New("failed to create verification: " + err.Error())
+	}
+
+	// TODO: Send magic link email (out of scope, simulate with log)
+	// log.Printf("Magic link sent to %s: %s", req.Email, token)
+	rlog.Info("Magic link sent to %s: %s", req.Email, token)
+
+	return &dto.SignInMagicLinkResponse{
+		Code:    200,
+		Message: "magic link has been sent",
+	}, nil
 }
 
 //encore:api public method=POST path=/magic-link/verify
