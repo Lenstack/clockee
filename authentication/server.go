@@ -413,7 +413,64 @@ func CreateOrganization(ctx context.Context, req *dto.CreateOrganizationRequest)
 	if err := utils.ValidateStruct(req); err != nil {
 		return nil, err
 	}
-	return nil, nil
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	// Start transaction
+	tx, err := databaseManager.Begin(ctx)
+	if err != nil {
+		return nil, errors.New("failed to begin transaction: " + err.Error())
+	}
+	defer tx.Rollback()
+
+	// Check if slug exists
+	var count int
+	err = tx.QueryRow(ctx, "SELECT COUNT(*) FROM organizations WHERE slug = $1", req.Slug).Scan(&count)
+	if err != nil {
+		return nil, errors.New("failed to check slug: " + err.Error())
+	}
+	if count > 0 {
+		return nil, errors.New("slug already exists")
+	}
+
+	// Insert organization
+	orgID := uuid.New().String()
+	org := &entities.Organization{
+		Id:        orgID,
+		Name:      req.Name,
+		Slug:      req.Slug,
+		CreatedAt: utils.Ptr(time.Now()),
+		UpdatedAt: utils.Ptr(time.Now()),
+	}
+	_, err = tx.Exec(ctx, `
+		INSERT INTO organizations (id, name, slug, created_at, updated_at)
+		VALUES ($1, $2, $3, $4, $5)`,
+		org.Id, org.Name, org.Slug, org.CreatedAt, org.UpdatedAt)
+	if err != nil {
+		return nil, errors.New("failed to create organization: " + err.Error())
+	}
+
+	// Insert member
+	memberID := uuid.New().String()
+	_, err = tx.Exec(ctx, `
+		INSERT INTO members (id, organization_id, user_id, role, created_at, updated_at)
+		VALUES ($1, $2, $3, $4, $5, $6)`,
+		memberID, orgID, userID, "owner", time.Now(), time.Now())
+	if err != nil {
+		return nil, errors.New("failed to create member: " + err.Error())
+	}
+
+	// Commit transaction
+	if err := tx.Commit(); err != nil {
+		return nil, errors.New("failed to commit transaction: " + err.Error())
+	}
+
+	return &dto.CreateOrganizationResponse{
+		Code:    201,
+		Message: "organization has been created successfully",
+	}, nil
 }
 
 //encore:api auth method=PUT path=/organizations/:organizationId
