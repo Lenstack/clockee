@@ -1135,5 +1135,63 @@ func UpdateMemberRole(ctx context.Context, organizationId string, memberId strin
 	if err := utils.ValidateStruct(req); err != nil {
 		return nil, err
 	}
-	return nil, nil
+
+	// Get authenticated user
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	// Start transaction
+	tx, err := databaseManager.Begin(ctx)
+	if err != nil {
+		return nil, errors.New("failed to begin transaction: " + err.Error())
+	}
+	defer tx.Rollback()
+
+	// Verify user is admin
+	var role string
+	err = tx.QueryRow(ctx, `
+		SELECT role FROM members WHERE user_id = $1 AND organization_id = $2`,
+		userID, organizationId).Scan(&role)
+	if err != nil {
+		if err == sqldb.ErrNoRows {
+			return nil, errors.New("user is not a member of the organization")
+		}
+		return nil, errors.New("failed to verify membership: " + err.Error())
+	}
+	if role != "admin" {
+		return nil, errors.New("only admins can update member roles")
+	}
+
+	// Verify member exists
+	var member entities.Member
+	err = tx.QueryRow(ctx, `
+		SELECT id, organization_id, user_id, role, created_at, updated_at
+		FROM members WHERE id = $1 AND organization_id = $2`,
+		memberId, organizationId).Scan(
+		&member.Id, &member.OrganizationId, &member.UserId, &member.Role, &member.CreatedAt, &member.UpdatedAt)
+	if err != nil {
+		if err == sqldb.ErrNoRows {
+			return nil, errors.New("member not found")
+		}
+		return nil, errors.New("failed to fetch member: " + err.Error())
+	}
+
+	// Update member role
+	member.Role = req.Role
+	member.UpdatedAt = utils.Ptr(time.Now())
+	_, err = tx.Exec(ctx, `
+		UPDATE members SET role = $1, updated_at = $2 WHERE id = $3`,
+		member.Role, member.UpdatedAt, member.Id)
+	if err != nil {
+		return nil, errors.New("failed to update member role: " + err.Error())
+	}
+
+	// Commit transaction
+	if err := tx.Commit(); err != nil {
+		return nil, errors.New("failed to commit transaction: " + err.Error())
+	}
+
+	return &dto.UpdateMemberRoleResponse{Member: &member}, nil
 }
