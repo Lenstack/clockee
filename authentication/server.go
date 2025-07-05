@@ -164,6 +164,11 @@ func SignIn(ctx context.Context, req *dto.SignInRequest) (*dto.SignInResponse, e
 		return nil, errors.New("user is banned")
 	}
 
+	// Check if email is verified
+	if !user.EmailVerified {
+		return nil, errors.New("email is not verified")
+	}
+
 	// Generate tokens
 	accessToken, err := utils.GenerateJWT(user.Id, secrets.SecretKey, utils.AccessToken, 15*time.Minute)
 	if err != nil {
