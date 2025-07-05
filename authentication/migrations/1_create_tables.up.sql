@@ -1,6 +1,6 @@
 -- Table: users
 -- Stores user information, including authentication and profile details
-CREATE TABLE users (
+CREATE TABLE IF NOT EXISTS users (
     id UUID PRIMARY KEY,
     name TEXT NOT NULL,
     email VARCHAR(255) NOT NULL UNIQUE,
@@ -22,7 +22,7 @@ CREATE INDEX idx_users_stripe_customer_id ON users (stripe_customer_id);
 
 -- Table: organizations
 -- Stores organization details, including name, slug, and metadata
-CREATE TABLE organizations (
+CREATE TABLE IF NOT EXISTS organizations (
     id UUID PRIMARY KEY,
     name TEXT NOT NULL,
     slug VARCHAR(255) NOT NULL UNIQUE,
@@ -37,7 +37,7 @@ CREATE INDEX idx_organizations_slug ON organizations (slug);
 
 -- Table: accounts
 -- Stores authentication provider details for users
-CREATE TABLE accounts (
+CREATE TABLE IF NOT EXISTS accounts (
     id UUID PRIMARY KEY,
     account_id TEXT NOT NULL UNIQUE,
     provider_id TEXT NOT NULL,
@@ -59,7 +59,7 @@ CREATE INDEX idx_accounts_account_id ON accounts (account_id);
 
 -- Table: invitations
 -- Stores organization invitations sent to users
-CREATE TABLE invitations (
+CREATE TABLE IF NOT EXISTS invitations (
     id UUID PRIMARY KEY,
     organization_id UUID NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
     inviter_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -78,7 +78,7 @@ CREATE INDEX idx_invitations_email ON invitations (email);
 
 -- Table: members
 -- Stores organization membership details
-CREATE TABLE members (
+CREATE TABLE IF NOT EXISTS members (
     id UUID PRIMARY KEY,
     organization_id UUID NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
     user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -93,7 +93,7 @@ CREATE INDEX idx_members_user_id ON members (user_id);
 
 -- Table: sessions
 -- Stores user session information for authentication
-CREATE TABLE sessions (
+CREATE TABLE IF NOT EXISTS sessions (
     id UUID PRIMARY KEY,
     user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     access_token TEXT NOT NULL UNIQUE,
@@ -110,12 +110,12 @@ CREATE TABLE sessions (
 
 -- Indices for frequent queries
 CREATE INDEX idx_sessions_user_id ON sessions (user_id);
-CREATE INDEX idx_sessions_token ON sessions (token);
+CREATE INDEX idx_sessions_access_token ON sessions (access_token);
 CREATE INDEX idx_sessions_active_organization_id ON sessions (active_organization_id);
 
 -- Table: subscriptions
 -- Stores subscription details for billing
-CREATE TABLE subscriptions (
+CREATE TABLE IF NOT EXISTS subscriptions (
     id UUID PRIMARY KEY,
     plan TEXT NOT NULL,
     reference_id TEXT NOT NULL UNIQUE,
@@ -136,7 +136,7 @@ CREATE INDEX idx_subscriptions_reference_id ON subscriptions (reference_id);
 
 -- Table: two_factor
 -- Stores two-factor authentication details for users
-CREATE TABLE two_factor (
+CREATE TABLE IF NOT EXISTS two_factor (
     id UUID PRIMARY KEY,
     user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     secret TEXT NOT NULL,
@@ -150,7 +150,7 @@ CREATE INDEX idx_two_factor_user_id ON two_factor (user_id);
 
 -- Table: verifications
 -- Stores verification tokens for user actions (e.g., email verification)
-CREATE TABLE verifications (
+CREATE TABLE IF NOT EXISTS verifications (
     id UUID PRIMARY KEY,
     identifier TEXT NOT NULL,
     value TEXT NOT NULL,
