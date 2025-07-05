@@ -612,12 +612,95 @@ func UpdateOrganization(ctx context.Context, organizationId string, req *dto.Upd
 
 //encore:api auth method=DELETE path=/organizations/:organizationId
 func DeleteOrganization(ctx context.Context, organizationId string) (*dto.DeleteOrganizationResponse, error) {
-	return nil, nil
+	// Get authenticated user
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	// Start transaction
+	tx, err := databaseManager.Begin(ctx)
+	if err != nil {
+		return nil, errors.New("failed to begin transaction: " + err.Error())
+	}
+	defer tx.Rollback()
+
+	// Verify user is admin
+	var role string
+	err = tx.QueryRow(ctx, `
+		SELECT role FROM members WHERE user_id = $1 AND organization_id = $2`,
+		userID, organizationId).Scan(&role)
+	if err != nil {
+		if err == sqldb.ErrNoRows {
+			return nil, errors.New("user is not a member of the organization")
+		}
+		return nil, errors.New("failed to verify membership: " + err.Error())
+	}
+	if role != "admin" {
+		return nil, errors.New("only admins can delete organizations")
+	}
+
+	// Delete organization (cascades to members and invitations)
+	_, err = tx.Exec(ctx, `DELETE FROM organizations WHERE id = $1`, organizationId)
+	if err != nil {
+		return nil, errors.New("failed to delete organization: " + err.Error())
+	}
+
+	// Commit transaction
+	if err := tx.Commit(); err != nil {
+		return nil, errors.New("failed to commit transaction: " + err.Error())
+	}
+
+	return &dto.DeleteOrganizationResponse{
+		Code:    200,
+		Message: "organization has been deleted successfully",
+	}, nil
 }
 
 //encore:api auth method=GET path=/organizations/:organizationId/invitations
 func GetInvitations(ctx context.Context, organizationId string) (*dto.GetInvitationsResponse, error) {
-	return nil, nil
+	// Get authenticated user
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	// Verify user is admin
+	var role string
+	err := databaseManager.QueryRow(ctx, `
+		SELECT role FROM members WHERE user_id = $1 AND organization_id = $2`,
+		userID, organizationId).Scan(&role)
+	if err != nil {
+		if err == sqldb.ErrNoRows {
+			return nil, errors.New("user is not a member of the organization")
+		}
+		return nil, errors.New("failed to verify membership: " + err.Error())
+	}
+	if role != "admin" {
+		return nil, errors.New("only admins can view invitations")
+	}
+
+	// Fetch invitations
+	rows, err := databaseManager.Query(ctx, `
+		SELECT id, organization_id, inviter_id, email, role, status, expires_at, created_at, updated_at
+		FROM invitations WHERE organization_id = $1`, organizationId)
+	if err != nil {
+		return nil, errors.New("failed to fetch invitations: " + err.Error())
+	}
+	defer rows.Close()
+
+	invitations := []*entities.Invitation{}
+	for rows.Next() {
+		var inv entities.Invitation
+		err := rows.Scan(&inv.Id, &inv.OrganizationId, &inv.InviterId, &inv.Email, &inv.Role,
+			&inv.Status, &inv.ExpiresAt, &inv.CreatedAt, &inv.UpdatedAt)
+		if err != nil {
+			return nil, errors.New("failed to scan invitation: " + err.Error())
+		}
+		invitations = append(invitations, &inv)
+	}
+
+	return &dto.GetInvitationsResponse{Invitations: invitations}, nil
 }
 
 //encore:api auth method=POST path=/organizations/:organizationId/invitations
