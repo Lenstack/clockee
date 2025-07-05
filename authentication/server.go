@@ -1005,7 +1005,59 @@ func RejectInvitation(ctx context.Context, organizationId string, invitationId s
 
 //encore:api auth method=GET path=/organizations/:organizationId/members
 func GetMembers(ctx context.Context, organizationId string) (*dto.GetMembersResponse, error) {
-	return nil, nil
+	// Get authenticated user
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	// Verify membership
+	var count int
+	err := databaseManager.QueryRow(ctx, `
+		SELECT COUNT(*) FROM members WHERE user_id = $1 AND organization_id = $2`,
+		userID, organizationId).Scan(&count)
+	if err != nil {
+		return nil, errors.New("failed to verify membership: " + err.Error())
+	}
+	if count == 0 {
+		return nil, errors.New("user is not a member of the organization")
+	}
+
+	// Fetch members
+	rows, err := databaseManager.Query(ctx, `
+		SELECT m.id, m.organization_id, m.user_id, m.role, m.created_at, m.updated_at, u.name, u.email
+		FROM members m
+		JOIN users u ON m.user_id = u.id
+		WHERE m.organization_id = $1`, organizationId)
+	if err != nil {
+		return nil, errors.New("failed to fetch members: " + err.Error())
+	}
+	defer rows.Close()
+
+	members := []*entities.Member{}
+	for rows.Next() {
+		var member entities.Member
+		var name, email string
+		err := rows.Scan(&member.Id, &member.OrganizationId, &member.UserId, &member.Role,
+			&member.CreatedAt, &member.UpdatedAt, &name, &email)
+		if err != nil {
+			return nil, errors.New("failed to scan member: " + err.Error())
+		}
+		members = append(members, &entities.Member{
+			Id:             member.Id,
+			OrganizationId: member.OrganizationId,
+			UserId:         member.UserId,
+			Role:           member.Role,
+			CreatedAt:      member.CreatedAt,
+			UpdatedAt:      member.UpdatedAt,
+		})
+	}
+
+	return &dto.GetMembersResponse{
+		Code:    200,
+		Message: "members fetched successfully",
+		Members: members,
+	}, nil
 }
 
 //encore:api auth method=DELETE path=/organizations/:organizationId/members/:memberId
