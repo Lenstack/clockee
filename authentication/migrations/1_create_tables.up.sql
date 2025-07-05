@@ -7,13 +7,13 @@ CREATE TABLE IF NOT EXISTS users (
     email_verified BOOLEAN NOT NULL,
     image TEXT,
     role TEXT,
-    banned BOOLEAN,
+    banned BOOLEAN DEFAULT FALSE,
     ban_reason TEXT,
     ban_expires TIMESTAMP WITH TIME ZONE,
-    two_factor_enabled BOOLEAN,
+    two_factor_enabled BOOLEAN DEFAULT FALSE,
     stripe_customer_id TEXT,
-    created_at TIMESTAMP WITH TIME ZONE,
-    updated_at TIMESTAMP WITH TIME ZONE
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
 
 -- Indices for frequent queries
@@ -27,9 +27,9 @@ CREATE TABLE IF NOT EXISTS organizations (
     name TEXT NOT NULL,
     slug VARCHAR(255) NOT NULL UNIQUE,
     image TEXT,
-    metadata JSONB,
-    created_at TIMESTAMP WITH TIME ZONE,
-    updated_at TIMESTAMP WITH TIME ZONE
+    metadata JSONB DEFAULT '{}'::JSONB,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
 
 -- Index for lookups by slug
@@ -49,8 +49,8 @@ CREATE TABLE IF NOT EXISTS accounts (
     refresh_token_expires_at TIMESTAMP WITH TIME ZONE,
     scope TEXT,
     password TEXT,
-    created_at TIMESTAMP WITH TIME ZONE,
-    updated_at TIMESTAMP WITH TIME ZONE
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
 
 -- Indices for frequent queries
@@ -66,9 +66,9 @@ CREATE TABLE IF NOT EXISTS invitations (
     email VARCHAR(255) NOT NULL,
     role TEXT,
     status TEXT NOT NULL,
-    expires_at TIMESTAMP WITH TIME ZONE,
-    created_at TIMESTAMP WITH TIME ZONE,
-    updated_at TIMESTAMP WITH TIME ZONE
+    expires_at TIMESTAMP WITH TIME ZONE NOT NULL,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
 
 -- Indices for frequent queries
@@ -83,8 +83,8 @@ CREATE TABLE IF NOT EXISTS members (
     organization_id UUID NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
     user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     role TEXT NOT NULL,
-    created_at TIMESTAMP WITH TIME ZONE,
-    updated_at TIMESTAMP WITH TIME ZONE
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
 
 -- Indices for frequent queries
@@ -102,10 +102,10 @@ CREATE TABLE IF NOT EXISTS sessions (
     user_agent TEXT,
     impersonated_by TEXT,
     active_organization_id UUID REFERENCES organizations(id) ON DELETE SET NULL,
-    access_token_expires_at TIMESTAMP WITH TIME ZONE,
-    refresh_token_expires_at TIMESTAMP WITH TIME ZONE,
-    created_at TIMESTAMP WITH TIME ZONE,
-    updated_at TIMESTAMP WITH TIME ZONE
+    access_token_expires_at TIMESTAMP WITH TIME ZONE NOT NULL,
+    refresh_token_expires_at TIMESTAMP WITH TIME ZONE NOT NULL,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
 
 -- Indices for frequent queries
@@ -124,10 +124,10 @@ CREATE TABLE IF NOT EXISTS subscriptions (
     status TEXT,
     period_start TIMESTAMP WITH TIME ZONE,
     period_end TIMESTAMP WITH TIME ZONE,
-    cancel_at_period_end BOOLEAN,
+    cancel_at_period_end BOOLEAN DEFAULT FALSE,
     seats INTEGER,
-    created_at TIMESTAMP WITH TIME ZONE,
-    updated_at TIMESTAMP WITH TIME ZONE
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
 
 -- Indices for frequent queries
@@ -141,8 +141,8 @@ CREATE TABLE IF NOT EXISTS two_factor (
     user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     secret TEXT NOT NULL,
     backup_codes TEXT NOT NULL,
-    created_at TIMESTAMP WITH TIME ZONE,
-    updated_at TIMESTAMP WITH TIME ZONE
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
 
 -- Index for frequent queries
@@ -155,8 +155,8 @@ CREATE TABLE IF NOT EXISTS verifications (
     identifier TEXT NOT NULL,
     value TEXT NOT NULL,
     expires_at TIMESTAMP WITH TIME ZONE NOT NULL,
-    created_at TIMESTAMP WITH TIME ZONE,
-    updated_at TIMESTAMP WITH TIME ZONE
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
 
 -- Indices for frequent queries
