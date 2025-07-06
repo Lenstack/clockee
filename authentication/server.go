@@ -497,14 +497,14 @@ func ResetPassword(ctx context.Context, req *dto.ResetPasswordRequest) (*dto.Res
 		return nil, errors.New("failed to fetch user: " + err.Error())
 	}
 
-	// Verify user has a password-based account
+	// Verify user has a email-based account
 	var accountID string
 	err = tx.QueryRow(ctx, `
 		SELECT id FROM accounts WHERE user_id = $1 AND provider_id = $2`,
-		userID, "password").Scan(&accountID)
+		userID, "email").Scan(&accountID)
 	if err != nil {
 		if err == sqldb.ErrNoRows {
-			return nil, errors.New("no password-based account found")
+			return nil, errors.New("no email-based account found")
 		}
 		return nil, errors.New("failed to fetch account: " + err.Error())
 	}
