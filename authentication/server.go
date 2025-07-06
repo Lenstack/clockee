@@ -389,6 +389,24 @@ func RefreshToken(ctx context.Context, req *dto.RefreshTokenRequest) (*dto.Refre
 	}, nil
 }
 
+//encore:api public method=POST path=/forget-password
+func ForgetPassword(ctx context.Context, req *dto.ForgetPasswordRequest) (*dto.ForgetPasswordResponse, error) {
+	// Validate the request body
+	if err := utils.ValidateStruct(req); err != nil {
+		return nil, err
+	}
+	return nil, nil
+}
+
+//encore:api public method=POST path=/reset-password
+func ResetPassword(ctx context.Context, req *dto.ResetPasswordRequest) (*dto.ResetPasswordResponse, error) {
+	// Validate the request body
+	if err := utils.ValidateStruct(req); err != nil {
+		return nil, err
+	}
+	return nil, nil
+}
+
 //encore:api public method=POST path=/sign_in/magic-link
 func SignInMagicLink(ctx context.Context, req *dto.SignInMagicLinkRequest) (*dto.SignInMagicLinkResponse, error) {
 	// Validate the request body
