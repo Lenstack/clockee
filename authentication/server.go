@@ -1590,10 +1590,10 @@ func EnableTwoFactor(ctx context.Context, req *dto.EnableTwoFactorRequest) (*dto
 
 	// Generate backup codes
 	backupCodes := make([]string, 8)
-	for i := 0; i < 8; i++ {
-		code, err := utils.GenerateRandomToken(8)
-		if err != nil {
-			return nil, errors.New("failed to generate backup code: " + err.Error())
+	for i := range backupCodes {
+		code, genErr := utils.GenerateRandomToken(8)
+		if genErr != nil {
+			return nil, errors.New("failed to generate backup code: " + genErr.Error())
 		}
 		backupCodes[i] = code
 	}
@@ -1751,10 +1751,10 @@ func GenerateBackupCodes(ctx context.Context) (*dto.GenerateBackupCodesResponse,
 
 	// Generate new backup codes
 	backupCodes := make([]string, 8)
-	for i := 0; i < 8; i++ {
-		code, err := utils.GenerateRandomToken(8)
-		if err != nil {
-			return nil, errors.New("failed to generate backup code: " + err.Error())
+	for i := range backupCodes {
+		code, genErr := utils.GenerateRandomToken(8)
+		if genErr != nil {
+			return nil, errors.New("failed to generate backup code: " + genErr.Error())
 		}
 		backupCodes[i] = code
 	}
