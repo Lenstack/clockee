@@ -410,7 +410,7 @@ func ForgetPassword(ctx context.Context, req *dto.ForgetPasswordRequest) (*dto.F
 		}
 		return nil, errors.New("failed to find user: " + err.Error())
 	}
-	rlog.Info("User found with email: %s", req.Email)
+
 	// Verify user has a password-based account
 	var count int
 	err = databaseManager.QueryRow(ctx, `
