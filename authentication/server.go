@@ -1405,5 +1405,53 @@ func VerifyEmail(ctx context.Context, req *dto.VerifyEmailRequest) (*dto.VerifyE
 	if err := utils.ValidateStruct(req); err != nil {
 		return nil, errors.New("invalid request: " + err.Error())
 	}
-	return nil, nil
+
+	// Start transaction
+	tx, err := databaseManager.Begin(ctx)
+	if err != nil {
+		return nil, errors.New("failed to begin transaction: " + err.Error())
+	}
+	defer tx.Rollback()
+
+	// Verify token
+	var verification entities.Verification
+	err = tx.QueryRow(ctx, `
+		SELECT id, identifier, value, expires_at
+		FROM verifications WHERE value = $1`, req.Token).Scan(
+		&verification.Id, &verification.Identifier, &verification.Value, &verification.ExpiresAt)
+	if err != nil {
+		if err == sqldb.ErrNoRows {
+			return nil, errors.New("invalid verification token")
+		}
+		return nil, errors.New("failed to fetch verification: " + err.Error())
+	}
+
+	// Check expiration
+	if verification.ExpiresAt.Before(time.Now()) {
+		return nil, errors.New("verification token has expired")
+	}
+
+	// Update user email_verified
+	_, err = tx.Exec(ctx, `
+		UPDATE users SET email_verified = $1, updated_at = $2 WHERE email = $3`,
+		true, time.Now(), verification.Identifier)
+	if err != nil {
+		return nil, errors.New("failed to verify email: " + err.Error())
+	}
+
+	// Delete verification token
+	_, err = tx.Exec(ctx, `DELETE FROM verifications WHERE id = $1`, verification.Id)
+	if err != nil {
+		return nil, errors.New("failed to delete verification: " + err.Error())
+	}
+
+	// Commit transaction
+	if err := tx.Commit(); err != nil {
+		return nil, errors.New("failed to commit transaction: " + err.Error())
+	}
+
+	return &dto.VerifyEmailResponse{
+		Code:    200,
+		Message: "email verified successfully",
+	}, nil
 }
