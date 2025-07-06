@@ -1424,6 +1424,18 @@ func SendEmailVerification(ctx context.Context, req *dto.SendEmailVerificationRe
 		return nil, errors.New("email not registered")
 	}
 
+	// Verify email is not already verified
+	var verified bool
+	err = databaseManager.QueryRow(ctx, `
+		SELECT email_verified FROM users WHERE email = $1`,
+		req.Email).Scan(&verified)
+	if err != nil {
+		return nil, errors.New("failed to verify email: " + err.Error())
+	}
+	if verified {
+		return nil, errors.New("email already verified")
+	}
+
 	// Generate verification token
 	token, err := utils.GenerateRandomToken(32)
 	if err != nil {
