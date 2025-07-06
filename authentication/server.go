@@ -574,7 +574,7 @@ func ChangePassword(ctx context.Context, req *dto.ChangePasswordRequest) (*dto.C
 	}
 
 	// Verify current password
-	if err := utils.ComparePassword(*account.Password, req.CurrentPassword); err != nil {
+	if err = utils.ComparePassword(*account.Password, req.CurrentPassword); err != nil {
 		return nil, errors.New("current password is incorrect")
 	}
 
