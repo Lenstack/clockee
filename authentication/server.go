@@ -124,7 +124,7 @@ func SignUp(ctx context.Context, req *dto.SignUpRequest) (*dto.SignUpResponse, e
 
 	// Insert email verification token
 	verificationId := uuid.New().String()
-	verificationToken, _ := utils.GenerateRandomToken(8)
+	verificationToken, _ := utils.GenerateRandomToken(32)
 	_, err = tx.Exec(ctx, `
 		INSERT INTO verifications (id, identifier, value, expires_at, created_at, updated_at)
 		VALUES ($1, $2, $3, $4, $5, $6)`,
