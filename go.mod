@@ -8,6 +8,7 @@ require (
 	github.com/golang-jwt/jwt/v5 v5.2.2
 	github.com/google/uuid v1.6.0
 	github.com/pquerna/otp v1.5.0
+	github.com/stripe/stripe-go/v82 v82.3.0
 	golang.org/x/crypto v0.33.0
 )
 

@@ -16,11 +16,14 @@ import (
 	"encore.dev/storage/sqldb"
 	"github.com/google/uuid"
 	"github.com/pquerna/otp/totp"
+	"github.com/stripe/stripe-go/v82"
 )
 
 // Load secrets
 var secrets struct {
-	SecretKey string
+	SecretKey           string
+	StripeSecretKey     string
+	StripeWebhookSecret string
 }
 
 // Database and cache initialization.
@@ -41,6 +44,9 @@ var Blacklist = cache.NewStringKeyspace[string](cacheManager, cache.KeyspaceConf
 	KeyPattern:    "blacklist/:key",
 	DefaultExpiry: cache.ExpireIn(30 * 24 * time.Hour),
 })
+
+// Stripe client initialization.
+var stripeClient = stripe.NewClient(secrets.StripeSecretKey)
 
 //encore:authhandler
 func AuthenticationHandler(ctx context.Context, access_token string) (auth.UID, error) {
