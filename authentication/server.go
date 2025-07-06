@@ -2070,6 +2070,6 @@ func GenerateBackupCodes(ctx context.Context) (*dto.GenerateBackupCodesResponse,
 }
 
 //encore:api public raw method=POST path=/stripe/webhook
-func StripeWebhook(w http.ResponseWriter, req *http.Request) {
+func StripeWebhook(wr http.ResponseWriter, req *http.Request) {
 
 }
