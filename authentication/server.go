@@ -3,6 +3,7 @@ package authentication
 import (
 	"context"
 	"errors"
+	"strings"
 	"time"
 
 	"encore.app/authentication/dto"
@@ -14,6 +15,7 @@ import (
 	"encore.dev/storage/objects"
 	"encore.dev/storage/sqldb"
 	"github.com/google/uuid"
+	"github.com/pquerna/otp/totp"
 )
 
 // Load secrets
@@ -1539,5 +1541,235 @@ func DeleteSession(ctx context.Context, sessionId string) (*dto.DeleteSessionRes
 	return &dto.DeleteSessionResponse{
 		Code:    200,
 		Message: "session deleted successfully",
+	}, nil
+}
+
+//encore:api auth method=POST path=/two-factor/enable
+func EnableTwoFactor(ctx context.Context, req *dto.EnableTwoFactorRequest) (*dto.EnableTwoFactorResponse, error) {
+	// Validate request
+	if err := utils.ValidateStruct(req); err != nil {
+		return nil, errors.New("invalid request: " + err.Error())
+	}
+
+	// Get authenticated user
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	// Start transaction
+	tx, err := databaseManager.Begin(ctx)
+	if err != nil {
+		return nil, errors.New("failed to begin transaction: " + err.Error())
+	}
+	defer tx.Rollback()
+
+	// Check if 2FA is already enabled
+	var count int
+	err = tx.QueryRow(ctx, `SELECT COUNT(*) FROM two_factor WHERE user_id = $1`, userID).Scan(&count)
+	if err != nil {
+		return nil, errors.New("failed to check 2FA status: " + err.Error())
+	}
+	if count > 0 {
+		return nil, errors.New("2FA already enabled")
+	}
+
+	// Generate TOTP secret
+	secret, err := totp.Generate(totp.GenerateOpts{
+		Issuer:      "Clockee",
+		AccountName: string(userID),
+	})
+	if err != nil {
+		return nil, errors.New("failed to generate TOTP secret: " + err.Error())
+	}
+
+	// Verify provided code
+	if !totp.Validate(req.Code, secret.Secret()) {
+		return nil, errors.New("invalid TOTP code")
+	}
+
+	// Generate backup codes
+	backupCodes := make([]string, 8)
+	for i := 0; i < 8; i++ {
+		code, err := utils.GenerateRandomToken(8)
+		if err != nil {
+			return nil, errors.New("failed to generate backup code: " + err.Error())
+		}
+		backupCodes[i] = code
+	}
+
+	// Store 2FA details
+	twoFactorID := uuid.New().String()
+	_, err = tx.Exec(ctx, `
+		INSERT INTO two_factor (id, user_id, secret, backup_codes, created_at, updated_at)
+		VALUES ($1, $2, $3, $4, $5, $6)`,
+		twoFactorID, userID, secret.Secret(), strings.Join(backupCodes, ","), time.Now(), time.Now())
+	if err != nil {
+		return nil, errors.New("failed to enable 2FA: " + err.Error())
+	}
+
+	// Update user
+	_, err = tx.Exec(ctx, `UPDATE users SET two_factor_enabled = $1, updated_at = $2 WHERE id = $3`,
+		true, time.Now(), userID)
+	if err != nil {
+		return nil, errors.New("failed to update user: " + err.Error())
+	}
+
+	// Commit transaction
+	if err := tx.Commit(); err != nil {
+		return nil, errors.New("failed to commit transaction: " + err.Error())
+	}
+
+	return &dto.EnableTwoFactorResponse{
+		Code:        200,
+		Message:     "2FA enabled successfully",
+		Secret:      secret.Secret(),
+		BackupCodes: backupCodes,
+	}, nil
+}
+
+//encore:api auth method=POST path=/two-factor/disable
+func DisableTwoFactor(ctx context.Context) (*dto.DisableTwoFactorResponse, error) {
+	// Get authenticated user
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	// Start transaction
+	tx, err := databaseManager.Begin(ctx)
+	if err != nil {
+		return nil, errors.New("failed to begin transaction: " + err.Error())
+	}
+	defer tx.Rollback()
+
+	// Check if 2FA is enabled
+	var count int
+	err = tx.QueryRow(ctx, `SELECT COUNT(*) FROM two_factor WHERE user_id = $1`, userID).Scan(&count)
+	if err != nil {
+		return nil, errors.New("failed to check 2FA status: " + err.Error())
+	}
+	if count == 0 {
+		return nil, errors.New("2FA not enabled")
+	}
+
+	// Delete 2FA details
+	_, err = tx.Exec(ctx, `DELETE FROM two_factor WHERE user_id = $1`, userID)
+	if err != nil {
+		return nil, errors.New("failed to disable 2FA: " + err.Error())
+	}
+
+	// Update user
+	_, err = tx.Exec(ctx, `UPDATE users SET two_factor_enabled = $1, updated_at = $2 WHERE id = $3`,
+		false, time.Now(), userID)
+	if err != nil {
+		return nil, errors.New("failed to update user: " + err.Error())
+	}
+
+	// Commit transaction
+	if err := tx.Commit(); err != nil {
+		return nil, errors.New("failed to commit transaction: " + err.Error())
+	}
+
+	return &dto.DisableTwoFactorResponse{
+		Code:    200,
+		Message: "2FA disabled successfully",
+	}, nil
+}
+
+//encore:api auth method=POST path=/two-factor/verify
+func VerifyTwoFactor(ctx context.Context, req *dto.VerifyTwoFactorRequest) (*dto.VerifyTwoFactorResponse, error) {
+	// Validate request
+	if err := utils.ValidateStruct(req); err != nil {
+		return nil, errors.New("invalid request: " + err.Error())
+	}
+
+	// Get authenticated user
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	// Fetch 2FA details
+	var twoFactor entities.TwoFactor
+	err := databaseManager.QueryRow(ctx, `
+		SELECT id, user_id, secret, backup_codes
+		FROM two_factor WHERE user_id = $1`, userID).Scan(
+		&twoFactor.Id, &twoFactor.UserId, &twoFactor.Secret, &twoFactor.BackupCodes)
+	if err != nil {
+		if err == sqldb.ErrNoRows {
+			return nil, errors.New("2FA not enabled")
+		}
+		return nil, errors.New("failed to fetch 2FA details: " + err.Error())
+	}
+
+	// Verify TOTP code or backup code
+	if !totp.Validate(req.Code, twoFactor.Secret) {
+		backupCodes := strings.Split(twoFactor.BackupCodes, ",")
+		codeFound := false
+		for i, code := range backupCodes {
+			if code == req.Code {
+				backupCodes = append(backupCodes[:i], backupCodes[i+1:]...)
+				codeFound = true
+				_, err = databaseManager.Exec(ctx, `
+					UPDATE two_factor SET backup_codes = $1, updated_at = $2 WHERE id = $3`,
+					strings.Join(backupCodes, ","), time.Now(), twoFactor.Id)
+				if err != nil {
+					return nil, errors.New("failed to update backup codes: " + err.Error())
+				}
+				break
+			}
+		}
+		if !codeFound {
+			return nil, errors.New("invalid 2FA code")
+		}
+	}
+
+	return &dto.VerifyTwoFactorResponse{
+		Code:    200,
+		Message: "2FA code verified successfully",
+	}, nil
+}
+
+//encore:api auth method=POST path=/two-factor/backup-codes
+func GenerateBackupCodes(ctx context.Context) (*dto.GenerateBackupCodesResponse, error) {
+	// Get authenticated user
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	// Check if 2FA is enabled
+	var twoFactorID string
+	err := databaseManager.QueryRow(ctx, `SELECT id FROM two_factor WHERE user_id = $1`, userID).Scan(&twoFactorID)
+	if err != nil {
+		if err == sqldb.ErrNoRows {
+			return nil, errors.New("2FA not enabled")
+		}
+		return nil, errors.New("failed to check 2FA status: " + err.Error())
+	}
+
+	// Generate new backup codes
+	backupCodes := make([]string, 8)
+	for i := 0; i < 8; i++ {
+		code, err := utils.GenerateRandomToken(8)
+		if err != nil {
+			return nil, errors.New("failed to generate backup code: " + err.Error())
+		}
+		backupCodes[i] = code
+	}
+
+	// Update backup codes
+	_, err = databaseManager.Exec(ctx, `
+		UPDATE two_factor SET backup_codes = $1, updated_at = $2 WHERE id = $3`,
+		strings.Join(backupCodes, ","), time.Now(), twoFactorID)
+	if err != nil {
+		return nil, errors.New("failed to update backup codes: " + err.Error())
+	}
+
+	return &dto.GenerateBackupCodesResponse{
+		Code:        200,
+		Message:     "Backup codes generated successfully",
+		BackupCodes: backupCodes,
 	}, nil
 }
