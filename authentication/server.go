@@ -560,12 +560,12 @@ func ChangePassword(ctx context.Context, req *dto.ChangePasswordRequest) (*dto.C
 	}
 	defer tx.Rollback()
 
-	// Find password-based account
+	// Find email-based account
 	var account entities.Account
 	err = tx.QueryRow(ctx, `
 		SELECT id, user_id, provider_id, password
 		FROM accounts WHERE user_id = $1 AND provider_id = $2`,
-		userID, "password").Scan(&account.Id, &account.UserId, &account.ProviderId, &account.Password)
+		userID, "email").Scan(&account.Id, &account.UserId, &account.ProviderId, &account.Password)
 	if err != nil {
 		if err == sqldb.ErrNoRows {
 			return nil, errors.New("no password-based account found")
