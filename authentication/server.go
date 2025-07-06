@@ -117,7 +117,7 @@ func SignUp(ctx context.Context, req *dto.SignUpRequest) (*dto.SignUpResponse, e
 	_, err = tx.Exec(ctx, `
 		INSERT INTO accounts (id, account_id, provider_id, user_id, password, created_at, updated_at)
 		VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-		accountID, accountID, "credentials", userID, hashedPassword, time.Now(), time.Now())
+		accountID, accountID, "email", userID, hashedPassword, time.Now(), time.Now())
 	if err != nil {
 		return nil, errors.New("failed to create account: " + err.Error())
 	}
@@ -415,7 +415,7 @@ func ForgetPassword(ctx context.Context, req *dto.ForgetPasswordRequest) (*dto.F
 	var count int
 	err = databaseManager.QueryRow(ctx, `
 		SELECT COUNT(*) FROM accounts WHERE user_id = $1 AND provider_id = $2`,
-		userID, "credentials").Scan(&count)
+		userID, "email").Scan(&count)
 	if err != nil {
 		return nil, errors.New("failed to check account: " + err.Error())
 	}
