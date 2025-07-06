@@ -3,6 +3,7 @@ package authentication
 import (
 	"context"
 	"errors"
+	"net/http"
 	"strings"
 	"time"
 
@@ -2066,4 +2067,9 @@ func GenerateBackupCodes(ctx context.Context) (*dto.GenerateBackupCodesResponse,
 		Message:     "Backup codes generated successfully",
 		BackupCodes: backupCodes,
 	}, nil
+}
+
+//encore:api public raw method=POST path=/stripe/webhook
+func StripeWebhook(w http.ResponseWriter, req *http.Request) {
+
 }
