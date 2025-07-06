@@ -126,9 +126,9 @@ func SignUp(ctx context.Context, req *dto.SignUpRequest) (*dto.SignUpResponse, e
 	verificationId := uuid.New().String()
 	verificationToken, _ := utils.GenerateRandomToken(8)
 	_, err = tx.Exec(ctx, `
-		INSERT INTO email_verification_tokens (id, token, user_id, expires_at, created_at, updated_at)
+		INSERT INTO verifications (id, identifier, value, expires_at, created_at, updated_at)
 		VALUES ($1, $2, $3, $4, $5, $6)`,
-		verificationId, verificationToken, userID, time.Now().Add(24*time.Hour), time.Now(), time.Now())
+		verificationId, req.Email, verificationToken, time.Now().Add(24*time.Hour), time.Now(), time.Now())
 	if err != nil {
 		return nil, errors.New("failed to create email verification token: " + err.Error())
 	}
