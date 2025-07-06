@@ -117,7 +117,7 @@ func SignUp(ctx context.Context, req *dto.SignUpRequest) (*dto.SignUpResponse, e
 	_, err = tx.Exec(ctx, `
 		INSERT INTO accounts (id, account_id, provider_id, user_id, password, created_at, updated_at)
 		VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-		accountID, accountID, "email", userID, hashedPassword, time.Now(), time.Now())
+		accountID, accountID, "credentials", userID, hashedPassword, time.Now(), time.Now())
 	if err != nil {
 		return nil, errors.New("failed to create account: " + err.Error())
 	}
@@ -393,27 +393,214 @@ func RefreshToken(ctx context.Context, req *dto.RefreshTokenRequest) (*dto.Refre
 func ForgetPassword(ctx context.Context, req *dto.ForgetPasswordRequest) (*dto.ForgetPasswordResponse, error) {
 	// Validate the request body
 	if err := utils.ValidateStruct(req); err != nil {
-		return nil, err
+		return nil, errors.New("invalid request: " + err.Error())
 	}
-	return nil, nil
+
+	// Verify user exists
+	var userID string
+	err := databaseManager.QueryRow(ctx, `
+		SELECT id FROM users WHERE email = $1`, req.Email).Scan(&userID)
+	if err != nil {
+		if err == sqldb.ErrNoRows {
+			// Return success to avoid leaking user existence
+			return &dto.ForgetPasswordResponse{
+				Code:    200,
+				Message: "reset password link sent successfully",
+			}, nil
+		}
+		return nil, errors.New("failed to find user: " + err.Error())
+	}
+	rlog.Info("User found with email: %s", req.Email)
+	// Verify user has a password-based account
+	var count int
+	err = databaseManager.QueryRow(ctx, `
+		SELECT COUNT(*) FROM accounts WHERE user_id = $1 AND provider_id = $2`,
+		userID, "credentials").Scan(&count)
+	if err != nil {
+		return nil, errors.New("failed to check account: " + err.Error())
+	}
+	if count == 0 {
+		// Return success to avoid leaking account details
+		return &dto.ForgetPasswordResponse{
+			Code:    200,
+			Message: "reset password link sent successfully",
+		}, nil
+	}
+
+	// Generate reset token
+	token, err := utils.GenerateRandomToken(32)
+	if err != nil {
+		return nil, errors.New("failed to generate reset token: " + err.Error())
+	}
+
+	// Insert reset token into verifications
+	verificationID := uuid.New().String()
+	expiresAt := time.Now().Add(15 * time.Minute)
+	_, err = databaseManager.Exec(ctx, `
+		INSERT INTO verifications (id, identifier, value, expires_at, created_at, updated_at)
+		VALUES ($1, $2, $3, $4, $5, $6)`,
+		verificationID, req.Email, token, expiresAt, time.Now(), time.Now())
+	if err != nil {
+		return nil, errors.New("failed to create verification: " + err.Error())
+	}
+
+	// TODO: Send reset password email (out of scope, simulate with log)
+	// log.Printf("Reset password link sent to %s: %s", req.Email, token)
+	rlog.Info("Reset password link sent to %s: %s", req.Email, token)
+
+	return &dto.ForgetPasswordResponse{
+		Code:    200,
+		Message: "reset password link sent successfully",
+	}, nil
 }
 
 //encore:api public method=POST path=/reset-password
 func ResetPassword(ctx context.Context, req *dto.ResetPasswordRequest) (*dto.ResetPasswordResponse, error) {
 	// Validate the request body
 	if err := utils.ValidateStruct(req); err != nil {
-		return nil, err
+		return nil, errors.New("invalid request: " + err.Error())
 	}
-	return nil, nil
+
+	// Start transaction
+	tx, err := databaseManager.Begin(ctx)
+	if err != nil {
+		return nil, errors.New("failed to begin transaction: " + err.Error())
+	}
+	defer tx.Rollback()
+
+	// Verify reset token
+	var verification entities.Verification
+	err = tx.QueryRow(ctx, `
+		SELECT id, identifier, value, expires_at
+		FROM verifications WHERE value = $1`, req.Token).Scan(
+		&verification.Id, &verification.Identifier, &verification.Value, &verification.ExpiresAt)
+	if err != nil {
+		if err == sqldb.ErrNoRows {
+			return nil, errors.New("invalid reset token")
+		}
+		return nil, errors.New("failed to fetch verification: " + err.Error())
+	}
+
+	// Check expiration
+	if verification.ExpiresAt.Before(time.Now()) {
+		return nil, errors.New("reset token has expired")
+	}
+
+	// Find user by email
+	var userID string
+	err = tx.QueryRow(ctx, `
+		SELECT id FROM users WHERE email = $1`, verification.Identifier).Scan(&userID)
+	if err != nil {
+		if err == sqldb.ErrNoRows {
+			return nil, errors.New("user not found")
+		}
+		return nil, errors.New("failed to fetch user: " + err.Error())
+	}
+
+	// Verify user has a password-based account
+	var accountID string
+	err = tx.QueryRow(ctx, `
+		SELECT id FROM accounts WHERE user_id = $1 AND provider_id = $2`,
+		userID, "password").Scan(&accountID)
+	if err != nil {
+		if err == sqldb.ErrNoRows {
+			return nil, errors.New("no password-based account found")
+		}
+		return nil, errors.New("failed to fetch account: " + err.Error())
+	}
+
+	// Hash new password
+	hashedPassword, err := utils.HashPassword(req.Password)
+	if err != nil {
+		return nil, errors.New("failed to hash password: " + err.Error())
+	}
+
+	// Update password
+	_, err = tx.Exec(ctx, `
+		UPDATE accounts SET password = $1, updated_at = $2 WHERE id = $3`,
+		hashedPassword, time.Now(), accountID)
+	if err != nil {
+		return nil, errors.New("failed to update password: " + err.Error())
+	}
+
+	// Delete verification token
+	_, err = tx.Exec(ctx, `DELETE FROM verifications WHERE id = $1`, verification.Id)
+	if err != nil {
+		return nil, errors.New("failed to delete verification: " + err.Error())
+	}
+
+	// Commit transaction
+	if err := tx.Commit(); err != nil {
+		return nil, errors.New("failed to commit transaction: " + err.Error())
+	}
+
+	return &dto.ResetPasswordResponse{
+		Code:    200,
+		Message: "password reset successfully",
+	}, nil
 }
 
-//encore:api public method=POST path=/change-password
+//encore:api auth method=POST path=/change-password
 func ChangePassword(ctx context.Context, req *dto.ChangePasswordRequest) (*dto.ChangePasswordResponse, error) {
 	// Validate the request body
 	if err := utils.ValidateStruct(req); err != nil {
-		return nil, err
+		return nil, errors.New("invalid request: " + err.Error())
 	}
-	return nil, nil
+
+	// Get authenticated user
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	// Start transaction
+	tx, err := databaseManager.Begin(ctx)
+	if err != nil {
+		return nil, errors.New("failed to begin transaction: " + err.Error())
+	}
+	defer tx.Rollback()
+
+	// Find password-based account
+	var account entities.Account
+	err = tx.QueryRow(ctx, `
+		SELECT id, user_id, provider_id, password
+		FROM accounts WHERE user_id = $1 AND provider_id = $2`,
+		userID, "password").Scan(&account.Id, &account.UserId, &account.ProviderId, &account.Password)
+	if err != nil {
+		if err == sqldb.ErrNoRows {
+			return nil, errors.New("no password-based account found")
+		}
+		return nil, errors.New("failed to fetch account: " + err.Error())
+	}
+
+	// Verify current password
+	if err := utils.ComparePassword(*account.Password, req.CurrentPassword); err != nil {
+		return nil, errors.New("current password is incorrect")
+	}
+
+	// Hash new password
+	hashedPassword, err := utils.HashPassword(req.NewPassword)
+	if err != nil {
+		return nil, errors.New("failed to hash new password: " + err.Error())
+	}
+
+	// Update password
+	_, err = tx.Exec(ctx, `
+		UPDATE accounts SET password = $1, updated_at = $2 WHERE id = $3`,
+		hashedPassword, time.Now(), account.Id)
+	if err != nil {
+		return nil, errors.New("failed to update password: " + err.Error())
+	}
+
+	// Commit transaction
+	if err := tx.Commit(); err != nil {
+		return nil, errors.New("failed to commit transaction: " + err.Error())
+	}
+
+	return &dto.ChangePasswordResponse{
+		Code:    200,
+		Message: "password changed successfully",
+	}, nil
 }
 
 //encore:api public method=POST path=/sign_in/magic-link
