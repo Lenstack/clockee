@@ -1436,6 +1436,18 @@ func SendEmailVerification(ctx context.Context, req *dto.SendEmailVerificationRe
 		return nil, errors.New("email already verified")
 	}
 
+	// Check if a verification token already exists and is not expired
+	var existingCount bool
+	err = databaseManager.QueryRow(ctx, `
+		SELECT EXISTS (SELECT 1 FROM verifications WHERE identifier = $1 AND expires_at > $2)`,
+		req.Email, time.Now()).Scan(&existingCount)
+	if err != nil {
+		return nil, errors.New("failed to check existing verifications: " + err.Error())
+	}
+	if existingCount {
+		return nil, errors.New("verification token already exists")
+	}
+
 	// Generate verification token
 	token, err := utils.GenerateRandomToken(32)
 	if err != nil {
