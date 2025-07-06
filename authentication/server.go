@@ -1455,3 +1455,89 @@ func VerifyEmail(ctx context.Context, req *dto.VerifyEmailRequest) (*dto.VerifyE
 		Message: "email verified successfully",
 	}, nil
 }
+
+//encore:api auth method=GET path=/sessions
+func GetSessions(ctx context.Context) (*dto.GetSessionsResponse, error) {
+	// Get authenticated user
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	// Fetch sessions
+	rows, err := databaseManager.Query(ctx, `
+		SELECT id, user_id, access_token, refresh_token, ip_address, user_agent, impersonated_by, active_organization_id, access_token_expires_at, refresh_token_expires_at, created_at, updated_at
+		FROM sessions WHERE user_id = $1`, userID)
+	if err != nil {
+		return nil, errors.New("failed to fetch sessions: " + err.Error())
+	}
+	defer rows.Close()
+
+	sessions := []*entities.Session{}
+	for rows.Next() {
+		var session entities.Session
+		err := rows.Scan(&session.Id, &session.UserId, &session.AccessToken, &session.RefreshToken,
+			&session.IpAddress, &session.UserAgent, &session.ImpersonatedBy, &session.ActiveOrganizationId,
+			&session.AccessTokenExpiresAt, &session.RefreshTokenExpiresAt, &session.CreatedAt, &session.UpdatedAt)
+		if err != nil {
+			return nil, errors.New("failed to scan session: " + err.Error())
+		}
+		sessions = append(sessions, &session)
+	}
+
+	return &dto.GetSessionsResponse{
+		Code:     200,
+		Message:  "sessions fetched successfully",
+		Sessions: sessions,
+	}, nil
+}
+
+//encore:api auth method=DELETE path=/sessions/:sessionId
+func DeleteSession(ctx context.Context, sessionId string) (*dto.DeleteSessionResponse, error) {
+	// Get authenticated user
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	// Verify session belongs to user
+	var sessionUserID string
+	err := databaseManager.QueryRow(ctx, `
+		SELECT user_id FROM sessions WHERE id = $1`, sessionId).Scan(&sessionUserID)
+	if err != nil {
+		if err == sqldb.ErrNoRows {
+			return nil, errors.New("session not found")
+		}
+		return nil, errors.New("failed to verify session: " + err.Error())
+	}
+	if sessionUserID != string(userID) {
+		return nil, errors.New("session not owned by user")
+	}
+
+	// Blacklist tokens
+	var accessToken, refreshToken string
+	err = databaseManager.QueryRow(ctx, `
+		SELECT access_token, refresh_token FROM sessions WHERE id = $1`, sessionId).Scan(&accessToken, &refreshToken)
+	if err != nil {
+		return nil, errors.New("failed to fetch tokens: " + err.Error())
+	}
+	err = Blacklist.Set(ctx, accessToken, string(userID))
+	if err != nil {
+		return nil, errors.New("failed to blacklist access token: " + err.Error())
+	}
+	err = Blacklist.Set(ctx, refreshToken, string(userID))
+	if err != nil {
+		return nil, errors.New("failed to blacklist refresh token: " + err.Error())
+	}
+
+	// Delete session
+	_, err = databaseManager.Exec(ctx, `DELETE FROM sessions WHERE id = $1`, sessionId)
+	if err != nil {
+		return nil, errors.New("failed to delete session: " + err.Error())
+	}
+
+	return &dto.DeleteSessionResponse{
+		Code:    200,
+		Message: "session deleted successfully",
+	}, nil
+}
