@@ -1352,3 +1352,37 @@ func UpdateMemberRole(ctx context.Context, organizationId string, memberId strin
 
 	return &dto.UpdateMemberRoleResponse{Member: &member}, nil
 }
+
+//encore:api public method=POST path=/verify-email
+func VerifyEmail(ctx context.Context, req *dto.VerifyEmailRequest) (*dto.VerifyEmailResponse, error) {
+	// Validate request
+	if err := utils.ValidateStruct(req); err != nil {
+		return nil, errors.New("invalid request: " + err.Error())
+	}
+
+	// Generate verification token
+	token, err := utils.GenerateRandomToken(32)
+	if err != nil {
+		return nil, errors.New("failed to generate verification token: " + err.Error())
+	}
+
+	// Insert verification token
+	verificationID := uuid.New().String()
+	expiresAt := time.Now().Add(15 * time.Minute)
+	_, err = databaseManager.Exec(ctx, `
+		INSERT INTO verifications (id, identifier, value, expires_at, created_at, updated_at)
+		VALUES ($1, $2, $3, $4, $5, $6)`,
+		verificationID, req.Email, token, expiresAt, time.Now(), time.Now())
+	if err != nil {
+		return nil, errors.New("failed to create verification: " + err.Error())
+	}
+
+	// TODO: Send verification email (out of scope, simulate with log)
+	// log.Printf("Verification email sent to %s: %s", req.Email, token)
+	rlog.Info("Verification email sent", "email", req.Email, "token", token)
+
+	return &dto.VerifyEmailResponse{
+		Code:    200,
+		Message: "Verification email sent",
+	}, nil
+}
