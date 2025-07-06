@@ -1355,6 +1355,45 @@ func UpdateMemberRole(ctx context.Context, organizationId string, memberId strin
 	return &dto.UpdateMemberRoleResponse{Member: &member}, nil
 }
 
+//encore:api auth method=POST path=/switch-organization
+func SwitchOrganization(ctx context.Context, req *dto.SwitchOrganizationRequest) (*dto.SwitchOrganizationResponse, error) {
+	// Validate request
+	if err := utils.ValidateStruct(req); err != nil {
+		return nil, errors.New("invalid request: " + err.Error())
+	}
+
+	// Get authenticated user
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	// Verify membership
+	var count int
+	err := databaseManager.QueryRow(ctx, `
+		SELECT COUNT(*) FROM members WHERE user_id = $1 AND organization_id = $2`,
+		userID, req.OrganizationId).Scan(&count)
+	if err != nil {
+		return nil, errors.New("failed to verify membership: " + err.Error())
+	}
+	if count == 0 {
+		return nil, errors.New("user is not a member of the organization")
+	}
+
+	// Update active organization in sessions
+	_, err = databaseManager.Exec(ctx, `
+		UPDATE sessions SET active_organization_id = $1, updated_at = $2 WHERE user_id = $3`,
+		req.OrganizationId, time.Now(), userID)
+	if err != nil {
+		return nil, errors.New("failed to switch organization: " + err.Error())
+	}
+
+	return &dto.SwitchOrganizationResponse{
+		Code:    200,
+		Message: "organization switched successfully",
+	}, nil
+}
+
 //encore:api public method=POST path=/send-email-verification
 func SendEmailVerification(ctx context.Context, req *dto.SendEmailVerificationRequest) (*dto.SendEmailVerificationResponse, error) {
 	// Validate request
