@@ -1352,3 +1352,21 @@ func UpdateMemberRole(ctx context.Context, organizationId string, memberId strin
 
 	return &dto.UpdateMemberRoleResponse{Member: &member}, nil
 }
+
+//encore:api public method=POST path=/send-email-verification
+func SendEmailVerification(ctx context.Context, req *dto.SendEmailVerificationRequest) (*dto.SendEmailVerificationResponse, error) {
+	// Validate request
+	if err := utils.ValidateStruct(req); err != nil {
+		return nil, errors.New("invalid request: " + err.Error())
+	}
+	return nil, nil
+}
+
+//encore:api public method=POST path=/verify-email
+func VerifyEmail(ctx context.Context, req *dto.VerifyEmailRequest) (*dto.VerifyEmailResponse, error) {
+	// Validate request
+	if err := utils.ValidateStruct(req); err != nil {
+		return nil, errors.New("invalid request: " + err.Error())
+	}
+	return nil, nil
+}
