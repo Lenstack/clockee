@@ -2076,10 +2076,75 @@ func GenerateBackupCodes(ctx context.Context) (*dto.GenerateBackupCodesResponse,
 
 //encore:api auth method=GET path=/plans
 func GetPlans(ctx context.Context) (*dto.GetPlansResponse, error) {
+	// Get authenticated user
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	// Check cache first
+
+	// Start transaction
+	tx, err := databaseManager.Begin(ctx)
+	if err != nil {
+		return nil, errors.New("failed to begin transaction: " + err.Error())
+	}
+	defer tx.Rollback()
+
+	// Verify user has admin/owner role
+	var count int
+	err = tx.QueryRow(ctx, `
+		SELECT COUNT(*) FROM members 
+		WHERE user_id = $1 AND role IN ('admin', 'owner')`, userID).Scan(&count)
+	if err != nil {
+		return nil, errors.New("failed to verify membership: " + err.Error())
+	}
+	if count == 0 {
+		return nil, errors.New("user is not an admin or owner of any organization")
+	}
+
+	// Get all plans
+	rows, err := tx.Query(ctx, `
+		SELECT id, price_id, name, description, limits, free_trial_days, created_at, updated_at
+		FROM plans`)
+	if err != nil {
+		return nil, errors.New("failed to fetch plans: " + err.Error())
+	}
+	defer rows.Close()
+
+	var plans []*entities.Plan
+	for rows.Next() {
+		var plan entities.Plan
+		err = rows.Scan(
+			&plan.Id,
+			&plan.PriceId,
+			&plan.Name,
+			&plan.Description,
+			&plan.Limits,
+			&plan.FreeTrialDays,
+			&plan.CreatedAt,
+			&plan.UpdatedAt,
+		)
+		if err != nil {
+			return nil, errors.New("failed to scan plan: " + err.Error())
+		}
+		plans = append(plans, &plan)
+	}
+	if err = rows.Err(); err != nil {
+		return nil, errors.New("error iterating plans: " + err.Error())
+	}
+
+	// Commit transaction
+	if err := tx.Commit(); err != nil {
+		return nil, errors.New("failed to commit transaction: " + err.Error())
+	}
+
+	// Store in cache
+
 	return &dto.GetPlansResponse{
 		Code:    200,
-		Message: "Plans fetched successfully",
-		Plans:   []*entities.Plan{},
+		Message: "plans retrieved successfully",
+		Plans:   plans,
 	}, nil
 }
 
