@@ -46,8 +46,14 @@ var Blacklist = cache.NewStringKeyspace[string](cacheManager, cache.KeyspaceConf
 	DefaultExpiry: cache.ExpireIn(30 * 24 * time.Hour),
 })
 
-var Plans = cache.NewStringKeyspace[*entities.Plan](cacheManager, cache.KeyspaceConfig{
-	KeyPattern:    "plans/:key",
+// PlanList is a container for a list of plans
+type PlanList struct {
+	Plans []*entities.Plan
+}
+
+// Plans cache
+var Plans = cache.NewStructKeyspace[string, PlanList](cacheManager, cache.KeyspaceConfig{
+	KeyPattern:    "plans/all_plans",
 	DefaultExpiry: cache.ExpireIn(30 * 24 * time.Hour),
 })
 
@@ -2083,6 +2089,17 @@ func GetPlans(ctx context.Context) (*dto.GetPlansResponse, error) {
 	}
 
 	// Check cache first
+	cachedPlans, err := Plans.Get(ctx, "all_plans")
+	if err == nil && cachedPlans.Plans != nil {
+		return &dto.GetPlansResponse{
+			Code:    200,
+			Message: "plans retrieved successfully from cache",
+			Plans:   cachedPlans.Plans,
+		}, nil
+	}
+	if err != nil {
+		rlog.Error("failed to fetch plans from cache", "error", err)
+	}
 
 	// Start transaction
 	tx, err := databaseManager.Begin(ctx)
@@ -2134,12 +2151,16 @@ func GetPlans(ctx context.Context) (*dto.GetPlansResponse, error) {
 		return nil, errors.New("error iterating plans: " + err.Error())
 	}
 
-	// Commit transaction
-	if err := tx.Commit(); err != nil {
-		return nil, errors.New("failed to commit transaction: " + err.Error())
+	// Store in cache
+	err = Plans.Set(ctx, "all_plans", PlanList{Plans: plans})
+	if err != nil {
+		rlog.Error("failed to cache plans", "error", err)
 	}
 
-	// Store in cache
+	// Commit transaction
+	if err = tx.Commit(); err != nil {
+		return nil, errors.New("failed to commit transaction: " + err.Error())
+	}
 
 	return &dto.GetPlansResponse{
 		Code:    200,
