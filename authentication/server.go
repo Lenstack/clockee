@@ -2074,6 +2074,15 @@ func GenerateBackupCodes(ctx context.Context) (*dto.GenerateBackupCodesResponse,
 	}, nil
 }
 
+//encore:api auth method=GET path=/plans
+func GetPlans(ctx context.Context) (*dto.GetPlansResponse, error) {
+	return &dto.GetPlansResponse{
+		Code:    200,
+		Message: "Plans fetched successfully",
+		Plans:   []*entities.Plan{},
+	}, nil
+}
+
 //encore:api auth method=POST path=/organizations/:organizationId/subscriptions/checkout
 func CreateCheckoutSession(ctx context.Context, organizationId string, req *dto.CreateCheckoutSessionRequest) (*dto.CreateCheckoutSessionResponse, error) {
 	// Validate request
