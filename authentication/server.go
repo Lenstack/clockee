@@ -2069,6 +2069,133 @@ func GenerateBackupCodes(ctx context.Context) (*dto.GenerateBackupCodesResponse,
 	}, nil
 }
 
+//encore:api auth method=POST path=/organizations/:organizationId/subscriptions/checkout
+func CreateCheckoutSession(ctx context.Context, organizationId string, req *dto.CreateCheckoutSessionRequest) (*dto.CreateCheckoutSessionResponse, error) {
+	// Validate request
+	if err := utils.ValidateStruct(req); err != nil {
+		return nil, errors.New("invalid request: " + err.Error())
+	}
+
+	// Get authenticated user
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	// Start transaction
+	tx, err := databaseManager.Begin(ctx)
+	if err != nil {
+		return nil, errors.New("failed to begin transaction: " + err.Error())
+	}
+	defer tx.Rollback()
+
+	// Verify user is admin/owner
+	var role string
+	err = tx.QueryRow(ctx, `
+		SELECT role FROM members WHERE user_id = $1 AND organization_id = $2`,
+		userID, organizationId).Scan(&role)
+	if err != nil {
+		if err == sqldb.ErrNoRows {
+			return nil, errors.New("user is not a member of the organization")
+		}
+		return nil, errors.New("failed to verify membership: " + err.Error())
+	}
+	if role != "admin" && role != "owner" {
+		return nil, errors.New("only admins or owners can create subscriptions")
+	}
+
+	// Fetch plan
+	var plan entities.Plan
+	err = tx.QueryRow(ctx, `
+		SELECT id, price_id, name, description, limits, free_trial_days, created_at, updated_at
+		FROM plans WHERE id = $1`, req.PlanId).Scan(
+		&plan.Id, &plan.PriceId, &plan.Name, &plan.Description, &plan.Limits, &plan.FreeTrialDays, &plan.CreatedAt, &plan.UpdatedAt)
+	if err != nil {
+		if err == sqldb.ErrNoRows {
+			return nil, errors.New("plan not found")
+		}
+		return nil, errors.New("failed to fetch plan: " + err.Error())
+	}
+
+	// Count organization members
+	var memberCount int
+	err = tx.QueryRow(ctx, `
+		SELECT COUNT(*) FROM members WHERE organization_id = $1`, organizationId).Scan(&memberCount)
+	if err != nil {
+		return nil, errors.New("failed to count members: " + err.Error())
+	}
+	if memberCount > req.Seats {
+		return nil, errors.New("seat count must be at least equal to the number of members")
+	}
+
+	// Fetch user’s stripe_customer_id
+	var user entities.User
+	err = tx.QueryRow(ctx, `
+		SELECT id, stripe_customer_id, email, name FROM users WHERE id = $1`, userID).Scan(
+		&user.Id, &user.StripeCustomerId, &user.Email, &user.Name)
+	if err != nil {
+		return nil, errors.New("failed to fetch user: " + err.Error())
+	}
+
+	// Create Stripe customer if not exists
+	var stripeCustomerId string
+	if user.StripeCustomerId == nil || *user.StripeCustomerId == "" {
+		customerParams := &stripe.CustomerCreateParams{
+			Email: stripe.String(user.Email),
+			Name:  stripe.String(user.Name),
+		}
+		customer, err := stripeClient.V1Customers.Create(ctx, customerParams)
+		if err != nil {
+			return nil, errors.New("failed to create Stripe customer: " + err.Error())
+		}
+		stripeCustomerId = customer.ID
+
+		// Update user with stripe_customer_id
+		_, err = tx.Exec(ctx, `
+			UPDATE users SET stripe_customer_id = $1, updated_at = $2 WHERE id = $3`,
+			stripeCustomerId, time.Now(), user.Id)
+		if err != nil {
+			return nil, errors.New("failed to update user: " + err.Error())
+		}
+	} else {
+		stripeCustomerId = *user.StripeCustomerId
+	}
+
+	// Create Checkout session
+	checkoutParams := &stripe.CheckoutSessionCreateParams{
+		Customer: stripe.String(stripeCustomerId),
+		Mode:     stripe.String(string(stripe.CheckoutSessionModeSubscription)),
+		LineItems: []*stripe.CheckoutSessionCreateLineItemParams{
+			{
+				Price:    stripe.String(plan.PriceId),
+				Quantity: stripe.Int64(int64(req.Seats)),
+			},
+		},
+		SuccessURL: stripe.String(req.SuccessURL),
+		CancelURL:  stripe.String(req.CancelURL),
+	}
+	if plan.FreeTrialDays != nil && *plan.FreeTrialDays > 0 {
+		checkoutParams.SubscriptionData = &stripe.CheckoutSessionCreateSubscriptionDataParams{
+			TrialPeriodDays: stripe.Int64(int64(*plan.FreeTrialDays)),
+		}
+	}
+	checkoutSession, err := stripeClient.V1CheckoutSessions.Create(ctx, checkoutParams)
+	if err != nil {
+		return nil, errors.New("failed to create Checkout session: " + err.Error())
+	}
+
+	// Commit transaction
+	if err := tx.Commit(); err != nil {
+		return nil, errors.New("failed to commit transaction: " + err.Error())
+	}
+
+	return &dto.CreateCheckoutSessionResponse{
+		Code:        200,
+		Message:     "checkout session created successfully",
+		RedirectURL: checkoutSession.URL,
+	}, nil
+}
+
 //encore:api public raw method=POST path=/stripe/webhook
 func StripeWebhook(wr http.ResponseWriter, req *http.Request) {
 
