@@ -2169,6 +2169,79 @@ func GetPlans(ctx context.Context) (*dto.GetPlansResponse, error) {
 	}, nil
 }
 
+//encore:api auth method=POST path=/plans
+func CreatePlan(ctx context.Context, req *dto.CreatePlanRequest) (*dto.CreatePlanResponse, error) {
+	// Validate request
+	if err := utils.ValidateStruct(req); err != nil {
+		return nil, errors.New("invalid request: " + err.Error())
+	}
+
+	// Get authenticated user
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	// Start transaction
+	tx, err := databaseManager.Begin(ctx)
+	if err != nil {
+		return nil, errors.New("failed to begin transaction: " + err.Error())
+	}
+	defer tx.Rollback()
+
+	// Verify user has admin/owner role
+	var count int
+	err = tx.QueryRow(ctx, `
+        SELECT COUNT(*) FROM members 
+        WHERE user_id = $1 AND role IN ('admin', 'owner')`, userID).Scan(&count)
+	if err != nil {
+		return nil, errors.New("failed to verify membership: " + err.Error())
+	}
+	if count == 0 {
+		return nil, errors.New("user is not an admin or owner of any organization")
+	}
+
+	// Create new plan
+	now := time.Now()
+	newPlan := &entities.Plan{
+		Id:            uuid.New().String(),
+		PriceId:       req.PriceId,
+		Name:          req.Name,
+		Description:   req.Description,
+		Limits:        req.Limits,
+		FreeTrialDays: req.FreeTrialDays,
+		CreatedAt:     &now,
+		UpdatedAt:     &now,
+	}
+
+	// Insert into database
+	err = tx.QueryRow(ctx, `
+        INSERT INTO plans (id, price_id, name, description, limits, free_trial_days, created_at, updated_at)
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+        RETURNING id`, newPlan.Id, newPlan.PriceId, newPlan.Name, newPlan.Description,
+		newPlan.Limits, newPlan.FreeTrialDays, newPlan.CreatedAt, newPlan.UpdatedAt).Scan(&newPlan.Id)
+	if err != nil {
+		return nil, errors.New("failed to create plan: " + err.Error())
+	}
+
+	// Invalidate cache
+	_, err = Plans.Delete(ctx, "all_plans")
+	if err != nil {
+		rlog.Error("failed to invalidate plans cache", "error", err)
+	}
+
+	// Commit transaction
+	if err = tx.Commit(); err != nil {
+		return nil, errors.New("failed to commit transaction: " + err.Error())
+	}
+
+	return &dto.CreatePlanResponse{
+		Code:    201,
+		Message: "plan created successfully",
+		Plan:    newPlan,
+	}, nil
+}
+
 //encore:api auth method=POST path=/organizations/:organizationId/subscriptions/checkout
 func CreateCheckoutSession(ctx context.Context, organizationId string, req *dto.CreateCheckoutSessionRequest) (*dto.CreateCheckoutSessionResponse, error) {
 	// Validate request
