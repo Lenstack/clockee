@@ -2144,11 +2144,11 @@ func CreateCheckoutSession(ctx context.Context, organizationId string, req *dto.
 			Email: stripe.String(user.Email),
 			Name:  stripe.String(user.Name),
 		}
-		stripeCustomer, err := stripeClient.V1Customers.Create(ctx, customerParams)
-		if err != nil {
-			return nil, errors.New("failed to create Stripe customer: " + err.Error())
+		customer, stripeCustomerErr := stripeClient.V1Customers.Create(ctx, customerParams)
+		if stripeCustomerErr != nil {
+			return nil, errors.New("failed to create Stripe customer: " + stripeCustomerErr.Error())
 		}
-		stripeCustomerId = stripeCustomer.ID
+		stripeCustomerId = customer.ID
 
 		// Update user with stripe_customer_id
 		_, err = tx.Exec(ctx, `
