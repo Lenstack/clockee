@@ -46,6 +46,11 @@ var Blacklist = cache.NewStringKeyspace[string](cacheManager, cache.KeyspaceConf
 	DefaultExpiry: cache.ExpireIn(30 * 24 * time.Hour),
 })
 
+var Plans = cache.NewStringKeyspace[*entities.Plan](cacheManager, cache.KeyspaceConfig{
+	KeyPattern:    "plans/:key",
+	DefaultExpiry: cache.ExpireIn(30 * 24 * time.Hour),
+})
+
 // Stripe client initialization.
 var stripeClient = stripe.NewClient(secrets.StripeSecretKey)
 
