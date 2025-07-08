@@ -330,6 +330,9 @@ func Me(ctx context.Context) (*dto.MeResponse, error) {
 		return nil, errors.New("failed to fetch session: " + err.Error())
 	}
 
+	// Fetch subscription
+	var subscription entities.Subscription
+
 	// Update cache
 	err = Sessions.Set(ctx, userIDStr, userIDStr)
 	if err != nil {
@@ -337,10 +340,11 @@ func Me(ctx context.Context) (*dto.MeResponse, error) {
 	}
 
 	return &dto.MeResponse{
-		Code:    200,
-		Message: "user has been retrieved successfully",
-		User:    &user,
-		Session: &session,
+		Code:         200,
+		Message:      "user has been retrieved successfully",
+		User:         &user,
+		Session:      &session,
+		Subscription: &subscription,
 	}, nil
 }
 
