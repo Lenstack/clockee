@@ -2505,12 +2505,13 @@ func handleCheckoutSessionCompleted(ctx context.Context, checkoutSession *stripe
 
 	// Insert subscription
 	subscriptionID := uuid.New().String()
+	referenceID := uuid.New().String()
 	_, err = tx.Exec(ctx, `
 		INSERT INTO subscriptions (
 			id, plan, reference_id, stripe_customer_id, stripe_subscription_id, 
 			status, period_start, period_end, cancel_at_period_end, seats, created_at, updated_at
 		) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
-		subscriptionID, planID, subscription.ID, subscription.Customer.ID, subscription.ID,
+		subscriptionID, planID, referenceID, subscription.Customer.ID, subscription.ID,
 		string(subscription.Status), time.Unix(subscription.Items.Data[0].CurrentPeriodStart, 0),
 		time.Unix(subscription.Items.Data[0].CurrentPeriodEnd, 0), subscription.CancelAtPeriodEnd,
 		subscription.Items.Data[0].Quantity, time.Now(), time.Now())
