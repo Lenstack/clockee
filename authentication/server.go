@@ -2436,6 +2436,9 @@ func CreateCheckoutSession(ctx context.Context, organizationId string, req *dto.
 		},
 		SuccessURL: stripe.String(req.SuccessURL),
 		CancelURL:  stripe.String(req.CancelURL),
+		Metadata: map[string]string{
+			"organization_id": organizationId,
+		},
 	}
 	if plan.FreeTrialDays != nil && *plan.FreeTrialDays > 0 {
 		checkoutParams.SubscriptionData = &stripe.CheckoutSessionCreateSubscriptionDataParams{
