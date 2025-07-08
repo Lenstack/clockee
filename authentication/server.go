@@ -2396,6 +2396,19 @@ func StripeWebhook(w http.ResponseWriter, req *http.Request) {
 	// Handle specific Stripe events
 	ctx := req.Context()
 	switch event.Type {
+	case "checkout.session.completed":
+		var checkoutSession stripe.CheckoutSession
+		if err := json.Unmarshal(event.Data.Raw, &checkoutSession); err != nil {
+			rlog.Error("failed to parse checkout.session.completed event", "error", err)
+			http.Error(w, "Failed to parse checkout session event", http.StatusBadRequest)
+			return
+		}
+		if err := handleCheckoutSessionCompleted(ctx, &checkoutSession); err != nil {
+			rlog.Error("failed to handle checkout.session.completed", "error", err)
+			http.Error(w, "Failed to process checkout session completion", http.StatusInternalServerError)
+			return
+		}
+
 	case "customer.subscription.created":
 		var subscription stripe.Subscription
 		if err := json.Unmarshal(event.Data.Raw, &subscription); err != nil {
@@ -2441,6 +2454,77 @@ func StripeWebhook(w http.ResponseWriter, req *http.Request) {
 
 	// Respond with success
 	w.WriteHeader(http.StatusOK)
+}
+
+// handleCheckoutSessionCompleted processes the checkout.session.completed event
+func handleCheckoutSessionCompleted(ctx context.Context, checkoutSession *stripe.CheckoutSession) error {
+	// Verify that the checkout session is for a subscription
+	if checkoutSession.Mode != stripe.CheckoutSessionModeSubscription || checkoutSession.Subscription == nil {
+		rlog.Info("ignoring non-subscription checkout session", "session_id", checkoutSession.ID)
+		return nil
+	}
+
+	// Fetch the subscription details
+	subscription, err := stripeClient.V1Subscriptions.Retrieve(ctx, checkoutSession.Subscription.ID, nil)
+	if err != nil {
+		return errors.New("failed to fetch subscription: " + err.Error())
+	}
+
+	if len(subscription.Items.Data) == 0 {
+		return errors.New("no subscription items found")
+	}
+
+	tx, err := databaseManager.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+
+	// Fetch plan by price_id
+	var planID string
+	err = tx.QueryRow(ctx, `
+		SELECT id FROM plans WHERE price_id = $1`, subscription.Items.Data[0].Price.ID).Scan(&planID)
+	if err != nil {
+		if err == sqldb.ErrNoRows {
+			return errors.New("plan not found")
+		}
+		return errors.New("failed to fetch plan: " + err.Error())
+	}
+
+	// Check if subscription already exists to avoid duplicates
+	var count int
+	err = tx.QueryRow(ctx, `
+		SELECT COUNT(*) FROM subscriptions WHERE stripe_subscription_id = $1`, subscription.ID).Scan(&count)
+	if err != nil {
+		return errors.New("failed to check subscription existence: " + err.Error())
+	}
+	if count > 0 {
+		rlog.Info("subscription already exists", "subscription_id", subscription.ID)
+		return nil // Idempotent: skip if already processed
+	}
+
+	// Insert subscription
+	subscriptionID := uuid.New().String()
+	_, err = tx.Exec(ctx, `
+		INSERT INTO subscriptions (
+			id, plan, reference_id, stripe_customer_id, stripe_subscription_id, 
+			status, period_start, period_end, cancel_at_period_end, seats, created_at, updated_at
+		) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
+		subscriptionID, planID, subscription.ID, subscription.Customer.ID, subscription.ID,
+		string(subscription.Status), time.Unix(subscription.Items.Data[0].CurrentPeriodStart, 0),
+		time.Unix(subscription.Items.Data[0].CurrentPeriodEnd, 0), subscription.CancelAtPeriodEnd,
+		subscription.Items.Data[0].Quantity, time.Now(), time.Now())
+	if err != nil {
+		return errors.New("failed to create subscription: " + err.Error())
+	}
+
+	// Commit transaction
+	if err := tx.Commit(); err != nil {
+		return errors.New("failed to commit transaction: " + err.Error())
+	}
+
+	rlog.Info("subscription created from checkout session", "subscription_id", subscription.ID, "session_id", checkoutSession.ID)
+	return nil
 }
 
 // handleSubscriptionCreated processes the customer.subscription.created event
