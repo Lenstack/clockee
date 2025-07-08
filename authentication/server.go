@@ -2245,6 +2245,93 @@ func CreatePlan(ctx context.Context, req *dto.CreatePlanRequest) (*dto.CreatePla
 	}, nil
 }
 
+//encore:api auth method=GET path=/subscription
+func GetSubscription(ctx context.Context) (*dto.GetSubscriptionResponse, error) {
+	// Get authenticated user
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	// Start transaction
+	tx, err := databaseManager.Begin(ctx)
+	if err != nil {
+		return nil, errors.New("failed to begin transaction: " + err.Error())
+	}
+	defer tx.Rollback()
+
+	// Fetch active organization from sessions
+	var activeOrganizationID string
+	err = tx.QueryRow(ctx, `
+        SELECT active_organization_id
+        FROM sessions 
+        WHERE user_id = $1 AND access_token_expires_at > $2
+        LIMIT 1`, userID, time.Now()).Scan(&activeOrganizationID)
+	if err != nil {
+		if err == sqldb.ErrNoRows {
+			return nil, errors.New("no active organization found")
+		}
+		return nil, errors.New("failed to fetch active organization: " + err.Error())
+	}
+
+	// Verify user is a member of the active organization
+	var count int
+	err = tx.QueryRow(ctx, `
+        SELECT COUNT(*) 
+        FROM members 
+        WHERE user_id = $1 AND organization_id = $2`,
+		userID, activeOrganizationID).Scan(&count)
+	if err != nil {
+		return nil, errors.New("failed to verify membership: " + err.Error())
+	}
+	if count == 0 {
+		return nil, errors.New("user is not a member of the active organization")
+	}
+
+	// Fetch subscription and plan details
+	var subscription entities.Subscription
+	var plan entities.Plan
+	err = tx.QueryRow(ctx, `
+        SELECT 
+            s.id, s.plan, s.reference_id, s.stripe_customer_id, s.stripe_subscription_id,
+            s.organization_id, s.status, s.period_start, s.period_end, s.cancel_at_period_end,
+            s.seats, s.created_at, s.updated_at,
+            p.id, p.price_id, p.name, p.description, p.limits, p.free_trial_days,
+            p.created_at, p.updated_at
+        FROM subscriptions s
+        JOIN plans p ON s.plan = p.id
+        WHERE s.organization_id = $1 AND s.status = 'active'
+        LIMIT 1`, activeOrganizationID).Scan(
+		&subscription.Id, &subscription.Plan, &subscription.ReferenceId, &subscription.StripeCustomerId,
+		&subscription.StripeSubscriptionId, &subscription.OrganizationId, &subscription.Status,
+		&subscription.PeriodStart, &subscription.PeriodEnd, &subscription.CancelAtPeriodEnd,
+		&subscription.Seats, &subscription.CreatedAt, &subscription.UpdatedAt,
+		&plan.Id, &plan.PriceId, &plan.Name, &plan.Description, &plan.Limits, &plan.FreeTrialDays,
+		&plan.CreatedAt, &plan.UpdatedAt,
+	)
+	if err != nil {
+		if err == sqldb.ErrNoRows {
+			return &dto.GetSubscriptionResponse{
+				Code:    200,
+				Message: "no active subscription found for the organization",
+			}, nil
+		}
+		return nil, errors.New("failed to fetch subscription: " + err.Error())
+	}
+
+	// Commit transaction
+	if err := tx.Commit(); err != nil {
+		return nil, errors.New("failed to commit transaction: " + err.Error())
+	}
+
+	return &dto.GetSubscriptionResponse{
+		Code:         200,
+		Message:      "subscription retrieved successfully",
+		Subscription: &subscription,
+		Plan:         &plan,
+	}, nil
+}
+
 //encore:api auth method=POST path=/organizations/:organizationId/subscriptions/checkout
 func CreateCheckoutSession(ctx context.Context, organizationId string, req *dto.CreateCheckoutSessionRequest) (*dto.CreateCheckoutSessionResponse, error) {
 	// Validate request

@@ -117,6 +117,7 @@ CREATE INDEX idx_sessions_active_organization_id ON sessions (active_organizatio
 -- Stores subscription details for billing
 CREATE TABLE IF NOT EXISTS subscriptions (
     id UUID PRIMARY KEY,
+    organization_id UUID NOT NULL REFERENCES organizations(id) ON DELETE CASCADE
     plan TEXT NOT NULL,
     reference_id TEXT NOT NULL UNIQUE,
     stripe_customer_id TEXT,
