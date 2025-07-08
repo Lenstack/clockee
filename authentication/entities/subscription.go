@@ -5,7 +5,7 @@ import "time"
 type Subscription struct {
 	Id                   string
 	OrganizationId       string
-	Plan                 string
+	PlanId               string
 	ReferenceId          string
 	StripeCustomerId     *string
 	StripeSubscriptionId *string

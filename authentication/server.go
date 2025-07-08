@@ -2260,61 +2260,51 @@ func GetSubscription(ctx context.Context) (*dto.GetSubscriptionResponse, error) 
 	}
 	defer tx.Rollback()
 
-	// Fetch active organization from sessions
+	// Fetch active organization and verify membership
 	var activeOrganizationID string
+	var role string
 	err = tx.QueryRow(ctx, `
-        SELECT active_organization_id
-        FROM sessions 
-        WHERE user_id = $1 AND access_token_expires_at > $2
-        LIMIT 1`, userID, time.Now()).Scan(&activeOrganizationID)
+		SELECT s.active_organization_id, m.role
+		FROM sessions s
+		JOIN members m ON s.active_organization_id = m.organization_id
+		WHERE s.user_id = $1 AND m.user_id = $1 AND s.active_organization_id IS NOT NULL`,
+		userID).Scan(&activeOrganizationID, &role)
 	if err != nil {
 		if err == sqldb.ErrNoRows {
-			return nil, errors.New("no active organization found")
+			return nil, errors.New("no active organization found or user is not a member")
 		}
 		return nil, errors.New("failed to fetch active organization: " + err.Error())
 	}
 
-	// Verify user is a member of the active organization
-	var count int
-	err = tx.QueryRow(ctx, `
-        SELECT COUNT(*) 
-        FROM members 
-        WHERE user_id = $1 AND organization_id = $2`,
-		userID, activeOrganizationID).Scan(&count)
-	if err != nil {
-		return nil, errors.New("failed to verify membership: " + err.Error())
-	}
-	if count == 0 {
-		return nil, errors.New("user is not a member of the active organization")
+	// Verify user is admin or owner
+	if role != "admin" && role != "owner" {
+		return nil, errors.New("only admins or owners can view subscriptions")
 	}
 
 	// Fetch subscription and plan details
 	var subscription entities.Subscription
 	var plan entities.Plan
 	err = tx.QueryRow(ctx, `
-        SELECT 
-            s.id, s.plan, s.reference_id, s.stripe_customer_id, s.stripe_subscription_id,
-            s.organization_id, s.status, s.period_start, s.period_end, s.cancel_at_period_end,
-            s.seats, s.created_at, s.updated_at,
-            p.id, p.price_id, p.name, p.description, p.limits, p.free_trial_days,
-            p.created_at, p.updated_at
-        FROM subscriptions s
-        JOIN plans p ON s.plan = p.id
-        WHERE s.organization_id = $1 AND s.status = 'active'
-        LIMIT 1`, activeOrganizationID).Scan(
-		&subscription.Id, &subscription.Plan, &subscription.ReferenceId, &subscription.StripeCustomerId,
-		&subscription.StripeSubscriptionId, &subscription.OrganizationId, &subscription.Status,
+		SELECT 
+			s.id, s.organization_id, s.plan_id, s.reference_id, s.stripe_customer_id, 
+			s.stripe_subscription_id, s.status, s.period_start, s.period_end, 
+			s.cancel_at_period_end, s.seats, s.created_at, s.updated_at,
+			p.id, p.price_id, p.name, p.description, p.limits, p.free_trial_days, 
+			p.created_at, p.updated_at
+		FROM subscriptions s
+		JOIN plans p ON s.plan_id = p.id
+		WHERE s.organization_id = $1`,
+		activeOrganizationID).Scan(
+		&subscription.Id, &subscription.OrganizationId, &subscription.PlanId, &subscription.ReferenceId,
+		&subscription.StripeCustomerId, &subscription.StripeSubscriptionId, &subscription.Status,
 		&subscription.PeriodStart, &subscription.PeriodEnd, &subscription.CancelAtPeriodEnd,
 		&subscription.Seats, &subscription.CreatedAt, &subscription.UpdatedAt,
-		&plan.Id, &plan.PriceId, &plan.Name, &plan.Description, &plan.Limits, &plan.FreeTrialDays,
-		&plan.CreatedAt, &plan.UpdatedAt,
+		&plan.Id, &plan.PriceId, &plan.Name, &plan.Description, &plan.Limits,
+		&plan.FreeTrialDays, &plan.CreatedAt, &plan.UpdatedAt,
 	)
 	if err != nil {
 		if err == sqldb.ErrNoRows {
-			return &dto.GetSubscriptionResponse{
-				Code:    200,
-				Message: "no active subscription found for the organization",
-			}, nil
+			return nil, errors.New("no subscription found for the active organization")
 		}
 		return nil, errors.New("failed to fetch subscription: " + err.Error())
 	}
@@ -2438,6 +2428,7 @@ func CreateCheckoutSession(ctx context.Context, organizationId string, req *dto.
 		CancelURL:  stripe.String(req.CancelURL),
 		Metadata: map[string]string{
 			"organization_id": organizationId,
+			"plan_id":         plan.Id,
 		},
 	}
 	if plan.FreeTrialDays != nil && *plan.FreeTrialDays > 0 {
@@ -2603,11 +2594,11 @@ func handleCheckoutSessionCompleted(ctx context.Context, checkoutSession *stripe
 	referenceID := uuid.New().String()
 	_, err = tx.Exec(ctx, `
 		INSERT INTO subscriptions (
-			id, plan, reference_id, stripe_customer_id, stripe_subscription_id, 
-			organization_id, status, period_start, period_end, cancel_at_period_end, seats, created_at, updated_at
+			id, organization_id, plan_id, reference_id, stripe_customer_id, stripe_subscription_id, 
+			status, period_start, period_end, cancel_at_period_end, seats, created_at, updated_at
 		) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)`,
-		subscriptionID, planID, referenceID, subscription.Customer.ID, subscription.ID,
-		organizationID, string(subscription.Status), time.Unix(subscription.Items.Data[0].CurrentPeriodStart, 0),
+		subscriptionID, organizationID, planID, referenceID, subscription.Customer.ID, subscription.ID,
+		string(subscription.Status), time.Unix(subscription.Items.Data[0].CurrentPeriodStart, 0),
 		time.Unix(subscription.Items.Data[0].CurrentPeriodEnd, 0), subscription.CancelAtPeriodEnd,
 		subscription.Items.Data[0].Quantity, time.Now(), time.Now())
 	if err != nil {
@@ -2644,12 +2635,13 @@ func handleSubscriptionCreated(ctx context.Context, subscription *stripe.Subscri
 
 	// Insert subscription
 	subscriptionID := uuid.New().String()
+	referenceID := uuid.New().String()
 	_, err = tx.Exec(ctx, `
 		INSERT INTO subscriptions (
-			id, plan, reference_id, stripe_customer_id, stripe_subscription_id, 
+			id, organization_id, plan_id, reference_id, stripe_customer_id, stripe_subscription_id, 
 			status, period_start, period_end, cancel_at_period_end, seats, created_at, updated_at
-		) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
-		subscriptionID, planID, subscription.ID, subscription.Customer.ID, subscription.ID,
+		) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)`,
+		subscriptionID, subscription.Metadata["organization_id"], planID, referenceID, subscription.Customer.ID, subscription.ID,
 		string(subscription.Status), time.Unix(subscription.Items.Data[0].CurrentPeriodStart, 0),
 		time.Unix(subscription.Items.Data[0].CurrentPeriodEnd, 0), subscription.CancelAtPeriodEnd,
 		subscription.Items.Data[0].Quantity, time.Now(), time.Now())
@@ -2688,7 +2680,7 @@ func handleSubscriptionUpdated(ctx context.Context, subscription *stripe.Subscri
 	// Update subscription
 	_, err = tx.Exec(ctx, `
 		UPDATE subscriptions SET
-			plan = $1, status = $2, period_start = $3, period_end = $4, 
+			plan_id = $1, status = $2, period_start = $3, period_end = $4, 
 			cancel_at_period_end = $5, seats = $6, updated_at = $7
 		WHERE stripe_subscription_id = $8`,
 		planID, string(subscription.Status), time.Unix(subscription.Items.Data[0].CurrentPeriodStart, 0),

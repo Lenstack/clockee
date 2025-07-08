@@ -113,12 +113,29 @@ CREATE INDEX idx_sessions_user_id ON sessions (user_id);
 CREATE INDEX idx_sessions_access_token ON sessions (access_token);
 CREATE INDEX idx_sessions_active_organization_id ON sessions (active_organization_id);
 
+-- Table: plans
+-- Stores plan details for billing
+CREATE TABLE IF NOT EXISTS plans (
+    id UUID PRIMARY KEY,
+    price_id TEXT NOT NULL,
+    name TEXT NOT NULL,
+    description TEXT,    
+    limits JSONB,
+    free_trial_days INT,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- Indices for frequent queries
+CREATE INDEX idx_plans_price_id ON plans (price_id);
+CREATE INDEX idx_plans_name ON plans (name);
+
 -- Table: subscriptions
 -- Stores subscription details for billing
 CREATE TABLE IF NOT EXISTS subscriptions (
     id UUID PRIMARY KEY,
     organization_id UUID NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
-    plan TEXT NOT NULL,
+    plan_id UUID NOT NULL REFERENCES plans(id),
     reference_id TEXT NOT NULL UNIQUE,
     stripe_customer_id TEXT,
     stripe_subscription_id TEXT,
@@ -164,20 +181,3 @@ CREATE TABLE IF NOT EXISTS verifications (
 -- Indices for frequent queries
 CREATE INDEX idx_verifications_identifier ON verifications (identifier);
 CREATE INDEX idx_verifications_expires_at ON verifications (expires_at);
-
--- Table: plans
--- Stores plan details for billing
-CREATE TABLE IF NOT EXISTS plans (
-    id UUID PRIMARY KEY,
-    price_id TEXT NOT NULL,
-    name TEXT NOT NULL,
-    description TEXT,    
-    limits JSONB,
-    free_trial_days INT,
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
-    updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
-);
-
--- Indices for frequent queries
-CREATE INDEX idx_plans_price_id ON plans (price_id);
-CREATE INDEX idx_plans_name ON plans (name);
