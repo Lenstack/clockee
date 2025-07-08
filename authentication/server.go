@@ -2176,7 +2176,7 @@ func GetPlans(ctx context.Context) (*dto.GetPlansResponse, error) {
 	}, nil
 }
 
-//encore:api auth method=POST path=/plans
+//encore:api private method=POST path=/plans
 func CreatePlan(ctx context.Context, req *dto.CreatePlanRequest) (*dto.CreatePlanResponse, error) {
 	// Validate request
 	if err := utils.ValidateStruct(req); err != nil {
