@@ -2,7 +2,9 @@ package authentication
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
+	"io"
 	"net/http"
 	"strings"
 	"time"
@@ -18,6 +20,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/pquerna/otp/totp"
 	"github.com/stripe/stripe-go/v82"
+	"github.com/stripe/stripe-go/webhook"
 )
 
 // Load secrets
@@ -2370,6 +2373,180 @@ func CreateCheckoutSession(ctx context.Context, organizationId string, req *dto.
 }
 
 //encore:api public raw method=POST path=/stripe/webhook
-func StripeWebhook(wr http.ResponseWriter, req *http.Request) {
+func StripeWebhook(w http.ResponseWriter, req *http.Request) {
+	const MaxBodyBytes = int64(65536)
+	req.Body = http.MaxBytesReader(w, req.Body, MaxBodyBytes)
 
+	// Read the request body
+	body, err := io.ReadAll(req.Body)
+	if err != nil {
+		rlog.Error("failed to read webhook body", "error", err)
+		http.Error(w, "Failed to read webhook body", http.StatusBadRequest)
+		return
+	}
+
+	// Verify the webhook signature
+	event, err := webhook.ConstructEvent(body, req.Header.Get("Stripe-Signature"), secrets.StripeWebhookSecret)
+	if err != nil {
+		rlog.Error("failed to verify webhook signature", "error", err)
+		http.Error(w, "Webhook signature verification failed", http.StatusBadRequest)
+		return
+	}
+
+	// Handle specific Stripe events
+	ctx := req.Context()
+	switch event.Type {
+	case "customer.subscription.created":
+		var subscription stripe.Subscription
+		if err := json.Unmarshal(event.Data.Raw, &subscription); err != nil {
+			rlog.Error("failed to parse subscription.created event", "error", err)
+			http.Error(w, "Failed to parse subscription event", http.StatusBadRequest)
+			return
+		}
+		if err := handleSubscriptionCreated(ctx, &subscription); err != nil {
+			rlog.Error("failed to handle subscription.created", "error", err)
+			http.Error(w, "Failed to process subscription creation", http.StatusInternalServerError)
+			return
+		}
+
+	case "customer.subscription.updated":
+		var subscription stripe.Subscription
+		if err := json.Unmarshal(event.Data.Raw, &subscription); err != nil {
+			rlog.Error("failed to parse subscription.updated event", "error", err)
+			http.Error(w, "Failed to parse subscription event", http.StatusBadRequest)
+			return
+		}
+		if err := handleSubscriptionUpdated(ctx, &subscription); err != nil {
+			rlog.Error("failed to handle subscription.updated", "error", err)
+			http.Error(w, "Failed to process subscription update", http.StatusInternalServerError)
+			return
+		}
+
+	case "customer.subscription.deleted":
+		var subscription stripe.Subscription
+		if err := json.Unmarshal(event.Data.Raw, &subscription); err != nil {
+			rlog.Error("failed to parse subscription.deleted event", "error", err)
+			http.Error(w, "Failed to parse subscription event", http.StatusBadRequest)
+			return
+		}
+		if err := handleSubscriptionDeleted(ctx, &subscription); err != nil {
+			rlog.Error("failed to handle subscription.deleted", "error", err)
+			http.Error(w, "Failed to process subscription deletion", http.StatusInternalServerError)
+			return
+		}
+
+	default:
+		rlog.Info("unhandled event type", "type", event.Type)
+	}
+
+	// Respond with success
+	w.WriteHeader(http.StatusOK)
+}
+
+// handleSubscriptionCreated processes the customer.subscription.created event
+func handleSubscriptionCreated(ctx context.Context, subscription *stripe.Subscription) error {
+	tx, err := databaseManager.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+
+	// Fetch plan by price_id
+	var planID string
+	err = tx.QueryRow(ctx, `
+		SELECT id FROM plans WHERE price_id = $1`, subscription.Items.Data[0].Price.ID).Scan(&planID)
+	if err != nil {
+		if err == sqldb.ErrNoRows {
+			return errors.New("plan not found")
+		}
+		return errors.New("failed to fetch plan: " + err.Error())
+	}
+
+	// Insert subscription
+	subscriptionID := uuid.New().String()
+	_, err = tx.Exec(ctx, `
+		INSERT INTO subscriptions (
+			id, plan, reference_id, stripe_customer_id, stripe_subscription_id, 
+			status, period_start, period_end, cancel_at_period_end, seats, created_at, updated_at
+		) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
+		subscriptionID, planID, subscription.ID, subscription.Customer.ID, subscription.ID,
+		string(subscription.Status), time.Unix(subscription.Items.Data[0].CurrentPeriodStart, 0),
+		time.Unix(subscription.Items.Data[0].CurrentPeriodEnd, 0), subscription.CancelAtPeriodEnd,
+		subscription.Items.Data[0].Quantity, time.Now(), time.Now())
+	if err != nil {
+		return errors.New("failed to create subscription: " + err.Error())
+	}
+
+	// Commit transaction
+	if err := tx.Commit(); err != nil {
+		return errors.New("failed to commit transaction: " + err.Error())
+	}
+
+	rlog.Info("subscription created", "subscription_id", subscription.ID)
+	return nil
+}
+
+// handleSubscriptionUpdated processes the customer.subscription.updated event
+func handleSubscriptionUpdated(ctx context.Context, subscription *stripe.Subscription) error {
+	tx, err := databaseManager.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+
+	// Fetch plan by price_id
+	var planID string
+	err = tx.QueryRow(ctx, `
+		SELECT id FROM plans WHERE price_id = $1`, subscription.Items.Data[0].Price.ID).Scan(&planID)
+	if err != nil {
+		if err == sqldb.ErrNoRows {
+			return errors.New("plan not found")
+		}
+		return errors.New("failed to fetch plan: " + err.Error())
+	}
+
+	// Update subscription
+	_, err = tx.Exec(ctx, `
+		UPDATE subscriptions SET
+			plan = $1, status = $2, period_start = $3, period_end = $4, 
+			cancel_at_period_end = $5, seats = $6, updated_at = $7
+		WHERE stripe_subscription_id = $8`,
+		planID, string(subscription.Status), time.Unix(subscription.Items.Data[0].CurrentPeriodStart, 0),
+		time.Unix(subscription.Items.Data[0].CurrentPeriodEnd, 0), subscription.CancelAtPeriodEnd,
+		subscription.Items.Data[0].Quantity, time.Now(), subscription.ID)
+	if err != nil {
+		return errors.New("failed to update subscription: " + err.Error())
+	}
+
+	// Commit transaction
+	if err := tx.Commit(); err != nil {
+		return errors.New("failed to commit transaction: " + err.Error())
+	}
+
+	rlog.Info("subscription updated", "subscription_id", subscription.ID)
+	return nil
+}
+
+// handleSubscriptionDeleted processes the customer.subscription.deleted event
+func handleSubscriptionDeleted(ctx context.Context, subscription *stripe.Subscription) error {
+	tx, err := databaseManager.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+
+	// Delete subscription
+	_, err = tx.Exec(ctx, `
+		DELETE FROM subscriptions WHERE stripe_subscription_id = $1`, subscription.ID)
+	if err != nil {
+		return errors.New("failed to delete subscription: " + err.Error())
+	}
+
+	// Commit transaction
+	if err := tx.Commit(); err != nil {
+		return errors.New("failed to commit transaction: " + err.Error())
+	}
+
+	rlog.Info("subscription deleted", "subscription_id", subscription.ID)
+	return nil
 }
