@@ -2457,6 +2457,80 @@ func CreateCheckoutSession(ctx context.Context, organizationId string, req *dto.
 	}, nil
 }
 
+//encore:api auth method=POST path=/organizations/:organizationId/subscriptions/portal
+func CreateCustomerPortalSession(ctx context.Context, organizationId string, req *dto.CreateCustomerPortalSessionRequest) (*dto.CreateCustomerPortalSessionResponse, error) {
+	// Validate request
+	if err := utils.ValidateStruct(req); err != nil {
+		return nil, errors.New("invalid request: " + err.Error())
+	}
+
+	// Get authenticated user
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	// Start transaction
+	tx, err := databaseManager.Begin(ctx)
+	if err != nil {
+		return nil, errors.New("failed to begin transaction: " + err.Error())
+	}
+	defer tx.Rollback()
+
+	// Verify user is admin/owner
+	var role string
+	err = tx.QueryRow(ctx, `
+        SELECT role FROM members WHERE user_id = $1 AND organization_id = $2`,
+		userID, organizationId).Scan(&role)
+	if err != nil {
+		if err == sqldb.ErrNoRows {
+			return nil, errors.New("user is not a member of the organization")
+		}
+		return nil, errors.New("failed to verify membership: " + err.Error())
+	}
+	if role != "admin" && role != "owner" {
+		return nil, errors.New("only admins or owners can access the customer portal")
+	}
+
+	// Fetch user's stripe_customer_id
+	var stripeCustomerId string
+	err = tx.QueryRow(ctx, `
+        SELECT stripe_customer_id FROM users WHERE id = $1`, userID).Scan(&stripeCustomerId)
+	if err != nil {
+		return nil, errors.New("failed to fetch user: " + err.Error())
+	}
+	if stripeCustomerId == "" {
+		return nil, errors.New("user is not associated with a Stripe customer")
+	}
+
+	// Set default return_url if not provided
+	returnURL := req.ReturnURL
+	if returnURL == "" {
+		returnURL = "https://your-app.com/dashboard" // Replace with your default URL
+	}
+
+	// Create Stripe Customer Portal session
+	portalParams := &stripe.BillingPortalSessionCreateParams{
+		Customer:  stripe.String(stripeCustomerId),
+		ReturnURL: stripe.String(returnURL),
+	}
+	portalSession, err := stripeClient.V1BillingPortalSessions.Create(ctx, portalParams)
+	if err != nil {
+		return nil, errors.New("failed to create customer portal session: " + err.Error())
+	}
+
+	// Commit transaction
+	if err := tx.Commit(); err != nil {
+		return nil, errors.New("failed to commit transaction: " + err.Error())
+	}
+
+	return &dto.CreateCustomerPortalSessionResponse{
+		Code:        200,
+		Message:     "customer portal session created successfully",
+		RedirectURL: portalSession.URL,
+	}, nil
+}
+
 //encore:api public raw method=POST path=/stripe/webhook
 func StripeWebhook(w http.ResponseWriter, req *http.Request) {
 	const MaxBodyBytes = int64(65536)
