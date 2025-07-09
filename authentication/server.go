@@ -2531,6 +2531,107 @@ func CreateCustomerPortalSession(ctx context.Context, organizationId string, req
 	}, nil
 }
 
+//encore:api auth method=POST path=/organizations/:organizationId/subscriptions/refund
+func CreateRefund(ctx context.Context, organizationId string, req *dto.RefundRequest) (*dto.RefundResponse, error) {
+	// Validate request
+	if err := utils.ValidateStruct(req); err != nil {
+		return nil, errors.New("invalid request: " + err.Error())
+	}
+
+	// Get authenticated user
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	// Start transaction
+	tx, err := databaseManager.Begin(ctx)
+	if err != nil {
+		return nil, errors.New("failed to begin transaction: " + err.Error())
+	}
+	defer tx.Rollback()
+
+	// Verify user is admin/owner
+	var role string
+	err = tx.QueryRow(ctx, `
+        SELECT role FROM members WHERE user_id = $1 AND organization_id = $2`,
+		userID, organizationId).Scan(&role)
+	if err != nil {
+		if err == sqldb.ErrNoRows {
+			return nil, errors.New("user is not a member of the organization")
+		}
+		return nil, errors.New("failed to verify membership: " + err.Error())
+	}
+	if role != "admin" && role != "owner" {
+		return nil, errors.New("only admins or owners can process refunds")
+	}
+
+	// Fetch subscription
+	var subscription entities.Subscription
+	err = tx.QueryRow(ctx, `
+        SELECT id, organization_id, stripe_subscription_id
+        FROM subscriptions WHERE organization_id = $1`, organizationId).Scan(
+		&subscription.Id, &subscription.OrganizationId, &subscription.StripeSubscriptionId)
+	if err != nil {
+		if err == sqldb.ErrNoRows {
+			return nil, errors.New("no subscription found for the organization")
+		}
+		return nil, errors.New("failed to fetch subscription: " + err.Error())
+	}
+
+	// Create refund in Stripe
+	refundParams := &stripe.RefundCreateParams{
+		PaymentIntent: stripe.String(req.PaymentIntentId),
+		Amount:        stripe.Int64(int64(req.Amount)),
+	}
+	if req.Reason != nil {
+		refundParams.Reason = stripe.String(*req.Reason)
+	}
+	stripeRefund, err := stripeClient.V1Refunds.Create(ctx, refundParams)
+	if err != nil {
+		return nil, errors.New("failed to create refund in Stripe: " + err.Error())
+	}
+
+	// Insert refund into database
+	refundID := uuid.New().String()
+	refund := &entities.Refund{
+		Id:                    refundID,
+		OrganizationId:        organizationId,
+		SubscriptionId:        subscription.Id,
+		StripeRefundedId:      stripeRefund.ID,
+		StripePaymentIntentId: req.PaymentIntentId,
+		Amount:                int(stripeRefund.Amount),
+		Currency:              string(stripeRefund.Currency),
+		Status:                string(stripeRefund.Status),
+		Reason:                req.Reason,
+		CreatedAt:             utils.Ptr(time.Now()),
+		UpdatedAt:             utils.Ptr(time.Now()),
+	}
+	_, err = tx.Exec(ctx, `
+        INSERT INTO refunds (
+            id, organization_id, subscription_id, stripe_refunded_id, stripe_payment_intent_id,
+            amount, currency, status, reason, created_at, updated_at
+        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
+		refund.Id, refund.OrganizationId, refund.SubscriptionId, refund.StripeRefundedId,
+		refund.StripePaymentIntentId, refund.Amount, refund.Currency, refund.Status,
+		refund.Reason, refund.CreatedAt, refund.UpdatedAt)
+	if err != nil {
+		return nil, errors.New("failed to create refund: " + err.Error())
+	}
+
+	// Commit transaction
+	if err := tx.Commit(); err != nil {
+		return nil, errors.New("failed to commit transaction: " + err.Error())
+	}
+
+	rlog.Info("refund processed", "refund_id", refund.Id, "subscription_id", subscription.Id)
+	return &dto.RefundResponse{
+		Code:    200,
+		Message: "refund processed successfully",
+		Refund:  refund,
+	}, nil
+}
+
 //encore:api public raw method=POST path=/stripe/webhook
 func StripeWebhook(w http.ResponseWriter, req *http.Request) {
 	const MaxBodyBytes = int64(65536)
