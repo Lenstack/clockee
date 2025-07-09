@@ -181,3 +181,24 @@ CREATE TABLE IF NOT EXISTS verifications (
 -- Indices for frequent queries
 CREATE INDEX idx_verifications_identifier ON verifications (identifier);
 CREATE INDEX idx_verifications_expires_at ON verifications (expires_at);
+
+-- Table: refunds
+-- Stores refund details for subscriptions
+CREATE TABLE IF NOT EXISTS refunds (
+    id UUID PRIMARY KEY,
+    organization_id UUID NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+    subscription_id UUID NOT NULL REFERENCES subscriptions(id) ON DELETE CASCADE,
+    stripe_refunded_id TEXT NOT NULL,
+    stripe_payment_intent_id TEXT NOT NULL,
+    amount INT NOT NULL,
+    currency TEXT NOT NULL,
+    status TEXT NOT NULL,
+    reason TEXT,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- Indices for frequent queries
+CREATE INDEX idx_refunds_organization_id ON refunds (organization_id);
+CREATE INDEX idx_refunds_subscription_id ON refunds (subscription_id);
+CREATE INDEX idx_refunds_stripe_refunded_id ON refunds (stripe_refunded_id);
