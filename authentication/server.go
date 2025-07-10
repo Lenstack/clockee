@@ -39,34 +39,30 @@ var (
 	storageManager  = objects.NewBucket("clockee", objects.BucketConfig{Versioned: false})
 )
 
-// Sessions cache
-var Sessions = cache.NewStringKeyspace[string](cacheManager, cache.KeyspaceConfig{
-	KeyPattern:    "sessions/:key",
-	DefaultExpiry: cache.ExpireIn(30 * 24 * time.Hour),
-})
-
-// Blacklist cache
-var Blacklist = cache.NewStringKeyspace[string](cacheManager, cache.KeyspaceConfig{
-	KeyPattern:    "blacklist/:key",
-	DefaultExpiry: cache.ExpireIn(30 * 24 * time.Hour),
-})
-
 // PlanList is a container for a list of plans
 type PlanList struct {
 	Plans []*entities.Plan
 }
 
-// Plans cache
-var Plans = cache.NewStructKeyspace[string, PlanList](cacheManager, cache.KeyspaceConfig{
-	KeyPattern:    "plans/all_plans",
-	DefaultExpiry: cache.ExpireIn(30 * 24 * time.Hour),
-})
-
-// WebhookEvents cache
-var WebhookEvents = cache.NewStringKeyspace[string](cacheManager, cache.KeyspaceConfig{
-	KeyPattern:    "webhook_events/:key",
-	DefaultExpiry: cache.ExpireIn(30 * 24 * time.Hour),
-})
+// Cache keyspaces
+var (
+	Sessions = cache.NewStringKeyspace[string](cacheManager, cache.KeyspaceConfig{
+		KeyPattern:    "sessions/:key",
+		DefaultExpiry: cache.ExpireIn(30 * 24 * time.Hour),
+	})
+	Blacklist = cache.NewStringKeyspace[string](cacheManager, cache.KeyspaceConfig{
+		KeyPattern:    "blacklist/:key",
+		DefaultExpiry: cache.ExpireIn(30 * 24 * time.Hour),
+	})
+	Plans = cache.NewStructKeyspace[string, PlanList](cacheManager, cache.KeyspaceConfig{
+		KeyPattern:    "plans/all_plans",
+		DefaultExpiry: cache.ExpireIn(30 * 24 * time.Hour),
+	})
+	WebhookEvents = cache.NewStringKeyspace[string](cacheManager, cache.KeyspaceConfig{
+		KeyPattern:    "webhook_events/:key",
+		DefaultExpiry: cache.ExpireIn(30 * 24 * time.Hour),
+	})
+)
 
 // WebhookIdempotence
 func ensureWebhookIdempotence(ctx context.Context, eventID string) error {
