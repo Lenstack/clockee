@@ -61,6 +61,12 @@ var Plans = cache.NewStructKeyspace[string, PlanList](cacheManager, cache.Keyspa
 	DefaultExpiry: cache.ExpireIn(30 * 24 * time.Hour),
 })
 
+// WebhookEvents cache
+var WebhookEvents = cache.NewStringKeyspace[string](cacheManager, cache.KeyspaceConfig{
+	KeyPattern:    "webhook_events/:key",
+	DefaultExpiry: cache.ExpireIn(30 * 24 * time.Hour),
+})
+
 // Stripe client initialization.
 var stripeClient = stripe.NewClient(secrets.StripeSecretKey)
 
