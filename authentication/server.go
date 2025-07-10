@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"strings"
@@ -301,65 +302,118 @@ func SignOut(ctx context.Context, req *dto.SignOutRequest) (*dto.SignOutResponse
 
 //encore:api auth method=POST path=/me
 func Me(ctx context.Context) (*dto.MeResponse, error) {
+	// Get authenticated user
 	userID, _ := auth.UserID()
 	if userID == "" {
-		return nil, errors.New("unauthorized")
+		return nil, errors.New("unauthorized: no valid authentication token provided")
 	}
-
-	// UserId to string
 	userIDStr := string(userID)
 
-	// Check cache first
-	cachedUserID, err := Sessions.Get(ctx, userIDStr)
-	if err == nil && cachedUserID == userIDStr {
-		var user entities.User
-		err = databaseManager.QueryRow(ctx, `
-			SELECT id, name, email, email_verified, image, role, banned, ban_reason, ban_expires, two_factor_enabled, stripe_customer_id, created_at, updated_at
-			FROM users WHERE id = $1`, userID).Scan(
-			&user.Id, &user.Name, &user.Email, &user.EmailVerified, &user.Image, &user.Role,
-			&user.Banned, &user.BanReason, &user.BanExpires, &user.TwoFactorEnabled, &user.StripeCustomerId, &user.CreatedAt, &user.UpdatedAt)
-		if err != nil {
-			return nil, errors.New("failed to fetch user: " + err.Error())
-		}
-		return &dto.MeResponse{User: &user}, nil
+	// Start transaction
+	tx, err := databaseManager.Begin(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("failed to begin transaction: %w", err)
 	}
+	defer tx.Rollback()
 
-	// Fetch from database
+	// Fetch user and session in a single query
 	var user entities.User
-	err = databaseManager.QueryRow(ctx, `
-		SELECT id, name, email, email_verified, image, role, banned, ban_reason, ban_expires, two_factor_enabled, stripe_customer_id, created_at, updated_at
-		FROM users WHERE id = $1`, userID).Scan(
-		&user.Id, &user.Name, &user.Email, &user.EmailVerified, &user.Image, &user.Role,
-		&user.Banned, &user.BanReason, &user.BanExpires, &user.TwoFactorEnabled, &user.StripeCustomerId, &user.CreatedAt, &user.UpdatedAt)
-	if err != nil {
-		return nil, errors.New("failed to fetch user: " + err.Error())
-	}
-
-	// Fetch session
 	var session entities.Session
-	err = databaseManager.QueryRow(ctx, `
-		SELECT id, user_id, access_token, refresh_token, access_token_expires_at, refresh_token_expires_at, created_at, updated_at
-		FROM sessions WHERE user_id = $1`, userID).Scan(
-		&session.Id, &session.UserId, &session.AccessToken, &session.RefreshToken, &session.AccessTokenExpiresAt, &session.RefreshTokenExpiresAt, &session.CreatedAt, &session.UpdatedAt)
+	err = tx.QueryRow(ctx, `
+        SELECT 
+            u.id, u.name, u.email, u.email_verified, u.image, u.role, 
+            u.banned, u.ban_reason, u.ban_expires, u.two_factor_enabled, 
+            u.stripe_customer_id, u.created_at, u.updated_at,
+            s.id, s.user_id, s.access_token, s.refresh_token, s.ip_address, 
+            s.user_agent, s.impersonated_by, s.active_organization_id, 
+            s.access_token_expires_at, s.refresh_token_expires_at, s.created_at, s.updated_at
+        FROM users u
+        LEFT JOIN sessions s ON u.id = s.user_id
+        WHERE u.id = $1
+        ORDER BY s.created_at DESC
+        LIMIT 1`, userIDStr).Scan(
+		&user.Id, &user.Name, &user.Email, &user.EmailVerified, &user.Image, &user.Role,
+		&user.Banned, &user.BanReason, &user.BanExpires, &user.TwoFactorEnabled,
+		&user.StripeCustomerId, &user.CreatedAt, &user.UpdatedAt,
+		&session.Id, &session.UserId, &session.AccessToken, &session.RefreshToken,
+		&session.IpAddress, &session.UserAgent, &session.ImpersonatedBy,
+		&session.ActiveOrganizationId, &session.AccessTokenExpiresAt,
+		&session.RefreshTokenExpiresAt, &session.CreatedAt, &session.UpdatedAt,
+	)
 	if err != nil {
-		return nil, errors.New("failed to fetch session: " + err.Error())
+		if err == sqldb.ErrNoRows {
+			return nil, errors.New("user or session not found")
+		}
+		return nil, fmt.Errorf("failed to fetch user and session: %w", err)
 	}
 
-	// Fetch subscription
-	var subscription entities.Subscription
+	// Check if user is banned
+	if user.Banned != nil && *user.Banned {
+		banReason := "no reason provided"
+		if user.BanReason != nil {
+			banReason = *user.BanReason
+		}
+		return nil, fmt.Errorf("user is banned: %s", banReason)
+	}
 
-	// Update cache
-	err = Sessions.Set(ctx, userIDStr, userIDStr)
-	if err != nil {
-		return nil, errors.New("failed to cache user: " + err.Error())
+	// Check session expiration
+	if session.AccessTokenExpiresAt.Before(time.Now()) {
+		return nil, errors.New("session has expired")
+	}
+
+	// Fetch subscription if active organization exists
+	var subscription *entities.Subscription
+	if session.ActiveOrganizationId != nil {
+		subscription = &entities.Subscription{}
+		err = tx.QueryRow(ctx, `
+            SELECT id, organization_id, plan_id, reference_id, stripe_customer_id, 
+                   stripe_subscription_id, status, period_start, period_end, 
+                   cancel_at_period_end, seats, created_at, updated_at
+            FROM subscriptions 
+            WHERE organization_id = $1 
+            ORDER BY created_at DESC 
+            LIMIT 1`, *session.ActiveOrganizationId).Scan(
+			&subscription.Id, &subscription.OrganizationId, &subscription.PlanId,
+			&subscription.ReferenceId, &subscription.StripeCustomerId,
+			&subscription.StripeSubscriptionId, &subscription.Status,
+			&subscription.PeriodStart, &subscription.PeriodEnd,
+			&subscription.CancelAtPeriodEnd, &subscription.Seats,
+			&subscription.CreatedAt, &subscription.UpdatedAt,
+		)
+		if err != nil {
+			if err != sqldb.ErrNoRows {
+				return nil, fmt.Errorf("failed to fetch subscription: %w", err)
+			}
+			// No subscription found; set to nil
+			subscription = nil
+		}
+	}
+
+	// Update cache with sessionID as key
+	if session.Id != "" {
+		err = Sessions.Set(ctx, session.Id, userIDStr)
+		if err != nil {
+			rlog.Error("failed to cache session", "session_id", session.Id, "error", err)
+		}
+	}
+
+	// Log session and subscription details
+	rlog.Info("fetched user data", "user_id", userIDStr, "session_id", session.Id)
+	if subscription != nil {
+		rlog.Info("fetched subscription", "subscription_id", subscription.Id)
+	}
+
+	// Commit transaction
+	if err := tx.Commit(); err != nil {
+		return nil, fmt.Errorf("failed to commit transaction: %w", err)
 	}
 
 	return &dto.MeResponse{
 		Code:         200,
-		Message:      "user has been retrieved successfully",
+		Message:      "user data retrieved successfully",
 		User:         &user,
 		Session:      &session,
-		Subscription: &subscription,
+		Subscription: subscription,
 	}, nil
 }
 
