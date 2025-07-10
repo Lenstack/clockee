@@ -67,6 +67,14 @@ var WebhookEvents = cache.NewStringKeyspace[string](cacheManager, cache.Keyspace
 	DefaultExpiry: cache.ExpireIn(30 * 24 * time.Hour),
 })
 
+// WebhookIdempotence
+func ensureWebhookIdempotence(ctx context.Context, eventID string) error {
+	if _, err := WebhookEvents.Get(ctx, eventID); err == nil {
+		return errors.New("webhook event already processed")
+	}
+	return WebhookEvents.Set(ctx, eventID, "processed")
+}
+
 // Stripe client initialization.
 var stripeClient = stripe.NewClient(secrets.StripeSecretKey)
 
@@ -2937,6 +2945,13 @@ func StripeWebhook(w http.ResponseWriter, req *http.Request) {
 		return
 	}
 
+	// Ensure idempotence
+	if err := ensureWebhookIdempotence(req.Context(), event.ID); err != nil {
+		rlog.Info("webhook already processed", "event_id", event.ID)
+		w.WriteHeader(http.StatusOK)
+		return
+	}
+
 	// Handle specific Stripe events
 	ctx := req.Context()
 	switch event.Type {
@@ -2989,6 +3004,30 @@ func StripeWebhook(w http.ResponseWriter, req *http.Request) {
 		if err := handleSubscriptionDeleted(ctx, &subscription); err != nil {
 			rlog.Error("failed to handle subscription.deleted", "error", err)
 			http.Error(w, "Failed to process subscription deletion", http.StatusInternalServerError)
+			return
+		}
+
+	case "invoice.paid":
+		var invoice stripe.Invoice
+		if err := json.Unmarshal(event.Data.Raw, &invoice); err != nil {
+			rlog.Error("failed to parse invoice.paid event", "error", err)
+			http.Error(w, "Failed to parse invoice event", http.StatusBadRequest)
+			return
+		}
+
+	case "invoice.payment_failed":
+		var invoice stripe.Invoice
+		if err := json.Unmarshal(event.Data.Raw, &invoice); err != nil {
+			rlog.Error("failed to parse invoice.payment_failed event", "error", err)
+			http.Error(w, "Failed to parse invoice event", http.StatusBadRequest)
+			return
+		}
+
+	case "customer.subscription.trial_will_end":
+		var subscription stripe.Subscription
+		if err := json.Unmarshal(event.Data.Raw, &subscription); err != nil {
+			rlog.Error("failed to parse subscription.trial_will_end event", "error", err)
+			http.Error(w, "Failed to parse subscription event", http.StatusBadRequest)
 			return
 		}
 
