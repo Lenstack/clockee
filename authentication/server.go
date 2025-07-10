@@ -2632,6 +2632,124 @@ func CreateRefund(ctx context.Context, organizationId string, req *dto.RefundReq
 	}, nil
 }
 
+//encore:api auth method=POST path=/organizations/:organizationId/subscriptions
+func UpdateSubscription(ctx context.Context, organizationId string, req *dto.UpdateSubscriptionRequest) (*dto.UpdateSubscriptionResponse, error) {
+	// Validate request
+	if err := utils.ValidateStruct(req); err != nil {
+		return nil, errors.New("invalid request: " + err.Error())
+	}
+
+	// Get authenticated user
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	// Start transaction
+	tx, err := databaseManager.Begin(ctx)
+	if err != nil {
+		return nil, errors.New("failed to begin transaction: " + err.Error())
+	}
+	defer tx.Rollback()
+
+	// Verify user is admin/owner
+	var role string
+	err = tx.QueryRow(ctx, `
+        SELECT role FROM members WHERE user_id = $1 AND organization_id = $2`,
+		userID, organizationId).Scan(&role)
+	if err != nil {
+		if err == sqldb.ErrNoRows {
+			return nil, errors.New("user is not a member of the organization")
+		}
+		return nil, errors.New("failed to verify membership: " + err.Error())
+	}
+	if role != "admin" && role != "owner" {
+		return nil, errors.New("only admins or owners can update subscriptions")
+	}
+
+	// Fetch subscription
+	var subscription entities.Subscription
+	err = tx.QueryRow(ctx, `
+        SELECT id, organization_id, plan_id, stripe_subscription_id, seats
+        FROM subscriptions WHERE organization_id = $1`, organizationId).Scan(
+		&subscription.Id, &subscription.OrganizationId, &subscription.PlanId,
+		&subscription.StripeSubscriptionId, &subscription.Seats)
+	if err != nil {
+		if err == sqldb.ErrNoRows {
+			return nil, errors.New("no subscription found for the organization")
+		}
+		return nil, errors.New("failed to fetch subscription: " + err.Error())
+	}
+
+	// Fetch new plan (if updating plan)
+	var newPlan entities.Plan
+	if req.PlanId != "" && req.PlanId != subscription.PlanId {
+		err = tx.QueryRow(ctx, `
+            SELECT id, price_id FROM plans WHERE id = $1`, req.PlanId).Scan(
+			&newPlan.Id, &newPlan.PriceId)
+		if err != nil {
+			if err == sqldb.ErrNoRows {
+				return nil, errors.New("plan not found")
+			}
+			return nil, errors.New("failed to fetch plan: " + err.Error())
+		}
+	}
+
+	// Validate seats
+	var memberCount int
+	err = tx.QueryRow(ctx, `
+        SELECT COUNT(*) FROM members WHERE organization_id = $1`, organizationId).Scan(&memberCount)
+	if err != nil {
+		return nil, errors.New("failed to count members: " + err.Error())
+	}
+	if req.Seats < memberCount {
+		return nil, errors.New("seat count must be at least equal to the number of members")
+	}
+
+	// Update subscription in Stripe
+	subscriptionParams := &stripe.SubscriptionUpdateParams{
+		CancelAtPeriodEnd: stripe.Bool(false), // Reset cancellation
+		Items: []*stripe.SubscriptionUpdateItemParams{
+			{
+				ID:       subscription.StripeSubscriptionId,
+				Quantity: stripe.Int64(int64(req.Seats)),
+			},
+		},
+	}
+	if req.PlanId != "" && req.PlanId != subscription.PlanId {
+		subscriptionParams.Items[0].Price = stripe.String(newPlan.PriceId)
+	}
+	stripeSubscription, err := stripeClient.V1Subscriptions.Update(ctx, *subscription.StripeSubscriptionId, subscriptionParams)
+	if err != nil {
+		return nil, errors.New("failed to update subscription in Stripe: " + err.Error())
+	}
+
+	// Update subscription in database
+	_, err = tx.Exec(ctx, `
+        UPDATE subscriptions SET
+            plan_id = $1, seats = $2, status = $3, period_start = $4, period_end = $5,
+            cancel_at_period_end = $6, updated_at = $7
+        WHERE id = $8`,
+		newPlan.Id, req.Seats, string(stripeSubscription.Status),
+		time.Unix(stripeSubscription.Items.Data[0].CurrentPeriodStart, 0),
+		time.Unix(stripeSubscription.Items.Data[0].CurrentPeriodEnd, 0),
+		stripeSubscription.CancelAtPeriodEnd, time.Now(), subscription.Id)
+	if err != nil {
+		return nil, errors.New("failed to update subscription: " + err.Error())
+	}
+
+	// Commit transaction
+	if err := tx.Commit(); err != nil {
+		return nil, errors.New("failed to commit transaction: " + err.Error())
+	}
+
+	rlog.Info("subscription updated", "subscription_id", subscription.Id, "organization_id", organizationId)
+	return &dto.UpdateSubscriptionResponse{
+		Code:    200,
+		Message: "subscription updated successfully",
+	}, nil
+}
+
 //encore:api public raw method=POST path=/stripe/webhook
 func StripeWebhook(w http.ResponseWriter, req *http.Request) {
 	const MaxBodyBytes = int64(65536)
