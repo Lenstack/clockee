@@ -2800,9 +2800,6 @@ func GetInvoices(ctx context.Context, organizationId string) (*dto.GetInvoicesRe
 		Subscription: stripe.String(stripeSubscriptionId),
 	}
 	invoices := invoice.List(params)
-	if err != nil {
-		return nil, errors.New("failed to fetch invoices from Stripe: " + err.Error())
-	}
 
 	// Map Stripe invoices to entities
 	var invoiceEntities []*entities.Invoice
