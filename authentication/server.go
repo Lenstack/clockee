@@ -347,20 +347,6 @@ func Me(ctx context.Context) (*dto.MeResponse, error) {
 		return nil, fmt.Errorf("failed to fetch user and session: %w", err)
 	}
 
-	// Check if user is banned
-	if user.Banned != nil && *user.Banned {
-		banReason := "no reason provided"
-		if user.BanReason != nil {
-			banReason = *user.BanReason
-		}
-		return nil, fmt.Errorf("user is banned: %s", banReason)
-	}
-
-	// Check session expiration
-	if session.AccessTokenExpiresAt.Before(time.Now()) {
-		return nil, errors.New("session has expired")
-	}
-
 	// Fetch subscription if active organization exists
 	var subscription *entities.Subscription
 	if session.ActiveOrganizationId != nil {
@@ -395,12 +381,6 @@ func Me(ctx context.Context) (*dto.MeResponse, error) {
 		if err != nil {
 			rlog.Error("failed to cache session", "session_id", session.Id, "error", err)
 		}
-	}
-
-	// Log session and subscription details
-	rlog.Info("fetched user data", "user_id", userIDStr, "session_id", session.Id)
-	if subscription != nil {
-		rlog.Info("fetched subscription", "subscription_id", subscription.Id)
 	}
 
 	// Commit transaction
