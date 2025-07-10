@@ -2751,6 +2751,84 @@ func UpdateSubscription(ctx context.Context, organizationId string, req *dto.Upd
 	}, nil
 }
 
+//encore:api auth method=POST path=/organizations/:organizationId/subscriptions/cancel
+func CancelSubscription(ctx context.Context, organizationId string) (*dto.CancelSubscriptionResponse, error) {
+	// Get authenticated user
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	// Start transaction
+	tx, err := databaseManager.Begin(ctx)
+	if err != nil {
+		return nil, errors.New("failed to begin transaction: " + err.Error())
+	}
+	defer tx.Rollback()
+
+	// Verify user is admin/owner
+	var role string
+	err = tx.QueryRow(ctx, `
+        SELECT role FROM members WHERE user_id = $1 AND organization_id = $2`,
+		userID, organizationId).Scan(&role)
+	if err != nil {
+		if err == sqldb.ErrNoRows {
+			return nil, errors.New("user is not a member of the organization")
+		}
+		return nil, errors.New("failed to verify membership: " + err.Error())
+	}
+	if role != "admin" && role != "owner" {
+		return nil, errors.New("only admins or owners can cancel subscriptions")
+	}
+
+	// Fetch subscription
+	var subscription entities.Subscription
+	err = tx.QueryRow(ctx, `
+        SELECT id, stripe_subscription_id, status
+        FROM subscriptions WHERE organization_id = $1`, organizationId).Scan(
+		&subscription.Id, &subscription.StripeSubscriptionId, &subscription.Status)
+	if err != nil {
+		if err == sqldb.ErrNoRows {
+			return nil, errors.New("no subscription found for the organization")
+		}
+		return nil, errors.New("failed to fetch subscription: " + err.Error())
+	}
+
+	// Check if already canceled
+	if *subscription.Status == "canceled" {
+		return nil, errors.New("subscription is already canceled")
+	}
+
+	// Cancel subscription in Stripe
+	stripeSubscription, err := stripeClient.V1Subscriptions.Update(ctx, *subscription.StripeSubscriptionId, &stripe.SubscriptionUpdateParams{
+		CancelAtPeriodEnd: stripe.Bool(true),
+	})
+	if err != nil {
+		return nil, errors.New("failed to cancel subscription in Stripe: " + err.Error())
+	}
+
+	// Update subscription in database
+	_, err = tx.Exec(ctx, `
+        UPDATE subscriptions SET
+            status = $1, cancel_at_period_end = $2, updated_at = $3
+        WHERE id = $4`,
+		string(stripeSubscription.Status), stripeSubscription.CancelAtPeriodEnd, time.Now(), subscription.Id)
+	if err != nil {
+		return nil, errors.New("failed to update subscription: " + err.Error())
+	}
+
+	// Commit transaction
+	if err := tx.Commit(); err != nil {
+		return nil, errors.New("failed to commit transaction: " + err.Error())
+	}
+
+	rlog.Info("subscription canceled", "subscription_id", subscription.Id, "organization_id", organizationId)
+	return &dto.CancelSubscriptionResponse{
+		Code:    200,
+		Message: "subscription canceled successfully",
+	}, nil
+}
+
 //encore:api auth method=GET path=/organizations/:organizationId/invoices
 func GetInvoices(ctx context.Context, organizationId string) (*dto.GetInvoicesResponse, error) {
 	// Get authenticated user
