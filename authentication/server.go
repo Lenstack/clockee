@@ -20,6 +20,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/pquerna/otp/totp"
 	"github.com/stripe/stripe-go/v82"
+	"github.com/stripe/stripe-go/v82/invoice"
 	"github.com/stripe/stripe-go/webhook"
 )
 
@@ -2711,7 +2712,7 @@ func UpdateSubscription(ctx context.Context, organizationId string, req *dto.Upd
 		CancelAtPeriodEnd: stripe.Bool(false), // Reset cancellation
 		Items: []*stripe.SubscriptionUpdateItemParams{
 			{
-				ID:       subscription.StripeSubscriptionId,
+				ID:       subscription.StripeSubscriptionId, //
 				Quantity: stripe.Int64(int64(req.Seats)),
 			},
 		},
@@ -2747,6 +2748,90 @@ func UpdateSubscription(ctx context.Context, organizationId string, req *dto.Upd
 	return &dto.UpdateSubscriptionResponse{
 		Code:    200,
 		Message: "subscription updated successfully",
+	}, nil
+}
+
+//encore:api auth method=GET path=/organizations/:organizationId/invoices
+func GetInvoices(ctx context.Context, organizationId string) (*dto.GetInvoicesResponse, error) {
+	// Get authenticated user
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	// Start transaction
+	tx, err := databaseManager.Begin(ctx)
+	if err != nil {
+		return nil, errors.New("failed to begin transaction: " + err.Error())
+	}
+	defer tx.Rollback()
+
+	// Verify user is admin/owner
+	var role string
+	err = tx.QueryRow(ctx, `
+        SELECT role FROM members WHERE user_id = $1 AND organization_id = $2`,
+		userID, organizationId).Scan(&role)
+	if err != nil {
+		if err == sqldb.ErrNoRows {
+			return nil, errors.New("user is not a member of the organization")
+		}
+		return nil, errors.New("failed to verify membership: " + err.Error())
+	}
+	if role != "admin" && role != "owner" {
+		return nil, errors.New("only admins or owners can view invoices")
+	}
+
+	// Fetch subscription
+	var stripeCustomerId, stripeSubscriptionId string
+	err = tx.QueryRow(ctx, `
+        SELECT stripe_customer_id, stripe_subscription_id
+        FROM subscriptions WHERE organization_id = $1`, organizationId).Scan(
+		&stripeCustomerId, &stripeSubscriptionId)
+	if err != nil {
+		if err == sqldb.ErrNoRows {
+			return nil, errors.New("no subscription found for the organization")
+		}
+		return nil, errors.New("failed to fetch subscription: " + err.Error())
+	}
+
+	// Fetch invoices from Stripe
+	params := &stripe.InvoiceListParams{
+		Customer:     stripe.String(stripeCustomerId),
+		Subscription: stripe.String(stripeSubscriptionId),
+	}
+	invoices := invoice.List(params)
+	if err != nil {
+		return nil, errors.New("failed to fetch invoices from Stripe: " + err.Error())
+	}
+
+	// Map Stripe invoices to entities
+	var invoiceEntities []*entities.Invoice
+	for invoices.Next() {
+		invoice := invoices.Invoice()
+		invoiceEntities = append(invoiceEntities, &entities.Invoice{
+			Id:          invoice.ID,
+			Number:      invoice.Number,
+			AmountDue:   int(invoice.AmountDue),
+			AmountPaid:  int(invoice.AmountPaid),
+			Currency:    string(invoice.Currency),
+			Status:      string(invoice.Status),
+			InvoiceURL:  invoice.HostedInvoiceURL,
+			PDFURL:      invoice.InvoicePDF,
+			PeriodStart: time.Unix(invoice.PeriodStart, 0),
+			PeriodEnd:   time.Unix(invoice.PeriodEnd, 0),
+			CreatedAt:   time.Unix(invoice.Created, 0),
+		})
+	}
+
+	// Commit transaction
+	if err := tx.Commit(); err != nil {
+		return nil, errors.New("failed to commit transaction: " + err.Error())
+	}
+
+	return &dto.GetInvoicesResponse{
+		Code:     200,
+		Message:  "invoices retrieved successfully",
+		Invoices: invoiceEntities,
 	}, nil
 }
 
