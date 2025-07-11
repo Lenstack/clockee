@@ -212,7 +212,8 @@ CREATE TABLE subscription_events (
     organization_id UUID NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
     subscription_id UUID NOT NULL REFERENCES subscriptions(id) ON DELETE CASCADE,
     payload JSONB,
-    created_at TIMESTAMPTZ DEFAULT NOW()
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
 
 CREATE INDEX idx_subscription_events_organization_id ON subscription_events (organization_id);
