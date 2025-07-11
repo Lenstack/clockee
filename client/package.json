@@ -8,8 +8,8 @@
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "preview": "vite preview",
-    "generate-client:staging": "encore gen client clockee-ew42 --output=./src/client.ts --env=staging",
-    "generate-client:local": "encore gen client clockee-ew42 --output=./src/client.ts --env=local"
+    "generate-client:staging": "encore gen client clockee-ew42 --output=./src/gen/client.ts --env=staging",
+    "generate-client:local": "encore gen client clockee-ew42 --output=./src/gen/client.ts --env=local"
   },
   "dependencies": {
     "react": "^19.1.0",
