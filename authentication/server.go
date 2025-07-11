@@ -1018,8 +1018,8 @@ func UpdateOrganization(ctx context.Context, organizationId string, req *dto.Upd
 		}
 		return nil, errors.New("failed to verify membership: " + err.Error())
 	}
-	if role != "admin" {
-		return nil, errors.New("only admins can update organizations")
+	if role != "admin" && role != "owner" {
+		return nil, errors.New("only admins or owners can update organizations")
 	}
 
 	// Check if slug is unique (if provided)
@@ -1090,8 +1090,8 @@ func DeleteOrganization(ctx context.Context, organizationId string) (*dto.Delete
 		}
 		return nil, errors.New("failed to verify membership: " + err.Error())
 	}
-	if role != "admin" {
-		return nil, errors.New("only admins can delete organizations")
+	if role != "admin" && role != "owner" {
+		return nil, errors.New("only admins or owners can update organizations")
 	}
 
 	// Delete organization (cascades to members and invitations)
@@ -1130,8 +1130,8 @@ func GetInvitations(ctx context.Context, organizationId string) (*dto.GetInvitat
 		}
 		return nil, errors.New("failed to verify membership: " + err.Error())
 	}
-	if role != "admin" {
-		return nil, errors.New("only admins can view invitations")
+	if role != "admin" && role != "owner" {
+		return nil, errors.New("only admins or owners can update organizations")
 	}
 
 	// Fetch invitations
@@ -1352,8 +1352,8 @@ func CancelInvitation(ctx context.Context, organizationId string, invitationId s
 		}
 		return nil, errors.New("failed to verify membership: " + err.Error())
 	}
-	if role != "admin" {
-		return nil, errors.New("only admins can cancel invitations")
+	if role != "admin" && role != "owner" {
+		return nil, errors.New("only admins or owners can update organizations")
 	}
 
 	// Verify invitation exists and is pending
@@ -1614,8 +1614,8 @@ func UpdateMemberRole(ctx context.Context, organizationId string, memberId strin
 		}
 		return nil, errors.New("failed to verify membership: " + err.Error())
 	}
-	if role != "admin" {
-		return nil, errors.New("only admins can update member roles")
+	if role != "admin" && role != "owner" {
+		return nil, errors.New("only admins or owners can update organizations")
 	}
 
 	// Verify member exists
