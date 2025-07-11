@@ -202,3 +202,18 @@ CREATE TABLE IF NOT EXISTS refunds (
 CREATE INDEX idx_refunds_organization_id ON refunds (organization_id);
 CREATE INDEX idx_refunds_subscription_id ON refunds (subscription_id);
 CREATE INDEX idx_refunds_stripe_refunded_id ON refunds (stripe_refunded_id);
+
+-- Table: subscription_events
+-- Stores subscription_events details for subscriptions
+CREATE TABLE subscription_events (
+    id UUID PRIMARY KEY,
+    stripe_event_id TEXT NOT NULL,
+    event_type TEXT NOT NULL,
+    organization_id UUID NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+    subscription_id UUID NOT NULL REFERENCES subscriptions(id) ON DELETE CASCADE,
+    payload JSONB,
+    created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+CREATE INDEX idx_subscription_events_organization_id ON refunds (organization_id);
+CREATE INDEX idx_subscription_events_subscription_id ON refunds (subscription_id);
