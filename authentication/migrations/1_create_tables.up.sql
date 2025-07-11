@@ -215,5 +215,5 @@ CREATE TABLE subscription_events (
     created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
-CREATE INDEX idx_subscription_events_organization_id ON refunds (organization_id);
-CREATE INDEX idx_subscription_events_subscription_id ON refunds (subscription_id);
+CREATE INDEX idx_subscription_events_organization_id ON subscription_events (organization_id);
+CREATE INDEX idx_subscription_events_subscription_id ON subscription_events (subscription_id);
