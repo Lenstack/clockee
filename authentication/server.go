@@ -1091,7 +1091,7 @@ func DeleteOrganization(ctx context.Context, organizationId string) (*dto.Delete
 		return nil, errors.New("failed to verify membership: " + err.Error())
 	}
 	if role != "admin" && role != "owner" {
-		return nil, errors.New("only admins or owners can update organizations")
+		return nil, errors.New("only admins or owners can delete organizations")
 	}
 
 	// Delete organization (cascades to members and invitations)
@@ -1131,7 +1131,7 @@ func GetInvitations(ctx context.Context, organizationId string) (*dto.GetInvitat
 		return nil, errors.New("failed to verify membership: " + err.Error())
 	}
 	if role != "admin" && role != "owner" {
-		return nil, errors.New("only admins or owners can update organizations")
+		return nil, errors.New("only admins or owners can get invitations")
 	}
 
 	// Fetch invitations
@@ -1189,7 +1189,7 @@ func CreateInvitation(ctx context.Context, organizationId string, req *dto.Creat
 		return nil, errors.New("failed to verify membership: " + err.Error())
 	}
 	if role != "admin" && role != "owner" {
-		return nil, errors.New("only admins and owners can create invitations")
+		return nil, errors.New("only admins and owners can create invitation")
 	}
 
 	// Check if email is already a member
@@ -1353,7 +1353,7 @@ func CancelInvitation(ctx context.Context, organizationId string, invitationId s
 		return nil, errors.New("failed to verify membership: " + err.Error())
 	}
 	if role != "admin" && role != "owner" {
-		return nil, errors.New("only admins or owners can update organizations")
+		return nil, errors.New("only admins or owners can cancel invitation")
 	}
 
 	// Verify invitation exists and is pending
@@ -1541,7 +1541,7 @@ func DeleteMember(ctx context.Context, organizationId string, memberId string) (
 		return nil, errors.New("failed to verify membership: " + err.Error())
 	}
 	if role != "admin" && role != "owner" {
-		return nil, errors.New("only admins can delete members")
+		return nil, errors.New("only admins can delete member")
 	}
 
 	// Verify member exists
@@ -1615,7 +1615,7 @@ func UpdateMemberRole(ctx context.Context, organizationId string, memberId strin
 		return nil, errors.New("failed to verify membership: " + err.Error())
 	}
 	if role != "admin" && role != "owner" {
-		return nil, errors.New("only admins or owners can update organizations")
+		return nil, errors.New("only admins or owners can update member role")
 	}
 
 	// Verify member exists
@@ -2327,7 +2327,7 @@ func GetSubscription(ctx context.Context) (*dto.GetSubscriptionResponse, error) 
 
 	// Verify user is admin or owner
 	if role != "admin" && role != "owner" {
-		return nil, errors.New("only admins or owners can view subscriptions")
+		return nil, errors.New("only admins or owners can get subscriptions")
 	}
 
 	// Fetch subscription and plan details
@@ -2403,7 +2403,7 @@ func CreateCheckoutSession(ctx context.Context, organizationId string, req *dto.
 		return nil, errors.New("failed to verify membership: " + err.Error())
 	}
 	if role != "admin" && role != "owner" {
-		return nil, errors.New("only admins or owners can create subscriptions")
+		return nil, errors.New("only admins or owners can create checkout session")
 	}
 
 	// Fetch plan
@@ -2709,7 +2709,7 @@ func UpdateSubscription(ctx context.Context, organizationId string, req *dto.Upd
 		return nil, errors.New("failed to verify membership: " + err.Error())
 	}
 	if role != "admin" && role != "owner" {
-		return nil, errors.New("only admins or owners can update subscriptions")
+		return nil, errors.New("only admins or owners can update subscription")
 	}
 
 	// Fetch subscription
@@ -2822,7 +2822,7 @@ func CancelSubscription(ctx context.Context, organizationId string) (*dto.Cancel
 		return nil, errors.New("failed to verify membership: " + err.Error())
 	}
 	if role != "admin" && role != "owner" {
-		return nil, errors.New("only admins or owners can cancel subscriptions")
+		return nil, errors.New("only admins or owners can cancel subscription")
 	}
 
 	// Fetch subscription
@@ -2900,7 +2900,7 @@ func GetInvoices(ctx context.Context, organizationId string) (*dto.GetInvoicesRe
 		return nil, errors.New("failed to verify membership: " + err.Error())
 	}
 	if role != "admin" && role != "owner" {
-		return nil, errors.New("only admins or owners can view invoices")
+		return nil, errors.New("only admins or owners can get invoices")
 	}
 
 	// Fetch subscription
