@@ -1,6 +1,6 @@
 package dto
 
-import "encore.app/authentication/entities"
+import "encore.app/server/authentication/entities"
 
 type RefundRequest struct {
 	PaymentIntentId string  `json:"payment_intent_id" validate:"required"`

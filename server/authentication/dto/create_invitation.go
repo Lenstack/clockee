@@ -1,8 +1,6 @@
 package dto
 
-import (
-	"encore.app/authentication/entities"
-)
+import "encore.app/server/authentication/entities"
 
 type CreateInvitationRequest struct {
 	Email string `json:"email" validate:"required,email"`

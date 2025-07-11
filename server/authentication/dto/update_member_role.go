@@ -1,6 +1,6 @@
 package dto
 
-import "encore.app/authentication/entities"
+import "encore.app/server/authentication/entities"
 
 type UpdateMemberRoleRequest struct {
 	Role string `json:"role" validate:"required,oneof=owner admin member"`

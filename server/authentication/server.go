@@ -10,9 +10,10 @@ import (
 	"strings"
 	"time"
 
-	"encore.app/authentication/dto"
-	"encore.app/authentication/entities"
-	"encore.app/authentication/utils"
+	"encore.app/server/authentication/dto"
+	"encore.app/server/authentication/entities"
+	"encore.app/server/authentication/utils"
+
 	"encore.dev/beta/auth"
 	"encore.dev/rlog"
 	"encore.dev/storage/cache"
@@ -3154,33 +3155,6 @@ func handleSubscriptionCreated(ctx context.Context, subscription *stripe.Subscri
 	}
 	defer tx.Rollback()
 
-	// Fetch plan by price_id
-	var planID string
-	err = tx.QueryRow(ctx, `
-		SELECT id FROM plans WHERE price_id = $1`, subscription.Items.Data[0].Price.ID).Scan(&planID)
-	if err != nil {
-		if err == sqldb.ErrNoRows {
-			return errors.New("plan not found")
-		}
-		return errors.New("failed to fetch plan: " + err.Error())
-	}
-
-	// Insert subscription
-	subscriptionID := uuid.New().String()
-	referenceID := uuid.New().String()
-	_, err = tx.Exec(ctx, `
-		INSERT INTO subscriptions (
-			id, organization_id, plan_id, reference_id, stripe_customer_id, stripe_subscription_id, 
-			status, period_start, period_end, cancel_at_period_end, seats, created_at, updated_at
-		) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)`,
-		subscriptionID, subscription.Metadata["organization_id"], planID, referenceID, subscription.Customer.ID, subscription.ID,
-		string(subscription.Status), time.Unix(subscription.Items.Data[0].CurrentPeriodStart, 0),
-		time.Unix(subscription.Items.Data[0].CurrentPeriodEnd, 0), subscription.CancelAtPeriodEnd,
-		subscription.Items.Data[0].Quantity, time.Now(), time.Now())
-	if err != nil {
-		return errors.New("failed to create subscription: " + err.Error())
-	}
-
 	// Commit transaction
 	if err := tx.Commit(); err != nil {
 		return errors.New("failed to commit transaction: " + err.Error())
@@ -3253,4 +3227,20 @@ func handleSubscriptionDeleted(ctx context.Context, subscription *stripe.Subscri
 
 	rlog.Info("subscription deleted", "subscription_id", subscription.ID)
 	return nil
+}
+
+func logSubscriptionEvent(ctx context.Context, eventID, eventType, orgID, subID string, payload interface{}) {
+	payloadJSON, err := json.Marshal(payload)
+	if err != nil {
+		rlog.Warn("failed to marshal payload for subscription event", "error", err)
+		return
+	}
+	_, err = databaseManager.Exec(ctx, `
+		INSERT INTO subscription_events (
+			id, stripe_event_id, event_type, organization_id, subscription_id, payload, created_at
+		) VALUES ($1, $2, $3, $4, $5, $6, NOW())`,
+		uuid.New().String(), eventID, eventType, orgID, subID, payloadJSON)
+	if err != nil {
+		rlog.Warn("failed to insert subscription event log", "error", err)
+	}
 }
