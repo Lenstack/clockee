@@ -1663,7 +1663,10 @@ func UpdateMemberRole(ctx context.Context, organizationId string, memberId strin
 		return nil, errors.New("failed to commit transaction: " + err.Error())
 	}
 
-	return &dto.UpdateMemberRoleResponse{Member: &member}, nil
+	return &dto.UpdateMemberRoleResponse{
+		Code:    200,
+		Message: "member role modified successfully",
+	}, nil
 }
 
 //encore:api auth method=POST path=/switch-organization
