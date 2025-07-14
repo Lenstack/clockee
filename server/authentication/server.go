@@ -2689,9 +2689,8 @@ func CreateRefund(ctx context.Context, organizationId string, req *dto.RefundReq
 
 	rlog.Info("refund processed", "refund_id", refund.Id, "subscription_id", subscription.Id)
 	return &dto.RefundResponse{
-		Code:    200,
+		Code:    201,
 		Message: "refund processed successfully",
-		Refund:  refund,
 	}, nil
 }
 

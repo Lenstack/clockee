@@ -1,7 +1,5 @@
 package dto
 
-import "encore.app/server/authentication/entities"
-
 type RefundRequest struct {
 	PaymentIntentId string  `json:"payment_intent_id" validate:"required"`
 	Amount          int     `json:"amount" validate:"required,gt=0"`
@@ -10,7 +8,6 @@ type RefundRequest struct {
 
 // RefundResponse represents the response for processing a refund
 type RefundResponse struct {
-	Code    int              `json:"code"`
-	Message string           `json:"message"`
-	Refund  *entities.Refund `json:"refund"`
+	Code    int    `json:"code"`
+	Message string `json:"message"`
 }
