@@ -852,6 +852,13 @@ func SignInSocial(ctx context.Context, req *dto.SignInSocialRequest) (*dto.SignI
 	return nil, nil
 }
 
+//encore:api public method=GET path=/sign_in/social/callback/:provider
+func SignInSocialCallback(ctx context.Context, provider string) (*dto.SignInSocialCallbackResponse, error) {
+	return &dto.SignInSocialCallbackResponse{
+		RedirectURL: "",
+	}, nil
+}
+
 //encore:api auth method=GET path=/organizations
 func GetOrganizations(ctx context.Context) (*dto.GetOrganizationsResponse, error) {
 	// Get authenticated user
@@ -1155,7 +1162,11 @@ func GetInvitations(ctx context.Context, organizationId string) (*dto.GetInvitat
 		invitations = append(invitations, &inv)
 	}
 
-	return &dto.GetInvitationsResponse{Invitations: invitations}, nil
+	return &dto.GetInvitationsResponse{
+		Code:        200,
+		Message:     "invitations retrieved successfully",
+		Invitations: invitations,
+	}, nil
 }
 
 //encore:api auth method=POST path=/organizations/:organizationId/invitations
@@ -1235,7 +1246,11 @@ func CreateInvitation(ctx context.Context, organizationId string, req *dto.Creat
 
 	// TODO: Send invitation email (out of scope for this implementation)
 
-	return &dto.CreateInvitationResponse{Invitation: invitation}, nil
+	return &dto.CreateInvitationResponse{
+		Code:       200,
+		Message:    "invitation created successfully",
+		Invitation: invitation,
+	}, nil
 }
 
 //encore:api public method=POST path=/organizations/:organizationId/invitations/:invitationId/accept
@@ -1510,7 +1525,7 @@ func GetMembers(ctx context.Context, organizationId string) (*dto.GetMembersResp
 
 	return &dto.GetMembersResponse{
 		Code:    200,
-		Message: "members fetched successfully",
+		Message: "members retrieved successfully",
 		Members: members,
 	}, nil
 }

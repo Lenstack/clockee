@@ -8,5 +8,7 @@ type CreateInvitationRequest struct {
 }
 
 type CreateInvitationResponse struct {
+	Code       int                  `json:"code"`
+	Message    string               `json:"message"`
 	Invitation *entities.Invitation `json:"invitation"`
 }
