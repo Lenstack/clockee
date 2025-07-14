@@ -11,7 +11,6 @@ type CreatePlanRequest struct {
 }
 
 type CreatePlanResponse struct {
-	Code    int            `json:"code"`
-	Message string         `json:"message"`
-	Plan    *entities.Plan `json:"plan"`
+	Code    int    `json:"code"`
+	Message string `json:"message"`
 }

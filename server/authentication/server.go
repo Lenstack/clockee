@@ -2309,7 +2309,6 @@ func CreatePlan(ctx context.Context, req *dto.CreatePlanRequest) (*dto.CreatePla
 	return &dto.CreatePlanResponse{
 		Code:    201,
 		Message: "plan created successfully",
-		Plan:    newPlan,
 	}, nil
 }
 
