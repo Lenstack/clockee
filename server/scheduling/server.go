@@ -8,8 +8,6 @@ import (
 	"github.com/gorilla/websocket"
 )
 
-var broker = utils.NewWSBroker()
-
 //encore:api public raw method=GET path=/ws/appointments
 func GetAppointments(w http.ResponseWriter, r *http.Request) {
 	upgrader := websocket.Upgrader{
@@ -24,5 +22,5 @@ func GetAppointments(w http.ResponseWriter, r *http.Request) {
 		rlog.Error("upgrade failed:", err)
 		return
 	}
-	broker.Register(conn)
+	utils.Broker.Register(conn)
 }
