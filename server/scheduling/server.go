@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"encore.app/server/scheduling/utils"
+	"encore.dev/beta/auth"
 	"encore.dev/rlog"
 	"github.com/gorilla/websocket"
 )
@@ -18,6 +19,12 @@ var upgrader = websocket.Upgrader{
 
 //encore:api public raw method=GET path=/ws/appointments
 func GetAppointments(w http.ResponseWriter, r *http.Request) {
+	// Get authenticated user
+	userID, _ := auth.UserID()
+	if userID == "" {
+		http.Error(w, "Unauthorized", http.StatusUnauthorized)
+		return
+	}
 
 	conn, err := upgrader.Upgrade(w, r, nil)
 	if err != nil {
