@@ -14,8 +14,9 @@ var broker = utils.NewWSBroker()
 func GetAppointments(w http.ResponseWriter, r *http.Request) {
 	upgrader := websocket.Upgrader{
 		CheckOrigin: func(r *http.Request) bool {
-			origin := r.Header.Get("Origin")
-			return origin == "https://tudominio.com"
+			//origin := r.Header.Get("Origin")
+			//return origin == "https://tudominio.com"
+			return true
 		},
 	}
 	conn, err := upgrader.Upgrade(w, r, nil)
