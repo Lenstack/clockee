@@ -2,25 +2,34 @@ package scheduling
 
 import (
 	"net/http"
+	"time"
 
 	"encore.app/server/scheduling/utils"
 	"encore.dev/rlog"
 	"github.com/gorilla/websocket"
 )
 
+var upgrader = websocket.Upgrader{
+	ReadBufferSize:   1024,
+	WriteBufferSize:  1024,
+	HandshakeTimeout: 5 * time.Second,
+	CheckOrigin:      func(r *http.Request) bool { return true },
+}
+
 //encore:api public raw method=GET path=/ws/appointments
 func GetAppointments(w http.ResponseWriter, r *http.Request) {
-	upgrader := websocket.Upgrader{
-		CheckOrigin: func(r *http.Request) bool {
-			//origin := r.Header.Get("Origin")
-			//return origin == "https://tudominio.com"
-			return true
-		},
-	}
+
 	conn, err := upgrader.Upgrade(w, r, nil)
 	if err != nil {
-		rlog.Error("upgrade failed:", err)
+		rlog.Error("failed to upgrade to WebSocket", "err", err)
+		http.Error(w, "WebSocket upgrade failed", http.StatusBadRequest)
 		return
 	}
-	utils.Broker.Register(conn)
+	if err := utils.Broker.Register(conn); err != nil {
+		rlog.Error("failed to register client", "err", err)
+		conn.Close()
+		http.Error(w, "Failed to register WebSocket client", http.StatusInternalServerError)
+		return
+	}
+	rlog.Info("WebSocket client registered successfully", "remote_addr", r.RemoteAddr)
 }
