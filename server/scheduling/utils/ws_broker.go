@@ -57,7 +57,7 @@ func NewWSBroker() *WSBroker {
 	b := &WSBroker{
 		clients:       make(map[*websocket.Conn]string),
 		lastActivity:  make(map[*websocket.Conn]time.Time),
-		broadcast:     make(chan broadcastMsg, 100), // Buffer para evitar bloqueos
+		broadcast:     make(chan broadcastMsg, 1000), // Buffer para evitar bloqueos
 		quit:          make(chan struct{}),
 		activeClients: 0,
 	}
