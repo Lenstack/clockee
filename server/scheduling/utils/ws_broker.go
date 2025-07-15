@@ -7,7 +7,6 @@ import (
 
 	"encore.dev/pubsub"
 	"encore.dev/rlog"
-	"github.com/google/uuid"
 	"github.com/gorilla/websocket"
 )
 
@@ -72,8 +71,7 @@ func (b *WSBroker) run() {
 }
 
 // Register agrega un cliente WebSocket, inicia ping/pong y escucha mensajes.
-func (b *WSBroker) Register(conn *websocket.Conn) error {
-	clientID := uuid.New().String() // UUID para identificación única
+func (b *WSBroker) Register(conn *websocket.Conn, clientID string) error {
 
 	// Configurar límites y keep-alive
 	conn.SetReadLimit(MaxMessageSize)

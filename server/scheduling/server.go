@@ -17,7 +17,7 @@ var upgrader = websocket.Upgrader{
 	CheckOrigin:      func(r *http.Request) bool { return true },
 }
 
-//encore:api public raw method=GET path=/ws/appointments
+//encore:api auth raw method=GET path=/ws/appointments
 func GetAppointments(w http.ResponseWriter, r *http.Request) {
 	// Get authenticated user
 	userID, _ := auth.UserID()
@@ -32,7 +32,7 @@ func GetAppointments(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "WebSocket upgrade failed", http.StatusBadRequest)
 		return
 	}
-	if err := utils.Broker.Register(conn); err != nil {
+	if err := utils.Broker.Register(conn, string(userID)); err != nil {
 		rlog.Error("failed to register client", "err", err)
 		conn.Close()
 		http.Error(w, "Failed to register WebSocket client", http.StatusInternalServerError)
