@@ -45,6 +45,7 @@ type Client struct {
 	conn   *websocket.Conn
 	send   chan Message
 	topics map[string]struct{}
+	closed sync.Once // Ensures send channel is closed only once
 }
 
 // Hub maintains the set of active clients and topic subscriptions.
@@ -138,6 +139,11 @@ func (h *Hub) handleRegister(client *Client) error {
 func (h *Hub) handleUnregister(client *Client) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
+	// Check if client is already unregistered
+	if _, exists := h.clients[client]; !exists {
+		rlog.Warn("Attempted to unregister already removed client")
+		return
+	}
 	delete(h.clients, client)
 	for topic := range client.topics {
 		delete(h.subscriptions[topic], client)
@@ -146,7 +152,10 @@ func (h *Hub) handleUnregister(client *Client) {
 		}
 	}
 	h.activeClients--
-	close(client.send)
+	// Close send channel exactly once
+	client.closed.Do(func() {
+		close(client.send)
+	})
 }
 
 // handleBroadcast sends a message to all clients subscribed to the topic.
