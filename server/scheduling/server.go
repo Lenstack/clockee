@@ -32,11 +32,13 @@ func GetAppointments(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "WebSocket upgrade failed", http.StatusBadRequest)
 		return
 	}
-	if err := utils.Broker.Register(conn, string(userID)); err != nil {
+	_, err = utils.Broker.Register(conn, string(userID))
+	if err != nil {
 		rlog.Error("failed to register client", "err", err)
 		conn.Close()
 		http.Error(w, "Failed to register WebSocket client", http.StatusInternalServerError)
 		return
 	}
+
 	rlog.Info("WebSocket client registered successfully", "remote_addr", r.RemoteAddr)
 }
