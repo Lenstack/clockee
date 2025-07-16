@@ -8,7 +8,7 @@ import (
 	"encore.dev/rlog"
 )
 
-var hub = utils.NewHub()
+var hub = utils.NewHub(utils.DefaultConfig)
 
 // encore:api auth raw method=GET path=/ws/appointments
 func GetAppointments(w http.ResponseWriter, r *http.Request) {
