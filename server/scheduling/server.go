@@ -10,7 +10,7 @@ import (
 
 var hub = utils.NewHub(utils.DefaultConfig)
 
-// encore:api auth raw method=GET path=/ws/appointments
+// encore:api auth raw method=GET path=/appointments
 func GetAppointments(w http.ResponseWriter, r *http.Request) {
 	// Autenticación
 	userID, _ := auth.UserID()
@@ -22,3 +22,5 @@ func GetAppointments(w http.ResponseWriter, r *http.Request) {
 	rlog.Info("WebSocket connection from user", "user_id", userID, "remote_addr", r.RemoteAddr)
 	hub.ServeWS(w, r)
 }
+
+// encore:api auth raw method=POST path=/appointments
