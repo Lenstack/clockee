@@ -8,7 +8,10 @@ import (
 	"encore.app/server/scheduling/utils"
 	"encore.dev/beta/auth"
 	"encore.dev/rlog"
+	"encore.dev/storage/sqldb"
 )
+
+var clockeeDB = sqldb.Named("clockee")
 
 var hub = utils.NewHub(utils.DefaultConfig)
 

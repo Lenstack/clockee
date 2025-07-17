@@ -218,3 +218,23 @@ CREATE TABLE subscription_events (
 
 CREATE INDEX idx_subscription_events_organization_id ON subscription_events (organization_id);
 CREATE INDEX idx_subscription_events_subscription_id ON subscription_events (subscription_id);
+
+-- Table: appointments
+-- Stores appointment information
+CREATE TABLE IF NOT EXISTS appointments (
+    id UUID PRIMARY KEY,
+    organization_id UUID REFERENCES organizations(id) ON DELETE SET NULL,
+    title TEXT NOT NULL,
+    description TEXT,
+    start_time TIMESTAMP WITH TIME ZONE NOT NULL,
+    end_time TIMESTAMP WITH TIME ZONE NOT NULL,
+    location TEXT,
+    status TEXT NOT NULL,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+CREATE INDEX idx_appointments_user_id ON appointments (user_id);
+CREATE INDEX idx_appointments_organization_id ON appointments (organization_id);
+CREATE INDEX idx_appointments_start_time ON appointments (start_time);
+CREATE INDEX idx_appointments_end_time ON appointments (end_time);
