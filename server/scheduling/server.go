@@ -1,8 +1,10 @@
 package scheduling
 
 import (
+	"context"
 	"net/http"
 
+	"encore.app/server/scheduling/dto"
 	"encore.app/server/scheduling/utils"
 	"encore.dev/beta/auth"
 	"encore.dev/rlog"
@@ -10,9 +12,8 @@ import (
 
 var hub = utils.NewHub(utils.DefaultConfig)
 
-// encore:api auth raw method=GET path=/appointments
-func GetAppointments(w http.ResponseWriter, r *http.Request) {
-	// Autenticación
+// encore:api auth raw method=GET path=/appointments/stream
+func GetAppointmentsStream(w http.ResponseWriter, r *http.Request) {
 	userID, _ := auth.UserID()
 	if userID == "" {
 		http.Error(w, "Unauthorized", http.StatusUnauthorized)
@@ -23,4 +24,10 @@ func GetAppointments(w http.ResponseWriter, r *http.Request) {
 	hub.ServeWS(w, r)
 }
 
-// encore:api auth raw method=POST path=/appointments
+// encore:api auth method=POST path=/appointments
+func CreateAppointment(ctx context.Context, req *dto.CreateAppointmentRequest) (*dto.CreateAppointmentResponse, error) {
+	return &dto.CreateAppointmentResponse{
+		Code:    200,
+		Message: "appointment created successfully",
+	}, nil
+}
