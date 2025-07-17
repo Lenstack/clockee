@@ -223,6 +223,7 @@ CREATE INDEX idx_subscription_events_subscription_id ON subscription_events (sub
 -- Stores appointment information
 CREATE TABLE IF NOT EXISTS appointments (
     id UUID PRIMARY KEY,
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     organization_id UUID REFERENCES organizations(id) ON DELETE SET NULL,
     title TEXT NOT NULL,
     description TEXT,
