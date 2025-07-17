@@ -2,6 +2,7 @@ package scheduling
 
 import (
 	"context"
+	"errors"
 	"net/http"
 
 	"encore.app/server/scheduling/dto"
@@ -29,6 +30,17 @@ func GetAppointmentsStream(w http.ResponseWriter, r *http.Request) {
 
 // encore:api auth method=POST path=/appointments
 func CreateAppointment(ctx context.Context, req *dto.CreateAppointmentRequest) (*dto.CreateAppointmentResponse, error) {
+	// Validate the request body
+	if err := utils.ValidateStruct(req); err != nil {
+		return nil, err
+	}
+
+	// Get authenticated user
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
 	return &dto.CreateAppointmentResponse{
 		Code:    200,
 		Message: "appointment created successfully",
