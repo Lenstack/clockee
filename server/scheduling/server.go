@@ -6,16 +6,22 @@ import (
 	"net/http"
 
 	"encore.app/server/scheduling/dto"
+	"encore.app/server/scheduling/entities"
 	"encore.app/server/shared"
 
 	"encore.dev/beta/auth"
+	"encore.dev/pubsub"
 	"encore.dev/rlog"
 	"encore.dev/storage/sqldb"
 )
 
 var clockeeDB = sqldb.Named("clockee")
-
 var hub = shared.NewHub(shared.DefaultConfig)
+
+var AppointmentCreatedEvents = pubsub.NewTopic[*entities.Appointment](
+	"appointment-created",
+	pubsub.TopicConfig{DeliveryGuarantee: pubsub.AtLeastOnce},
+)
 
 // encore:api auth raw method=GET path=/appointments/stream
 func GetAppointmentsStream(w http.ResponseWriter, r *http.Request) {
