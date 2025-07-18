@@ -3,6 +3,7 @@ package scheduling
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 
 	"encore.app/server/scheduling/dto"
@@ -18,10 +19,9 @@ import (
 var clockeeDB = sqldb.Named("clockee")
 var hub = shared.NewHub(shared.DefaultConfig)
 
-var AppointmentCreatedEvents = pubsub.NewTopic[*entities.Appointment](
-	"appointment-created",
-	pubsub.TopicConfig{DeliveryGuarantee: pubsub.AtLeastOnce},
-)
+var AppointmentTopic = pubsub.NewTopic[*entities.AppointmentCreatedEvent]("appointment-created", pubsub.TopicConfig{
+	DeliveryGuarantee: pubsub.AtLeastOnce,
+})
 
 // encore:api auth raw method=GET path=/appointments/stream
 func GetAppointmentsStream(w http.ResponseWriter, r *http.Request) {
@@ -46,6 +46,11 @@ func CreateAppointment(ctx context.Context, req *dto.CreateAppointmentRequest) (
 	userID, _ := auth.UserID()
 	if userID == "" {
 		return nil, errors.New("unauthorized")
+	}
+
+	_, err := AppointmentTopic.Publish(ctx, &entities.AppointmentCreatedEvent{})
+	if err != nil {
+		return nil, fmt.Errorf("failed to publish event: %v", err)
 	}
 
 	return &dto.CreateAppointmentResponse{
