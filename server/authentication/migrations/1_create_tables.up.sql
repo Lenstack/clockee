@@ -239,3 +239,23 @@ CREATE INDEX idx_appointments_user_id ON appointments (user_id);
 CREATE INDEX idx_appointments_organization_id ON appointments (organization_id);
 CREATE INDEX idx_appointments_start_time ON appointments (start_time);
 CREATE INDEX idx_appointments_end_time ON appointments (end_time);
+
+
+-- Table: availability_schedules
+-- Stores user or organization availability for scheduling
+CREATE TABLE IF NOT EXISTS availability_schedules (
+    id UUID PRIMARY KEY,
+    user_id UUID REFERENCES users(id) ON DELETE CASCADE,
+    organization_id UUID REFERENCES organizations(id) ON DELETE CASCADE,
+    day_of_week INT NOT NULL CHECK (day_of_week BETWEEN 0 AND 6), -- 0=Sunday, 6=Saturday
+    start_time TIME NOT NULL,
+    end_time TIME NOT NULL,
+    is_available BOOLEAN DEFAULT TRUE,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    CONSTRAINT check_valid_schedule_times CHECK (end_time > start_time)
+);
+
+-- Indices for frequent queries
+CREATE INDEX idx_availability_schedules_user_id ON availability_schedules (user_id);
+CREATE INDEX idx_availability_schedules_organization_id ON availability_schedules (organization_id);

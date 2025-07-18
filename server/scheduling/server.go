@@ -6,7 +6,8 @@ import (
 	"net/http"
 
 	"encore.app/server/scheduling/dto"
-	"encore.app/server/scheduling/utils"
+	"encore.app/server/shared"
+
 	"encore.dev/beta/auth"
 	"encore.dev/rlog"
 	"encore.dev/storage/sqldb"
@@ -14,7 +15,7 @@ import (
 
 var clockeeDB = sqldb.Named("clockee")
 
-var hub = utils.NewHub(utils.DefaultConfig)
+var hub = shared.NewHub(shared.DefaultConfig)
 
 // encore:api auth raw method=GET path=/appointments/stream
 func GetAppointmentsStream(w http.ResponseWriter, r *http.Request) {
@@ -31,11 +32,11 @@ func GetAppointmentsStream(w http.ResponseWriter, r *http.Request) {
 // encore:api auth method=POST path=/appointments
 func CreateAppointment(ctx context.Context, req *dto.CreateAppointmentRequest) (*dto.CreateAppointmentResponse, error) {
 	// Validate the request body
-	if err := utils.ValidateStruct(req); err != nil {
+	if err := shared.ValidateStruct(req); err != nil {
 		return nil, err
 	}
 
-	// Get authenticated user
+	// Get an authenticated user
 	userID, _ := auth.UserID()
 	if userID == "" {
 		return nil, errors.New("unauthorized")

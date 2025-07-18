@@ -1,5 +1,4 @@
-// Package utils provides functions for generating and validating JWT tokens.
-package utils
+package shared
 
 import (
 	"errors"

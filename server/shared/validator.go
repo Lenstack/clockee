@@ -1,4 +1,4 @@
-package utils
+package shared
 
 import "github.com/go-playground/validator/v10"
 

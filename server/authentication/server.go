@@ -12,8 +12,7 @@ import (
 
 	"encore.app/server/authentication/dto"
 	"encore.app/server/authentication/entities"
-	"encore.app/server/authentication/utils"
-
+	"encore.app/server/shared"
 	"encore.dev/beta/auth"
 	"encore.dev/rlog"
 	"encore.dev/storage/cache"
@@ -78,14 +77,14 @@ var stripeClient = stripe.NewClient(secrets.StripeSecretKey)
 
 //encore:authhandler
 func AuthenticationHandler(ctx context.Context, access_token string) (auth.UID, error) {
-	// Validate the JWT token using the utils package
-	payload, err := utils.ValidateJWT(access_token, secrets.SecretKey)
+	// Validate the JWT token using the shared package
+	payload, err := shared.ValidateJWT(access_token, secrets.SecretKey)
 	if err != nil {
 		return "", err
 	}
 
 	// Validate the JWT token type
-	if payload.Type != utils.AccessToken {
+	if payload.Type != shared.AccessToken {
 		return "", errors.New("invalid token type")
 	}
 
@@ -101,7 +100,7 @@ func AuthenticationHandler(ctx context.Context, access_token string) (auth.UID, 
 //encore:api public method=POST path=/sign_up
 func SignUp(ctx context.Context, req *dto.SignUpRequest) (*dto.SignUpResponse, error) {
 	// Validate request
-	if err := utils.ValidateStruct(req); err != nil {
+	if err := shared.ValidateStruct(req); err != nil {
 		return nil, errors.New("invalid request: " + err.Error())
 	}
 
@@ -123,7 +122,7 @@ func SignUp(ctx context.Context, req *dto.SignUpRequest) (*dto.SignUpResponse, e
 	}
 
 	// Hash password
-	hashedPassword, err := utils.HashPassword(req.Password)
+	hashedPassword, err := shared.HashPassword(req.Password)
 	if err != nil {
 		return nil, errors.New("failed to hash password: " + err.Error())
 	}
@@ -135,8 +134,8 @@ func SignUp(ctx context.Context, req *dto.SignUpRequest) (*dto.SignUpResponse, e
 		Name:          req.Name,
 		Email:         req.Email,
 		EmailVerified: false,
-		CreatedAt:     utils.Ptr(time.Now()),
-		UpdatedAt:     utils.Ptr(time.Now()),
+		CreatedAt:     shared.Ptr(time.Now()),
+		UpdatedAt:     shared.Ptr(time.Now()),
 	}
 	_, err = tx.Exec(ctx, `
 		INSERT INTO users (id, name, email, email_verified, created_at, updated_at)
@@ -158,7 +157,7 @@ func SignUp(ctx context.Context, req *dto.SignUpRequest) (*dto.SignUpResponse, e
 
 	// Insert email verification token
 	verificationId := uuid.New().String()
-	verificationToken, _ := utils.GenerateRandomToken(32)
+	verificationToken, _ := shared.GenerateRandomToken(32)
 	_, err = tx.Exec(ctx, `
 		INSERT INTO verifications (id, identifier, value, expires_at, created_at, updated_at)
 		VALUES ($1, $2, $3, $4, $5, $6)`,
@@ -181,7 +180,7 @@ func SignUp(ctx context.Context, req *dto.SignUpRequest) (*dto.SignUpResponse, e
 //encore:api public method=POST path=/sign_in
 func SignIn(ctx context.Context, req *dto.SignInRequest) (*dto.SignInResponse, error) {
 	// Validate the request body
-	if err := utils.ValidateStruct(req); err != nil {
+	if err := shared.ValidateStruct(req); err != nil {
 		return nil, err
 	}
 
@@ -202,7 +201,7 @@ func SignIn(ctx context.Context, req *dto.SignInRequest) (*dto.SignInResponse, e
 	}
 
 	// Verify password
-	if err = utils.ComparePassword(*account.Password, req.Password); err != nil {
+	if err = shared.ComparePassword(*account.Password, req.Password); err != nil {
 		return nil, errors.New("invalid email or password")
 	}
 
@@ -217,11 +216,11 @@ func SignIn(ctx context.Context, req *dto.SignInRequest) (*dto.SignInResponse, e
 	}
 
 	// Generate tokens
-	accessToken, err := utils.GenerateJWT(user.Id, secrets.SecretKey, utils.AccessToken, 15*time.Minute)
+	accessToken, err := shared.GenerateJWT(user.Id, secrets.SecretKey, shared.AccessToken, 15*time.Minute)
 	if err != nil {
 		return nil, errors.New("failed to generate access token: " + err.Error())
 	}
-	refreshToken, err := utils.GenerateJWT(user.Id, secrets.SecretKey, utils.RefreshToken, 30*24*time.Hour)
+	refreshToken, err := shared.GenerateJWT(user.Id, secrets.SecretKey, shared.RefreshToken, 30*24*time.Hour)
 	if err != nil {
 		return nil, errors.New("failed to generate refresh token: " + err.Error())
 	}
@@ -233,10 +232,10 @@ func SignIn(ctx context.Context, req *dto.SignInRequest) (*dto.SignInResponse, e
 		UserId:                user.Id,
 		AccessToken:           accessToken,
 		RefreshToken:          refreshToken,
-		AccessTokenExpiresAt:  utils.Ptr(time.Now().Add(15 * time.Minute)),
-		RefreshTokenExpiresAt: utils.Ptr(time.Now().Add(30 * 24 * time.Hour)),
-		CreatedAt:             utils.Ptr(time.Now()),
-		UpdatedAt:             utils.Ptr(time.Now()),
+		AccessTokenExpiresAt:  shared.Ptr(time.Now().Add(15 * time.Minute)),
+		RefreshTokenExpiresAt: shared.Ptr(time.Now().Add(30 * 24 * time.Hour)),
+		CreatedAt:             shared.Ptr(time.Now()),
+		UpdatedAt:             shared.Ptr(time.Now()),
 	}
 	err = Sessions.Set(ctx, sessionID, session.UserId)
 	if err != nil {
@@ -261,7 +260,7 @@ func SignIn(ctx context.Context, req *dto.SignInRequest) (*dto.SignInResponse, e
 //encore:api auth method=POST path=/sign_out
 func SignOut(ctx context.Context, req *dto.SignOutRequest) (*dto.SignOutResponse, error) {
 	// Validate the request body
-	if err := utils.ValidateStruct(req); err != nil {
+	if err := shared.ValidateStruct(req); err != nil {
 		return nil, err
 	}
 
@@ -397,15 +396,15 @@ func Me(ctx context.Context) (*dto.MeResponse, error) {
 //encore:api auth method=POST path=/refresh_token
 func RefreshToken(ctx context.Context, req *dto.RefreshTokenRequest) (*dto.RefreshTokenResponse, error) {
 	// Validate the request body
-	if err := utils.ValidateStruct(req); err != nil {
+	if err := shared.ValidateStruct(req); err != nil {
 		return nil, err
 	}
 	// Validate refresh token
-	payload, err := utils.ValidateJWT(req.RefreshToken, secrets.SecretKey)
+	payload, err := shared.ValidateJWT(req.RefreshToken, secrets.SecretKey)
 	if err != nil {
 		return nil, errors.New("invalid refresh token: " + err.Error())
 	}
-	if payload.Type != utils.RefreshToken {
+	if payload.Type != shared.RefreshToken {
 		return nil, errors.New("invalid token type")
 	}
 
@@ -429,11 +428,11 @@ func RefreshToken(ctx context.Context, req *dto.RefreshTokenRequest) (*dto.Refre
 	}
 
 	// Generate new tokens
-	accessToken, err := utils.GenerateJWT(session.UserId, secrets.SecretKey, utils.AccessToken, 15*time.Minute)
+	accessToken, err := shared.GenerateJWT(session.UserId, secrets.SecretKey, shared.AccessToken, 15*time.Minute)
 	if err != nil {
 		return nil, errors.New("failed to generate access token: " + err.Error())
 	}
-	newRefreshToken, err := utils.GenerateJWT(session.UserId, secrets.SecretKey, utils.RefreshToken, 30*24*time.Hour)
+	newRefreshToken, err := shared.GenerateJWT(session.UserId, secrets.SecretKey, shared.RefreshToken, 30*24*time.Hour)
 	if err != nil {
 		return nil, errors.New("failed to generate refresh token: " + err.Error())
 	}
@@ -463,7 +462,7 @@ func RefreshToken(ctx context.Context, req *dto.RefreshTokenRequest) (*dto.Refre
 //encore:api public method=POST path=/forget-password
 func ForgetPassword(ctx context.Context, req *dto.ForgetPasswordRequest) (*dto.ForgetPasswordResponse, error) {
 	// Validate the request body
-	if err := utils.ValidateStruct(req); err != nil {
+	if err := shared.ValidateStruct(req); err != nil {
 		return nil, errors.New("invalid request: " + err.Error())
 	}
 
@@ -499,7 +498,7 @@ func ForgetPassword(ctx context.Context, req *dto.ForgetPasswordRequest) (*dto.F
 	}
 
 	// Generate reset token
-	token, err := utils.GenerateRandomToken(32)
+	token, err := shared.GenerateRandomToken(32)
 	if err != nil {
 		return nil, errors.New("failed to generate reset token: " + err.Error())
 	}
@@ -528,7 +527,7 @@ func ForgetPassword(ctx context.Context, req *dto.ForgetPasswordRequest) (*dto.F
 //encore:api public method=POST path=/reset-password
 func ResetPassword(ctx context.Context, req *dto.ResetPasswordRequest) (*dto.ResetPasswordResponse, error) {
 	// Validate the request body
-	if err := utils.ValidateStruct(req); err != nil {
+	if err := shared.ValidateStruct(req); err != nil {
 		return nil, errors.New("invalid request: " + err.Error())
 	}
 
@@ -581,7 +580,7 @@ func ResetPassword(ctx context.Context, req *dto.ResetPasswordRequest) (*dto.Res
 	}
 
 	// Hash new password
-	hashedPassword, err := utils.HashPassword(req.Password)
+	hashedPassword, err := shared.HashPassword(req.Password)
 	if err != nil {
 		return nil, errors.New("failed to hash password: " + err.Error())
 	}
@@ -614,7 +613,7 @@ func ResetPassword(ctx context.Context, req *dto.ResetPasswordRequest) (*dto.Res
 //encore:api auth method=POST path=/change-password
 func ChangePassword(ctx context.Context, req *dto.ChangePasswordRequest) (*dto.ChangePasswordResponse, error) {
 	// Validate the request body
-	if err := utils.ValidateStruct(req); err != nil {
+	if err := shared.ValidateStruct(req); err != nil {
 		return nil, errors.New("invalid request: " + err.Error())
 	}
 
@@ -645,12 +644,12 @@ func ChangePassword(ctx context.Context, req *dto.ChangePasswordRequest) (*dto.C
 	}
 
 	// Verify current password
-	if err = utils.ComparePassword(*account.Password, req.CurrentPassword); err != nil {
+	if err = shared.ComparePassword(*account.Password, req.CurrentPassword); err != nil {
 		return nil, errors.New("current password is incorrect")
 	}
 
 	// Hash new password
-	hashedPassword, err := utils.HashPassword(req.NewPassword)
+	hashedPassword, err := shared.HashPassword(req.NewPassword)
 	if err != nil {
 		return nil, errors.New("failed to hash new password: " + err.Error())
 	}
@@ -677,12 +676,12 @@ func ChangePassword(ctx context.Context, req *dto.ChangePasswordRequest) (*dto.C
 //encore:api public method=POST path=/sign_in/magic-link
 func SignInMagicLink(ctx context.Context, req *dto.SignInMagicLinkRequest) (*dto.SignInMagicLinkResponse, error) {
 	// Validate the request body
-	if err := utils.ValidateStruct(req); err != nil {
+	if err := shared.ValidateStruct(req); err != nil {
 		return nil, err
 	}
 
 	// Generate verification token
-	token, err := utils.GenerateRandomToken(32)
+	token, err := shared.GenerateRandomToken(32)
 	if err != nil {
 		return nil, errors.New("failed to generate verification token: " + err.Error())
 	}
@@ -711,7 +710,7 @@ func SignInMagicLink(ctx context.Context, req *dto.SignInMagicLinkRequest) (*dto
 //encore:api public method=POST path=/magic-link/verify
 func MagicLinkVerify(ctx context.Context, req *dto.MagicLinkVerifyRequest) (*dto.MagicLinkVerifyResponse, error) {
 	// Validate the request body
-	if err := utils.ValidateStruct(req); err != nil {
+	if err := shared.ValidateStruct(req); err != nil {
 		return nil, err
 	}
 
@@ -755,8 +754,8 @@ func MagicLinkVerify(ctx context.Context, req *dto.MagicLinkVerifyRequest) (*dto
 			Id:            userID,
 			Email:         verification.Identifier,
 			EmailVerified: true, // Verified by magic link
-			CreatedAt:     utils.Ptr(time.Now()),
-			UpdatedAt:     utils.Ptr(time.Now()),
+			CreatedAt:     shared.Ptr(time.Now()),
+			UpdatedAt:     shared.Ptr(time.Now()),
 		}
 		_, err = tx.Exec(ctx, `
 			INSERT INTO users (id, name, email, email_verified, created_at, updated_at)
@@ -773,8 +772,8 @@ func MagicLinkVerify(ctx context.Context, req *dto.MagicLinkVerifyRequest) (*dto
 			AccountId:  accountID,
 			ProviderId: "magic_link",
 			UserId:     userID,
-			CreatedAt:  utils.Ptr(time.Now()),
-			UpdatedAt:  utils.Ptr(time.Now()),
+			CreatedAt:  shared.Ptr(time.Now()),
+			UpdatedAt:  shared.Ptr(time.Now()),
 		}
 		_, err = tx.Exec(ctx, `
 			INSERT INTO accounts (id, account_id, provider_id, user_id, created_at, updated_at)
@@ -797,11 +796,11 @@ func MagicLinkVerify(ctx context.Context, req *dto.MagicLinkVerifyRequest) (*dto
 	}
 
 	// Generate tokens
-	accessToken, err := utils.GenerateJWT(user.Id, secrets.SecretKey, utils.AccessToken, 15*time.Minute)
+	accessToken, err := shared.GenerateJWT(user.Id, secrets.SecretKey, shared.AccessToken, 15*time.Minute)
 	if err != nil {
 		return nil, errors.New("failed to generate access token: " + err.Error())
 	}
-	refreshToken, err := utils.GenerateJWT(user.Id, secrets.SecretKey, utils.RefreshToken, 30*24*time.Hour)
+	refreshToken, err := shared.GenerateJWT(user.Id, secrets.SecretKey, shared.RefreshToken, 30*24*time.Hour)
 	if err != nil {
 		return nil, errors.New("failed to generate refresh token: " + err.Error())
 	}
@@ -813,10 +812,10 @@ func MagicLinkVerify(ctx context.Context, req *dto.MagicLinkVerifyRequest) (*dto
 		UserId:                user.Id,
 		AccessToken:           accessToken,
 		RefreshToken:          refreshToken,
-		AccessTokenExpiresAt:  utils.Ptr(time.Now().Add(15 * time.Minute)),
-		RefreshTokenExpiresAt: utils.Ptr(time.Now().Add(30 * 24 * time.Hour)),
-		CreatedAt:             utils.Ptr(time.Now()),
-		UpdatedAt:             utils.Ptr(time.Now()),
+		AccessTokenExpiresAt:  shared.Ptr(time.Now().Add(15 * time.Minute)),
+		RefreshTokenExpiresAt: shared.Ptr(time.Now().Add(30 * 24 * time.Hour)),
+		CreatedAt:             shared.Ptr(time.Now()),
+		UpdatedAt:             shared.Ptr(time.Now()),
 	}
 	err = Sessions.Set(ctx, sessionID, session.UserId)
 	if err != nil {
@@ -846,7 +845,7 @@ func MagicLinkVerify(ctx context.Context, req *dto.MagicLinkVerifyRequest) (*dto
 //encore:api public method=POST path=/sign_in/social
 func SignInSocial(ctx context.Context, req *dto.SignInSocialRequest) (*dto.SignInSocialResponse, error) {
 	// Validate the request body
-	if err := utils.ValidateStruct(req); err != nil {
+	if err := shared.ValidateStruct(req); err != nil {
 		return nil, err
 	}
 	return nil, nil
@@ -933,7 +932,7 @@ func GetOrganization(ctx context.Context, organizationId string) (*dto.GetOrgani
 //encore:api auth method=POST path=/organizations
 func CreateOrganization(ctx context.Context, req *dto.CreateOrganizationRequest) (*dto.CreateOrganizationResponse, error) {
 	// Validate the request body
-	if err := utils.ValidateStruct(req); err != nil {
+	if err := shared.ValidateStruct(req); err != nil {
 		return nil, err
 	}
 	userID, _ := auth.UserID()
@@ -964,8 +963,8 @@ func CreateOrganization(ctx context.Context, req *dto.CreateOrganizationRequest)
 		Id:        orgID,
 		Name:      req.Name,
 		Slug:      req.Slug,
-		CreatedAt: utils.Ptr(time.Now()),
-		UpdatedAt: utils.Ptr(time.Now()),
+		CreatedAt: shared.Ptr(time.Now()),
+		UpdatedAt: shared.Ptr(time.Now()),
 	}
 	_, err = tx.Exec(ctx, `
 		INSERT INTO organizations (id, name, slug, created_at, updated_at)
@@ -999,7 +998,7 @@ func CreateOrganization(ctx context.Context, req *dto.CreateOrganizationRequest)
 //encore:api auth method=PUT path=/organizations/:organizationId
 func UpdateOrganization(ctx context.Context, organizationId string, req *dto.UpdateOrganizationRequest) (*dto.UpdateOrganizationResponse, error) {
 	// Validate the request body
-	if err := utils.ValidateStruct(req); err != nil {
+	if err := shared.ValidateStruct(req); err != nil {
 		return nil, err
 	}
 	// Get authenticated user
@@ -1051,7 +1050,7 @@ func UpdateOrganization(ctx context.Context, organizationId string, req *dto.Upd
 		Slug:      req.Slug,
 		Image:     req.Image,
 		Metadata:  req.Metadata,
-		UpdatedAt: utils.Ptr(time.Now()),
+		UpdatedAt: shared.Ptr(time.Now()),
 	}
 	_, err = tx.Exec(ctx, `
 		UPDATE organizations SET name = $1, slug = $2, image = $3, metadata = $4, updated_at = $5
@@ -1172,7 +1171,7 @@ func GetInvitations(ctx context.Context, organizationId string) (*dto.GetInvitat
 //encore:api auth method=POST path=/organizations/:organizationId/invitations
 func CreateInvitation(ctx context.Context, organizationId string, req *dto.CreateInvitationRequest) (*dto.CreateInvitationResponse, error) {
 	// Validate the request body
-	if err := utils.ValidateStruct(req); err != nil {
+	if err := shared.ValidateStruct(req); err != nil {
 		return nil, err
 	}
 
@@ -1227,9 +1226,9 @@ func CreateInvitation(ctx context.Context, organizationId string, req *dto.Creat
 		Email:          req.Email,
 		Role:           &req.Role,
 		Status:         "pending",
-		ExpiresAt:      utils.Ptr(time.Now().Add(7 * 24 * time.Hour)),
-		CreatedAt:      utils.Ptr(time.Now()),
-		UpdatedAt:      utils.Ptr(time.Now()),
+		ExpiresAt:      shared.Ptr(time.Now().Add(7 * 24 * time.Hour)),
+		CreatedAt:      shared.Ptr(time.Now()),
+		UpdatedAt:      shared.Ptr(time.Now()),
 	}
 	_, err = tx.Exec(ctx, `
 		INSERT INTO invitations (id, organization_id, inviter_id, email, role, status, expires_at, created_at, updated_at)
@@ -1602,7 +1601,7 @@ func DeleteMember(ctx context.Context, organizationId string, memberId string) (
 //encore:api auth method=PATCH path=/organizations/:organizationId/members/:memberId/role
 func UpdateMemberRole(ctx context.Context, organizationId string, memberId string, req *dto.UpdateMemberRoleRequest) (*dto.UpdateMemberRoleResponse, error) {
 	// Validate the request body
-	if err := utils.ValidateStruct(req); err != nil {
+	if err := shared.ValidateStruct(req); err != nil {
 		return nil, err
 	}
 
@@ -1650,7 +1649,7 @@ func UpdateMemberRole(ctx context.Context, organizationId string, memberId strin
 
 	// Update member role
 	member.Role = req.Role
-	member.UpdatedAt = utils.Ptr(time.Now())
+	member.UpdatedAt = shared.Ptr(time.Now())
 	_, err = tx.Exec(ctx, `
 		UPDATE members SET role = $1, updated_at = $2 WHERE id = $3`,
 		member.Role, member.UpdatedAt, member.Id)
@@ -1672,7 +1671,7 @@ func UpdateMemberRole(ctx context.Context, organizationId string, memberId strin
 //encore:api auth method=POST path=/switch-organization
 func SwitchOrganization(ctx context.Context, req *dto.SwitchOrganizationRequest) (*dto.SwitchOrganizationResponse, error) {
 	// Validate request
-	if err := utils.ValidateStruct(req); err != nil {
+	if err := shared.ValidateStruct(req); err != nil {
 		return nil, errors.New("invalid request: " + err.Error())
 	}
 
@@ -1711,7 +1710,7 @@ func SwitchOrganization(ctx context.Context, req *dto.SwitchOrganizationRequest)
 //encore:api public method=POST path=/send-email-verification
 func SendEmailVerification(ctx context.Context, req *dto.SendEmailVerificationRequest) (*dto.SendEmailVerificationResponse, error) {
 	// Validate request
-	if err := utils.ValidateStruct(req); err != nil {
+	if err := shared.ValidateStruct(req); err != nil {
 		return nil, errors.New("invalid request: " + err.Error())
 	}
 
@@ -1752,7 +1751,7 @@ func SendEmailVerification(ctx context.Context, req *dto.SendEmailVerificationRe
 	}
 
 	// Generate verification token
-	token, err := utils.GenerateRandomToken(32)
+	token, err := shared.GenerateRandomToken(32)
 	if err != nil {
 		return nil, errors.New("failed to generate verification token: " + err.Error())
 	}
@@ -1781,7 +1780,7 @@ func SendEmailVerification(ctx context.Context, req *dto.SendEmailVerificationRe
 //encore:api public method=POST path=/verify-email
 func VerifyEmail(ctx context.Context, req *dto.VerifyEmailRequest) (*dto.VerifyEmailResponse, error) {
 	// Validate request
-	if err := utils.ValidateStruct(req); err != nil {
+	if err := shared.ValidateStruct(req); err != nil {
 		return nil, errors.New("invalid request: " + err.Error())
 	}
 
@@ -1924,7 +1923,7 @@ func DeleteSession(ctx context.Context, sessionId string) (*dto.DeleteSessionRes
 //encore:api auth method=POST path=/two-factor/enable
 func EnableTwoFactor(ctx context.Context, req *dto.EnableTwoFactorRequest) (*dto.EnableTwoFactorResponse, error) {
 	// Validate request
-	if err := utils.ValidateStruct(req); err != nil {
+	if err := shared.ValidateStruct(req); err != nil {
 		return nil, errors.New("invalid request: " + err.Error())
 	}
 
@@ -1968,7 +1967,7 @@ func EnableTwoFactor(ctx context.Context, req *dto.EnableTwoFactorRequest) (*dto
 	// Generate backup codes
 	backupCodes := make([]string, 8)
 	for i := range backupCodes {
-		code, genErr := utils.GenerateRandomToken(8)
+		code, genErr := shared.GenerateRandomToken(8)
 		if genErr != nil {
 			return nil, errors.New("failed to generate backup code: " + genErr.Error())
 		}
@@ -2057,7 +2056,7 @@ func DisableTwoFactor(ctx context.Context) (*dto.DisableTwoFactorResponse, error
 //encore:api auth method=POST path=/two-factor/verify
 func VerifyTwoFactor(ctx context.Context, req *dto.VerifyTwoFactorRequest) (*dto.VerifyTwoFactorResponse, error) {
 	// Validate request
-	if err := utils.ValidateStruct(req); err != nil {
+	if err := shared.ValidateStruct(req); err != nil {
 		return nil, errors.New("invalid request: " + err.Error())
 	}
 
@@ -2129,7 +2128,7 @@ func GenerateBackupCodes(ctx context.Context) (*dto.GenerateBackupCodesResponse,
 	// Generate new backup codes
 	backupCodes := make([]string, 8)
 	for i := range backupCodes {
-		code, genErr := utils.GenerateRandomToken(8)
+		code, genErr := shared.GenerateRandomToken(8)
 		if genErr != nil {
 			return nil, errors.New("failed to generate backup code: " + genErr.Error())
 		}
@@ -2243,7 +2242,7 @@ func GetPlans(ctx context.Context) (*dto.GetPlansResponse, error) {
 //encore:api private method=POST path=/plans
 func CreatePlan(ctx context.Context, req *dto.CreatePlanRequest) (*dto.CreatePlanResponse, error) {
 	// Validate request
-	if err := utils.ValidateStruct(req); err != nil {
+	if err := shared.ValidateStruct(req); err != nil {
 		return nil, errors.New("invalid request: " + err.Error())
 	}
 
@@ -2392,7 +2391,7 @@ func GetSubscription(ctx context.Context) (*dto.GetSubscriptionResponse, error) 
 //encore:api auth method=POST path=/organizations/:organizationId/subscriptions/checkout
 func CreateCheckoutSession(ctx context.Context, organizationId string, req *dto.CreateCheckoutSessionRequest) (*dto.CreateCheckoutSessionResponse, error) {
 	// Validate request
-	if err := utils.ValidateStruct(req); err != nil {
+	if err := shared.ValidateStruct(req); err != nil {
 		return nil, errors.New("invalid request: " + err.Error())
 	}
 
@@ -2523,7 +2522,7 @@ func CreateCheckoutSession(ctx context.Context, organizationId string, req *dto.
 //encore:api auth method=POST path=/organizations/:organizationId/subscriptions/portal
 func CreateCustomerPortalSession(ctx context.Context, organizationId string, req *dto.CreateCustomerPortalSessionRequest) (*dto.CreateCustomerPortalSessionResponse, error) {
 	// Validate request
-	if err := utils.ValidateStruct(req); err != nil {
+	if err := shared.ValidateStruct(req); err != nil {
 		return nil, errors.New("invalid request: " + err.Error())
 	}
 
@@ -2597,7 +2596,7 @@ func CreateCustomerPortalSession(ctx context.Context, organizationId string, req
 //encore:api auth method=POST path=/organizations/:organizationId/subscriptions/refund
 func CreateRefund(ctx context.Context, organizationId string, req *dto.RefundRequest) (*dto.RefundResponse, error) {
 	// Validate request
-	if err := utils.ValidateStruct(req); err != nil {
+	if err := shared.ValidateStruct(req); err != nil {
 		return nil, errors.New("invalid request: " + err.Error())
 	}
 
@@ -2667,8 +2666,8 @@ func CreateRefund(ctx context.Context, organizationId string, req *dto.RefundReq
 		Currency:              string(stripeRefund.Currency),
 		Status:                string(stripeRefund.Status),
 		Reason:                req.Reason,
-		CreatedAt:             utils.Ptr(time.Now()),
-		UpdatedAt:             utils.Ptr(time.Now()),
+		CreatedAt:             shared.Ptr(time.Now()),
+		UpdatedAt:             shared.Ptr(time.Now()),
 	}
 	_, err = tx.Exec(ctx, `
         INSERT INTO refunds (
@@ -2697,7 +2696,7 @@ func CreateRefund(ctx context.Context, organizationId string, req *dto.RefundReq
 //encore:api auth method=POST path=/organizations/:organizationId/subscriptions
 func UpdateSubscription(ctx context.Context, organizationId string, req *dto.UpdateSubscriptionRequest) (*dto.UpdateSubscriptionResponse, error) {
 	// Validate request
-	if err := utils.ValidateStruct(req); err != nil {
+	if err := shared.ValidateStruct(req); err != nil {
 		return nil, errors.New("invalid request: " + err.Error())
 	}
 
