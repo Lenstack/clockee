@@ -2,6 +2,7 @@ package scheduling
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
@@ -58,3 +59,23 @@ func CreateAppointment(ctx context.Context, req *dto.CreateAppointmentRequest) (
 		Message: "appointment created successfully",
 	}, nil
 }
+
+// Suscripción a AppointmentTopic para difundir eventos a clientes WebSocket.
+var _ = pubsub.NewSubscription(
+	AppointmentTopic, "realtime-broadcast",
+	pubsub.SubscriptionConfig[*entities.AppointmentCreatedEvent]{
+		Handler: func(ctx context.Context, event *entities.AppointmentCreatedEvent) error {
+			// Convertir el evento a un mensaje del hub
+			data, err := json.Marshal(event.Appointment)
+			if err != nil {
+				return fmt.Errorf("failed to marshal appointment: %v", err)
+			}
+			msg := shared.Message{
+				Topic: "appointment-created",
+				Data:  data,
+			}
+			// Difundir a los clientes suscritos
+			return hub.Broadcast(msg)
+		},
+	},
+)
