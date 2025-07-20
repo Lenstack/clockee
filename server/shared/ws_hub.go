@@ -30,15 +30,15 @@ type Config struct {
 
 // DefaultConfig provides sensible defaults for production.
 var DefaultConfig = Config{
-	BroadcastBufferSize: 10000,
-	ClientBufferSize:    512,
+	BroadcastBufferSize: 20000, // Increased from 10000
+	ClientBufferSize:    1024,  // Increased from 512
 	WriteTimeout:        5 * time.Second,
 	ReadTimeout:         30 * time.Second,
 	MaxMessageSize:      1024 * 1024,
 	MaxClients:          1000000,
 	AllowedOrigins:      []string{"*"},
 	PingInterval:        15 * time.Second,
-	RateLimitPerSec:     10,
+	RateLimitPerSec:     50, // Increased from 10
 	MaxTopicLength:      256,
 }
 
@@ -204,8 +204,14 @@ func (h *Hub) handleUnregister(client *Client) {
 		close(client.send)
 		client.conn.Close()
 	})
-	// Reset and return to pool
-	h.clientPool.Put(&Client{send: make(chan Message, h.config.ClientBufferSize), topics: make(map[string]struct{})})
+
+	// Fully reset client before returning to pool
+	resetClient := &Client{
+		send:        make(chan Message, h.config.ClientBufferSize),
+		topics:      make(map[string]struct{}),
+		rateLimiter: time.NewTicker(time.Second / time.Duration(h.config.RateLimitPerSec)),
+	}
+	h.clientPool.Put(resetClient)
 	rlog.Info("Client unregistered", "client_id", client.id, "active", h.clientCount.Load())
 }
 
@@ -228,6 +234,7 @@ func (h *Hub) Broadcast(msg Message) error {
 
 	// Only broadcast if topic exists
 	if _, ok := h.subscriptions.Load(msg.Topic); !ok {
+		rlog.Warn("No subscribers for topic, message dropped", "topic", msg.Topic)
 		return nil
 	}
 
@@ -241,14 +248,19 @@ func (h *Hub) Broadcast(msg Message) error {
 	}
 	h.broadcastMu.Unlock()
 
-	// Non-blocking send
-	select {
-	case ch <- msg:
-		return nil
-	default:
-		rlog.Warn("Broadcast channel full", "topic", msg.Topic)
-		return fmt.Errorf("broadcast channel full for %s", msg.Topic)
+	// Retry sending to broadcast channel
+	for i := 0; i < 3; i++ {
+		select {
+		case ch <- msg:
+			rlog.Debug("Message broadcasted", "topic", msg.Topic)
+			return nil
+		default:
+			rlog.Warn("Broadcast channel full, retrying", "topic", msg.Topic, "attempt", i+1)
+			time.Sleep(100 * time.Millisecond)
+		}
 	}
+	rlog.Error("Failed to broadcast after retries", "topic", msg.Topic)
+	return fmt.Errorf("broadcast channel full for %s after retries", msg.Topic)
 }
 
 // handleBroadcast loops sending to clients or exiting on shutdown.
@@ -265,14 +277,15 @@ func (h *Hub) handleBroadcast(topic string, ch chan Message) {
 				for c := range tc.clients {
 					select {
 					case c.send <- msg:
+						rlog.Debug("Message sent to client", "client_id", c.id, "topic", topic)
 					default:
-						rlog.Warn("Client buffer full, unregistering", "client_id", c.id)
-						h.unregister <- c
+						rlog.Warn("Client buffer full, skipping message", "client_id", c.id, "topic", topic)
 					}
 				}
 				tc.mu.RUnlock()
+			} else {
+				rlog.Warn("No subscribers for topic", "topic", topic)
 			}
-
 		case <-h.shutdown:
 			return
 		}
@@ -282,11 +295,23 @@ func (h *Hub) handleBroadcast(topic string, ch chan Message) {
 // Subscribe adds a client to a topic.
 func (h *Hub) Subscribe(client *Client, topic string) error {
 	if len(topic) == 0 || len(topic) > h.config.MaxTopicLength {
-		return fmt.Errorf("invalid topic length: %d", len(topic))
+		err := fmt.Errorf("invalid topic length: %d", len(topic))
+		select {
+		case client.send <- Message{Topic: "error", Data: json.RawMessage(fmt.Sprintf(`{"error":"%s"}`, err))}:
+		default:
+			rlog.Warn("Client buffer full, cannot send error", "client_id", client.id)
+		}
+		return err
 	}
 	if _, loaded := h.validTopics.LoadOrStore(topic, true); !loaded && !utf8.ValidString(topic) {
 		h.validTopics.Delete(topic)
-		return fmt.Errorf("invalid topic: %s", topic)
+		err := fmt.Errorf("invalid topic: %s", topic)
+		select {
+		case client.send <- Message{Topic: "error", Data: json.RawMessage(fmt.Sprintf(`{"error":"%s"}`, err))}:
+		default:
+			rlog.Warn("Client buffer full, cannot send error", "client_id", client.id)
+		}
+		return err
 	}
 
 	if _, ok := h.subscriptions.Load(topic); !ok {
@@ -355,36 +380,59 @@ func (c *Client) readPump(h *Hub) {
 		c.conn.Close()
 		c.rateLimiter.Stop()
 	}()
+	messageQueue := make(chan []byte, h.config.ClientBufferSize) // Temporary queue for messages
+	go func() {
+		for msgBytes := range messageQueue {
+			var msg Message
+			if err := json.Unmarshal(msgBytes, &msg); err != nil {
+				rlog.Error("Invalid message format", "error", err, "client_id", c.id)
+				continue
+			}
+			if err := h.Subscribe(c, msg.Topic); err != nil {
+				rlog.Error("Subscription error", "error", err, "client_id", c.id)
+			}
+		}
+	}()
+
 	for {
 		select {
-		case <-c.rateLimiter.C:
-			// next
 		case <-h.shutdown:
+			close(messageQueue)
 			return
-		}
-		_, msgBytes, err := c.conn.ReadMessage()
-		if err != nil {
-			if websocket.IsUnexpectedCloseError(err, websocket.CloseGoingAway, websocket.CloseAbnormalClosure) {
-				rlog.Error("WebSocket read error", "error", err, "client_id", c.id)
+		default:
+			// Read message
+			_, msgBytes, err := c.conn.ReadMessage()
+			if err != nil {
+				if websocket.IsUnexpectedCloseError(err, websocket.CloseGoingAway, websocket.CloseAbnormalClosure) {
+					rlog.Error("WebSocket read error", "error", err, "client_id", c.id)
+				}
+				close(messageQueue)
+				h.unregister <- c
+				return
 			}
-			h.unregister <- c
-			return
-		}
 
-		// Limit msg size before unmarshal
-		if len(msgBytes) > int(h.config.MaxMessageSize) {
-			rlog.Warn("Client message too large", "size", len(msgBytes), "client_id", c.id)
-			continue
-		}
+			// Limit msg size before unmarshal
+			if len(msgBytes) > int(h.config.MaxMessageSize) {
+				rlog.Warn("Client message too large", "size", len(msgBytes), "client_id", c.id)
+				continue
+			}
 
-		var msg Message
-		if err := json.Unmarshal(msgBytes, &msg); err != nil {
-			rlog.Error("Invalid message format", "error", err, "client_id", c.id)
-			continue
-		}
-
-		if err := h.Subscribe(c, msg.Topic); err != nil {
-			rlog.Error("Subscription error", "error", err, "client_id", c.id)
+			// Rate limit
+			select {
+			case <-c.rateLimiter.C:
+				select {
+				case messageQueue <- msgBytes:
+				default:
+					rlog.Warn("Message queue full, dropping message", "client_id", c.id)
+				}
+			default:
+				rlog.Warn("Rate limit exceeded, queuing message", "client_id", c.id)
+				select {
+				case messageQueue <- msgBytes:
+				default:
+					rlog.Warn("Message queue full, dropping message", "client_id", c.id)
+				}
+			}
 		}
 	}
 }
@@ -408,7 +456,7 @@ func (c *Client) writePump(h *Hub) {
 				continue
 			}
 
-			// retry loop
+			// Retry loop
 			for i := 0; i < maxRetries; i++ {
 				c.conn.SetWriteDeadline(time.Now().Add(h.config.WriteTimeout))
 				err = c.conn.WriteMessage(websocket.TextMessage, msgBytes)
