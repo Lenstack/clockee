@@ -17,11 +17,12 @@ import (
 	"encore.dev/storage/sqldb"
 )
 
-var clockeeDB = sqldb.Named("clockee")
-var hub = shared.NewHub(shared.DefaultConfig)
-
-var AppointmentTopic = pubsub.NewTopic[*entities.AppointmentCreatedEvent](
-	"appointment-created", pubsub.TopicConfig{DeliveryGuarantee: pubsub.AtLeastOnce})
+var (
+	clockeeDB        = sqldb.Named("clockee")
+	hub              = shared.NewHub(shared.DefaultConfig)
+	appointmentTopic = pubsub.NewTopic[*entities.AppointmentCreatedEvent]("appointment-created",
+		pubsub.TopicConfig{DeliveryGuarantee: pubsub.AtLeastOnce})
+)
 
 // encore:api auth raw method=GET path=/appointments/stream
 func GetAppointmentsStream(w http.ResponseWriter, r *http.Request) {
@@ -48,7 +49,7 @@ func CreateAppointment(ctx context.Context, req *dto.CreateAppointmentRequest) (
 		return nil, errors.New("unauthorized")
 	}
 
-	_, err := AppointmentTopic.Publish(ctx, &entities.AppointmentCreatedEvent{})
+	_, err := appointmentTopic.Publish(ctx, &entities.AppointmentCreatedEvent{})
 	if err != nil {
 		return nil, fmt.Errorf("failed to publish event: %v", err)
 	}
@@ -61,7 +62,7 @@ func CreateAppointment(ctx context.Context, req *dto.CreateAppointmentRequest) (
 
 // Suscripción a AppointmentTopic para difundir eventos a clientes WebSocket.
 var _ = pubsub.NewSubscription(
-	AppointmentTopic, "realtime-broadcast",
+	appointmentTopic, "realtime-broadcast",
 	pubsub.SubscriptionConfig[*entities.AppointmentCreatedEvent]{
 		Handler: func(ctx context.Context, event *entities.AppointmentCreatedEvent) error {
 			// Convertir el evento a un mensaje del hub
