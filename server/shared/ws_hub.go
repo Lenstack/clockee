@@ -42,8 +42,8 @@ var DefaultConfig = Config{
 	PingInterval:        15 * time.Second,
 	RateLimitPerSec:     50,
 	MaxTopicLength:      256,
-	DefaultTopics:       []string{},       // Empty by default
-	InactiveTimeout:     30 * time.Second, // 2 * PingInterval
+	DefaultTopics:       []string{"ws-topic"}, // Empty by default
+	InactiveTimeout:     30 * time.Second,     // 2 * PingInterval
 }
 
 // Message represents a message to be broadcasted to WebSocket clients.
