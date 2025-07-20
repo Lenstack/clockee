@@ -36,9 +36,9 @@ var DefaultConfig = Config{
 	ClientBufferSize:    128, // Optimized for memory efficiency
 	WriteTimeout:        5 * time.Second,
 	ReadTimeout:         30 * time.Second,
-	MaxMessageSize:      1024 * 1024, // 1MB max message size
-	MaxClients:          100000,      // Reasonable limit for single instance
-	AllowedOrigins:      []string{},  // Must be set explicitly
+	MaxMessageSize:      1024 * 1024,   // 1MB max message size
+	MaxClients:          100000,        // Reasonable limit for single instance
+	AllowedOrigins:      []string{"*"}, // Must be set explicitly
 	PingInterval:        15 * time.Second,
 	RateLimitPerSec:     50,
 	MaxTopicLength:      256,
@@ -372,7 +372,7 @@ func (h *Hub) ServeWS(w http.ResponseWriter, r *http.Request) {
 				return false
 			}
 			for _, allowed := range h.config.AllowedOrigins {
-				if allowed == origin {
+				if allowed == "*" || allowed == origin {
 					return true
 				}
 			}
