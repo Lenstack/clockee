@@ -26,24 +26,22 @@ type Config struct {
 	PingInterval        time.Duration // Interval for sending ping messages
 	RateLimitPerSec     int           // Messages per second per client
 	MaxTopicLength      int           // Maximum length of topic names
-	DefaultTopics       []string      // Topics to subscribe to upon connection
 	InactiveTimeout     time.Duration // Timeout for inactive clients
 }
 
 // DefaultConfig provides sensible defaults for production.
 var DefaultConfig = Config{
-	BroadcastBufferSize: 256, // Optimized for memory efficiency
-	ClientBufferSize:    128, // Optimized for memory efficiency
+	BroadcastBufferSize: 256,
+	ClientBufferSize:    128,
 	WriteTimeout:        5 * time.Second,
 	ReadTimeout:         30 * time.Second,
-	MaxMessageSize:      1024 * 1024,   // 1MB max message size
-	MaxClients:          100000,        // Reasonable limit for single instance
-	AllowedOrigins:      []string{"*"}, // Must be set explicitly
+	MaxMessageSize:      1024 * 1024, // 1MB
+	MaxClients:          100000,
+	AllowedOrigins:      []string{"*"}, // Cambiar a dominios específicos
 	PingInterval:        15 * time.Second,
 	RateLimitPerSec:     50,
 	MaxTopicLength:      256,
-	DefaultTopics:       []string{"ws-topic"}, // Empty by default
-	InactiveTimeout:     30 * time.Second,     // 2 * PingInterval
+	InactiveTimeout:     30 * time.Second,
 }
 
 // Message represents a message to be broadcasted to WebSocket clients.
@@ -59,15 +57,15 @@ type Client struct {
 	topics      map[string]struct{}
 	closed      sync.Once
 	rateLimiter *time.Ticker
-	id          string    // Unique client ID for logging
-	lastActive  time.Time // Last activity timestamp
+	id          string
+	lastActive  time.Time
 }
 
 // Hub maintains the set of active clients and topic subscriptions.
 type Hub struct {
 	config        Config
-	clients       sync.Map // map[*Client]struct{}
-	subscriptions sync.Map // map[string]*topicClients
+	clients       sync.Map
+	subscriptions sync.Map
 	register      chan *Client
 	unregister    chan *Client
 	broadcast     map[string]chan Message
@@ -75,7 +73,7 @@ type Hub struct {
 	shutdown      chan struct{}
 	wg            sync.WaitGroup
 	clientPool    sync.Pool
-	validTopics   sync.Map // map[string]bool
+	validTopics   sync.Map
 	clientCount   atomic.Int64
 }
 
@@ -118,13 +116,14 @@ func NewHub(cfg Config) *Hub {
 		shutdown:   make(chan struct{}),
 		clientPool: sync.Pool{New: func() interface{} {
 			return &Client{
-				send:       make(chan Message, cfg.ClientBufferSize),
-				topics:     make(map[string]struct{}),
-				lastActive: time.Now(),
+				send:        make(chan Message, cfg.ClientBufferSize),
+				topics:      make(map[string]struct{}),
+				rateLimiter: time.NewTicker(time.Second / time.Duration(cfg.RateLimitPerSec)),
+				lastActive:  time.Now(),
 			}
 		}},
 	}
-	h.wg.Add(2) // One for run, one for cleanupInactiveClients
+	h.wg.Add(2)
 	go h.run()
 	go h.cleanupInactiveClients()
 	return h
@@ -194,7 +193,7 @@ func (h *Hub) run() {
 	}
 }
 
-// handleRegister registers a new client with limit check and default subscriptions.
+// handleRegister registers a new client with limit check.
 func (h *Hub) handleRegister(client *Client) {
 	if h.clientCount.Load() >= int64(h.config.MaxClients) {
 		rlog.Error("Max clients reached", "limit", h.config.MaxClients, "client_id", client.id)
@@ -203,12 +202,6 @@ func (h *Hub) handleRegister(client *Client) {
 	}
 	h.clients.Store(client, struct{}{})
 	h.clientCount.Add(1)
-	// Subscribe to default topics
-	for _, topic := range h.config.DefaultTopics {
-		if err := h.Subscribe(client, topic); err != nil {
-			rlog.Error("Failed to subscribe to default topic", "client_id", client.id, "topic", topic, "error", err)
-		}
-	}
 	rlog.Info("Client registered", "client_id", client.id, "active", h.clientCount.Load(), "addr", client.conn.RemoteAddr())
 }
 
@@ -228,6 +221,12 @@ func (h *Hub) handleUnregister(client *Client) {
 			if len(tc.clients) == 0 {
 				h.subscriptions.Delete(topic)
 				h.validTopics.Delete(topic)
+				h.broadcastMu.Lock()
+				if ch, exists := h.broadcast[topic]; exists {
+					close(ch)
+					delete(h.broadcast, topic)
+				}
+				h.broadcastMu.Unlock()
 			}
 			tc.mu.Unlock()
 		}
@@ -236,9 +235,10 @@ func (h *Hub) handleUnregister(client *Client) {
 	client.closed.Do(func() {
 		close(client.send)
 		client.conn.Close()
+		client.rateLimiter.Stop()
 	})
 
-	// Fully reset client before returning to pool
+	// Reset client before returning to pool
 	resetClient := &Client{
 		send:        make(chan Message, h.config.ClientBufferSize),
 		topics:      make(map[string]struct{}),
@@ -279,18 +279,14 @@ func (h *Hub) Broadcast(msg Message) error {
 	}
 	h.broadcastMu.Unlock()
 
-	for i := 0; i < 3; i++ {
-		select {
-		case ch <- msg:
-			rlog.Debug("Message broadcasted", "topic", msg.Topic)
-			return nil
-		default:
-			rlog.Warn("Broadcast channel full, retrying", "topic", msg.Topic, "attempt", i+1)
-			time.Sleep(100 * time.Millisecond)
-		}
+	select {
+	case ch <- msg:
+		rlog.Debug("Message broadcasted", "topic", msg.Topic)
+		return nil
+	default:
+		rlog.Warn("Broadcast channel full, message dropped", "topic", msg.Topic)
+		return fmt.Errorf("broadcast channel full for %s", msg.Topic)
 	}
-	rlog.Error("Failed to broadcast after retries", "topic", msg.Topic)
-	return fmt.Errorf("broadcast channel full for %s after retries", msg.Topic)
 }
 
 // handleBroadcast loops sending to clients or exiting on shutdown.
@@ -308,14 +304,12 @@ func (h *Hub) handleBroadcast(topic string, ch chan Message) {
 					select {
 					case c.send <- msg:
 						rlog.Debug("Message sent to client", "client_id", c.id, "topic", topic)
-						c.lastActive = time.Now() // Update lastActive on successful send
+						c.lastActive = time.Now()
 					default:
 						rlog.Warn("Client buffer full, skipping message", "client_id", c.id, "topic", topic)
 					}
 				}
 				tc.mu.RUnlock()
-			} else {
-				rlog.Warn("No subscribers for topic", "topic", topic)
 			}
 		case <-h.shutdown:
 			return
@@ -327,23 +321,13 @@ func (h *Hub) handleBroadcast(topic string, ch chan Message) {
 func (h *Hub) Subscribe(client *Client, topic string) error {
 	if len(topic) == 0 || len(topic) > h.config.MaxTopicLength {
 		err := fmt.Errorf("invalid topic length: %d", len(topic))
-		select {
-		case client.send <- Message{Topic: "error", Data: json.RawMessage(fmt.Sprintf(`{"error":"%s"}`, err))}:
-			client.lastActive = time.Now() // Update lastActive on error send
-		default:
-			rlog.Warn("Client buffer full, cannot send error", "client_id", client.id)
-		}
+		h.sendError(client, err)
 		return err
 	}
 	if _, loaded := h.validTopics.LoadOrStore(topic, true); !loaded && !utf8.ValidString(topic) {
 		h.validTopics.Delete(topic)
 		err := fmt.Errorf("invalid topic: %s", topic)
-		select {
-		case client.send <- Message{Topic: "error", Data: json.RawMessage(fmt.Sprintf(`{"error":"%s"}`, err))}:
-			client.lastActive = time.Now() // Update lastActive on error send
-		default:
-			rlog.Warn("Client buffer full, cannot send error", "client_id", client.id)
-		}
+		h.sendError(client, err)
 		return err
 	}
 
@@ -357,9 +341,20 @@ func (h *Hub) Subscribe(client *Client, topic string) error {
 	tc.mu.Unlock()
 
 	client.topics[topic] = struct{}{}
-	client.lastActive = time.Now() // Update lastActive on subscription
+	client.lastActive = time.Now()
 	rlog.Info("Client subscribed", "client_id", client.id, "topic", topic)
 	return nil
+}
+
+// sendError sends an error message to the client.
+func (h *Hub) sendError(client *Client, err error) {
+	msg := Message{Topic: "error", Data: json.RawMessage(fmt.Sprintf(`{"error":"%s"}`, err))}
+	select {
+	case client.send <- msg:
+		client.lastActive = time.Now()
+	default:
+		rlog.Warn("Client buffer full, cannot send error", "client_id", client.id)
+	}
 }
 
 // ServeWS handles WebSocket upgrade and starts pumps.
@@ -367,10 +362,6 @@ func (h *Hub) ServeWS(w http.ResponseWriter, r *http.Request) {
 	upgrader := websocket.Upgrader{
 		CheckOrigin: func(r *http.Request) bool {
 			origin := r.Header.Get("Origin")
-			if len(h.config.AllowedOrigins) == 0 {
-				rlog.Warn("No allowed origins configured, rejecting", "origin", origin)
-				return false
-			}
 			for _, allowed := range h.config.AllowedOrigins {
 				if allowed == "*" || allowed == origin {
 					return true
@@ -388,7 +379,6 @@ func (h *Hub) ServeWS(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Reset a client from pool
 	ci := h.clientPool.Get().(*Client)
 	ci.conn = conn
 	ci.id = generateClientID()
@@ -397,7 +387,6 @@ func (h *Hub) ServeWS(w http.ResponseWriter, r *http.Request) {
 	ci.rateLimiter = time.NewTicker(time.Second / time.Duration(h.config.RateLimitPerSec))
 	ci.lastActive = time.Now()
 
-	// Register
 	h.register <- ci
 	defer func() { h.unregister <- ci }()
 
@@ -405,31 +394,43 @@ func (h *Hub) ServeWS(w http.ResponseWriter, r *http.Request) {
 	conn.SetReadDeadline(time.Now().Add(h.config.ReadTimeout))
 	conn.SetPongHandler(func(string) error {
 		conn.SetReadDeadline(time.Now().Add(h.config.ReadTimeout))
-		ci.lastActive = time.Now() // Update lastActive on pong
+		ci.lastActive = time.Now()
 		return nil
 	})
 
-	// Start pumps
 	go ci.writePump(h)
 	ci.readPump(h)
 }
 
-// readPump processes client messages (subscriptions) with rate limiting.
+// readPump processes client messages with rate limiting.
 func (c *Client) readPump(h *Hub) {
 	defer func() {
 		c.conn.Close()
 		c.rateLimiter.Stop()
 	}()
-	messageQueue := make(chan []byte, h.config.ClientBufferSize) // Temporary queue for messages
+	messageQueue := make(chan []byte, h.config.ClientBufferSize)
 	go func() {
 		for msgBytes := range messageQueue {
+			// Validar JSON antes de deserializar
+			if !json.Valid(msgBytes) {
+				rlog.Warn("Invalid JSON message", "client_id", c.id)
+				h.sendError(c, fmt.Errorf("invalid JSON message"))
+				continue
+			}
 			var msg Message
 			if err := json.Unmarshal(msgBytes, &msg); err != nil {
 				rlog.Error("Invalid message format", "error", err, "client_id", c.id)
+				h.sendError(c, fmt.Errorf("invalid message format: %v", err))
+				continue
+			}
+			if msg.Topic == "" {
+				rlog.Warn("Empty topic in message", "client_id", c.id)
+				h.sendError(c, fmt.Errorf("topic cannot be empty"))
 				continue
 			}
 			if err := h.Subscribe(c, msg.Topic); err != nil {
 				rlog.Error("Subscription error", "error", err, "client_id", c.id)
+				h.sendError(c, err)
 			}
 		}
 	}()
@@ -440,7 +441,6 @@ func (c *Client) readPump(h *Hub) {
 			close(messageQueue)
 			return
 		default:
-			// Read message
 			_, msgBytes, err := c.conn.ReadMessage()
 			if err != nil {
 				if websocket.IsUnexpectedCloseError(err, websocket.CloseGoingAway, websocket.CloseAbnormalClosure) {
@@ -451,28 +451,29 @@ func (c *Client) readPump(h *Hub) {
 				return
 			}
 
-			// Limit msg size before unmarshal
 			if len(msgBytes) > int(h.config.MaxMessageSize) {
 				rlog.Warn("Client message too large", "size", len(msgBytes), "client_id", c.id)
+				h.sendError(c, fmt.Errorf("message too large"))
 				continue
 			}
 
-			// Rate limit
 			select {
 			case <-c.rateLimiter.C:
-				c.lastActive = time.Now() // Update lastActive on message receipt
+				c.lastActive = time.Now()
 				select {
 				case messageQueue <- msgBytes:
 				default:
 					rlog.Warn("Message queue full, dropping message", "client_id", c.id)
+					h.sendError(c, fmt.Errorf("message queue full"))
 				}
 			default:
 				rlog.Warn("Rate limit exceeded, queuing message", "client_id", c.id)
 				select {
 				case messageQueue <- msgBytes:
-					c.lastActive = time.Now() // Update lastActive on queued message
+					c.lastActive = time.Now()
 				default:
 					rlog.Warn("Message queue full, dropping message", "client_id", c.id)
+					h.sendError(c, fmt.Errorf("message queue full"))
 				}
 			}
 		}
@@ -495,15 +496,15 @@ func (c *Client) writePump(h *Hub) {
 			msgBytes, err := json.Marshal(msg)
 			if err != nil {
 				rlog.Error("Marshal message error", "error", err, "client_id", c.id)
+				h.sendError(c, fmt.Errorf("failed to marshal message"))
 				continue
 			}
 
-			// Retry loop
 			for i := 0; i < maxRetries; i++ {
 				c.conn.SetWriteDeadline(time.Now().Add(h.config.WriteTimeout))
 				err = c.conn.WriteMessage(websocket.TextMessage, msgBytes)
 				if err == nil {
-					c.lastActive = time.Now() // Update lastActive on successful write
+					c.lastActive = time.Now()
 					break
 				}
 				rlog.Warn("Write error, retrying", "error", err, "client_id", c.id, "retry", i+1)
