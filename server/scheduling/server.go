@@ -137,8 +137,8 @@ func CreateAppointment(ctx context.Context, req *dto.CreateAppointmentRequest) (
 	}, nil
 }
 
-// encore:api auth method=PUT path=/appointments/:id
-func UpdateAppointment(ctx context.Context, id string, req *dto.UpdateAppointmentRequest) (*dto.UpdateAppointmentResponse, error) {
+// encore:api auth method=PUT path=/appointments/:appointmentId
+func UpdateAppointment(ctx context.Context, appointmentId string, req *dto.UpdateAppointmentRequest) (*dto.UpdateAppointmentResponse, error) {
 	userID, _ := auth.UserID()
 	if userID == "" {
 		return nil, errors.New("unauthorized")
@@ -147,13 +147,13 @@ func UpdateAppointment(ctx context.Context, id string, req *dto.UpdateAppointmen
 	updatedAt := time.Now()
 
 	_, err := clockeeDB.Exec(ctx, "UPDATE appointments SET title = $1, description = $2, start_time = $3, end_time = $4, location = $5, organization_id = $6, updated_at = $7 WHERE id = $8 AND user_id = $9",
-		req.Title, req.Description, req.StartTime, req.EndTime, req.Location, req.OrganizationId, updatedAt, id, userID)
+		req.Title, req.Description, req.StartTime, req.EndTime, req.Location, req.OrganizationId, updatedAt, appointmentId, userID)
 	if err != nil {
 		return nil, fmt.Errorf("could not update appointment: %v", err)
 	}
 
 	appt := &entities.Appointment{
-		Id:             id,
+		Id:             appointmentId,
 		UserId:         string(userID),
 		Title:          req.Title,
 		Description:    req.Description,
@@ -175,19 +175,19 @@ func UpdateAppointment(ctx context.Context, id string, req *dto.UpdateAppointmen
 	}, nil
 }
 
-// encore:api auth method=DELETE path=/appointments/:id
-func DeleteAppointment(ctx context.Context, id string) (*dto.DeleteAppointmentResponse, error) {
+// encore:api auth method=DELETE path=/appointments/:appointmentId
+func DeleteAppointment(ctx context.Context, appointmentId string) (*dto.DeleteAppointmentResponse, error) {
 	userID, _ := auth.UserID()
 	if userID == "" {
 		return nil, errors.New("unauthorized")
 	}
 
-	_, err := clockeeDB.Exec(ctx, "DELETE FROM appointments WHERE id = $1 AND user_id = $2", id, userID)
+	_, err := clockeeDB.Exec(ctx, "DELETE FROM appointments WHERE id = $1 AND user_id = $2", appointmentId, userID)
 	if err != nil {
 		return nil, fmt.Errorf("could not delete appointment: %v", err)
 	}
 
-	appt := &entities.Appointment{Id: id}
+	appt := &entities.Appointment{Id: appointmentId}
 	_, err = appointmentDeletedTopic.Publish(ctx, &entities.AppointmentEvent{Appointment: *appt})
 	if err != nil {
 		return nil, fmt.Errorf("failed to publish delete event: %v", err)
