@@ -28,7 +28,7 @@ var (
 	appointmentDeletedTopic = pubsub.NewTopic[*entities.AppointmentEvent]("appointment-deleted", pubsub.TopicConfig{DeliveryGuarantee: pubsub.AtLeastOnce})
 )
 
-// encore:api auth raw method=GET path=/appointments/stream
+// encore:api auth raw method=GET path=/appointments_stream
 func AppointmentsStream(w http.ResponseWriter, r *http.Request) {
 	userID, _ := auth.UserID()
 	if userID == "" {
@@ -69,15 +69,15 @@ func GetAppointments(ctx context.Context, params *dto.GetAppointmentsParams) (*d
 	}, nil
 }
 
-// encore:api auth method=GET path=/appointments/:id
-func GetAppointment(ctx context.Context, id string) (*dto.GetAppointmentResponse, error) {
+// encore:api auth method=GET path=/appointments/:appointmentId
+func GetAppointment(ctx context.Context, appointmentId string) (*dto.GetAppointmentResponse, error) {
 	userID, _ := auth.UserID()
 	if userID == "" {
 		return nil, errors.New("unauthorized")
 	}
 
 	var appt entities.Appointment
-	err := clockeeDB.QueryRow(ctx, "SELECT id, user_id, title, description, start_time, end_time, location, organization_id, created_at, updated_at FROM appointments WHERE id = $1 AND user_id = $2", id, userID).Scan(&appt.Id, &appt.UserId, &appt.Title, &appt.Description, &appt.StartTime, &appt.EndTime, &appt.Location, &appt.OrganizationId, &appt.CreatedAt, &appt.UpdatedAt)
+	err := clockeeDB.QueryRow(ctx, "SELECT id, user_id, title, description, start_time, end_time, location, organization_id, created_at, updated_at FROM appointments WHERE id = $1 AND user_id = $2", appointmentId, userID).Scan(&appt.Id, &appt.UserId, &appt.Title, &appt.Description, &appt.StartTime, &appt.EndTime, &appt.Location, &appt.OrganizationId, &appt.CreatedAt, &appt.UpdatedAt)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil, errors.New("appointment not found")
