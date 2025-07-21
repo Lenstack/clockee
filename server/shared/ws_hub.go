@@ -370,6 +370,7 @@ func (h *Hub) ServeWS(w http.ResponseWriter, r *http.Request) {
 			rlog.Warn("Invalid origin", "origin", origin)
 			return false
 		},
+		EnableCompression: true,
 	}
 
 	conn, err := upgrader.Upgrade(w, r, nil)
