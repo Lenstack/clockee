@@ -25,7 +25,7 @@ var (
 )
 
 // encore:api auth raw method=GET path=/appointments/stream
-func GetAppointmentsStream(w http.ResponseWriter, r *http.Request) {
+func AppointmentsStream(w http.ResponseWriter, r *http.Request) {
 	userID, _ := auth.UserID()
 	if userID == "" {
 		http.Error(w, "Unauthorized", http.StatusUnauthorized)
@@ -34,6 +34,20 @@ func GetAppointmentsStream(w http.ResponseWriter, r *http.Request) {
 
 	rlog.Info("WebSocket connection from user", "user_id", userID, "remote_addr", r.RemoteAddr)
 	hub.ServeWS(w, r)
+}
+
+// encore:api auth method=GET path=/appointments
+func GetAppointments(ctx context.Context) (*dto.GetAppointmentsResponse, error) {
+	// Get an authenticated user
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	return &dto.GetAppointmentsResponse{
+		Code:    200,
+		Message: "appointments retrived successfully",
+	}, nil
 }
 
 // encore:api auth method=POST path=/appointments
