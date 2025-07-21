@@ -28,7 +28,7 @@ var (
 	appointmentDeletedTopic = pubsub.NewTopic[*entities.AppointmentEvent]("appointment-deleted", pubsub.TopicConfig{DeliveryGuarantee: pubsub.AtLeastOnce})
 )
 
-// encore:api auth raw method=GET path=/stream
+// encore:api auth raw method=GET path=/appointments_stream
 func AppointmentsStream(w http.ResponseWriter, r *http.Request) {
 	userID, _ := auth.UserID()
 	if userID == "" {
