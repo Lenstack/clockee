@@ -127,21 +127,6 @@ CREATE TABLE IF NOT EXISTS password_resets (
 CREATE INDEX IF NOT EXISTS idx_password_resets_user_id ON password_resets (user_id);
 CREATE INDEX IF NOT EXISTS idx_password_resets_token ON password_resets (token);
 
--- Table: login_attempts
--- Stores details for login_attempts
-CREATE TABLE IF NOT EXISTS login_attempts (
-    id UUID PRIMARY KEY,
-    user_id UUID REFERENCES users(id) ON DELETE SET NULL,
-    email TEXT NOT NULL,
-    success BOOLEAN NOT NULL,
-    ip_address TEXT,
-    user_agent TEXT,
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
-);
-
--- Indices for frequent queries
-CREATE INDEX IF NOT EXISTS idx_login_attempts_email ON login_attempts (email);
-
 -- Table: plans
 -- Stores plan details for billing
 CREATE TABLE IF NOT EXISTS plans (
