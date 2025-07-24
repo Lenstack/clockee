@@ -380,8 +380,8 @@ CREATE TABLE IF NOT EXISTS availabilities (
 );
 
 -- Indices for frequent queries
-CREATE INDEX IF NOT EXISTS idx_availability_user_id ON availability (user_id);
-CREATE INDEX IF NOT EXISTS idx_availability_organization_id ON availability (organization_id);
+CREATE INDEX IF NOT EXISTS idx_availabilities_user_id ON availabilities (user_id);
+CREATE INDEX IF NOT EXISTS idx_availabilities_organization_id ON availabilities (organization_id);
 
 -- Table: reminders
 CREATE TABLE IF NOT EXISTS reminders (
