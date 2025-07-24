@@ -300,58 +300,6 @@ CREATE TABLE IF NOT EXISTS staff (
 CREATE INDEX IF NOT EXISTS idx_staff_organization_id ON staff (organization_id);
 CREATE INDEX IF NOT EXISTS idx_staff_user_id ON staff (user_id);
 
--- Table: appointments
--- Stores appointment information
-CREATE TABLE IF NOT EXISTS appointments (
-    id UUID PRIMARY KEY,
-    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,           -- Creator or owner of appointment
-    customer_id UUID REFERENCES customers(id),                              -- Customer for the appointment
-    staff_id UUID REFERENCES staff(id),                                     -- Staff or provider assigned to the appointment
-    service_id UUID REFERENCES services(id),                                -- Service being booked
-    resource_id UUID REFERENCES resources(id),                              -- Optional resource (room, equipment)
-    organization_id UUID REFERENCES organizations(id) ON DELETE SET NULL,   -- Tenant / organization
-    title TEXT NOT NULL,
-    description TEXT,
-    start_time TIMESTAMP WITH TIME ZONE NOT NULL,
-    end_time TIMESTAMP WITH TIME ZONE NOT NULL,
-    location TEXT,
-    status TEXT NOT NULL DEFAULT 'scheduled',                         -- Appointment status
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
-    updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
-    CONSTRAINT appointments_status_check CHECK (status IN ('scheduled', 'confirmed', 'cancelled', 'completed', 'no_show')),
-    CONSTRAINT valid_time CHECK (end_time > start_time)
-);
-
--- Indices for frequent queries
-CREATE INDEX IF NOT EXISTS idx_appointments_user_id ON appointments (user_id);
-CREATE INDEX IF NOT EXISTS idx_appointments_customer_id ON customers (customer_id);
-CREATE INDEX IF NOT EXISTS idx_appointments_staff_id ON appointments (staff_id);
-CREATE INDEX IF NOT EXISTS idx_appointments_service_id ON appointments (service_id);
-CREATE INDEX IF NOT EXISTS idx_appointments_organization_id ON appointments (organization_id);
-CREATE INDEX IF NOT EXISTS idx_appointments_start_time ON appointments (start_time);
-CREATE INDEX IF NOT EXISTS idx_appointments_end_time ON appointments (end_time);
-
-
--- Table: availability_schedules
--- Stores user or organization availability for scheduling
-CREATE TABLE IF NOT EXISTS availability_schedules (
-    id UUID PRIMARY KEY,
-    user_id UUID REFERENCES users(id) ON DELETE CASCADE,
-    organization_id UUID REFERENCES organizations(id) ON DELETE CASCADE,
-    day_of_week INT NOT NULL CHECK (day_of_week BETWEEN 0 AND 6), -- 0=Sunday, 6=Saturday
-    start_time TIME NOT NULL,
-    end_time TIME NOT NULL,
-    is_available BOOLEAN DEFAULT TRUE,
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
-    updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
-    CONSTRAINT check_valid_schedule_times CHECK (end_time > start_time)
-);
-
--- Indices for frequent queries
-CREATE INDEX IF NOT EXISTS idx_availability_schedules_user_id ON availability_schedules (user_id);
-CREATE INDEX IF NOT EXISTS idx_availability_schedules_organization_id ON availability_schedules (organization_id);
-
-
 -- Table: services
 CREATE TABLE IF NOT EXISTS services (
     id UUID PRIMARY KEY,
@@ -382,6 +330,56 @@ CREATE TABLE IF NOT EXISTS resources (
 
 -- Indices for frequent queries
 CREATE INDEX IF NOT EXISTS idx_resources_organization_id ON resources (organization_id);
+
+-- Table: appointments
+-- Stores appointment information
+CREATE TABLE IF NOT EXISTS appointments (
+    id UUID PRIMARY KEY,
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,           -- Creator or owner of appointment
+    customer_id UUID REFERENCES customers(id),                              -- Customer for the appointment
+    staff_id UUID REFERENCES staff(id),                                     -- Staff or provider assigned to the appointment
+    service_id UUID REFERENCES services(id),                                -- Service being booked
+    resource_id UUID REFERENCES resources(id),                              -- Optional resource (room, equipment)
+    organization_id UUID REFERENCES organizations(id) ON DELETE SET NULL,   -- Tenant / organization
+    title TEXT NOT NULL,
+    description TEXT,
+    start_time TIMESTAMP WITH TIME ZONE NOT NULL,
+    end_time TIMESTAMP WITH TIME ZONE NOT NULL,
+    location TEXT,
+    status TEXT NOT NULL DEFAULT 'scheduled',                         -- Appointment status
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    CONSTRAINT appointments_status_check CHECK (status IN ('scheduled', 'confirmed', 'cancelled', 'completed', 'no_show')),
+    CONSTRAINT valid_time CHECK (end_time > start_time)
+);
+
+-- Indices for frequent queries
+CREATE INDEX IF NOT EXISTS idx_appointments_user_id ON appointments (user_id);
+CREATE INDEX IF NOT EXISTS idx_appointments_customer_id ON appointments (customer_id);
+CREATE INDEX IF NOT EXISTS idx_appointments_staff_id ON appointments (staff_id);
+CREATE INDEX IF NOT EXISTS idx_appointments_service_id ON appointments (service_id);
+CREATE INDEX IF NOT EXISTS idx_appointments_organization_id ON appointments (organization_id);
+CREATE INDEX IF NOT EXISTS idx_appointments_start_time ON appointments (start_time);
+CREATE INDEX IF NOT EXISTS idx_appointments_end_time ON appointments (end_time);
+
+-- Table: availability_schedules
+-- Stores user or organization availability for scheduling
+CREATE TABLE IF NOT EXISTS availability_schedules (
+    id UUID PRIMARY KEY,
+    user_id UUID REFERENCES users(id) ON DELETE CASCADE,
+    organization_id UUID REFERENCES organizations(id) ON DELETE CASCADE,
+    day_of_week INT NOT NULL CHECK (day_of_week BETWEEN 0 AND 6), -- 0=Sunday, 6=Saturday
+    start_time TIME NOT NULL,
+    end_time TIME NOT NULL,
+    is_available BOOLEAN DEFAULT TRUE,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    CONSTRAINT check_valid_schedule_times CHECK (end_time > start_time)
+);
+
+-- Indices for frequent queries
+CREATE INDEX IF NOT EXISTS idx_availability_schedules_user_id ON availability_schedules (user_id);
+CREATE INDEX IF NOT EXISTS idx_availability_schedules_organization_id ON availability_schedules (organization_id);
 
 -- Table: reminders
 CREATE TABLE IF NOT EXISTS reminders (
