@@ -364,9 +364,9 @@ CREATE INDEX IF NOT EXISTS idx_appointments_organization_id ON appointments (org
 CREATE INDEX IF NOT EXISTS idx_appointments_start_time ON appointments (start_time);
 CREATE INDEX IF NOT EXISTS idx_appointments_end_time ON appointments (end_time);
 
--- Table: availability_schedules
--- Stores user or organization availability for scheduling
-CREATE TABLE IF NOT EXISTS availability_schedules (
+-- Table: availability
+-- Stores user or organization availability
+CREATE TABLE IF NOT EXISTS availability (
     id UUID PRIMARY KEY,
     user_id UUID REFERENCES users(id) ON DELETE CASCADE,
     organization_id UUID REFERENCES organizations(id) ON DELETE CASCADE,
@@ -380,8 +380,8 @@ CREATE TABLE IF NOT EXISTS availability_schedules (
 );
 
 -- Indices for frequent queries
-CREATE INDEX IF NOT EXISTS idx_availability_schedules_user_id ON availability_schedules (user_id);
-CREATE INDEX IF NOT EXISTS idx_availability_schedules_organization_id ON availability_schedules (organization_id);
+CREATE INDEX IF NOT EXISTS idx_availability_user_id ON availability (user_id);
+CREATE INDEX IF NOT EXISTS idx_availability_organization_id ON availability (organization_id);
 
 -- Table: reminders
 CREATE TABLE IF NOT EXISTS reminders (
