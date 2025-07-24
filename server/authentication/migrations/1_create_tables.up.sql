@@ -289,12 +289,12 @@ CREATE INDEX IF NOT EXISTS idx_customers_email ON customers (email);
 -- Stores appointment information
 CREATE TABLE IF NOT EXISTS appointments (
     id UUID PRIMARY KEY,
-    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,      -- Creator or owner of appointment
-    client_id UUID REFERENCES users(id),                              -- Client for the appointment (can be different from creator)
-    staff_id UUID REFERENCES staff(id),                               -- Staff or provider assigned to the appointment
-    service_id UUID REFERENCES services(id),                          -- Service being booked
-    resource_id UUID REFERENCES resources(id),                        -- Optional resource (room, equipment)
-    organization_id UUID REFERENCES organizations(id) ON DELETE SET NULL, -- Tenant / organization
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,           -- Creator or owner of appointment
+    customer_id UUID REFERENCES customers(id),                              -- Customer for the appointment
+    staff_id UUID REFERENCES staff(id),                                     -- Staff or provider assigned to the appointment
+    service_id UUID REFERENCES services(id),                                -- Service being booked
+    resource_id UUID REFERENCES resources(id),                              -- Optional resource (room, equipment)
+    organization_id UUID REFERENCES organizations(id) ON DELETE SET NULL,   -- Tenant / organization
     title TEXT NOT NULL,
     description TEXT,
     start_time TIMESTAMP WITH TIME ZONE NOT NULL,
@@ -309,7 +309,7 @@ CREATE TABLE IF NOT EXISTS appointments (
 
 -- Indices for frequent queries
 CREATE INDEX IF NOT EXISTS idx_appointments_user_id ON appointments (user_id);
-CREATE INDEX IF NOT EXISTS idx_appointments_client_id ON appointments (client_id);
+CREATE INDEX IF NOT EXISTS idx_appointments_customer_id ON customers (customer_id);
 CREATE INDEX IF NOT EXISTS idx_appointments_staff_id ON appointments (staff_id);
 CREATE INDEX IF NOT EXISTS idx_appointments_service_id ON appointments (service_id);
 CREATE INDEX IF NOT EXISTS idx_appointments_organization_id ON appointments (organization_id);
