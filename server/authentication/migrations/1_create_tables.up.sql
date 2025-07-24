@@ -17,8 +17,8 @@ CREATE TABLE IF NOT EXISTS users (
 );
 
 -- Indices for frequent queries
-CREATE INDEX idx_users_email ON users (email);
-CREATE INDEX idx_users_stripe_customer_id ON users (stripe_customer_id);
+CREATE INDEX IF NOT EXISTS idx_users_email ON users (email);
+CREATE INDEX IF NOT EXISTS idx_users_stripe_customer_id ON users (stripe_customer_id);
 
 -- Table: organizations
 -- Stores organization details, including name, slug, and metadata
@@ -33,7 +33,7 @@ CREATE TABLE IF NOT EXISTS organizations (
 );
 
 -- Index for lookups by slug
-CREATE INDEX idx_organizations_slug ON organizations (slug);
+CREATE INDEX IF NOT EXISTS idx_organizations_slug ON organizations (slug);
 
 -- Table: accounts
 -- Stores authentication provider details for users
@@ -54,8 +54,8 @@ CREATE TABLE IF NOT EXISTS accounts (
 );
 
 -- Indices for frequent queries
-CREATE INDEX idx_accounts_user_id ON accounts (user_id);
-CREATE INDEX idx_accounts_account_id ON accounts (account_id);
+CREATE INDEX IF NOT EXISTS idx_accounts_user_id ON accounts (user_id);
+CREATE INDEX IF NOT EXISTS idx_accounts_account_id ON accounts (account_id);
 
 -- Table: invitations
 -- Stores organization invitations sent to users
@@ -72,9 +72,9 @@ CREATE TABLE IF NOT EXISTS invitations (
 );
 
 -- Indices for frequent queries
-CREATE INDEX idx_invitations_organization_id ON invitations (organization_id);
-CREATE INDEX idx_invitations_inviter_id ON invitations (inviter_id);
-CREATE INDEX idx_invitations_email ON invitations (email);
+CREATE INDEX IF NOT EXISTS idx_invitations_organization_id ON invitations (organization_id);
+CREATE INDEX IF NOT EXISTS idx_invitations_inviter_id ON invitations (inviter_id);
+CREATE INDEX IF NOT EXISTS idx_invitations_email ON invitations (email);
 
 -- Table: members
 -- Stores organization membership details
@@ -88,8 +88,8 @@ CREATE TABLE IF NOT EXISTS members (
 );
 
 -- Indices for frequent queries
-CREATE INDEX idx_members_organization_id ON members (organization_id);
-CREATE INDEX idx_members_user_id ON members (user_id);
+CREATE INDEX IF NOT EXISTS idx_members_organization_id ON members (organization_id);
+CREATE INDEX IF NOT EXISTS idx_members_user_id ON members (user_id);
 
 -- Table: sessions
 -- Stores user session information for authentication
@@ -109,9 +109,9 @@ CREATE TABLE IF NOT EXISTS sessions (
 );
 
 -- Indices for frequent queries
-CREATE INDEX idx_sessions_user_id ON sessions (user_id);
-CREATE INDEX idx_sessions_access_token ON sessions (access_token);
-CREATE INDEX idx_sessions_active_organization_id ON sessions (active_organization_id);
+CREATE INDEX IF NOT EXISTS idx_sessions_user_id ON sessions (user_id);
+CREATE INDEX IF NOT EXISTS idx_sessions_access_token ON sessions (access_token);
+CREATE INDEX IF NOT EXISTS idx_sessions_active_organization_id ON sessions (active_organization_id);
 
 -- Table: plans
 -- Stores plan details for billing
@@ -127,8 +127,8 @@ CREATE TABLE IF NOT EXISTS plans (
 );
 
 -- Indices for frequent queries
-CREATE INDEX idx_plans_price_id ON plans (price_id);
-CREATE INDEX idx_plans_name ON plans (name);
+CREATE INDEX IF NOT EXISTS idx_plans_price_id ON plans (price_id);
+CREATE INDEX IF NOT EXISTS idx_plans_name ON plans (name);
 
 -- Table: subscriptions
 -- Stores subscription details for billing
@@ -149,9 +149,9 @@ CREATE TABLE IF NOT EXISTS subscriptions (
 );
 
 -- Indices for frequent queries
-CREATE INDEX idx_subscriptions_organization_id ON subscriptions (organization_id);
-CREATE INDEX idx_subscriptions_stripe_customer_id ON subscriptions (stripe_customer_id);
-CREATE INDEX idx_subscriptions_reference_id ON subscriptions (reference_id);
+CREATE INDEX IF NOT EXISTS idx_subscriptions_organization_id ON subscriptions (organization_id);
+CREATE INDEX IF NOT EXISTS idx_subscriptions_stripe_customer_id ON subscriptions (stripe_customer_id);
+CREATE INDEX IF NOT EXISTS idx_subscriptions_reference_id ON subscriptions (reference_id);
 
 -- Table: two_factor
 -- Stores two-factor authentication details for users
@@ -165,7 +165,7 @@ CREATE TABLE IF NOT EXISTS two_factor (
 );
 
 -- Index for frequent queries
-CREATE INDEX idx_two_factor_user_id ON two_factor (user_id);
+CREATE INDEX IF NOT EXISTS idx_two_factor_user_id ON two_factor (user_id);
 
 -- Table: verifications
 -- Stores verification tokens for user actions (e.g., email verification)
@@ -179,8 +179,8 @@ CREATE TABLE IF NOT EXISTS verifications (
 );
 
 -- Indices for frequent queries
-CREATE INDEX idx_verifications_identifier ON verifications (identifier);
-CREATE INDEX idx_verifications_expires_at ON verifications (expires_at);
+CREATE INDEX IF NOT EXISTS idx_verifications_identifier ON verifications (identifier);
+CREATE INDEX IF NOT EXISTS idx_verifications_expires_at ON verifications (expires_at);
 
 -- Table: refunds
 -- Stores refund details for subscriptions
@@ -199,9 +199,9 @@ CREATE TABLE IF NOT EXISTS refunds (
 );
 
 -- Indices for frequent queries
-CREATE INDEX idx_refunds_organization_id ON refunds (organization_id);
-CREATE INDEX idx_refunds_subscription_id ON refunds (subscription_id);
-CREATE INDEX idx_refunds_stripe_refunded_id ON refunds (stripe_refunded_id);
+CREATE INDEX IF NOT EXISTS idx_refunds_organization_id ON refunds (organization_id);
+CREATE INDEX IF NOT EXISTS idx_refunds_subscription_id ON refunds (subscription_id);
+CREATE INDEX IF NOT EXISTS idx_refunds_stripe_refunded_id ON refunds (stripe_refunded_id);
 
 -- Table: subscription_events
 -- Stores subscription_events details for subscriptions
@@ -216,8 +216,8 @@ CREATE TABLE subscription_events (
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
 
-CREATE INDEX idx_subscription_events_organization_id ON subscription_events (organization_id);
-CREATE INDEX idx_subscription_events_subscription_id ON subscription_events (subscription_id);
+CREATE INDEX IF NOT EXISTS idx_subscription_events_organization_id ON subscription_events (organization_id);
+CREATE INDEX IF NOT EXISTS idx_subscription_events_subscription_id ON subscription_events (subscription_id);
 
 -- Table: appointments
 -- Stores appointment information
@@ -267,8 +267,8 @@ CREATE TABLE IF NOT EXISTS availability_schedules (
 );
 
 -- Indices for frequent queries
-CREATE INDEX idx_availability_schedules_user_id ON availability_schedules (user_id);
-CREATE INDEX idx_availability_schedules_organization_id ON availability_schedules (organization_id);
+CREATE INDEX IF NOT EXISTS idx_availability_schedules_user_id ON availability_schedules (user_id);
+CREATE INDEX IF NOT EXISTS idx_availability_schedules_organization_id ON availability_schedules (organization_id);
 
 
 -- Table: services
@@ -285,8 +285,8 @@ CREATE TABLE IF NOT EXISTS services (
 );
 
 -- Indices for frequent queries
-CREATE INDEX idx_services_organization_id ON services (organization_id);
-CREATE INDEX idx_services_name ON services (name);
+CREATE INDEX IF NOT EXISTS idx_services_organization_id ON services (organization_id);
+CREATE INDEX IF NOT EXISTS idx_services_name ON services (name);
 
 -- Table: staff
 CREATE TABLE IF NOT EXISTS staff (
@@ -300,8 +300,8 @@ CREATE TABLE IF NOT EXISTS staff (
 );
 
 -- Indices for frequent queries
-CREATE INDEX idx_staff_organization_id ON staff (organization_id);
-CREATE INDEX idx_staff_user_id ON staff (user_id);
+CREATE INDEX IF NOT EXISTS idx_staff_organization_id ON staff (organization_id);
+CREATE INDEX IF NOT EXISTS idx_staff_user_id ON staff (user_id);
 
 -- Table: resources
 CREATE TABLE IF NOT EXISTS resources (
@@ -315,7 +315,7 @@ CREATE TABLE IF NOT EXISTS resources (
 );
 
 -- Indices for frequent queries
-CREATE INDEX idx_resources_organization_id ON resources (organization_id);
+CREATE INDEX IF NOT EXISTS idx_resources_organization_id ON resources (organization_id);
 
 -- Table: reminders
 CREATE TABLE IF NOT EXISTS reminders (
@@ -329,7 +329,7 @@ CREATE TABLE IF NOT EXISTS reminders (
 );
 
 -- Indices for frequent queries
-CREATE INDEX idx_reminders_appointment_id ON reminders (appointment_id);
+CREATE INDEX IF NOT EXISTS idx_reminders_appointment_id ON reminders (appointment_id);
 
 -- Table: availability_exceptions
 CREATE TABLE IF NOT EXISTS availability_exceptions (
@@ -344,7 +344,7 @@ CREATE TABLE IF NOT EXISTS availability_exceptions (
 );
 
 -- Indices for frequent queries
-CREATE INDEX idx_availability_exceptions_user_id ON availability_exceptions (user_id);
-CREATE INDEX idx_availability_exceptions_org_id ON availability_exceptions (organization_id);
-CREATE INDEX idx_availability_exceptions_date ON availability_exceptions (date);
+CREATE INDEX IF NOT EXISTS idx_availability_exceptions_user_id ON availability_exceptions (user_id);
+CREATE INDEX IF NOT EXISTS idx_availability_exceptions_org_id ON availability_exceptions (organization_id);
+CREATE INDEX IF NOT EXISTS idx_availability_exceptions_date ON availability_exceptions (date);
 
