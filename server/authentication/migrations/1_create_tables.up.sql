@@ -232,6 +232,24 @@ CREATE INDEX IF NOT EXISTS idx_refunds_organization_id ON refunds (organization_
 CREATE INDEX IF NOT EXISTS idx_refunds_subscription_id ON refunds (subscription_id);
 CREATE INDEX IF NOT EXISTS idx_refunds_stripe_refunded_id ON refunds (stripe_refunded_id);
 
+-- Table: discounts
+-- Stores details for discounts
+CREATE TABLE IF NOT EXISTS discounts (
+    id UUID PRIMARY KEY,
+    organization_id UUID NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+    subscription_id UUID REFERENCES subscriptions(id) ON DELETE SET NULL,
+    code TEXT NOT NULL UNIQUE,
+    type TEXT NOT NULL CHECK (type IN ('percentage', 'fixed')),
+    value NUMERIC(10,2) NOT NULL,
+    expires_at TIMESTAMP WITH TIME ZONE,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- Indices for frequent queries
+CREATE INDEX IF NOT EXISTS idx_discounts_organization_id ON discounts (organization_id);
+CREATE INDEX IF NOT EXISTS idx_discounts_code ON discounts (code);
+
 -- Table: subscription_events
 -- Stores subscription_events details for subscriptions
 CREATE TABLE subscription_events (
