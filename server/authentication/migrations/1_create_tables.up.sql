@@ -266,6 +266,8 @@ CREATE TABLE subscription_events (
 CREATE INDEX IF NOT EXISTS idx_subscription_events_organization_id ON subscription_events (organization_id);
 CREATE INDEX IF NOT EXISTS idx_subscription_events_subscription_id ON subscription_events (subscription_id);
 
+------------------------------------------------------------------------------------------------------------------------------------------
+--
 -- Table: customers
 -- Stores customer information
 CREATE TABLE IF NOT EXISTS customers (
