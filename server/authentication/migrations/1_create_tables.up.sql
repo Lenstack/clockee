@@ -285,6 +285,21 @@ CREATE INDEX IF NOT EXISTS idx_customers_user_id ON customers (user_id);
 CREATE INDEX IF NOT EXISTS idx_customers_organization_id ON customers (organization_id);
 CREATE INDEX IF NOT EXISTS idx_customers_email ON customers (email);
 
+-- Table: staff
+CREATE TABLE IF NOT EXISTS staff (
+    id UUID PRIMARY KEY,
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    organization_id UUID NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+    title TEXT,
+    working_hours JSONB, -- Flexible structure for working hours or schedule definitions
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- Indices for frequent queries
+CREATE INDEX IF NOT EXISTS idx_staff_organization_id ON staff (organization_id);
+CREATE INDEX IF NOT EXISTS idx_staff_user_id ON staff (user_id);
+
 -- Table: appointments
 -- Stores appointment information
 CREATE TABLE IF NOT EXISTS appointments (
@@ -353,21 +368,6 @@ CREATE TABLE IF NOT EXISTS services (
 -- Indices for frequent queries
 CREATE INDEX IF NOT EXISTS idx_services_organization_id ON services (organization_id);
 CREATE INDEX IF NOT EXISTS idx_services_name ON services (name);
-
--- Table: staff
-CREATE TABLE IF NOT EXISTS staff (
-    id UUID PRIMARY KEY,
-    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    organization_id UUID NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
-    title TEXT,
-    working_hours JSONB, -- Flexible structure for working hours or schedule definitions
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
-    updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
-);
-
--- Indices for frequent queries
-CREATE INDEX IF NOT EXISTS idx_staff_organization_id ON staff (organization_id);
-CREATE INDEX IF NOT EXISTS idx_staff_user_id ON staff (user_id);
 
 -- Table: resources
 CREATE TABLE IF NOT EXISTS resources (
