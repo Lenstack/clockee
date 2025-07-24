@@ -9,6 +9,14 @@ import vitePwa from '@vite-pwa/astro';
 
 // https://astro.build/config
 export default defineConfig({
+  i18n: {
+    locales: ["es", "en"],
+    defaultLocale: "en",
+    routing: {
+      prefixDefaultLocale: true
+    }
+  },
+
   vite: {
     plugins: [tailwindcss()]
   },
