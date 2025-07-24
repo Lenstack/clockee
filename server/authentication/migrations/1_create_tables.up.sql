@@ -266,6 +266,25 @@ CREATE TABLE subscription_events (
 CREATE INDEX IF NOT EXISTS idx_subscription_events_organization_id ON subscription_events (organization_id);
 CREATE INDEX IF NOT EXISTS idx_subscription_events_subscription_id ON subscription_events (subscription_id);
 
+-- Table: customers
+-- Stores customer information
+CREATE TABLE IF NOT EXISTS customers (
+    id UUID PRIMARY KEY,
+    user_id UUID REFERENCES users(id) ON DELETE SET NULL,
+    organization_id UUID REFERENCES organizations(id) ON DELETE SET NULL,
+    name TEXT NOT NULL,
+    email VARCHAR(255) NOT NULL,
+    phone TEXT,
+    metadata JSONB DEFAULT '{}'::JSONB,    
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- Indices for frequent queries
+CREATE INDEX IF NOT EXISTS idx_customers_user_id ON customers (user_id);
+CREATE INDEX IF NOT EXISTS idx_customers_organization_id ON customers (organization_id);
+CREATE INDEX IF NOT EXISTS idx_customers_email ON customers (email);
+
 -- Table: appointments
 -- Stores appointment information
 CREATE TABLE IF NOT EXISTS appointments (
