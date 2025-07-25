@@ -14,9 +14,7 @@ import (
 var (
 	clockeeDB        = sqldb.Named("clockee")
 	hub              = shared.NewHub(shared.DefaultConfig)
-	appointmentTopic = pubsub.NewTopic[*entities.AppointmentEvent]("appointment-events", pubsub.TopicConfig{
-		DeliveryGuarantee: pubsub.AtLeastOnce,
-	})
+	appointmentTopic = pubsub.NewTopic[*entities.AppointmentEvent]("appointment-events", pubsub.TopicConfig{DeliveryGuarantee: pubsub.AtLeastOnce})
 )
 
 // encore:api auth raw method=GET path=/appointment_stream

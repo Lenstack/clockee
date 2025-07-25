@@ -6,7 +6,5 @@ import (
 )
 
 var (
-	paymentTopic = pubsub.NewTopic[*entities.PaymentEvent]("payment-events", pubsub.TopicConfig{
-		DeliveryGuarantee: pubsub.AtLeastOnce,
-	})
+	paymentTopic = pubsub.NewTopic[*entities.PaymentEvent]("payment-events", pubsub.TopicConfig{DeliveryGuarantee: pubsub.AtLeastOnce})
 )

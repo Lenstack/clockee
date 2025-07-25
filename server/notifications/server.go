@@ -14,9 +14,7 @@ import (
 var (
 	clockeeDB         = sqldb.Named("clockee")
 	hub               = shared.NewHub(shared.DefaultConfig)
-	notificationTopic = pubsub.NewTopic[*entities.NotificationEvent]("notification-events", pubsub.TopicConfig{
-		DeliveryGuarantee: pubsub.AtLeastOnce,
-	})
+	notificationTopic = pubsub.NewTopic[*entities.NotificationEvent]("notification-events", pubsub.TopicConfig{DeliveryGuarantee: pubsub.AtLeastOnce})
 )
 
 // encore:api auth raw method=GET path=/notification_stream

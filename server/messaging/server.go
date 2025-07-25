@@ -10,7 +10,5 @@ import (
 var (
 	clockeeDB    = sqldb.Named("clockee")
 	hub          = shared.NewHub(shared.DefaultConfig)
-	messageTopic = pubsub.NewTopic[*entities.MessageEvent]("message-events", pubsub.TopicConfig{
-		DeliveryGuarantee: pubsub.AtLeastOnce,
-	})
+	messageTopic = pubsub.NewTopic[*entities.MessageEvent]("message-events", pubsub.TopicConfig{DeliveryGuarantee: pubsub.AtLeastOnce})
 )
