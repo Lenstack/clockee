@@ -1,6 +1,7 @@
 package notifications
 
 import (
+	"context"
 	"net/http"
 
 	"encore.app/server/notifications/entities"
@@ -17,7 +18,7 @@ var (
 	notificationTopic = pubsub.NewTopic[*entities.NotificationEvent]("notification-events", pubsub.TopicConfig{DeliveryGuarantee: pubsub.AtLeastOnce})
 )
 
-// encore:api auth raw method=GET path=/notification_stream
+// encore:api auth raw method=GET path=/ws/notifications
 func NotificationStream(w http.ResponseWriter, r *http.Request) {
 	userID, _ := auth.UserID()
 	if userID == "" {
@@ -27,4 +28,9 @@ func NotificationStream(w http.ResponseWriter, r *http.Request) {
 
 	rlog.Info("WebSocket connection from user", "user_id", userID, "remote_addr", r.RemoteAddr)
 	hub.ServeWS(w, r)
+}
+
+// encore:api private method=POST path=/notifications
+func CreateNotifications(ctx context.Context, req *entities.NotificationEvent) error {
+	return nil
 }
