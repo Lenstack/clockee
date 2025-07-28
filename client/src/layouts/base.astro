@@ -1,7 +1,7 @@
 ---
 import "@/styles/global.css";
 
-const { lang } = Astro.props;
+const { lang, title } = Astro.props;
 ---
 
 <html lang={lang}>
@@ -10,7 +10,7 @@ const { lang } = Astro.props;
         <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
         <meta name="viewport" content="width=device-width" />
         <meta name="generator" content={Astro.generator} />
-        <title>Principal</title>
+        <title>{title}</title>
     </head>
     <body>
         <div class="min-h-screen w-full bg-[#0f0f0f] relative text-white">
