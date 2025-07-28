@@ -1,5 +1,5 @@
 ---
-
+import '@/styles/global.css'
 ---
 
 <html lang="en">
@@ -11,6 +11,18 @@
 		<title>Principal</title>
 	</head>
 	<body>
-		<h1>Principal</h1>
+		<div class="min-h-screen w-full relative bg-white">			
+			<div
+				class="absolute inset-0 z-0"
+				style={{
+					background: "#ffffff",
+					backgroundImage: `radial-gradient(circle at top right,rgba(56, 193, 182, 0.5),transparent 70%)`,
+					filter: "blur(80px)",
+					backgroundRepeat: "no-repeat",
+				}}
+			>
+			</div>
+			{/* Your Content/Components */}
+		</div>
 	</body>
 </html>
