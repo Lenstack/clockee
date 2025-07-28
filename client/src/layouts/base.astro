@@ -1,8 +1,10 @@
 ---
 import "@/styles/global.css";
+
+const { lang } = Astro.props;
 ---
 
-<html lang="en">
+<html lang={lang}>
     <head>
         <meta charset="utf-8" />
         <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
@@ -11,7 +13,7 @@ import "@/styles/global.css";
         <title>Principal</title>
     </head>
     <body>
-        <div class="min-h-screen w-full bg-[#0f0f0f] relative text-white">       
+        <div class="min-h-screen w-full bg-[#0f0f0f] relative text-white">
             <div
                 class="absolute inset-0 z-0 pointer-events-none"
                 style={{
