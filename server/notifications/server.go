@@ -31,6 +31,12 @@ func NotificationStream(w http.ResponseWriter, r *http.Request) {
 }
 
 // encore:api private method=POST path=/notifications
-func CreateNotifications(ctx context.Context, req *entities.NotificationEvent) error {
+func CreateNotifications(ctx context.Context, req *entities.NootificationRequest) error {
+
+	_, err := notificationTopic.Publish(ctx, &entities.NotificationEvent{})
+	if err != nil {
+		rlog.Error("Failed to publish to topic", "error", err)
+		return err
+	}
 	return nil
 }
