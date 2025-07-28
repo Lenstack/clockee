@@ -1,28 +1,5 @@
 ---
-import '@/styles/global.css'
+import BaseLayout from "@/layouts/base.astro";
 ---
 
-<html lang="en">
-	<head>
-		<meta charset="utf-8" />
-		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-		<meta name="viewport" content="width=device-width" />
-		<meta name="generator" content={Astro.generator} />
-		<title>Principal</title>
-	</head>
-	<body>
-		<div class="min-h-screen w-full relative bg-white">			
-			<div
-				class="absolute inset-0 z-0"
-				style={{
-					background: "#ffffff",
-					backgroundImage: `radial-gradient(circle at top right,rgba(56, 193, 182, 0.5),transparent 70%)`,
-					filter: "blur(80px)",
-					backgroundRepeat: "no-repeat",
-				}}
-			>
-			</div>
-			{/* Your Content/Components */}
-		</div>
-	</body>
-</html>
+<BaseLayout />
