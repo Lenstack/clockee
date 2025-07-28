@@ -31,7 +31,7 @@ func NotificationStream(w http.ResponseWriter, r *http.Request) {
 }
 
 // encore:api private method=POST path=/notifications
-func CreateNotifications(ctx context.Context, req *entities.NootificationRequest) error {
+func CreateNotifications(ctx context.Context, req *entities.NotificationRequest) error {
 
 	_, err := notificationTopic.Publish(ctx, &entities.NotificationEvent{})
 	if err != nil {

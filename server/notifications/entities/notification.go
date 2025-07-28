@@ -1,6 +1,6 @@
 package entities
 
-type NootificationRequest struct {
+type NotificationRequest struct {
 }
 
 type NotificationEvent struct {
