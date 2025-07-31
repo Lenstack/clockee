@@ -21,7 +21,7 @@ type NotificationRequest struct {
 	OrganizationId string          `json:"organization_id" validate:"required,uuid"`
 	Title          string          `json:"title" validate:"required,max=100"`
 	Message        string          `json:"message" validate:"required,max=500"`
-	Type           string          `json:"type" validate:"required,oneof=sms system email whatsapp"`
+	Type           string          `json:"type" validate:"required,oneof=email sms push system whatsapp"`
 	Priority       int             `json:"priority" validate:"min=1,max=5"`
 	Metadata       json.RawMessage `json:"metadata,omitempty"`
 }
