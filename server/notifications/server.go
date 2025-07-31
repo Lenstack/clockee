@@ -2,6 +2,7 @@ package notifications
 
 import (
 	"context"
+	"errors"
 	"net/http"
 
 	"encore.app/server/notifications/entities"
@@ -30,10 +31,15 @@ func NotificationStream(w http.ResponseWriter, r *http.Request) {
 	hub.ServeWS(w, r)
 }
 
-// encore:api private method=POST path=/notifications
+// encore:api auth method=POST path=/notifications
 func CreateNotifications(ctx context.Context, req *entities.NotificationRequest) error {
-
-	_, err := notificationTopic.Publish(ctx, &entities.NotificationEvent{})
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return errors.New("Unauthorized")
+	}
+	_, err := notificationTopic.Publish(ctx, &entities.NotificationEvent{
+		UserId: string(userID),
+	})
 	if err != nil {
 		rlog.Error("Failed to publish to topic", "error", err)
 		return err
