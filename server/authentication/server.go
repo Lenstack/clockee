@@ -3243,19 +3243,3 @@ func handleSubscriptionDeleted(ctx context.Context, subscription *stripe.Subscri
 	rlog.Info("subscription deleted", "subscription_id", subscription.ID)
 	return nil
 }
-
-func logSubscriptionEvent(ctx context.Context, eventID, eventType, orgID, subID string, payload interface{}) {
-	payloadJSON, err := json.Marshal(payload)
-	if err != nil {
-		rlog.Warn("failed to marshal payload for subscription event", "error", err)
-		return
-	}
-	_, err = databaseManager.Exec(ctx, `
-		INSERT INTO subscription_events (
-			id, stripe_event_id, event_type, organization_id, subscription_id, payload, created_at
-		) VALUES ($1, $2, $3, $4, $5, $6, NOW())`,
-		uuid.New().String(), eventID, eventType, orgID, subID, payloadJSON)
-	if err != nil {
-		rlog.Warn("failed to insert subscription event log", "error", err)
-	}
-}
