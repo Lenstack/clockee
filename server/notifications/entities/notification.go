@@ -6,6 +6,7 @@ import (
 )
 
 type NotificationEvent struct {
+	Id             string          `json:"id"`
 	UserId         string          `json:"user_id"`
 	OrganizationId string          `json:"organization_id"`
 	Title          string          `json:"title"`

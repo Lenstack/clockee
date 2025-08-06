@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"time"
 
 	"encore.app/server/notifications/entities"
 	"encore.app/server/shared"
@@ -11,6 +12,7 @@ import (
 	"encore.dev/pubsub"
 	"encore.dev/rlog"
 	"encore.dev/storage/sqldb"
+	"github.com/google/uuid"
 )
 
 var (
@@ -38,7 +40,15 @@ func CreateNotifications(ctx context.Context, req *entities.NotificationRequest)
 		return errors.New("Unauthorized")
 	}
 	_, err := notificationTopic.Publish(ctx, &entities.NotificationEvent{
-		UserId: string(userID),
+		Id:             uuid.New().String(),
+		UserId:         string(userID),
+		OrganizationId: req.OrganizationId,
+		Title:          req.Title,
+		Message:        req.Message,
+		Type:           req.Type,
+		Priority:       req.Priority,
+		Metadata:       req.Metadata,
+		CreatedAt:      time.Now(),
 	})
 	if err != nil {
 		rlog.Error("Failed to publish to topic", "error", err)
