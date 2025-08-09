@@ -4,15 +4,14 @@ import (
 	"context"
 	"errors"
 	"net/http"
-	"time"
 
+	"encore.app/server/notifications/dto"
 	"encore.app/server/notifications/entities"
 	"encore.app/server/shared"
 	"encore.dev/beta/auth"
 	"encore.dev/pubsub"
 	"encore.dev/rlog"
 	"encore.dev/storage/sqldb"
-	"github.com/google/uuid"
 )
 
 var (
@@ -34,25 +33,41 @@ func NotificationStream(w http.ResponseWriter, r *http.Request) {
 }
 
 // encore:api auth method=POST path=/notifications
-func CreateNotifications(ctx context.Context, req *entities.NotificationRequest) error {
+func CreateNotification(ctx context.Context, req *dto.CreateNotificationRequest) error {
 	userID, _ := auth.UserID()
 	if userID == "" {
 		return errors.New("Unauthorized")
 	}
-	_, err := notificationTopic.Publish(ctx, &entities.NotificationEvent{
-		Id:             uuid.New().String(),
-		UserId:         string(userID),
-		OrganizationId: req.OrganizationId,
-		Title:          req.Title,
-		Message:        req.Message,
-		Type:           req.Type,
-		Priority:       req.Priority,
-		Metadata:       req.Metadata,
-		CreatedAt:      time.Now(),
-	})
-	if err != nil {
-		rlog.Error("Failed to publish to topic", "error", err)
-		return err
+
+	return nil
+}
+
+// encore:api auth method=GET path=/notifications
+func GetNotifications(ctx context.Context) error {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return errors.New("Unauthorized")
 	}
+
+	return nil
+}
+
+// encore:api auth method=PATCH path=/notifications/mark-all-read
+func MarkAllNotificationRead(ctx context.Context) error {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return errors.New("Unauthorized")
+	}
+
+	return nil
+}
+
+// encore:api auth method=PATCH path=/notifications/:id/mark-read
+func MarkNotificationRead(ctx context.Context, id string) error {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return errors.New("Unauthorized")
+	}
+
 	return nil
 }
