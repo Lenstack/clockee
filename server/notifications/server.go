@@ -20,7 +20,7 @@ var (
 	notificationTopic = pubsub.NewTopic[*entities.NotificationEvent]("notification-events", pubsub.TopicConfig{DeliveryGuarantee: pubsub.AtLeastOnce})
 )
 
-// encore:api auth raw method=GET path=/ws/notifications
+//encore:api auth raw method=GET path=/ws/notifications
 func NotificationStream(w http.ResponseWriter, r *http.Request) {
 	userID, _ := auth.UserID()
 	if userID == "" {
@@ -32,7 +32,7 @@ func NotificationStream(w http.ResponseWriter, r *http.Request) {
 	hub.ServeWS(w, r)
 }
 
-// encore:api auth method=POST path=/notifications
+//encore:api auth method=POST path=/notifications
 func CreateNotification(ctx context.Context, req *dto.CreateNotificationRequest) error {
 	userID, _ := auth.UserID()
 	if userID == "" {
@@ -42,7 +42,7 @@ func CreateNotification(ctx context.Context, req *dto.CreateNotificationRequest)
 	return nil
 }
 
-// encore:api auth method=GET path=/notifications
+//encore:api auth method=GET path=/notifications
 func GetNotifications(ctx context.Context) error {
 	userID, _ := auth.UserID()
 	if userID == "" {
@@ -52,7 +52,7 @@ func GetNotifications(ctx context.Context) error {
 	return nil
 }
 
-// encore:api auth method=PATCH path=/notifications/mark-all-read
+//encore:api auth method=PATCH path=/notifications/mark-read
 func MarkAllNotificationRead(ctx context.Context) error {
 	userID, _ := auth.UserID()
 	if userID == "" {
@@ -62,7 +62,7 @@ func MarkAllNotificationRead(ctx context.Context) error {
 	return nil
 }
 
-// encore:api auth method=PATCH path=/notifications/:id/mark-read
+//encore:api auth method=PATCH path=/notifications/mark-read/:id
 func MarkNotificationRead(ctx context.Context, id string) error {
 	userID, _ := auth.UserID()
 	if userID == "" {

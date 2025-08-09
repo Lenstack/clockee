@@ -17,7 +17,7 @@ var (
 	appointmentTopic = pubsub.NewTopic[*entities.AppointmentEvent]("appointment-events", pubsub.TopicConfig{DeliveryGuarantee: pubsub.AtLeastOnce})
 )
 
-// encore:api auth raw method=GET path=/ws/appointments
+//encore:api auth raw method=GET path=/ws/appointments
 func AppointmentStream(w http.ResponseWriter, r *http.Request) {
 	userID, _ := auth.UserID()
 	if userID == "" {
