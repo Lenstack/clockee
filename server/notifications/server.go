@@ -52,6 +52,16 @@ func GetNotifications(ctx context.Context) error {
 	return nil
 }
 
+//encore:api auth method=DELETE path=/notifications
+func DeleteNotifications(ctx context.Context) error {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return errors.New("Unauthorized")
+	}
+
+	return nil
+}
+
 //encore:api auth method=PATCH path=/notifications/mark-read
 func MarkAllNotificationRead(ctx context.Context) error {
 	userID, _ := auth.UserID()
