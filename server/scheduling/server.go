@@ -1,9 +1,12 @@
 package scheduling
 
 import (
+	"context"
+	"errors"
 	"net/http"
 
 	"encore.app/server/shared"
+	"encore.app/server/shared/dto"
 	"encore.dev/beta/auth"
 	"encore.dev/rlog"
 )
@@ -20,4 +23,74 @@ func AppointmentStream(w http.ResponseWriter, r *http.Request) {
 
 	rlog.Info("WebSocket connection from user", "user_id", userID, "remote_addr", r.RemoteAddr)
 	hub.ServeWS(w, r)
+}
+
+//encore:api auth method=GET path=/appointments
+func GetAppointments(ctx context.Context) error {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return errors.New("unauthorized")
+	}
+	return nil
+}
+
+//encore:api auth method=POST path=/appointments
+func CreateAppointment(ctx context.Context, req *dto.CreateAppointmentRequest) (*dto.CreateAppointmentResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	return &dto.CreateAppointmentResponse{
+		Code:    200,
+		Message: "appointment created successfully",
+	}, nil
+}
+
+//encore:api auth method=PUT path=/appointments/:id
+func UpdateAppointment(ctx context.Context, id string, req *dto.UpdateAppointmentRequest) (*dto.UpdateAppointmentResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+	return &dto.UpdateAppointmentResponse{
+		Code:    200,
+		Message: "appointment updated successfully",
+	}, nil
+}
+
+//encore:api auth method=DELETE path=/appointments/:id
+func DeleteAppointment(ctx context.Context, id string) (*dto.DeleteAppointmentResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+	return &dto.DeleteAppointmentResponse{
+		Code:    200,
+		Message: "appointment deleted successfully",
+	}, nil
+}
+
+//encore:api auth method=POST path=/appointments/:id/cancel
+func CancelAppointment(ctx context.Context, id string) (*dto.CancelAppointmentResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+	return &dto.CancelAppointmentResponse{
+		Code:    200,
+		Message: "appointment cancelled successfully",
+	}, nil
+}
+
+//encore:api auth method=POST path=/appointments/:id/confirm
+func ConfirmAppointment(ctx context.Context, id string) (*dto.ConfirmAppointmentResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+	return &dto.ConfirmAppointmentResponse{
+		Code:    200,
+		Message: "appointment confirmed successfully",
+	}, nil
 }
