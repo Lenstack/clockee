@@ -1,6 +1,6 @@
 package dto
 
-import "encore.app/server/authentication/entities"
+import "encore.app/server/shared/entities"
 
 type GetPlansResponse struct {
 	Code    int              `json:"code"`

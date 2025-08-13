@@ -5,20 +5,13 @@ import (
 	"errors"
 	"net/http"
 
-	"encore.app/server/notifications/dto"
-	"encore.app/server/notifications/entities"
 	"encore.app/server/shared"
+	"encore.app/server/shared/dto"
 	"encore.dev/beta/auth"
-	"encore.dev/pubsub"
 	"encore.dev/rlog"
-	"encore.dev/storage/sqldb"
 )
 
-var (
-	clockeeDB         = sqldb.Named("clockee")
-	hub               = shared.NewHub(shared.DefaultConfig)
-	notificationTopic = pubsub.NewTopic[*entities.NotificationEvent]("notification-events", pubsub.TopicConfig{DeliveryGuarantee: pubsub.AtLeastOnce})
-)
+var hub = shared.NewHub(shared.DefaultConfig)
 
 //encore:api auth raw method=GET path=/ws/notifications
 func NotificationStream(w http.ResponseWriter, r *http.Request) {

@@ -1,6 +1,6 @@
 package dto
 
-import "encore.app/server/authentication/entities"
+import "encore.app/server/shared/entities"
 
 type CreatePlanRequest struct {
 	PriceId       string            `json:"price_id"`

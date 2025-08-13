@@ -3,19 +3,12 @@ package scheduling
 import (
 	"net/http"
 
-	"encore.app/server/scheduling/entities"
 	"encore.app/server/shared"
 	"encore.dev/beta/auth"
-	"encore.dev/pubsub"
 	"encore.dev/rlog"
-	"encore.dev/storage/sqldb"
 )
 
-var (
-	clockeeDB        = sqldb.Named("clockee")
-	hub              = shared.NewHub(shared.DefaultConfig)
-	appointmentTopic = pubsub.NewTopic[*entities.AppointmentEvent]("appointment-events", pubsub.TopicConfig{DeliveryGuarantee: pubsub.AtLeastOnce})
-)
+var hub = shared.NewHub(shared.DefaultConfig)
 
 //encore:api auth raw method=GET path=/ws/appointments
 func AppointmentStream(w http.ResponseWriter, r *http.Request) {
