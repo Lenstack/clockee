@@ -34,13 +34,24 @@ func GetAppointments(ctx context.Context) error {
 	return nil
 }
 
+//encore:api auth method=GET path=/appointments/:id
+func GetAppointment(ctx context.Context, id string) (*dto.GetAppointmentResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+	return &dto.GetAppointmentResponse{
+		Code:    200,
+		Message: "appointment retrieved successfully",
+	}, nil
+}
+
 //encore:api auth method=POST path=/appointments
 func CreateAppointment(ctx context.Context, req *dto.CreateAppointmentRequest) (*dto.CreateAppointmentResponse, error) {
 	userID, _ := auth.UserID()
 	if userID == "" {
 		return nil, errors.New("unauthorized")
 	}
-
 	return &dto.CreateAppointmentResponse{
 		Code:    200,
 		Message: "appointment created successfully",
@@ -92,5 +103,17 @@ func ConfirmAppointment(ctx context.Context, id string) (*dto.ConfirmAppointment
 	return &dto.ConfirmAppointmentResponse{
 		Code:    200,
 		Message: "appointment confirmed successfully",
+	}, nil
+}
+
+//encore:api auth method=GET path=/availability/:staff_id
+func CheckAvailability(ctx context.Context, staffID string) (*dto.CheckAvailabilityResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+	return &dto.CheckAvailabilityResponse{
+		Code:    200,
+		Message: "availability checked successfully",
 	}, nil
 }

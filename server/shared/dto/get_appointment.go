@@ -1,0 +1,9 @@
+package dto
+
+import "encore.app/server/shared/entities"
+
+type GetAppointmentResponse struct {
+	Code        int                   `json:"code"`
+	Message     string                `json:"message"`
+	Appointment *entities.Appointment `json:"appointment,omitempty"`
+}
