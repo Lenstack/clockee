@@ -106,7 +106,7 @@ func ConfirmAppointment(ctx context.Context, id string) (*dto.ConfirmAppointment
 	}, nil
 }
 
-//encore:api auth method=GET path=/availability/:staff_id
+//encore:api auth method=GET path=/availabilities/:staff_id
 func CheckAvailability(ctx context.Context, staffID string) (*dto.CheckAvailabilityResponse, error) {
 	userID, _ := auth.UserID()
 	if userID == "" {
@@ -115,5 +115,29 @@ func CheckAvailability(ctx context.Context, staffID string) (*dto.CheckAvailabil
 	return &dto.CheckAvailabilityResponse{
 		Code:    200,
 		Message: "availability checked successfully",
+	}, nil
+}
+
+//encore:api auth method=POST path=/availabilities
+func CreateAvailability(ctx context.Context, req *dto.CreateAvailabilityRequest) (*dto.CreateAvailabilityResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+	return &dto.CreateAvailabilityResponse{
+		Code:    200,
+		Message: "availability create successfully",
+	}, nil
+}
+
+//encore:api auth method=POST path=/availabilities/exceptions
+func CreateAvailabilityException(ctx context.Context, req *dto.CreateAvailabilityExceptionRequest) (*dto.CreateAvailabilityExceptionResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+	return &dto.CreateAvailabilityExceptionResponse{
+		Code:    200,
+		Message: "availability exception create successfully",
 	}, nil
 }
