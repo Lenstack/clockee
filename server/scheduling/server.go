@@ -141,3 +141,33 @@ func CreateAvailabilityException(ctx context.Context, req *dto.CreateAvailabilit
 		Message: "availability exception create successfully",
 	}, nil
 }
+
+//encore:api auth method=GET path=/services
+func GetServices(ctx context.Context) (*dto.GetServicesResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+	return &dto.GetServicesResponse{
+		Code:    200,
+		Message: "services retrieved successfully",
+	}, nil
+}
+
+//encore:api auth method=POST path=/services
+
+//encore:api auth method=GET path=/services/:id
+
+//encore:api auth method=PUT path=/services/:id
+
+//encore:api auth method=DELETE path=/services/:id
+func DeleteService(ctx context.Context, id string) (*dto.DeleteServiceResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+	return &dto.DeleteServiceResponse{
+		Code:    200,
+		Message: "service deleted successfully",
+	}, nil
+}
