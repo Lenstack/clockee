@@ -106,8 +106,8 @@ func ConfirmAppointment(ctx context.Context, id string) (*dto.ConfirmAppointment
 	}, nil
 }
 
-//encore:api auth method=GET path=/availabilities/:staff_id
-func CheckAvailability(ctx context.Context, staffID string) (*dto.CheckAvailabilityResponse, error) {
+//encore:api auth method=GET path=/availabilities/:staffId
+func CheckAvailability(ctx context.Context, staffId string) (*dto.CheckAvailabilityResponse, error) {
 	userID, _ := auth.UserID()
 	if userID == "" {
 		return nil, errors.New("unauthorized")
