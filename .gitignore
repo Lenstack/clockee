@@ -3,3 +3,4 @@ encore.gen.go
 encore.gen.cue
 .secrets.local.cue
 /encore.gen
+.idea
