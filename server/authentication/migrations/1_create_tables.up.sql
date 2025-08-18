@@ -133,7 +133,7 @@ CREATE TABLE IF NOT EXISTS plans (
     id UUID PRIMARY KEY,
     price_id TEXT NOT NULL,
     name TEXT NOT NULL,
-    description TEXT,    
+    description TEXT,
     limits JSONB,
     free_trial_days INT,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
@@ -262,7 +262,7 @@ CREATE TABLE IF NOT EXISTS customers (
     name TEXT NOT NULL,
     email VARCHAR(255) NOT NULL,
     phone TEXT,
-    metadata JSONB DEFAULT '{}'::JSONB,    
+    metadata JSONB DEFAULT '{}'::JSONB,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
@@ -399,3 +399,52 @@ CREATE INDEX IF NOT EXISTS idx_availability_exceptions_user_id ON availability_e
 CREATE INDEX IF NOT EXISTS idx_availability_exceptions_org_id ON availability_exceptions (organization_id);
 CREATE INDEX IF NOT EXISTS idx_availability_exceptions_date ON availability_exceptions (date);
 
+-- Table: conversations
+CREATE TABLE IF NOT EXISTS conversations (
+    id UUID PRIMARY KEY,
+    customer_id UUID REFERENCES customers(id),
+    organization_id UUID NOT NULL REFERENCES organizations(id),
+    channel TEXT NOT NULL CHECK (channel IN ('whatsapp', 'messenger', 'instagram', 'web')),
+    external_id TEXT, -- WhatsApp phone, IG username, etc.
+    context JSONB DEFAULT '{}'::JSONB, -- AI conversation state
+    last_message_at TIMESTAMP WITH TIME ZONE,
+    status TEXT DEFAULT 'active' CHECK (status IN ('active', 'archived', 'blocked')),
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- Indices for frequent queries
+CREATE INDEX idx_conversations_customer_channel ON conversations(customer_id, channel);
+
+-- Table: messages
+CREATE TABLE IF NOT EXISTS messages (
+    id UUID PRIMARY KEY,
+    conversation_id UUID NOT NULL REFERENCES conversations(id) ON DELETE CASCADE,
+    sender_type TEXT NOT NULL CHECK (sender_type IN ('customer', 'ai_agent', 'staff')),
+    sender_id UUID, -- customer_id o staff_id
+    content TEXT NOT NULL,
+    message_type TEXT DEFAULT 'text' CHECK (message_type IN ('text', 'image', 'audio', 'booking_request')),
+    ai_intent TEXT, -- detected intent: book, reschedule, cancel, info
+    ai_entities JSONB, -- extracted: date, time, service, staff
+    processed BOOLEAN DEFAULT FALSE,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- Indices for frequent queries
+CREATE INDEX idx_messages_conversation_created ON messages(conversation_id, created_at DESC);
+
+-- Table: calendar_integrations
+CREATE TABLE IF NOT EXISTS calendar_integrations (
+    id UUID PRIMARY KEY,
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    organization_id UUID NOT NULL REFERENCES organizations(id),
+    provider TEXT NOT NULL CHECK (provider IN ('google', 'outlook', 'apple')),
+    access_token TEXT NOT NULL,
+    refresh_token TEXT,
+    expires_at TIMESTAMP WITH TIME ZONE,
+    calendar_id TEXT, -- External calendar ID
+    sync_enabled BOOLEAN DEFAULT TRUE,
+    last_sync_at TIMESTAMP WITH TIME ZONE,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
