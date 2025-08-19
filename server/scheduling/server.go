@@ -9,9 +9,13 @@ import (
 	"encore.app/server/shared/dto"
 	"encore.dev/beta/auth"
 	"encore.dev/rlog"
+	"encore.dev/storage/cache"
 )
 
-var hub = shared.NewHub(shared.DefaultConfig)
+var (
+	hub          = shared.NewHub(shared.DefaultConfig)
+	cacheManager = cache.NewCluster("cache-availabilities", cache.ClusterConfig{EvictionPolicy: cache.AllKeysLRU})
+)
 
 //encore:api auth raw method=GET path=/ws/appointments
 func AppointmentStream(w http.ResponseWriter, r *http.Request) {
