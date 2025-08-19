@@ -7,14 +7,19 @@ import (
 
 	"encore.app/server/shared"
 	"encore.app/server/shared/dto"
+	"encore.app/server/shared/entities"
 	"encore.dev/beta/auth"
+	"encore.dev/pubsub"
 	"encore.dev/rlog"
 	"encore.dev/storage/cache"
 )
 
+const AppointmentTopicName = "appointment-events"
+
 var (
 	hub          = shared.NewHub(shared.DefaultConfig)
 	cacheManager = cache.NewCluster("cache-availabilities", cache.ClusterConfig{EvictionPolicy: cache.AllKeysLRU})
+	eventManager = pubsub.NewTopic[*entities.AppointmentEvent](AppointmentTopicName, pubsub.TopicConfig{DeliveryGuarantee: pubsub.AtLeastOnce})
 )
 
 //encore:api auth raw method=GET path=/ws/appointments

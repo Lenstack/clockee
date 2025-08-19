@@ -21,6 +21,11 @@ type Appointment struct {
 	UpdatedAt      *time.Time
 }
 
+// AppointmentEvent represents an event related to an appointment.
+type AppointmentEvent struct {
+	Id string
+}
+
 type AppointmentStatus string
 
 const (
