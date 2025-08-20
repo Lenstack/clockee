@@ -294,6 +294,7 @@ CREATE TABLE IF NOT EXISTS services (
     name TEXT NOT NULL,
     description TEXT,
     duration INT NOT NULL, -- Duration in minutes
+    buffer_time INT DEFAULT 0, -- Buffer time after service
     price NUMERIC(10,2),
     active BOOLEAN DEFAULT TRUE,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
