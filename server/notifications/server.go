@@ -5,20 +5,23 @@ import (
 	"errors"
 	"net/http"
 
-	"encore.app/server/notifications/dto"
-	"encore.app/server/notifications/entities"
 	"encore.app/server/shared"
+	"encore.app/server/shared/dto"
+	"encore.app/server/shared/entities"
 	"encore.dev/beta/auth"
 	"encore.dev/pubsub"
 	"encore.dev/rlog"
-	"encore.dev/storage/sqldb"
 )
 
 var (
-	clockeeDB         = sqldb.Named("clockee")
-	hub               = shared.NewHub(shared.DefaultConfig)
-	notificationTopic = pubsub.NewTopic[*entities.NotificationEvent]("notification-events", pubsub.TopicConfig{DeliveryGuarantee: pubsub.AtLeastOnce})
+	hub                      = shared.NewHub(shared.DefaultConfig)
+	NotificationEventManager = pubsub.NewTopic[*entities.NotificationEvent]("notification-events", pubsub.TopicConfig{DeliveryGuarantee: pubsub.AtLeastOnce})
 )
+
+// Subscribe to notification events and handle them with SendNotification
+var _ = pubsub.NewSubscription(NotificationEventManager, "send-notification", pubsub.SubscriptionConfig[*entities.NotificationEvent]{
+	Handler: SendNotification,
+})
 
 //encore:api auth raw method=GET path=/ws/notifications
 func NotificationStream(w http.ResponseWriter, r *http.Request) {
@@ -79,5 +82,11 @@ func MarkNotificationRead(ctx context.Context, id string) error {
 		return errors.New("Unauthorized")
 	}
 
+	return nil
+}
+
+// SendNotification handles sending notifications to users.
+func SendNotification(ctx context.Context, event *entities.NotificationEvent) error {
+	rlog.Info("Sending notification")
 	return nil
 }

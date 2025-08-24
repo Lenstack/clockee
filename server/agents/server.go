@@ -1,14 +1,17 @@
 package agents
 
 import (
-	"encore.app/server/agents/entities"
-	"encore.app/server/shared"
-	"encore.dev/pubsub"
-	"encore.dev/storage/sqldb"
+	"context"
+	"errors"
+
+	"encore.dev/beta/auth"
 )
 
-var (
-	clockeeDB  = sqldb.Named("clockee")
-	hub        = shared.NewHub(shared.DefaultConfig)
-	agentTopic = pubsub.NewTopic[*entities.AgentEvent]("agent-events", pubsub.TopicConfig{DeliveryGuarantee: pubsub.AtLeastOnce})
-)
+//encore:api auth method=GET path=/agents
+func GetAgents(ctx context.Context) error {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return errors.New("unauthorized")
+	}
+	return nil
+}
