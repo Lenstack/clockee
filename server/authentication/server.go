@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	"encore.app/server/notifications"
 	"encore.app/server/shared"
 	"encore.app/server/shared/dto"
 	"encore.app/server/shared/entities"
@@ -215,7 +216,16 @@ func SignIn(ctx context.Context, req *dto.SignInRequest) (*dto.SignInResponse, e
 	}
 
 	// If 2FA is enabled, verify TOTP code
-	
+
+	// Publish SignIn Notification
+	_, err = notifications.NotificationEventManager.Publish(ctx, &entities.NotificationEvent{
+		Id: uuid.New().String(),
+	})
+	if err != nil {
+		rlog.Error("failed to publish sign-in notification", "error", err)
+		return nil, err
+	}
+
 	return &dto.SignInResponse{
 		AccessToken:  accessToken,
 		RefreshToken: refreshToken,

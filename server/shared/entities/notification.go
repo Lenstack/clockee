@@ -21,4 +21,5 @@ type Notification struct {
 }
 
 type NotificationEvent struct {
+	Id string `json:"id"`
 }
