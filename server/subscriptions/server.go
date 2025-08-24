@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"time"
 
+	"encore.app/server/notifications"
 	"encore.app/server/shared"
 	"encore.app/server/shared/dto"
 	"encore.app/server/shared/entities"
@@ -418,6 +419,14 @@ func CreateCheckoutSession(ctx context.Context, organizationId string, req *dto.
 	// Commit transaction
 	if err := tx.Commit(); err != nil {
 		return nil, errors.New("failed to commit transaction: " + err.Error())
+	}
+
+	_, err = notifications.NotificationEventManager.Publish(ctx, &entities.NotificationEvent{
+		Id: uuid.New().String(),
+	})
+	if err != nil {
+		rlog.Error("failed to publish sign-in notification", "error", err)
+		return nil, err
 	}
 
 	return &dto.CreateCheckoutSessionResponse{

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 
+	"encore.app/server/notifications"
 	"encore.app/server/shared"
 	"encore.app/server/shared/dto"
 	"encore.app/server/shared/entities"
@@ -12,12 +13,15 @@ import (
 	"encore.dev/pubsub"
 	"encore.dev/rlog"
 	"encore.dev/storage/cache"
+	"encore.dev/storage/sqldb"
+	"github.com/google/uuid"
 )
 
 var (
-	hub          = shared.NewHub(shared.DefaultConfig)
-	cacheManager = cache.NewCluster("cache-availabilities", cache.ClusterConfig{EvictionPolicy: cache.AllKeysLRU})
-	eventManager = pubsub.NewTopic[*entities.AppointmentEvent]("appointment-events", pubsub.TopicConfig{DeliveryGuarantee: pubsub.AtLeastOnce})
+	databaseManager = sqldb.Named("clockee")
+	hub             = shared.NewHub(shared.DefaultConfig)
+	cacheManager    = cache.NewCluster("cache-availabilities", cache.ClusterConfig{EvictionPolicy: cache.AllKeysLRU})
+	eventManager    = pubsub.NewTopic[*entities.AppointmentEvent]("appointment-events", pubsub.TopicConfig{DeliveryGuarantee: pubsub.AtLeastOnce})
 )
 
 //encore:api auth raw method=GET path=/ws/appointments
@@ -59,6 +63,15 @@ func CreateAppointment(ctx context.Context, req *dto.CreateAppointmentRequest) (
 	if userID == "" {
 		return nil, errors.New("unauthorized")
 	}
+
+	_, err := notifications.NotificationEventManager.Publish(ctx, &entities.NotificationEvent{
+		Id: uuid.New().String(),
+	})
+	if err != nil {
+		rlog.Error("failed to publish sign-in notification", "error", err)
+		return nil, err
+	}
+
 	return &dto.CreateAppointmentResponse{
 		Code:    200,
 		Message: "appointment created successfully",
