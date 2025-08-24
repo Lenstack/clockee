@@ -213,6 +213,9 @@ func SignIn(ctx context.Context, req *dto.SignInRequest) (*dto.SignInResponse, e
 	if err != nil {
 		return nil, errors.New("failed to create session: " + err.Error())
 	}
+
+	// If 2FA is enabled, verify TOTP code
+	
 	return &dto.SignInResponse{
 		AccessToken:  accessToken,
 		RefreshToken: refreshToken,
