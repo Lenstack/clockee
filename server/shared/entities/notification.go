@@ -19,3 +19,9 @@ type Notification struct {
 	CreatedAt      time.Time       `json:"created_at"`
 	UpdatedAt      time.Time       `json:"updated_at"`
 }
+
+type NotificationEvent struct {
+	Id           string       `json:"id"`
+	Notification Notification `json:"notification"`
+	CreatedAt    time.Time    `json:"created_at"`
+}

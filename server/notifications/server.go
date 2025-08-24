@@ -7,11 +7,16 @@ import (
 
 	"encore.app/server/shared"
 	"encore.app/server/shared/dto"
+	"encore.app/server/shared/entities"
 	"encore.dev/beta/auth"
+	"encore.dev/pubsub"
 	"encore.dev/rlog"
 )
 
-var hub = shared.NewHub(shared.DefaultConfig)
+var (
+	hub          = shared.NewHub(shared.DefaultConfig)
+	eventManager = pubsub.NewTopic[*entities.NotificationEvent]("notification-events", pubsub.TopicConfig{DeliveryGuarantee: pubsub.AtLeastOnce})
+)
 
 //encore:api auth raw method=GET path=/ws/notifications
 func NotificationStream(w http.ResponseWriter, r *http.Request) {
