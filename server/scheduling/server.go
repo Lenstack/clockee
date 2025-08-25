@@ -18,10 +18,10 @@ import (
 )
 
 var (
-	databaseManager = sqldb.Named("clockee")
-	hub             = shared.NewHub(shared.DefaultConfig)
-	cacheManager    = cache.NewCluster("cache-availabilities", cache.ClusterConfig{EvictionPolicy: cache.AllKeysLRU})
-	eventManager    = pubsub.NewTopic[*entities.AppointmentEvent]("appointment-events", pubsub.TopicConfig{DeliveryGuarantee: pubsub.AtLeastOnce})
+	databaseManager         = sqldb.Named("clockee")
+	hub                     = shared.NewHub(shared.DefaultConfig)
+	cacheManager            = cache.NewCluster("cache-availabilities", cache.ClusterConfig{EvictionPolicy: cache.AllKeysLRU})
+	AppointmentEventManager = pubsub.NewTopic[*entities.AppointmentEvent]("appointment-events", pubsub.TopicConfig{DeliveryGuarantee: pubsub.AtLeastOnce})
 )
 
 //encore:api auth raw method=GET path=/ws/appointments
