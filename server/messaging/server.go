@@ -1,64 +1,59 @@
 package messaging
 
 import (
+	"fmt"
 	"net/http"
 
 	"encore.app/server/shared/entities"
 	"encore.dev/pubsub"
-	"encore.dev/rlog"
-	"github.com/google/uuid"
 )
 
 var (
 	MessagingEventManager = pubsub.NewTopic[*entities.MessagingEvent]("messaging-events", pubsub.TopicConfig{DeliveryGuarantee: pubsub.AtLeastOnce})
 )
 
-//encore:api public raw method=GET path=/whatsapp/webhook/:organizationId
-func WhatsAppVerify(w http.ResponseWriter, r *http.Request) {
-
+type IMessagingStrategy interface {
+	Verify(w http.ResponseWriter, r *http.Request)
+	Webhook(w http.ResponseWriter, r *http.Request)
 }
 
-//encore:api public raw method=POST path=/whatsapp/webhook/:organizationId
-func WhatsAppWebhook(w http.ResponseWriter, r *http.Request) {
-	ctx := r.Context()
+var strategies = map[string]IMessagingStrategy{
+	"whatsapp": &WhatsAppStrategy{},
+}
 
-	// Publish a messaging event to process by AI agent
-	_, err := MessagingEventManager.Publish(ctx, &entities.MessagingEvent{
-		Id: uuid.NewString(),
-	})
+func GetStrategy(platform string) (IMessagingStrategy, error) {
+	s, ok := strategies[platform]
+	if !ok {
+		return nil, fmt.Errorf("unsupported platform: %s", platform)
+	}
+	return s, nil
+}
+
+//encore:api public raw method=GET path=/messaging/:platform/webhook/:organizationId
+func VerifyWebhook(w http.ResponseWriter, r *http.Request) {
+	platform := r.URL.Query().Get("platform")
+	strategy, err := GetStrategy(platform)
 	if err != nil {
-		rlog.Error("failed to publish messaging event", "error", err)
-		http.Error(w, "failed to publish messaging event", http.StatusInternalServerError)
+		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
+	strategy.Verify(w, r)
 }
 
-//encore:api public raw method=GET path=/messenger/webhook/:organizationId
-func MessengerVerify(w http.ResponseWriter, r *http.Request) {
-
+//encore:api public raw method=POST path=/messaging/:platform/webhook/:organizationId
+func ReceiveWebhook(w http.ResponseWriter, r *http.Request) {
+	platform := r.URL.Query().Get("platform")
+	strategy, err := GetStrategy(platform)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+	strategy.Webhook(w, r)
 }
 
-//encore:api public raw method=POST path=/messenger/webhook/:organizationId
-func MessengerWebhook(w http.ResponseWriter, r *http.Request) {
+// WhatsAppStrategy implements the MessagingStrategy interface for WhatsApp.
+type WhatsAppStrategy struct{}
 
-}
+func (s *WhatsAppStrategy) Verify(w http.ResponseWriter, r *http.Request) {}
 
-//encore:api public raw method=GET path=/instagram/webhook/:organizationId
-func InstagramVerify(w http.ResponseWriter, r *http.Request) {
-
-}
-
-//encore:api public raw method=POST path=/instagram/webhook/:organizationId
-func InstagramWebhook(w http.ResponseWriter, r *http.Request) {
-
-}
-
-//encore:api public raw method=GET path=/telegram/webhook/:organizationId
-func TelegramVerify(w http.ResponseWriter, r *http.Request) {
-
-}
-
-//encore:api public raw method=POST path=/telegram/webhook/:organizationId
-func TelegramWebhook(w http.ResponseWriter, r *http.Request) {
-
-}
+func (s *WhatsAppStrategy) Webhook(w http.ResponseWriter, r *http.Request) {}
