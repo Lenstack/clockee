@@ -424,11 +424,12 @@ CREATE TABLE IF NOT EXISTS messages (
     sender_type TEXT NOT NULL CHECK (sender_type IN ('customer', 'ai_agent', 'staff')),
     sender_id UUID, -- customer_id o staff_id
     content TEXT NOT NULL,
-    message_type TEXT DEFAULT 'text' CHECK (message_type IN ('text', 'image', 'audio', 'booking_request')),
+    message_type TEXT DEFAULT 'text' CHECK (message_type IN ('text', 'image', 'audio', 'video', 'document', 'sticker', 'postback', 'quick_reply', 'location', 'contact', 'template')),
     ai_intent TEXT, -- detected intent: book, reschedule, cancel, info
     ai_entities JSONB, -- extracted: date, time, service, staff
-    processed BOOLEAN DEFAULT FALSE,
+    status TEXT DEFAULT 'received' CHECK (status IN ('received')),
     created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
 
 -- Indices for frequent queries
