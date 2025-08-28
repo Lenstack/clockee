@@ -6,10 +6,12 @@ import (
 
 	"encore.app/server/shared/entities"
 	"encore.dev/pubsub"
+	"encore.dev/storage/cache"
 )
 
 var (
 	MessagingEventManager = pubsub.NewTopic[*entities.MessagingEvent]("messaging-events", pubsub.TopicConfig{DeliveryGuarantee: pubsub.AtLeastOnce})
+	cacheManager          = cache.NewCluster("cache-webhook-events", cache.ClusterConfig{EvictionPolicy: cache.AllKeysLRU})
 )
 
 type IMessagingStrategy interface {
@@ -34,7 +36,7 @@ func GetStrategy(platform string) (IMessagingStrategy, error) {
 
 //encore:api public raw method=GET path=/messaging/:platform/webhook/:organizationId
 func VerifyWebhook(w http.ResponseWriter, r *http.Request) {
-	platform := r.URL.Query().Get("platform")
+	platform := r.PathValue("platform")
 	strategy, err := GetStrategy(platform)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusBadRequest)
@@ -45,7 +47,7 @@ func VerifyWebhook(w http.ResponseWriter, r *http.Request) {
 
 //encore:api public raw method=POST path=/messaging/:platform/webhook/:organizationId
 func ReceiveWebhook(w http.ResponseWriter, r *http.Request) {
-	platform := r.URL.Query().Get("platform")
+	platform := r.PathValue("platform")
 	strategy, err := GetStrategy(platform)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusBadRequest)
