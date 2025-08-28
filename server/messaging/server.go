@@ -18,7 +18,10 @@ type IMessagingStrategy interface {
 }
 
 var strategies = map[string]IMessagingStrategy{
-	"whatsapp": &WhatsAppStrategy{},
+	"whatsapp":  &WhatsAppStrategy{},
+	"instagram": &InstagramStrategy{},
+	"messenger": &MessengerStrategy{},
+	"telegram":  &TelegramStrategy{},
 }
 
 func GetStrategy(platform string) (IMessagingStrategy, error) {
@@ -54,6 +57,23 @@ func ReceiveWebhook(w http.ResponseWriter, r *http.Request) {
 // WhatsAppStrategy implements the MessagingStrategy interface for WhatsApp.
 type WhatsAppStrategy struct{}
 
-func (s *WhatsAppStrategy) Verify(w http.ResponseWriter, r *http.Request) {}
-
+func (s *WhatsAppStrategy) Verify(w http.ResponseWriter, r *http.Request)  {}
 func (s *WhatsAppStrategy) Webhook(w http.ResponseWriter, r *http.Request) {}
+
+// InstagramStrategy implements the MessagingStrategy interface for Instagram.
+type InstagramStrategy struct{}
+
+func (s *InstagramStrategy) Verify(w http.ResponseWriter, r *http.Request)  {}
+func (s *InstagramStrategy) Webhook(w http.ResponseWriter, r *http.Request) {}
+
+// MessengerStrategy implements the MessagingStrategy interface for Messenger.
+type MessengerStrategy struct{}
+
+func (s *MessengerStrategy) Verify(w http.ResponseWriter, r *http.Request)  {}
+func (s *MessengerStrategy) Webhook(w http.ResponseWriter, r *http.Request) {}
+
+// TelegramStrategy implements the MessagingStrategy interface for Telegram.
+type TelegramStrategy struct{}
+
+func (s *TelegramStrategy) Verify(w http.ResponseWriter, r *http.Request)  {}
+func (s *TelegramStrategy) Webhook(w http.ResponseWriter, r *http.Request) {}
