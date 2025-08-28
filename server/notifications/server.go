@@ -19,7 +19,7 @@ var (
 )
 
 // Subscribe to notification events and handle them with SendNotification
-var _ = pubsub.NewSubscription(NotificationEventManager, "send-notification", pubsub.SubscriptionConfig[*entities.NotificationEvent]{
+var _ = pubsub.NewSubscription(NotificationEventManager, "notification-events", pubsub.SubscriptionConfig[*entities.NotificationEvent]{
 	Handler: SendNotification,
 })
 

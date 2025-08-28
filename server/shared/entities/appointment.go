@@ -23,7 +23,8 @@ type Appointment struct {
 
 // AppointmentEvent represents an event related to an appointment.
 type AppointmentEvent struct {
-	Id string
+	Id   string
+	Type AppointmentEventType
 }
 
 type AppointmentStatus string
@@ -34,4 +35,15 @@ const (
 	AppointmentStatusCancelled AppointmentStatus = "cancelled"
 	AppointmentStatusCompleted AppointmentStatus = "completed"
 	AppointmentStatusNoShow    AppointmentStatus = "no_show"
+)
+
+type AppointmentEventType string
+
+const (
+	AppointmentEventCreated     AppointmentEventType = "appointment.created"
+	AppointmentEventCancelled   AppointmentEventType = "appointment.cancelled"
+	AppointmentEventRescheduled AppointmentEventType = "appointment.rescheduled"
+	AppointmentEventConfirmed   AppointmentEventType = "appointment.confirmed"
+	AppointmentEventCompleted   AppointmentEventType = "appointment.completed"
+	AppointmentEventNoShow      AppointmentEventType = "appointment.no_show"
 )

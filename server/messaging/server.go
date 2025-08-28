@@ -1,43 +1,124 @@
 package messaging
 
-import "net/http"
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"io"
+	"net/http"
 
-//encore:api public raw method=GET path=/whatsapp/webhook/:organizationId
-func WhatsAppVerify(w http.ResponseWriter, r *http.Request) {
+	"encore.app/server/shared/entities"
+	"encore.dev/pubsub"
+	"encore.dev/storage/cache"
+)
 
+var (
+	MessagingEventManager = pubsub.NewTopic[*entities.MessagingEvent]("messaging-events", pubsub.TopicConfig{DeliveryGuarantee: pubsub.AtLeastOnce})
+	cacheManager          = cache.NewCluster("cache-messaging-events", cache.ClusterConfig{EvictionPolicy: cache.AllKeysLRU})
+)
+
+type IMessagingStrategy interface {
+	Verify(ctx context.Context, w http.ResponseWriter, r *http.Request, organizationID string) error
+	Webhook(ctx context.Context, w http.ResponseWriter, r *http.Request, organizationID string) error
 }
 
-//encore:api public raw method=POST path=/whatsapp/webhook/:organizationId
-func WhatsAppWebhook(w http.ResponseWriter, r *http.Request) {
-
+var strategies = map[string]IMessagingStrategy{
+	"whatsapp":  &WhatsAppStrategy{},
+	"instagram": &InstagramStrategy{},
+	"messenger": &MessengerStrategy{},
+	"telegram":  &TelegramStrategy{},
 }
 
-//encore:api public raw method=GET path=/messenger/webhook/:organizationId
-func MessengerVerify(w http.ResponseWriter, r *http.Request) {
-
+func GetStrategy(platform string) (IMessagingStrategy, error) {
+	strategy, ok := strategies[platform]
+	if !ok {
+		return nil, fmt.Errorf("unsupported platform: %s", platform)
+	}
+	return strategy, nil
 }
 
-//encore:api public raw method=POST path=/messenger/webhook/:organizationId
-func MessengerWebhook(w http.ResponseWriter, r *http.Request) {
+func ParseWebhookEvent(r *http.Request) (*entities.MessagingEvent, error) {
+	body, _ := io.ReadAll(r.Body)
+	var payload map[string]any
+	if err := json.Unmarshal(body, &payload); err != nil {
+		return nil, err
+	}
 
+	return &entities.MessagingEvent{
+		Payload: body,
+	}, nil
 }
 
-//encore:api public raw method=GET path=/instagram/webhook/:organizationId
-func InstagramVerify(w http.ResponseWriter, r *http.Request) {
+// encore:api public raw method=GET path=/messaging/:platform/webhook/:organizationId
+func VerifyWebhook(w http.ResponseWriter, r *http.Request) {
+	platform := r.PathValue("platform")
+	organizationId := r.PathValue("organizationId")
+	ctx := r.Context()
 
+	strategy, err := GetStrategy(platform)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+
+	if err := strategy.Verify(ctx, w, r, organizationId); err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+	}
 }
 
-//encore:api public raw method=POST path=/instagram/webhook/:organizationId
-func InstagramWebhook(w http.ResponseWriter, r *http.Request) {
+// encore:api public raw method=POST path=/messaging/:platform/webhook/:organizationId
+func ReceiveWebhook(w http.ResponseWriter, r *http.Request) {
+	platform := r.PathValue("platform")
+	organizationId := r.PathValue("organizationId")
+	ctx := r.Context()
 
+	strategy, err := GetStrategy(platform)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+
+	if err := strategy.Webhook(ctx, w, r, organizationId); err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+	}
 }
 
-//encore:api public raw method=GET path=/telegram/webhook/:organizationId
-func TelegramVerify(w http.ResponseWriter, r *http.Request) {
+// WhatsAppStrategy implements the MessagingStrategy interface for WhatsApp.
+type WhatsAppStrategy struct{}
 
+func (s *WhatsAppStrategy) Verify(ctx context.Context, w http.ResponseWriter, r *http.Request, organizationID string) error {
+	return nil
+}
+func (s *WhatsAppStrategy) Webhook(ctx context.Context, w http.ResponseWriter, r *http.Request, organizationID string) error {
+	return nil
 }
 
-//encore:api public raw method=POST path=/telegram/webhook/:organizationId
-func TelegramWebhook(w http.ResponseWriter, r *http.Request) {
+// InstagramStrategy implements the MessagingStrategy interface for Instagram.
+type InstagramStrategy struct{}
 
+func (s *InstagramStrategy) Verify(ctx context.Context, w http.ResponseWriter, r *http.Request, organizationID string) error {
+	return nil
+}
+func (s *InstagramStrategy) Webhook(ctx context.Context, w http.ResponseWriter, r *http.Request, organizationID string) error {
+	return nil
+}
+
+// MessengerStrategy implements the MessagingStrategy interface for Messenger.
+type MessengerStrategy struct{}
+
+func (s *MessengerStrategy) Verify(ctx context.Context, w http.ResponseWriter, r *http.Request, organizationID string) error {
+	return nil
+}
+func (s *MessengerStrategy) Webhook(ctx context.Context, w http.ResponseWriter, r *http.Request, organizationID string) error {
+	return nil
+}
+
+// TelegramStrategy implements the MessagingStrategy interface for Telegram.
+type TelegramStrategy struct{}
+
+func (s *TelegramStrategy) Verify(ctx context.Context, w http.ResponseWriter, r *http.Request, organizationID string) error {
+	return nil
+}
+func (s *TelegramStrategy) Webhook(ctx context.Context, w http.ResponseWriter, r *http.Request, organizationID string) error {
+	return nil
 }
