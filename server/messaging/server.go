@@ -25,11 +25,11 @@ var strategies = map[string]IMessagingStrategy{
 }
 
 func GetStrategy(platform string) (IMessagingStrategy, error) {
-	s, ok := strategies[platform]
+	strategy, ok := strategies[platform]
 	if !ok {
 		return nil, fmt.Errorf("unsupported platform: %s", platform)
 	}
-	return s, nil
+	return strategy, nil
 }
 
 //encore:api public raw method=GET path=/messaging/:platform/webhook/:organizationId
