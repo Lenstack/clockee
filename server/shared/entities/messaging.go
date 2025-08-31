@@ -21,7 +21,14 @@ type Messaging struct {
 }
 
 type MessagingEvent struct {
-	Id        string          `json:"id"`
-	Payload   json.RawMessage `json:"payload"`
-	CreatedAt *time.Time
+	Id             string
+	EventType      string // e.g., "message_received", "message_sent"
+	OrganizationId string
+	ConversationId string
+	Payload        json.RawMessage
+	Status         string
+	Error          string
+	CreatedAt      *time.Time
+	UpdatedAt      *time.Time
+	ProcessedAt    *time.Time
 }

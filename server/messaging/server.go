@@ -9,7 +9,9 @@ import (
 
 	"encore.app/server/shared/entities"
 	"encore.dev/pubsub"
+	"encore.dev/rlog"
 	"encore.dev/storage/cache"
+	"github.com/google/uuid"
 )
 
 var (
@@ -45,6 +47,7 @@ func ParseWebhookEvent(r *http.Request) (*entities.MessagingEvent, error) {
 	}
 
 	return &entities.MessagingEvent{
+		Id:      uuid.NewString(),
 		Payload: body,
 	}, nil
 }
@@ -90,6 +93,17 @@ func (s *WhatsAppStrategy) Verify(ctx context.Context, w http.ResponseWriter, r 
 	return nil
 }
 func (s *WhatsAppStrategy) Webhook(ctx context.Context, w http.ResponseWriter, r *http.Request, organizationID string) error {
+	event, err := ParseWebhookEvent(r)
+	if err != nil {
+		return fmt.Errorf("invalid payload: %w", err)
+	}
+
+	_, err = MessagingEventManager.Publish(ctx, event)
+	if err != nil {
+		rlog.Error("failed to publish event")
+		return fmt.Errorf("failed to publish event: %w", err)
+	}
+
 	return nil
 }
 
