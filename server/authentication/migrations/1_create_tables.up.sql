@@ -428,7 +428,7 @@ CREATE TABLE IF NOT EXISTS messages (
     ai_intent TEXT, -- detected intent: book, reschedule, cancel, info
     ai_entities JSONB, -- extracted: date, time, service, staff
     status TEXT DEFAULT 'received' CHECK (status IN ('received')),
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
 
