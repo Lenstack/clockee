@@ -39,7 +39,6 @@ CREATE INDEX IF NOT EXISTS idx_organizations_slug ON organizations (slug);
 -- Stores authentication provider details for users
 CREATE TABLE IF NOT EXISTS accounts (
     id UUID PRIMARY KEY,
-    account_id TEXT NOT NULL UNIQUE,
     provider_id TEXT NOT NULL,
     user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     id_token TEXT,
@@ -55,7 +54,7 @@ CREATE TABLE IF NOT EXISTS accounts (
 
 -- Indices for frequent queries
 CREATE INDEX IF NOT EXISTS idx_accounts_user_id ON accounts (user_id);
-CREATE INDEX IF NOT EXISTS idx_accounts_account_id ON accounts (account_id);
+CREATE INDEX IF NOT EXISTS idx_accounts_provider_id ON accounts (provider_id);
 
 -- Table: invitations
 -- Stores organization invitations sent to users

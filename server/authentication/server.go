@@ -112,9 +112,9 @@ func SignUp(ctx context.Context, req *dto.SignUpRequest) (*dto.SignUpResponse, e
 	// Insert account
 	accountID := uuid.New().String()
 	_, err = tx.Exec(ctx, `
-		INSERT INTO accounts (id, account_id, provider_id, user_id, password, created_at, updated_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-		accountID, accountID, "email", userID, hashedPassword, time.Now(), time.Now())
+		INSERT INTO accounts (id, provider_id, user_id, password, created_at, updated_at)
+		VALUES ($1, $2, $3, $4, $5, $6)`,
+		accountID, "email", userID, hashedPassword, time.Now(), time.Now())
 	if err != nil {
 		return nil, errors.New("failed to create account: " + err.Error())
 	}
@@ -292,12 +292,12 @@ func Me(ctx context.Context) (*dto.MeResponse, error) {
 	var user entities.User
 	var session entities.Session
 	err = tx.QueryRow(ctx, `
-        SELECT 
-            u.id, u.name, u.email, u.email_verified, u.image, u.role, 
-            u.banned, u.ban_reason, u.ban_expires, u.two_factor_enabled, 
+        SELECT
+            u.id, u.name, u.email, u.email_verified, u.image, u.role,
+            u.banned, u.ban_reason, u.ban_expires, u.two_factor_enabled,
             u.stripe_customer_id, u.created_at, u.updated_at,
-            s.id, s.user_id, s.access_token, s.refresh_token, s.ip_address, 
-            s.user_agent, s.impersonated_by, s.active_organization_id, 
+            s.id, s.user_id, s.access_token, s.refresh_token, s.ip_address,
+            s.user_agent, s.impersonated_by, s.active_organization_id,
             s.access_token_expires_at, s.refresh_token_expires_at, s.created_at, s.updated_at
         FROM users u
         LEFT JOIN sessions s ON u.id = s.user_id
@@ -324,12 +324,12 @@ func Me(ctx context.Context) (*dto.MeResponse, error) {
 	if session.ActiveOrganizationId != nil {
 		subscription = &entities.Subscription{}
 		err = tx.QueryRow(ctx, `
-            SELECT id, organization_id, plan_id, reference_id, stripe_customer_id, 
-                   stripe_subscription_id, status, period_start, period_end, 
+            SELECT id, organization_id, plan_id, reference_id, stripe_customer_id,
+                   stripe_subscription_id, status, period_start, period_end,
                    cancel_at_period_end, seats, created_at, updated_at
-            FROM subscriptions 
-            WHERE organization_id = $1 
-            ORDER BY created_at DESC 
+            FROM subscriptions
+            WHERE organization_id = $1
+            ORDER BY created_at DESC
             LIMIT 1`, *session.ActiveOrganizationId).Scan(
 			&subscription.Id, &subscription.OrganizationId, &subscription.PlanId,
 			&subscription.ReferenceId, &subscription.StripeCustomerId,
@@ -745,16 +745,15 @@ func MagicLinkVerify(ctx context.Context, req *dto.MagicLinkVerifyRequest) (*dto
 		accountID := uuid.New().String()
 		account := entities.Account{
 			Id:         accountID,
-			AccountId:  accountID,
 			ProviderId: "magic_link",
 			UserId:     userID,
 			CreatedAt:  shared.Ptr(time.Now()),
 			UpdatedAt:  shared.Ptr(time.Now()),
 		}
 		_, err = tx.Exec(ctx, `
-			INSERT INTO accounts (id, account_id, provider_id, user_id, created_at, updated_at)
+			INSERT INTO accounts (id, provider_id, user_id, created_at, updated_at)
 			VALUES ($1, $2, $3, $4, $5, $6)`,
-			account.Id, account.AccountId, account.ProviderId, account.UserId, account.CreatedAt, account.UpdatedAt)
+			account.Id, account.ProviderId, account.UserId, account.CreatedAt, account.UpdatedAt)
 		if err != nil {
 			return nil, errors.New("failed to create account: " + err.Error())
 		}
