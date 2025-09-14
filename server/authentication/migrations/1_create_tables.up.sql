@@ -450,3 +450,34 @@ CREATE TABLE IF NOT EXISTS calendar_integrations (
     created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
+
+-- Indices for frequent queries
+CREATE INDEX IF NOT EXISTS idx_calendar_integrations_user_id ON calendar_integrations(user_id);
+CREATE INDEX IF NOT EXISTS idx_calendar_integrations_organization_id ON calendar_integrations(organization_id);
+
+-- Table: notifications
+-- Stores notification information
+CREATE TABLE IF NOT EXISTS notifications (
+    id UUID PRIMARY KEY,
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    organization_id UUID REFERENCES organizations(id) ON DELETE CASCADE,
+    title TEXT NOT NULL,
+    message TEXT NOT NULL,
+    type TEXT NOT NULL CHECK (type IN ('email', 'sms', 'push', 'system', 'whatsapp')),
+    priority INT NOT NULL DEFAULT 3 CHECK (priority BETWEEN 1 AND 5),
+    metadata JSONB DEFAULT '{}'::JSONB,
+    status TEXT NOT NULL DEFAULT 'unread' CHECK (status IN ('unread', 'read')),
+    read_at TIMESTAMP WITH TIME ZONE,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- Indices for frequent queries
+CREATE INDEX IF NOT EXISTS idx_notifications_user_id ON notifications (user_id);
+CREATE INDEX IF NOT EXISTS idx_notifications_organization_id ON notifications (organization_id);
+CREATE INDEX IF NOT EXISTS idx_notifications_status ON notifications (status);
+CREATE INDEX IF NOT EXISTS idx_notifications_type ON notifications (type);
+CREATE INDEX IF NOT EXISTS idx_notifications_priority ON notifications (priority);
+CREATE INDEX IF NOT EXISTS idx_notifications_created_at ON notifications (created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_notifications_user_status ON notifications (user_id, status);
+CREATE INDEX IF NOT EXISTS idx_notifications_user_created ON notifications (user_id, created_at DESC);
