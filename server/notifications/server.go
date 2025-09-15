@@ -2,8 +2,8 @@ package notifications
 
 import (
 	"context"
+	"database/sql"
 	"errors"
-	"fmt"
 	"net/http"
 	"time"
 
@@ -120,86 +120,67 @@ func GetNotifications(ctx context.Context, params *dto.GetNotificationsRequest) 
 		return nil, errors.New("unauthorized")
 	}
 
-	// Set default values
-	page := 1
-	limit := 20
-	if params != nil {
-		if params.Page > 0 {
-			page = params.Page
-		}
-		if params.Limit > 0 {
-			limit = params.Limit
-		}
-	}
-	offset := (page - 1) * limit
+	// Normalize pagination
+	params.PageRequest.Normalize()
+	limit := params.Limit
+	offset := params.Offset()
 
-	// Build query conditions
-	whereConditions := "WHERE user_id = $1"
-	args := []any{userID}
-	argIndex := 2
-
-	if params != nil {
-		if params.Status != "" {
-			whereConditions += fmt.Sprintf(" AND status = $%d", argIndex)
-			args = append(args, params.Status)
-			argIndex++
-		}
-		if params.Type != "" {
-			whereConditions += fmt.Sprintf(" AND type = $%d", argIndex)
-			args = append(args, params.Type)
-			argIndex++
-		}
-	}
-
-	// Get total count
+	// Get total number of notifications
 	var total int
-	countQuery := fmt.Sprintf("SELECT COUNT(*) FROM notifications %s", whereConditions)
-	err := databaseManager.QueryRow(ctx, countQuery, args...).Scan(&total)
+	err := databaseManager.QueryRow(ctx, `
+		SELECT COUNT(*) FROM notifications WHERE user_id = $1`,
+		userID).Scan(&total)
 	if err != nil {
 		return nil, errors.New("failed to count notifications: " + err.Error())
 	}
 
 	// Get notifications
-	query := fmt.Sprintf(`
+	rows, err := databaseManager.Query(ctx, `
 		SELECT id, user_id, organization_id, title, message, type, priority, metadata, status, read_at, created_at, updated_at
-		FROM notifications %s
+		FROM notifications
+		WHERE user_id = $1
 		ORDER BY created_at DESC
-		LIMIT $%d OFFSET $%d`, whereConditions, argIndex, argIndex+1)
-
-	args = append(args, limit, offset)
-
-	rows, err := databaseManager.Query(ctx, query, args...)
+		LIMIT $2 OFFSET $3`,
+		userID, limit, offset)
 	if err != nil {
-		return nil, errors.New("failed to fetch notifications: " + err.Error())
+		return nil, errors.New("failed to get notifications: " + err.Error())
 	}
 	defer rows.Close()
 
-	notifications := []*entities.Notification{}
+	var notifications []*entities.Notification
 	for rows.Next() {
-		var notification entities.Notification
-		var readAt *time.Time
-		err := rows.Scan(
-			&notification.Id, &notification.UserId, &notification.OrganizationId,
-			&notification.Title, &notification.Message, &notification.Type,
-			&notification.Priority, &notification.Metadata, &notification.Status,
-			&readAt, &notification.CreatedAt, &notification.UpdatedAt,
-		)
+		var n entities.Notification
+		var readAt sql.NullTime
+		var orgId sql.NullString
+
+		err := rows.Scan(&n.Id, &n.UserId, &orgId, &n.Title, &n.Message, &n.Type, &n.Priority, &n.Metadata, &n.Status, &readAt, &n.CreatedAt, &n.UpdatedAt)
 		if err != nil {
 			return nil, errors.New("failed to scan notification: " + err.Error())
 		}
-		if readAt != nil {
-			notification.ReadAt = *readAt
+
+		if readAt.Valid {
+			n.ReadAt = readAt.Time
 		}
-		notifications = append(notifications, &notification)
+
+		if orgId.Valid {
+			n.OrganizationId = orgId.String
+		}
+
+		notifications = append(notifications, &n)
 	}
+
+	if err := rows.Err(); err != nil {
+		return nil, errors.New("failed to iterate over notifications: " + err.Error())
+	}
+
+	// Build pagination response
+	pageInfo := params.PageRequest.BuildResponse(total)
 
 	return &dto.GetNotificationsResponse{
 		Code:          200,
 		Message:       "notifications retrieved successfully",
 		Notifications: notifications,
-		Total:         total,
-		Page:          page,
-		Limit:         limit,
+		Pagination:    pageInfo,
 	}, nil
 }
 
