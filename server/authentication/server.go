@@ -752,7 +752,7 @@ func MagicLinkVerify(ctx context.Context, req *dto.MagicLinkVerifyRequest) (*dto
 		}
 		_, err = tx.Exec(ctx, `
 			INSERT INTO accounts (id, provider_id, user_id, created_at, updated_at)
-			VALUES ($1, $2, $3, $4, $5, $6)`,
+			VALUES ($1, $2, $3, $4, $5)`,
 			account.Id, account.ProviderId, account.UserId, account.CreatedAt, account.UpdatedAt)
 		if err != nil {
 			return nil, errors.New("failed to create account: " + err.Error())
