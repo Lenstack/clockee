@@ -207,7 +207,7 @@ func SignIn(ctx context.Context, req *dto.SignInRequest) (*dto.SignInResponse, e
 		valid := totp.Validate(req.TwoFactorCode, twoFactor.Secret)
 		if !valid {
 			// Check backup codes
-			backupCodes := strings.Split(twoFactor.BackupCodes, ",")
+			backupCodes := twoFactor.BackupCodes
 			found := false
 			for i, code := range backupCodes {
 				if code == req.TwoFactorCode {
