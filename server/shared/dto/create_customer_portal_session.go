@@ -1,7 +1,7 @@
 package dto
 
 type CreateCustomerPortalSessionRequest struct {
-	ReturnURL string `json:"return_url" validate:"omitempty,url"`
+	ReturnURL string `json:"return_url" validate:"required,url"`
 }
 
 type CreateCustomerPortalSessionResponse struct {

@@ -1,8 +1,8 @@
 package dto
 
 type UpdateSubscriptionRequest struct {
-	PlanId string `json:"plan_id" validate:"required,uuid"`
-	Seats  int    `json:"seats" validate:"gte=1"`
+	PlanId string `json:"plan_id" validate:"omitempty"`
+	Seats  int64  `json:"seats" validate:"required,gt=0"`
 }
 
 type UpdateSubscriptionResponse struct {
