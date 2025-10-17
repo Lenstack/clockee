@@ -6,6 +6,6 @@ type MeResponse struct {
 	Code         int                    `json:"code"`
 	Message      string                 `json:"message"`
 	User         *entities.User         `json:"user"`
-	Session      *entities.Session      `json:"session,omitempty"`
+	Session      *entities.Session      `json:"session"`
 	Subscription *entities.Subscription `json:"subscription,omitempty"`
 }
