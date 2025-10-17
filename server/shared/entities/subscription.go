@@ -12,8 +12,8 @@ type Subscription struct {
 	StripeSubscriptionId string
 	StripeCustomerId     string
 	Status               string
-	CurrentPeriodStart   time.Time
-	CurrentPeriodEnd     time.Time
+	PeriodStart          time.Time
+	PeriodEnd            time.Time
 	CancelAtPeriodEnd    bool
 	CanceledAt           *time.Time
 	CancelReason         *string

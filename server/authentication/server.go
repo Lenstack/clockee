@@ -365,7 +365,7 @@ func Me(ctx context.Context) (*dto.MeResponse, error) {
 	if session.ActiveOrganizationId != nil {
 		subscription = &entities.Subscription{}
 		err = tx.QueryRow(ctx, `
-            SELECT id, organization_id, plan_id, reference_id, stripe_customer_id,
+            SELECT id, organization_id, plan_id, stripe_customer_id,
                    stripe_subscription_id, status, period_start, period_end,
                    cancel_at_period_end, seats, created_at, updated_at
             FROM subscriptions
@@ -373,7 +373,7 @@ func Me(ctx context.Context) (*dto.MeResponse, error) {
             ORDER BY created_at DESC
             LIMIT 1`, *session.ActiveOrganizationId).Scan(
 			&subscription.Id, &subscription.OrganizationId, &subscription.PlanId,
-			&subscription.ReferenceId, &subscription.StripeCustomerId,
+			&subscription.StripeCustomerId,
 			&subscription.StripeSubscriptionId, &subscription.Status,
 			&subscription.PeriodStart, &subscription.PeriodEnd,
 			&subscription.CancelAtPeriodEnd, &subscription.Seats,

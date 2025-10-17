@@ -283,8 +283,8 @@ CREATE TABLE IF NOT EXISTS subscriptions (
         'active', 'trialing', 'past_due', 'canceled',
         'unpaid', 'incomplete', 'incomplete_expired', 'paused'
     )),
-    current_period_start TIMESTAMP WITH TIME ZONE NOT NULL,
-    current_period_end TIMESTAMP WITH TIME ZONE NOT NULL,
+    period_start TIMESTAMP WITH TIME ZONE NOT NULL,
+    period_end TIMESTAMP WITH TIME ZONE NOT NULL,
     cancel_at_period_end BOOLEAN DEFAULT FALSE,
     canceled_at TIMESTAMP WITH TIME ZONE,
     cancel_reason TEXT,
@@ -301,7 +301,7 @@ CREATE TABLE IF NOT EXISTS subscriptions (
 CREATE INDEX idx_subscriptions_organization_id ON subscriptions(organization_id);
 CREATE INDEX idx_subscriptions_stripe_subscription_id ON subscriptions(stripe_subscription_id);
 CREATE INDEX idx_subscriptions_status ON subscriptions(status);
-CREATE INDEX idx_subscriptions_period_end ON subscriptions(current_period_end) WHERE status IN ('active', 'trialing');
+CREATE INDEX idx_subscriptions_period_end ON subscriptions(period_end) WHERE status IN ('active', 'trialing');
 
 -- ============================================================================
 
