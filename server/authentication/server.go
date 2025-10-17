@@ -24,10 +24,10 @@ import (
 )
 
 var secrets struct {
-	SecretKey          string
-	GoogleClientID     string
-	GoogleClientSecret string
-	// Add more for other providers if needed
+	SecretKey               string
+	GoogleClientID          string
+	GoogleClientSecret      string
+	GoogleClientRedirectURL string
 }
 
 var (
@@ -47,7 +47,7 @@ var (
 )
 
 var googleOAuthConfig = &oauth2.Config{
-	RedirectURL:  "http://localhost:4000/sign_in/social/callback/google", // Change to your domain
+	RedirectURL:  secrets.GoogleClientRedirectURL,
 	ClientID:     secrets.GoogleClientID,
 	ClientSecret: secrets.GoogleClientSecret,
 	Scopes:       []string{"https://www.googleapis.com/auth/userinfo.profile", "https://www.googleapis.com/auth/userinfo.email"},
