@@ -194,7 +194,7 @@ func SignIn(ctx context.Context, req *dto.SignInRequest) (*dto.SignInResponse, e
 		return nil, errors.New("email is not verified")
 	}
 
-	if *user.TwoFactorEnabled {
+	if user.TwoFactorEnabled {
 		if req.TwoFactorCode == "" {
 			return nil, errors.New("two factor code required")
 		}

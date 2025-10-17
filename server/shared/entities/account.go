@@ -4,7 +4,6 @@ import "time"
 
 type Account struct {
 	Id                    string
-	AccountId             string
 	ProviderId            string
 	UserId                string
 	IdToken               *string
@@ -16,4 +15,5 @@ type Account struct {
 	Password              *string
 	CreatedAt             *time.Time
 	UpdatedAt             *time.Time
+	DeletedAt             *time.Time
 }

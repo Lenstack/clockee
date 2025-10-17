@@ -8,12 +8,17 @@ type User struct {
 	Email            string
 	EmailVerified    bool
 	Image            *string
-	Role             *string
+	Role             string
 	Banned           *bool
 	BanReason        *string
 	BanExpires       *time.Time
-	TwoFactorEnabled *bool
+	TwoFactorEnabled bool
 	StripeCustomerId *string
+	Timezone         string
+	Locale           string
+	LastLoginAt      *time.Time
+	LoginCount       int
 	CreatedAt        *time.Time
 	UpdatedAt        *time.Time
+	DeletedAt        *time.Time
 }

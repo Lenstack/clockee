@@ -7,9 +7,12 @@ type Invitation struct {
 	OrganizationId string
 	InviterId      string
 	Email          string
-	Role           *string
+	Role           string
 	Status         string
+	Token          string
 	ExpiresAt      *time.Time
+	AcceptedAt     *time.Time
 	CreatedAt      *time.Time
 	UpdatedAt      *time.Time
+	DeletedAt      *time.Time
 }
