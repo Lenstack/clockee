@@ -646,8 +646,7 @@ CREATE INDEX idx_appointments_service_id ON appointments(service_id);
 CREATE INDEX idx_appointments_start_time ON appointments(start_time) WHERE deleted_at IS NULL;
 CREATE INDEX idx_appointments_status ON appointments(status, start_time) WHERE deleted_at IS NULL;
 CREATE INDEX idx_appointments_date_range ON appointments(organization_id, start_time, end_time) WHERE deleted_at IS NULL;
-CREATE INDEX idx_appointments_upcoming ON appointments(organization_id, start_time)
-    WHERE status IN ('scheduled', 'confirmed') AND start_time > NOW();
+CREATE INDEX idx_appointments_upcoming ON appointments(organization_id, start_time) WHERE status IN ('scheduled', 'confirmed') AND deleted_at IS NULL;
 
 COMMENT ON TABLE appointments IS 'Core booking/appointment records with comprehensive status tracking';
 
@@ -1618,17 +1617,17 @@ CREATE INDEX idx_organization_features_enabled ON organization_features(is_enabl
 -- ============================================================================
 
 CREATE OR REPLACE FUNCTION update_updated_at_column()
-RETURNS TRIGGER AS $
+RETURNS TRIGGER AS $$
 BEGIN
    NEW.updated_at = NOW();
    RETURN NEW;
 END;
-$ LANGUAGE plpgsql;
+$$ LANGUAGE plpgsql;
 
 -- ============================================================================
 
 CREATE OR REPLACE FUNCTION update_customer_stats()
-RETURNS TRIGGER AS $
+RETURNS TRIGGER AS $$
 BEGIN
     IF TG_OP = 'INSERT' OR (TG_OP = 'UPDATE' AND OLD.status != NEW.status) THEN
         UPDATE customers SET
@@ -1652,12 +1651,12 @@ BEGIN
     END IF;
     RETURN NEW;
 END;
-$ LANGUAGE plpgsql;
+$$ LANGUAGE plpgsql;
 
 -- ============================================================================
 
 CREATE OR REPLACE FUNCTION update_conversation_stats()
-RETURNS TRIGGER AS $
+RETURNS TRIGGER AS $$
 BEGIN
     UPDATE conversations SET
         message_count = message_count + 1,
@@ -1669,12 +1668,12 @@ BEGIN
     WHERE id = NEW.conversation_id;
     RETURN NEW;
 END;
-$ LANGUAGE plpgsql;
+$$ LANGUAGE plpgsql;
 
 -- ============================================================================
 
 CREATE OR REPLACE FUNCTION update_resource_usage()
-RETURNS TRIGGER AS $
+RETURNS TRIGGER AS $$
 DECLARE
     v_period_start DATE;
     v_period_end DATE;
@@ -1689,12 +1688,12 @@ BEGIN
 
     RETURN NEW;
 END;
-$ LANGUAGE plpgsql;
+$$ LANGUAGE plpgsql;
 
 -- ============================================================================
 
 CREATE OR REPLACE FUNCTION check_plan_limits()
-RETURNS TRIGGER AS $
+RETURNS TRIGGER AS $$
 DECLARE
     v_subscription_id UUID;
     v_plan_id UUID;
@@ -1731,14 +1730,14 @@ BEGIN
 
     RETURN NEW;
 END;
-$ LANGUAGE plpgsql;
+$$ LANGUAGE plpgsql;
 
 -- ============================================================================
 -- TRIGGERS
 -- ============================================================================
 
 -- Updated_at triggers for all tables
-DO $
+DO $$
 DECLARE
     t TEXT;
 BEGIN
@@ -1756,7 +1755,7 @@ BEGIN
                 EXECUTE FUNCTION update_updated_at_column();
         ', t, t, t, t);
     END LOOP;
-END $;
+END $$;
 
 -- ============================================================================
 
@@ -1943,14 +1942,14 @@ ALTER TABLE payments ENABLE ROW LEVEL SECURITY;
 
 -- Helper function to get current user's organizations
 CREATE OR REPLACE FUNCTION get_user_organizations(user_uuid UUID)
-RETURNS TABLE(organization_id UUID) AS $
+RETURNS TABLE(organization_id UUID) AS $$
 BEGIN
     RETURN QUERY
     SELECT m.organization_id
     FROM members m
     WHERE m.user_id = user_uuid AND m.deleted_at IS NULL;
 END;
-$ LANGUAGE plpgsql SECURITY DEFINER;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
 
 -- Organization isolation policy
 CREATE POLICY org_isolation_policy ON organizations
@@ -1981,7 +1980,7 @@ CREATE POLICY payments_isolation_policy ON payments
 -- COMMENTS & DOCUMENTATION
 -- ============================================================================
 
-COMMENT ON DATABASE current_database() IS 'SaaS Booking Platform with AI-Powered Social Media Integration';
+COMMENT ON DATABASE clockee IS 'SaaS Booking Platform with AI-Powered Social Media Integration';
 
 COMMENT ON SCHEMA public IS 'Main schema for booking platform';
 
@@ -2022,7 +2021,7 @@ CREATE STATISTICS IF NOT EXISTS payments_org_status_stats ON organization_id, st
 -- ============================================================================
 
 CREATE OR REPLACE FUNCTION cleanup_expired_sessions()
-RETURNS INTEGER AS $
+RETURNS INTEGER AS $$
 DECLARE
     deleted_count INTEGER;
 BEGIN
@@ -2035,12 +2034,12 @@ BEGIN
 
     RETURN deleted_count;
 END;
-$ LANGUAGE plpgsql;
+$$ LANGUAGE plpgsql;
 
 -- ============================================================================
 
 CREATE OR REPLACE FUNCTION cleanup_old_audit_logs()
-RETURNS INTEGER AS $
+RETURNS INTEGER AS $$
 DECLARE
     deleted_count INTEGER;
 BEGIN
@@ -2053,12 +2052,12 @@ BEGIN
 
     RETURN deleted_count;
 END;
-$ LANGUAGE plpgsql;
+$$ LANGUAGE plpgsql;
 
 -- ============================================================================
 
 CREATE OR REPLACE FUNCTION archive_old_conversations()
-RETURNS INTEGER AS $
+RETURNS INTEGER AS $$
 DECLARE
     archived_count INTEGER;
 BEGIN
@@ -2073,13 +2072,13 @@ BEGIN
 
     RETURN archived_count;
 END;
-$ LANGUAGE plpgsql;
+$$ LANGUAGE plpgsql;
 
 -- ============================================================================
 -- COMPLETION MESSAGE
 -- ============================================================================
 
-DO $
+DO $$
 BEGIN
     RAISE NOTICE '========================================';
     RAISE NOTICE 'Database schema created successfully!';
@@ -2092,4 +2091,4 @@ BEGIN
     RAISE NOTICE '========================================';
     RAISE NOTICE 'Ready for production deployment!';
     RAISE NOTICE '========================================';
-END $;
+END $$;
