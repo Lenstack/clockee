@@ -413,12 +413,12 @@ func CreateCustomerPortalSession(ctx context.Context, organizationId string, req
 		return nil, errors.New("organization has no Stripe customer ID")
 	}
 
-	portalParams := &stripe.BillingPortalSessionParams{
+	portalParams := &stripe.BillingPortalSessionCreateParams{
 		Customer:  stripe.String(stripeCustomerId),
 		ReturnURL: stripe.String(req.ReturnURL),
 	}
 
-	portalSession, err := billingportalsession.New(portalParams)
+	portalSession, err := stripeClient.V1BillingPortalSessions.Create(ctx, portalParams)
 	if err != nil {
 		return nil, errors.New("failed to create customer portal session: " + err.Error())
 	}
@@ -567,10 +567,9 @@ func UpdateSubscription(ctx context.Context, organizationId string, req *dto.Upd
 		return nil, errors.New("seats must be at least the number of members")
 	}
 
-	updateParams := &stripe.SubscriptionParams{
+	updateParams := &stripe.SubscriptionUpdateParams{
 		CancelAtPeriodEnd: stripe.Bool(false),
-		ProrationBehavior: stripe.String(string(stripe.SubscriptionProrationBehaviorCreateProrations)),
-		Items: []*stripe.SubscriptionItemParams{
+		Items: []*stripe.SubscriptionUpdateItemParams{
 			{
 				ID:       stripe.String(subscription.StripeSubscriptionId),
 				Quantity: stripe.Int64(req.Seats),
@@ -581,7 +580,7 @@ func UpdateSubscription(ctx context.Context, organizationId string, req *dto.Upd
 		updateParams.Items[0].Price = stripe.String(newPlanPriceId)
 	}
 
-	stripeSub, err := subscription.Update(subscription.StripeSubscriptionId, updateParams)
+	_, err = stripeClient.V1Subscriptions.Update(ctx, subscription.StripeSubscriptionId, updateParams)
 	if err != nil {
 		return nil, errors.New("failed to update subscription in Stripe: " + err.Error())
 	}
@@ -876,7 +875,7 @@ func handleCheckoutSessionCompleted(ctx context.Context, session *stripe.Checkou
 	_, err = tx.Exec(ctx, `
 		INSERT INTO subscriptions (id, organization_id, plan_id, stripe_subscription_id, stripe_customer_id, status, current_period_start, current_period_end, cancel_at_period_end, seats, metadata, created_at, updated_at)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)`,
-		subId, organizationId, planId, session.Subscription.ID, session.Customer.ID, "trialing", time.Unix(session.Subscription.CurrentPeriodStart, 0), time.Unix(session.Subscription.CurrentPeriodEnd, 0), false, session.LineItems.Data[0].Quantity, session.Metadata, time.Now(), time.Now())
+		subId, organizationId, planId, session.Subscription.ID, session.Customer.ID, "trialing", time.Unix(session.Subscription.StartDate, 0), time.Unix(session.Subscription.EndedAt, 0), false, session.LineItems.Data[0].Quantity, session.Metadata, time.Now(), time.Now())
 	if err != nil {
 		return errors.New("failed to insert subscription: " + err.Error())
 	}
@@ -904,7 +903,7 @@ func handleSubscriptionUpdated(ctx context.Context, sub *stripe.Subscription) er
 
 	_, err = tx.Exec(ctx, `
 		UPDATE subscriptions SET status = $1, current_period_start = $2, current_period_end = $3, cancel_at_period_end = $4, seats = $5, updated_at = $6 WHERE stripe_subscription_id = $7`,
-		sub.Status, time.Unix(sub.CurrentPeriodStart, 0), time.Unix(sub.CurrentPeriodEnd, 0), sub.CancelAtPeriodEnd, sub.Quantity, time.Now(), sub.ID)
+		sub.Status, time.Unix(sub.Items.Data[0].CurrentPeriodStart, 0), time.Unix(sub.Items.Data[0].CurrentPeriodEnd, 0), sub.CancelAtPeriodEnd, sub.Items.Data[0].Quantity, time.Now(), sub.ID)
 	if err != nil {
 		return errors.New("failed to update subscription: " + err.Error())
 	}
