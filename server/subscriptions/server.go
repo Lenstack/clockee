@@ -18,12 +18,6 @@ import (
 	"encore.dev/storage/sqldb"
 	"github.com/google/uuid"
 	"github.com/stripe/stripe-go/v83"
-	bpsession "github.com/stripe/stripe-go/v83/billingportal/session"
-	"github.com/stripe/stripe-go/v83/checkout/session"
-	"github.com/stripe/stripe-go/v83/customer"
-	"github.com/stripe/stripe-go/v83/refund"
-	"github.com/stripe/stripe-go/v83/subscription"
-	subs "github.com/stripe/stripe-go/v83/subscription"
 	"github.com/stripe/stripe-go/v83/webhook"
 )
 
@@ -36,6 +30,7 @@ var secrets struct {
 var (
 	databaseManager = sqldb.Named("clockee")
 	cacheManager    = cache.NewCluster("cache-subscriptions", cache.ClusterConfig{EvictionPolicy: cache.AllKeysLRU})
+	stripeClient    = stripe.NewClient(secrets.StripeSecretKey)
 )
 
 type PlanList struct {
@@ -297,14 +292,14 @@ func CreateCheckoutSession(ctx context.Context, organizationId string, req *dto.
 		return nil, errors.New("seats must be at least the number of members")
 	}
 
-	var stripeCustomerId string
+	var stripeCustomerId *string
 	err = tx.QueryRow(ctx, `
 		SELECT stripe_customer_id FROM organizations WHERE id = $1 AND deleted_at IS NULL`, organizationId).Scan(&stripeCustomerId)
 	if err != nil {
 		return nil, errors.New("failed to fetch organization: " + err.Error())
 	}
 
-	if stripeCustomerId == "" {
+	if stripeCustomerId == nil {
 		var email, name string
 		err = tx.QueryRow(ctx, `
 			SELECT email, name FROM users WHERE id = $1`, userID).Scan(&email, &name)
@@ -312,33 +307,33 @@ func CreateCheckoutSession(ctx context.Context, organizationId string, req *dto.
 			return nil, errors.New("failed to fetch user: " + err.Error())
 		}
 
-		customerParams := &stripe.CustomerParams{
+		customerParams := &stripe.CustomerCreateParams{
 			Email: stripe.String(email),
 			Name:  stripe.String(name),
 			Metadata: map[string]string{
 				"organization_id": organizationId,
 			},
 		}
-		cust, err := customer.New(customerParams)
+		cust, err := stripeClient.V1Customers.Create(ctx, customerParams)
 		if err != nil {
 			return nil, errors.New("failed to create Stripe customer: " + err.Error())
 		}
-		stripeCustomerId = cust.ID
+		stripeCustomerId = &cust.ID
 
 		_, err = tx.Exec(ctx, `
-			UPDATE organizations SET stripe_customer_id = $1, updated_at = $2 WHERE id = $3`, stripeCustomerId, time.Now(), organizationId)
+			UPDATE organizations SET stripe_customer_id = $1, updated_at = $2 WHERE id = $3`, *stripeCustomerId, time.Now(), organizationId)
 		if err != nil {
 			return nil, errors.New("failed to update organization: " + err.Error())
 		}
 	}
 
-	checkoutParams := &stripe.CheckoutSessionParams{
-		Customer: stripe.String(stripeCustomerId),
+	checkoutParams := &stripe.CheckoutSessionCreateParams{
+		Customer: stripe.String(*stripeCustomerId),
 		Mode:     stripe.String(string(stripe.CheckoutSessionModeSubscription)),
 		PaymentMethodTypes: stripe.StringSlice([]string{
 			"card",
 		}),
-		LineItems: []*stripe.CheckoutSessionLineItemParams{
+		LineItems: []*stripe.CheckoutSessionCreateLineItemParams{
 			{
 				Price:    stripe.String(plan.PriceId),
 				Quantity: stripe.Int64(int64(req.Seats)),
@@ -346,7 +341,7 @@ func CreateCheckoutSession(ctx context.Context, organizationId string, req *dto.
 		},
 		SuccessURL: stripe.String(req.SuccessURL),
 		CancelURL:  stripe.String(req.CancelURL),
-		SubscriptionData: &stripe.CheckoutSessionSubscriptionDataParams{
+		SubscriptionData: &stripe.CheckoutSessionCreateSubscriptionDataParams{
 			Metadata: map[string]string{
 				"organization_id": organizationId,
 			},
@@ -356,7 +351,7 @@ func CreateCheckoutSession(ctx context.Context, organizationId string, req *dto.
 		checkoutParams.SubscriptionData.TrialPeriodDays = stripe.Int64(int64(plan.FreeTrialDays))
 	}
 
-	checkoutSession, err := session.New(checkoutParams)
+	checkoutSession, err := stripeClient.V1CheckoutSessions.Create(ctx, checkoutParams)
 	if err != nil {
 		return nil, errors.New("failed to create checkout session: " + err.Error())
 	}
@@ -402,22 +397,22 @@ func CreateCustomerPortalSession(ctx context.Context, organizationId string, req
 		return nil, errors.New("only admins or owners can create customer portal sessions")
 	}
 
-	var stripeCustomerId string
+	var stripeCustomerId *string
 	err = tx.QueryRow(ctx, `
 		SELECT stripe_customer_id FROM organizations WHERE id = $1 AND deleted_at IS NULL`, organizationId).Scan(&stripeCustomerId)
 	if err != nil {
 		return nil, errors.New("failed to fetch organization: " + err.Error())
 	}
-	if stripeCustomerId == "" {
+	if stripeCustomerId == nil {
 		return nil, errors.New("organization has no Stripe customer ID")
 	}
 
-	portalParams := &stripe.BillingPortalSessionParams{
-		Customer:  stripe.String(stripeCustomerId),
+	portalParams := &stripe.BillingPortalSessionCreateParams{
+		Customer:  stripe.String(*stripeCustomerId),
 		ReturnURL: stripe.String(req.ReturnURL),
 	}
 
-	portalSession, err := bpsession.New(portalParams)
+	portalSession, err := stripeClient.V1BillingPortalSessions.Create(ctx, portalParams)
 	if err != nil {
 		return nil, errors.New("failed to create customer portal session: " + err.Error())
 	}
@@ -473,13 +468,13 @@ func CreateRefund(ctx context.Context, organizationId string, req *dto.RefundReq
 		return nil, errors.New("failed to fetch payment: " + err.Error())
 	}
 
-	refundParams := &stripe.RefundParams{
+	refundParams := &stripe.RefundCreateParams{
 		PaymentIntent: stripe.String(req.PaymentIntentId),
 		Amount:        stripe.Int64(req.Amount),
 		Reason:        stripe.String(req.Reason),
 	}
 
-	stripeRefund, err := refund.New(refundParams)
+	stripeRefund, err := stripeClient.V1Refunds.Create(ctx, refundParams)
 	if err != nil {
 		return nil, errors.New("failed to create refund: " + err.Error())
 	}
@@ -566,14 +561,14 @@ func UpdateSubscription(ctx context.Context, organizationId string, req *dto.Upd
 		return nil, errors.New("seats must be at least the number of members")
 	}
 
-	stripeSub, err := subs.Get(subscription.StripeSubscriptionId, nil)
+	stripeSub, err := stripeClient.V1Subscriptions.Retrieve(ctx, subscription.StripeSubscriptionId, nil)
 	if err != nil {
 		return nil, errors.New("failed to fetch subscription from Stripe: " + err.Error())
 	}
 
-	updateParams := &stripe.SubscriptionParams{
+	updateParams := &stripe.SubscriptionUpdateParams{
 		CancelAtPeriodEnd: stripe.Bool(false),
-		Items: []*stripe.SubscriptionItemsParams{
+		Items: []*stripe.SubscriptionUpdateItemParams{
 			{
 				ID:       stripe.String(stripeSub.Items.Data[0].ID),
 				Quantity: stripe.Int64(req.Seats),
@@ -584,7 +579,7 @@ func UpdateSubscription(ctx context.Context, organizationId string, req *dto.Upd
 		updateParams.Items[0].Price = stripe.String(newPlanPriceId)
 	}
 
-	_, err = subs.Update(subscription.StripeSubscriptionId, updateParams)
+	_, err = stripeClient.V1Subscriptions.Update(ctx, subscription.StripeSubscriptionId, updateParams)
 	if err != nil {
 		return nil, errors.New("failed to update subscription in Stripe: " + err.Error())
 	}
@@ -649,7 +644,7 @@ func CancelSubscription(ctx context.Context, organizationId string) (*dto.Cancel
 		return nil, errors.New("failed to fetch subscription: " + err.Error())
 	}
 
-	_, err = subscription.Cancel(stripeSubId, nil)
+	_, err = stripeClient.V1Subscriptions.Cancel(ctx, stripeSubId, nil)
 	if err != nil {
 		return nil, errors.New("failed to cancel subscription in Stripe: " + err.Error())
 	}
@@ -1002,7 +997,6 @@ func handleSubscriptionTrialWillEnd(ctx context.Context, sub *stripe.Subscriptio
 	// For example, publish to notifications
 	_, err := notifications.NotificationEventManager.Publish(ctx, &entities.NotificationEvent{
 		Id: uuid.New().String(),
-		// Add details for trial ending
 	})
 	if err != nil {
 		rlog.Error("failed to publish trial ending notification", "error", err)
