@@ -18,10 +18,12 @@ import (
 	"encore.dev/storage/sqldb"
 	"github.com/google/uuid"
 	"github.com/stripe/stripe-go/v83"
+	bpsession "github.com/stripe/stripe-go/v83/billingportal/session"
 	"github.com/stripe/stripe-go/v83/checkout/session"
 	"github.com/stripe/stripe-go/v83/customer"
 	"github.com/stripe/stripe-go/v83/refund"
 	"github.com/stripe/stripe-go/v83/subscription"
+	subs "github.com/stripe/stripe-go/v83/subscription"
 	"github.com/stripe/stripe-go/v83/webhook"
 )
 
@@ -58,9 +60,6 @@ func ensureWebhookIdempotence(ctx context.Context, eventID string) error {
 	}
 	return WebhookEvents.Set(ctx, eventID, "processed")
 }
-
-// Stripe client initialization
-var stripeClient = stripe.NewClient(secrets.StripeSecretKey)
 
 //encore:api auth method=GET path=/plans
 func GetPlans(ctx context.Context) (*dto.GetPlansResponse, error) {
@@ -320,11 +319,11 @@ func CreateCheckoutSession(ctx context.Context, organizationId string, req *dto.
 				"organization_id": organizationId,
 			},
 		}
-		customer, err := customer.New(customerParams)
+		cust, err := customer.New(customerParams)
 		if err != nil {
 			return nil, errors.New("failed to create Stripe customer: " + err.Error())
 		}
-		stripeCustomerId = customer.ID
+		stripeCustomerId = cust.ID
 
 		_, err = tx.Exec(ctx, `
 			UPDATE organizations SET stripe_customer_id = $1, updated_at = $2 WHERE id = $3`, stripeCustomerId, time.Now(), organizationId)
@@ -413,12 +412,12 @@ func CreateCustomerPortalSession(ctx context.Context, organizationId string, req
 		return nil, errors.New("organization has no Stripe customer ID")
 	}
 
-	portalParams := &stripe.BillingPortalSessionCreateParams{
+	portalParams := &stripe.BillingPortalSessionParams{
 		Customer:  stripe.String(stripeCustomerId),
 		ReturnURL: stripe.String(req.ReturnURL),
 	}
 
-	portalSession, err := stripeClient.V1BillingPortalSessions.Create(ctx, portalParams)
+	portalSession, err := bpsession.New(portalParams)
 	if err != nil {
 		return nil, errors.New("failed to create customer portal session: " + err.Error())
 	}
@@ -567,11 +566,16 @@ func UpdateSubscription(ctx context.Context, organizationId string, req *dto.Upd
 		return nil, errors.New("seats must be at least the number of members")
 	}
 
-	updateParams := &stripe.SubscriptionUpdateParams{
+	stripeSub, err := subs.Get(subscription.StripeSubscriptionId, nil)
+	if err != nil {
+		return nil, errors.New("failed to fetch subscription from Stripe: " + err.Error())
+	}
+
+	updateParams := &stripe.SubscriptionParams{
 		CancelAtPeriodEnd: stripe.Bool(false),
-		Items: []*stripe.SubscriptionUpdateItemParams{
+		Items: []*stripe.SubscriptionItemsParams{
 			{
-				ID:       stripe.String(subscription.StripeSubscriptionId),
+				ID:       stripe.String(stripeSub.Items.Data[0].ID),
 				Quantity: stripe.Int64(req.Seats),
 			},
 		},
@@ -580,7 +584,7 @@ func UpdateSubscription(ctx context.Context, organizationId string, req *dto.Upd
 		updateParams.Items[0].Price = stripe.String(newPlanPriceId)
 	}
 
-	_, err = stripeClient.V1Subscriptions.Update(ctx, subscription.StripeSubscriptionId, updateParams)
+	_, err = subs.Update(subscription.StripeSubscriptionId, updateParams)
 	if err != nil {
 		return nil, errors.New("failed to update subscription in Stripe: " + err.Error())
 	}
@@ -848,8 +852,8 @@ func StripeWebhook(w http.ResponseWriter, req *http.Request) {
 }
 
 // handleCheckoutSessionCompleted handles checkout.session.completed event
-func handleCheckoutSessionCompleted(ctx context.Context, session *stripe.CheckoutSession) error {
-	if session.Mode != stripe.CheckoutSessionModeSubscription {
+func handleCheckoutSessionCompleted(ctx context.Context, sess *stripe.CheckoutSession) error {
+	if sess.Mode != stripe.CheckoutSessionModeSubscription {
 		return nil
 	}
 
@@ -861,21 +865,33 @@ func handleCheckoutSessionCompleted(ctx context.Context, session *stripe.Checkou
 
 	var planId string
 	err = tx.QueryRow(ctx, `
-		SELECT id FROM plans WHERE price_id = $1`, session.LineItems.Data[0].Price.ID).Scan(&planId)
+		SELECT id FROM plans WHERE price_id = $1`, sess.LineItems.Data[0].Price.ID).Scan(&planId)
 	if err != nil {
 		return errors.New("failed to fetch plan: " + err.Error())
 	}
 
-	organizationId, ok := session.Metadata["organization_id"]
+	organizationId, ok := sess.Metadata["organization_id"]
 	if !ok {
 		return errors.New("organization_id not found in metadata")
 	}
 
+	sub := sess.Subscription
 	subId := uuid.New().String()
+
+	var trialStart, trialEnd *time.Time
+	if sub.Status == stripe.SubscriptionStatusTrialing {
+		ts := time.Unix(sub.TrialStart, 0)
+		te := time.Unix(sub.TrialEnd, 0)
+		trialStart = &ts
+		trialEnd = &te
+	}
+
 	_, err = tx.Exec(ctx, `
-		INSERT INTO subscriptions (id, organization_id, plan_id, stripe_subscription_id, stripe_customer_id, status, current_period_start, current_period_end, cancel_at_period_end, seats, metadata, created_at, updated_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)`,
-		subId, organizationId, planId, session.Subscription.ID, session.Customer.ID, "trialing", time.Unix(session.Subscription.StartDate, 0), time.Unix(session.Subscription.EndedAt, 0), false, session.LineItems.Data[0].Quantity, session.Metadata, time.Now(), time.Now())
+		INSERT INTO subscriptions (id, organization_id, plan_id, stripe_subscription_id, stripe_customer_id, status, period_start, period_end,
+		                           cancel_at_period_end, canceled_at, cancel_reason, trial_start, trial_end, seats, metadata, created_at, updated_at)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)`,
+		subId, organizationId, planId, sub.ID, sess.Customer.ID, sub.Status, time.Unix(sub.Items.Data[0].CurrentPeriodStart, 0), time.Unix(sub.Items.Data[0].CurrentPeriodEnd, 0),
+		false, nil, nil, trialStart, trialEnd, sess.LineItems.Data[0].Quantity, sess.Metadata, time.Now(), time.Now())
 	if err != nil {
 		return errors.New("failed to insert subscription: " + err.Error())
 	}
@@ -902,7 +918,7 @@ func handleSubscriptionUpdated(ctx context.Context, sub *stripe.Subscription) er
 	defer tx.Rollback()
 
 	_, err = tx.Exec(ctx, `
-		UPDATE subscriptions SET status = $1, current_period_start = $2, current_period_end = $3, cancel_at_period_end = $4, seats = $5, updated_at = $6 WHERE stripe_subscription_id = $7`,
+		UPDATE subscriptions SET status = $1, period_start = $2, period_end = $3, cancel_at_period_end = $4, seats = $5, updated_at = $6 WHERE stripe_subscription_id = $7`,
 		sub.Status, time.Unix(sub.Items.Data[0].CurrentPeriodStart, 0), time.Unix(sub.Items.Data[0].CurrentPeriodEnd, 0), sub.CancelAtPeriodEnd, sub.Items.Data[0].Quantity, time.Now(), sub.ID)
 	if err != nil {
 		return errors.New("failed to update subscription: " + err.Error())
