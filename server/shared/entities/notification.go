@@ -21,5 +21,8 @@ type Notification struct {
 }
 
 type NotificationEvent struct {
-	Id string `json:"id"`
+	Id        string          `json:"id"`
+	Type      string          `json:"type"`
+	Metadata  json.RawMessage `json:"metadata,omitempty"`
+	CreatedAt time.Time       `json:"created_at"`
 }
