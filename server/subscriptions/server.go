@@ -834,12 +834,12 @@ func StripeWebhook(w http.ResponseWriter, req *http.Request) {
 		w.WriteHeader(http.StatusOK)
 		return
 	}
-
+	/*/
 	// Insert into subscription_events for all events
 	if err := handleSubscriptionEvent(req.Context(), event.ID, string(event.Type), event.Data.Raw); err != nil {
 		rlog.Error("failed to handle subscription event", "error", err)
 	}
-
+	*/
 	switch event.Type {
 	case "checkout.session.completed":
 		var session stripe.CheckoutSession
@@ -978,8 +978,23 @@ func handleSubscriptionEvent(ctx context.Context, stripeEventID, eventType strin
 // handleCheckoutSessionCompleted handles checkout.session.completed event
 func handleCheckoutSessionCompleted(ctx context.Context, checkoutSession *stripe.CheckoutSession) error {
 
-	if checkoutSession.Mode != stripe.CheckoutSessionModeSubscription {
+	if checkoutSession.Mode != stripe.CheckoutSessionModeSubscription || checkoutSession.Subscription == nil {
+		rlog.Info("ignoring non-subscription checkout session", "session_id", checkoutSession.ID)
 		return nil
+	}
+
+	rlog.Info("handling subscription checkout session", "checkout_session", checkoutSession)
+
+	// Fetch the subscription details
+	subscription, err := stripeClient.V1Subscriptions.Retrieve(ctx, checkoutSession.Subscription.ID, nil)
+	if err != nil {
+		return errors.New("failed to fetch subscription: " + err.Error())
+	}
+
+	rlog.Info("handling subscription checkout session", "subscription", subscription)
+
+	if len(subscription.Items.Data) == 0 {
+		return errors.New("no subscription items found")
 	}
 
 	tx, err := databaseManager.Begin(ctx)
@@ -990,33 +1005,32 @@ func handleCheckoutSessionCompleted(ctx context.Context, checkoutSession *stripe
 
 	var planID string
 	err = tx.QueryRow(ctx, `
-		SELECT id FROM plans WHERE price_id = $1`, checkoutSession.LineItems.Data[0].Price.ID).Scan(&planID)
+				SELECT id FROM plans WHERE price_id = $1`, subscription.Items.Data[0].Price.ID).Scan(&planID)
 	if err != nil {
 		return errors.New("failed to fetch plan: " + err.Error())
 	}
 
-	organizationID, ok := checkoutSession.Metadata["organization_id"]
+	organizationID, ok := subscription.Metadata["organization_id"]
 	if !ok {
 		return errors.New("organization_id not found in metadata")
 	}
 
-	sub := checkoutSession.Subscription
 	subID := uuid.New().String()
 
 	var trialStart, trialEnd *time.Time
-	if sub.Status == stripe.SubscriptionStatusTrialing {
-		ts := time.Unix(sub.TrialStart, 0)
-		te := time.Unix(sub.TrialEnd, 0)
+	if subscription.Status == stripe.SubscriptionStatusTrialing {
+		ts := time.Unix(subscription.TrialStart, 0)
+		te := time.Unix(subscription.TrialEnd, 0)
 		trialStart = &ts
 		trialEnd = &te
 	}
 
 	_, err = tx.Exec(ctx, `
-		INSERT INTO subscriptions (id, organization_id, plan_id, stripe_subscription_id, stripe_customer_id, status, period_start, period_end,
-		                           cancel_at_period_end, canceled_at, cancel_reason, trial_start, trial_end, seats, metadata, created_at, updated_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)`,
-		subID, organizationID, planID, sub.ID, checkoutSession.Customer.ID, sub.Status, time.Unix(sub.Items.Data[0].CurrentPeriodStart, 0), time.Unix(sub.Items.Data[0].CurrentPeriodEnd, 0),
-		false, nil, nil, trialStart, trialEnd, checkoutSession.LineItems.Data[0].Quantity, checkoutSession.Metadata, time.Now(), time.Now())
+				INSERT INTO subscriptions (id, organization_id, plan_id, stripe_subscription_id, stripe_customer_id, status, period_start, period_end,
+				                           cancel_at_period_end, canceled_at, cancel_reason, trial_start, trial_end, seats, metadata, created_at, updated_at)
+				VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)`,
+		subID, organizationID, planID, subscription.ID, subscription.Customer.ID, subscription.Status, time.Unix(subscription.Items.Data[0].CurrentPeriodStart, 0), time.Unix(subscription.Items.Data[0].CurrentPeriodEnd, 0),
+		false, nil, nil, trialStart, trialEnd, subscription.Items.Data[0].Quantity, subscription.Metadata, time.Now(), time.Now())
 	if err != nil {
 		return errors.New("failed to insert subscription: " + err.Error())
 	}
