@@ -834,12 +834,12 @@ func StripeWebhook(w http.ResponseWriter, req *http.Request) {
 		w.WriteHeader(http.StatusOK)
 		return
 	}
-	/*/
+
 	// Insert into subscription_events for all events
 	if err := handleSubscriptionEvent(req.Context(), event.ID, string(event.Type), event.Data.Raw); err != nil {
 		rlog.Error("failed to handle subscription event", "error", err)
 	}
-	*/
+
 	switch event.Type {
 	case "checkout.session.completed":
 		var session stripe.CheckoutSession
