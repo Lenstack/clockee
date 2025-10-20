@@ -976,8 +976,9 @@ func handleSubscriptionEvent(ctx context.Context, stripeEventID, eventType strin
 }
 
 // handleCheckoutSessionCompleted handles checkout.session.completed event
-func handleCheckoutSessionCompleted(ctx context.Context, sess *stripe.CheckoutSession) error {
-	if sess.Mode != stripe.CheckoutSessionModeSubscription {
+func handleCheckoutSessionCompleted(ctx context.Context, checkoutSession *stripe.CheckoutSession) error {
+
+	if checkoutSession.Mode != stripe.CheckoutSessionModeSubscription {
 		return nil
 	}
 
@@ -989,17 +990,17 @@ func handleCheckoutSessionCompleted(ctx context.Context, sess *stripe.CheckoutSe
 
 	var planID string
 	err = tx.QueryRow(ctx, `
-		SELECT id FROM plans WHERE price_id = $1`, sess.LineItems.Data[0].Price.ID).Scan(&planID)
+		SELECT id FROM plans WHERE price_id = $1`, checkoutSession.LineItems.Data[0].Price.ID).Scan(&planID)
 	if err != nil {
 		return errors.New("failed to fetch plan: " + err.Error())
 	}
 
-	organizationID, ok := sess.Metadata["organization_id"]
+	organizationID, ok := checkoutSession.Metadata["organization_id"]
 	if !ok {
 		return errors.New("organization_id not found in metadata")
 	}
 
-	sub := sess.Subscription
+	sub := checkoutSession.Subscription
 	subID := uuid.New().String()
 
 	var trialStart, trialEnd *time.Time
@@ -1014,8 +1015,8 @@ func handleCheckoutSessionCompleted(ctx context.Context, sess *stripe.CheckoutSe
 		INSERT INTO subscriptions (id, organization_id, plan_id, stripe_subscription_id, stripe_customer_id, status, period_start, period_end,
 		                           cancel_at_period_end, canceled_at, cancel_reason, trial_start, trial_end, seats, metadata, created_at, updated_at)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)`,
-		subID, organizationID, planID, sub.ID, sess.Customer.ID, sub.Status, time.Unix(sub.Items.Data[0].CurrentPeriodStart, 0), time.Unix(sub.Items.Data[0].CurrentPeriodEnd, 0),
-		false, nil, nil, trialStart, trialEnd, sess.LineItems.Data[0].Quantity, sess.Metadata, time.Now(), time.Now())
+		subID, organizationID, planID, sub.ID, checkoutSession.Customer.ID, sub.Status, time.Unix(sub.Items.Data[0].CurrentPeriodStart, 0), time.Unix(sub.Items.Data[0].CurrentPeriodEnd, 0),
+		false, nil, nil, trialStart, trialEnd, checkoutSession.LineItems.Data[0].Quantity, checkoutSession.Metadata, time.Now(), time.Now())
 	if err != nil {
 		return errors.New("failed to insert subscription: " + err.Error())
 	}
