@@ -1104,9 +1104,9 @@ func handleInvoiceCreated(ctx context.Context, inv *stripe.Invoice) error {
 
 	invoiceID := uuid.New().String()
 	var subscriptionID *string
-	if inv.Lines.Data[0].Subscription != nil {
+	if inv.Parent.SubscriptionDetails.Subscription != nil {
 		var subID string
-		err = tx.QueryRow(ctx, `SELECT id FROM subscriptions WHERE stripe_subscription_id = $1`, inv.Lines.Data[0].Subscription.ID).Scan(&subID)
+		err = tx.QueryRow(ctx, `SELECT id FROM subscriptions WHERE stripe_subscription_id = $1`, inv.Parent.SubscriptionDetails.Subscription.ID).Scan(&subID)
 		if err == nil {
 			subscriptionID = &subID
 		}
@@ -1115,7 +1115,7 @@ func handleInvoiceCreated(ctx context.Context, inv *stripe.Invoice) error {
 	_, err = tx.Exec(ctx, `
 		INSERT INTO invoices (id, organization_id, subscription_id, stripe_invoice_id, amount_due, amount_paid, amount_remaining, currency, status, invoice_pdf, hosted_invoice_url, due_date, created_at, updated_at)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)`,
-		invoiceID, inv.Metadata["organization_id"], subscriptionID, inv.ID, inv.AmountDue, inv.AmountPaid, inv.AmountRemaining, string(inv.Currency), string(inv.Status), inv.InvoicePDF, inv.HostedInvoiceURL, time.Unix(inv.DueDate, 0), time.Now(), time.Now())
+		invoiceID, inv.Parent.SubscriptionDetails.Metadata["organization_id"], subscriptionID, inv.ID, inv.AmountDue, inv.AmountPaid, inv.AmountRemaining, string(inv.Currency), string(inv.Status), inv.InvoicePDF, inv.HostedInvoiceURL, time.Unix(inv.DueDate, 0), time.Now(), time.Now())
 	if err != nil {
 		return errors.New("failed to insert invoice: " + err.Error())
 	}
