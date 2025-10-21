@@ -835,9 +835,8 @@ func StripeWebhook(w http.ResponseWriter, req *http.Request) {
 		return
 	}
 
-	// Insert into subscription_events for all events
-	if err := handleSubscriptionEvent(req.Context(), event.ID, string(event.Type), event.Data.Raw); err != nil {
-		rlog.Error("failed to handle subscription event", "error", err)
+	if err := handleStripeEvent(req.Context(), event.ID, string(event.Type), event.Data.Raw); err != nil {
+		rlog.Error("failed to handle stripe event", "error", err)
 	}
 
 	switch event.Type {
@@ -950,6 +949,29 @@ func StripeWebhook(w http.ResponseWriter, req *http.Request) {
 	}
 
 	w.WriteHeader(http.StatusOK)
+}
+
+// handleStripeEvent handles stripe event
+func handleStripeEvent(ctx context.Context, stripeEventID, eventType string, payload []byte) error {
+	tx, err := databaseManager.Begin(ctx)
+	if err != nil {
+		return errors.New("failed to begin transaction: " + err.Error())
+	}
+	defer tx.Rollback()
+
+	eventID := uuid.New().String()
+	_, err = tx.Exec(ctx, `
+		INSERT INTO stripe_events (id, stripe_event_id, event_type, payload, created_at, updated_at)
+		VALUES ($1, $2, $3, $4, $5, $6)`, eventID, stripeEventID, eventType, payload, time.Now(), time.Now())
+	if err != nil {
+		return errors.New("failed to insert stripe event: " + err.Error())
+	}
+
+	if err = tx.Commit(); err != nil {
+		return errors.New("failed to commit transaction: " + err.Error())
+	}
+
+	return nil
 }
 
 // handleSubscriptionEvent inserts event into subscription_events table
