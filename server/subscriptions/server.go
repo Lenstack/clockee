@@ -344,6 +344,7 @@ func CreateCheckoutSession(ctx context.Context, organizationId string, req *dto.
 		SubscriptionData: &stripe.CheckoutSessionCreateSubscriptionDataParams{
 			Metadata: map[string]string{
 				"organization_id": organizationId,
+				"plan_id":         plan.Id,
 			},
 		},
 	}
@@ -1089,6 +1090,9 @@ func handleSubscriptionCreated(ctx context.Context, sub *stripe.Subscription) er
 
 // handleSubscriptionUpdated handles customer.subscription.updated event
 func handleSubscriptionUpdated(ctx context.Context, sub *stripe.Subscription) error {
+
+	//Fetch the plan by
+
 	tx, err := databaseManager.Begin(ctx)
 	if err != nil {
 		return errors.New("failed to begin transaction: " + err.Error())
