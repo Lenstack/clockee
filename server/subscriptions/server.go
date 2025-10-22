@@ -760,6 +760,8 @@ func StripeWebhook(w http.ResponseWriter, req *http.Request) {
 
 	if err := handleStripeEvent(req.Context(), event.ID, string(event.Type), event.Data.Raw); err != nil {
 		rlog.Error("failed to handle stripe event", "error", err)
+		http.Error(w, "Failed to handle event", http.StatusInternalServerError)
+		return
 	}
 
 	switch event.Type {
