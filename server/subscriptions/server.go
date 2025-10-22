@@ -50,6 +50,7 @@ var (
 
 // ensureWebhookIdempotence checks if the webhook event has already been processed
 func ensureWebhookIdempotence(ctx context.Context, eventID string) error {
+
 	if _, err := WebhookEvents.Get(ctx, eventID); err == nil {
 		return errors.New("webhook event already processed")
 	}
@@ -58,6 +59,7 @@ func ensureWebhookIdempotence(ctx context.Context, eventID string) error {
 
 //encore:api auth method=GET path=/plans
 func GetPlans(ctx context.Context) (*dto.GetPlansResponse, error) {
+
 	userID, _ := auth.UserID()
 	if userID == "" {
 		return nil, errors.New("unauthorized")
@@ -132,6 +134,7 @@ func GetPlans(ctx context.Context) (*dto.GetPlansResponse, error) {
 
 //encore:api private method=POST path=/plans
 func CreatePlan(ctx context.Context, req *dto.CreatePlanRequest) (*dto.CreatePlanResponse, error) {
+
 	if err := shared.ValidateStruct(req); err != nil {
 		return nil, errors.New("invalid request: " + err.Error())
 	}
@@ -184,6 +187,7 @@ func CreatePlan(ctx context.Context, req *dto.CreatePlanRequest) (*dto.CreatePla
 
 //encore:api auth method=GET path=/subscription
 func GetSubscription(ctx context.Context) (*dto.GetSubscriptionResponse, error) {
+
 	userID, _ := auth.UserID()
 	if userID == "" {
 		return nil, errors.New("unauthorized")
@@ -242,6 +246,7 @@ func GetSubscription(ctx context.Context) (*dto.GetSubscriptionResponse, error) 
 
 //encore:api auth method=POST path=/organizations/:organizationId/subscriptions/checkout
 func CreateCheckoutSession(ctx context.Context, organizationId string, req *dto.CreateCheckoutSessionRequest) (*dto.CreateCheckoutSessionResponse, error) {
+
 	if err := shared.ValidateStruct(req); err != nil {
 		return nil, errors.New("invalid request: " + err.Error())
 	}
@@ -370,6 +375,7 @@ func CreateCheckoutSession(ctx context.Context, organizationId string, req *dto.
 
 //encore:api auth method=POST path=/organizations/:organizationId/subscriptions/portal
 func CreateCustomerPortalSession(ctx context.Context, organizationId string, req *dto.CreateCustomerPortalSessionRequest) (*dto.CreateCustomerPortalSessionResponse, error) {
+
 	if err := shared.ValidateStruct(req); err != nil {
 		return nil, errors.New("invalid request: " + err.Error())
 	}
@@ -431,6 +437,7 @@ func CreateCustomerPortalSession(ctx context.Context, organizationId string, req
 
 //encore:api auth method=POST path=/organizations/:organizationId/subscriptions/refund
 func CreateRefund(ctx context.Context, organizationId string, req *dto.RefundRequest) (*dto.RefundResponse, error) {
+
 	if err := shared.ValidateStruct(req); err != nil {
 		return nil, errors.New("invalid request: " + err.Error())
 	}
@@ -501,6 +508,7 @@ func CreateRefund(ctx context.Context, organizationId string, req *dto.RefundReq
 
 //encore:api auth method=POST path=/organizations/:organizationId/subscriptions
 func UpdateSubscription(ctx context.Context, organizationId string, req *dto.UpdateSubscriptionRequest) (*dto.UpdateSubscriptionResponse, error) {
+
 	if err := shared.ValidateStruct(req); err != nil {
 		return nil, errors.New("invalid request: " + err.Error())
 	}
@@ -611,6 +619,7 @@ func UpdateSubscription(ctx context.Context, organizationId string, req *dto.Upd
 
 //encore:api auth method=POST path=/organizations/:organizationId/subscriptions/cancel
 func CancelSubscription(ctx context.Context, organizationId string) (*dto.CancelSubscriptionResponse, error) {
+
 	userID, _ := auth.UserID()
 	if userID == "" {
 		return nil, errors.New("unauthorized")
@@ -668,6 +677,7 @@ func CancelSubscription(ctx context.Context, organizationId string) (*dto.Cancel
 
 //encore:api auth method=GET path=/organizations/:organizationId/invoices
 func GetInvoices(ctx context.Context, organizationId string) (*dto.GetInvoicesResponse, error) {
+
 	userID, _ := auth.UserID()
 	if userID == "" {
 		return nil, errors.New("unauthorized")
@@ -723,96 +733,9 @@ func GetInvoices(ctx context.Context, organizationId string) (*dto.GetInvoicesRe
 	}, nil
 }
 
-/*
-//encore:api auth method=GET path=/organizations/:organizationId/usage
-func GetUsage(ctx context.Context, organizationId string) (*dto.GetUsageResponse, error) {
-	userID, _ := auth.UserID()
-	if userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-
-	tx, err := databaseManager.Begin(ctx)
-	if err != nil {
-		return nil, errors.New("failed to begin transaction: " + err.Error())
-	}
-	defer tx.Rollback()
-
-	var role string
-	err = tx.QueryRow(ctx, `
-		SELECT role FROM members WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL`, userID, organizationId).Scan(&role)
-	if err != nil {
-		if err == sqldb.ErrNoRows {
-			return nil, errors.New("user is not a member of the organization")
-		}
-		return nil, errors.New("failed to verify membership: " + err.Error())
-	}
-	if role != "admin" && role != "owner" {
-		return nil, errors.New("only admins or owners can view usage")
-	}
-
-	// Fetch current usage for this month
-	now := time.Now()
-	periodStart := time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, now.Location())
-	periodEnd := periodStart.AddDate(0, 1, 0).Add(-time.Nanosecond)
-
-	rows, err := tx.Query(ctx, `
-		SELECT resource_type, usage_count FROM resource_usage
-		WHERE organization_id = $1 AND period_start = $2 AND period_end = $3`, organizationId, periodStart, periodEnd)
-	if err != nil {
-		return nil, errors.New("failed to fetch usage: " + err.Error())
-	}
-	defer rows.Close()
-
-	usageMap := make(map[string]int)
-	for rows.Next() {
-		var resourceType string
-		var usageCount int
-		err = rows.Scan(&resourceType, &usageCount)
-		if err != nil {
-			return nil, errors.New("failed to scan usage: " + err.Error())
-		}
-		usageMap[resourceType] = usageCount
-	}
-
-	// Fetch limits from plan
-	var planLimits []*entities.PlanLimit
-	rows, err = tx.Query(ctx, `
-		SELECT pl.limit_type, pl.limit_value
-		FROM subscriptions s
-		JOIN plan_limits pl ON s.plan_id = pl.plan_id
-		WHERE s.organization_id = $1 AND s.status IN ('active', 'trialing')`, organizationID)
-	if err != nil {
-		return nil, errors.New("failed to fetch plan limits: " + err.Error())
-	}
-	defer rows.Close()
-
-	for rows.Next() {
-		var limitType string
-		var limitValue int
-		err = rows.Scan(&limitType, &limitValue)
-		if err != nil {
-			return nil, errors.New("failed to scan plan limit: " + err.Error())
-		}
-		planLimits = append(planLimits, &entities.PlanLimit{
-			LimitType:  limitType,
-			LimitValue: limitValue,
-		})
-	}
-
-	if err = tx.Commit(); err != nil {
-		return nil, errors.New("failed to commit transaction: " + err.Error())
-	}
-
-	return &dto.GetUsageResponse{
-		Code:    200,
-		Message: "usage retrieved successfully",
-		Usage:   usageMap,
-		Limits:  planLimits,
-	}, nil
-}
-*/
 //encore:api public raw method=POST path=/stripe/webhook
 func StripeWebhook(w http.ResponseWriter, req *http.Request) {
+
 	const MaxBodyBytes = int64(65536)
 	req.Body = http.MaxBytesReader(w, req.Body, MaxBodyBytes)
 
@@ -954,6 +877,7 @@ func StripeWebhook(w http.ResponseWriter, req *http.Request) {
 
 // handleStripeEvent handles stripe event
 func handleStripeEvent(ctx context.Context, stripeEventID, eventType string, payload []byte) error {
+
 	tx, err := databaseManager.Begin(ctx)
 	if err != nil {
 		return errors.New("failed to begin transaction: " + err.Error())
@@ -966,29 +890,6 @@ func handleStripeEvent(ctx context.Context, stripeEventID, eventType string, pay
 		VALUES ($1, $2, $3, $4, $5, $6)`, eventID, stripeEventID, eventType, payload, time.Now(), time.Now())
 	if err != nil {
 		return errors.New("failed to insert stripe event: " + err.Error())
-	}
-
-	if err = tx.Commit(); err != nil {
-		return errors.New("failed to commit transaction: " + err.Error())
-	}
-
-	return nil
-}
-
-// handleSubscriptionEvent inserts event into subscription_events table
-func handleSubscriptionEvent(ctx context.Context, stripeEventID, eventType string, payload []byte) error {
-	tx, err := databaseManager.Begin(ctx)
-	if err != nil {
-		return errors.New("failed to begin transaction: " + err.Error())
-	}
-	defer tx.Rollback()
-
-	eventID := uuid.New().String()
-	_, err = tx.Exec(ctx, `
-		INSERT INTO subscription_events (id, stripe_event_id, event_type, payload, created_at, updated_at)
-		VALUES ($1, $2, $3, $4, $5, $6)`, eventID, stripeEventID, eventType, payload, time.Now(), time.Now())
-	if err != nil {
-		return errors.New("failed to insert subscription event: " + err.Error())
 	}
 
 	if err = tx.Commit(); err != nil {
@@ -1067,7 +968,7 @@ func handleCheckoutSessionCompleted(ctx context.Context, checkoutSession *stripe
 
 // handleSubscriptionCreated handles customer.subscription.created event
 func handleSubscriptionCreated(ctx context.Context, sub *stripe.Subscription) error {
-	// If subscription already exists from checkout, update it
+
 	tx, err := databaseManager.Begin(ctx)
 	if err != nil {
 		return errors.New("failed to begin transaction: " + err.Error())
@@ -1091,13 +992,22 @@ func handleSubscriptionCreated(ctx context.Context, sub *stripe.Subscription) er
 // handleSubscriptionUpdated handles customer.subscription.updated event
 func handleSubscriptionUpdated(ctx context.Context, sub *stripe.Subscription) error {
 
-	//Fetch the plan by
-
 	tx, err := databaseManager.Begin(ctx)
 	if err != nil {
 		return errors.New("failed to begin transaction: " + err.Error())
 	}
 	defer tx.Rollback()
+
+	var planID string
+	if len(sub.Items.Data) > 0 {
+		err = tx.QueryRow(ctx, `SELECT id FROM plans WHERE price_id = $1`, sub.Items.Data[0].Price.ID).Scan(&planID)
+		if err == nil {
+			_, err = tx.Exec(ctx, `UPDATE subscriptions SET plan_id = $1 WHERE stripe_subscription_id = $2`, planID, sub.ID)
+			if err != nil {
+				return errors.New("failed to update plan_id: " + err.Error())
+			}
+		}
+	}
 
 	_, err = tx.Exec(ctx, `
 		UPDATE subscriptions SET status = $1, period_start = $2, period_end = $3, cancel_at_period_end = $4, seats = $5, updated_at = $6 WHERE stripe_subscription_id = $7`,
@@ -1115,6 +1025,7 @@ func handleSubscriptionUpdated(ctx context.Context, sub *stripe.Subscription) er
 
 // handleSubscriptionDeleted handles customer.subscription.deleted event
 func handleSubscriptionDeleted(ctx context.Context, sub *stripe.Subscription) error {
+
 	tx, err := databaseManager.Begin(ctx)
 	if err != nil {
 		return errors.New("failed to begin transaction: " + err.Error())
@@ -1137,11 +1048,22 @@ func handleSubscriptionDeleted(ctx context.Context, sub *stripe.Subscription) er
 
 // handleInvoiceCreated handles invoice.created event
 func handleInvoiceCreated(ctx context.Context, inv *stripe.Invoice) error {
+
 	tx, err := databaseManager.Begin(ctx)
 	if err != nil {
 		return errors.New("failed to begin transaction: " + err.Error())
 	}
 	defer tx.Rollback()
+
+	sub, err := stripeClient.V1Subscriptions.Retrieve(ctx, inv.Parent.SubscriptionDetails.Subscription.ID, nil)
+	if err != nil {
+		return errors.New("failed to fetch subscription: " + err.Error())
+	}
+
+	organizationID, ok := sub.Metadata["organization_id"]
+	if !ok {
+		return errors.New("organization_id not found in metadata")
+	}
 
 	invoiceID := uuid.New().String()
 	var subscriptionID *string
@@ -1150,13 +1072,15 @@ func handleInvoiceCreated(ctx context.Context, inv *stripe.Invoice) error {
 		err = tx.QueryRow(ctx, `SELECT id FROM subscriptions WHERE stripe_subscription_id = $1`, inv.Parent.SubscriptionDetails.Subscription.ID).Scan(&subID)
 		if err == nil {
 			subscriptionID = &subID
+		} else if err != sqldb.ErrNoRows {
+			return errors.New("failed to fetch subscription ID: " + err.Error())
 		}
 	}
 
 	_, err = tx.Exec(ctx, `
 		INSERT INTO invoices (id, organization_id, subscription_id, stripe_invoice_id, amount_due, amount_paid, amount_remaining, currency, status, invoice_pdf, hosted_invoice_url, due_date, created_at, updated_at)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)`,
-		invoiceID, inv.Parent.SubscriptionDetails.Metadata["organization_id"], subscriptionID, inv.ID, inv.AmountDue, inv.AmountPaid, inv.AmountRemaining, string(inv.Currency), string(inv.Status), inv.InvoicePDF, inv.HostedInvoiceURL, time.Unix(inv.DueDate, 0), time.Now(), time.Now())
+		invoiceID, organizationID, subscriptionID, inv.ID, inv.AmountDue, inv.AmountPaid, inv.AmountRemaining, string(inv.Currency), string(inv.Status), inv.InvoicePDF, inv.HostedInvoiceURL, time.Unix(inv.DueDate, 0), time.Now(), time.Now())
 	if err != nil {
 		return errors.New("failed to insert invoice: " + err.Error())
 	}
@@ -1170,6 +1094,7 @@ func handleInvoiceCreated(ctx context.Context, inv *stripe.Invoice) error {
 
 // handleInvoicePaid handles invoice.paid event
 func handleInvoicePaid(ctx context.Context, inv *stripe.Invoice) error {
+
 	tx, err := databaseManager.Begin(ctx)
 	if err != nil {
 		return errors.New("failed to begin transaction: " + err.Error())
@@ -1192,6 +1117,7 @@ func handleInvoicePaid(ctx context.Context, inv *stripe.Invoice) error {
 
 // handleInvoicePaymentFailed handles invoice.payment_failed event
 func handleInvoicePaymentFailed(ctx context.Context, inv *stripe.Invoice) error {
+
 	tx, err := databaseManager.Begin(ctx)
 	if err != nil {
 		return errors.New("failed to begin transaction: " + err.Error())
