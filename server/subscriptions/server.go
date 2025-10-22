@@ -333,11 +333,10 @@ func CreateCheckoutSession(ctx context.Context, organizationId string, req *dto.
 	}
 
 	checkoutParams := &stripe.CheckoutSessionCreateParams{
-		Customer: stripe.String(*stripeCustomerID),
-		Mode:     stripe.String(string(stripe.CheckoutSessionModeSubscription)),
-		PaymentMethodTypes: stripe.StringSlice([]string{
-			"card",
-		}),
+		Customer:            stripe.String(*stripeCustomerID),
+		Mode:                stripe.String(string(stripe.CheckoutSessionModeSubscription)),
+		PaymentMethodTypes:  stripe.StringSlice([]string{"card"}),
+		AllowPromotionCodes: stripe.Bool(true),
 		LineItems: []*stripe.CheckoutSessionCreateLineItemParams{
 			{
 				Price:    stripe.String(plan.PriceId),
