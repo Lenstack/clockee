@@ -19,8 +19,9 @@ import (
 )
 
 var (
-	databaseManager          = sqldb.Named("clockee")
-	hub                      = shared.NewHub(shared.DefaultConfig)
+	databaseManager = sqldb.Named("clockee")
+	//wshub                    = shared.NewHub(shared.DefaultConfig)
+	sseHub                   = shared.NewSSEHub(shared.SSEDefaultConfig)
 	NotificationEventManager = pubsub.NewTopic[*entities.NotificationEvent]("notification-events", pubsub.TopicConfig{DeliveryGuarantee: pubsub.AtLeastOnce})
 )
 
@@ -43,7 +44,7 @@ func NotificationStream(w http.ResponseWriter, r *http.Request) {
 	}
 
 	rlog.Info("WebSocket connection from user", "user_id", userID, "remote_addr", r.RemoteAddr)
-	hub.ServeWS(w, r)
+	sseHub.ServeSSE(w, r)
 }
 
 //encore:api auth method=POST path=/notifications
@@ -118,7 +119,7 @@ func CreateNotification(ctx context.Context, req *dto.CreateNotificationRequest)
 			return nil, errors.New("failed to marshal notification: " + err.Error())
 		}
 		// Assuming hub has a method to send to specific user
-		hub.SendTo(req.UserId, jsonNotification)
+		sseHub.SendTo(req.UserId, jsonNotification)
 	}
 
 	rlog.Info("Notification created", "notification_id", notificationID, "user_id", req.UserId)

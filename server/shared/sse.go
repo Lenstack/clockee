@@ -2,6 +2,7 @@ package shared
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -135,6 +136,30 @@ func (h *SSEHub) Unsubscribe(client *SSEClient, topic string) {
 	h.mu.Unlock()
 }
 
+func (h *SSEHub) SendTo(clientID string, payload json.RawMessage) error {
+	h.mu.RLock()
+	client, ok := h.clients[clientID]
+	h.mu.RUnlock()
+	if !ok {
+		return fmt.Errorf("client %s not found", clientID)
+	}
+
+	select {
+	case client.SendChan <- string(payload):
+		h.mu.Lock()
+		if c, ok := h.clients[clientID]; ok && c == client {
+			c.LastPing = time.Now()
+		}
+		h.mu.Unlock()
+		return nil
+	default:
+		go func() {
+			h.unregister <- clientID
+		}()
+		return errors.New("send failed: client send queue full")
+	}
+}
+
 func (h *SSEHub) broadcastMessage(msg SSEMessage) {
 	h.mu.RLock()
 	toUnregister := make([]string, 0, 32) // Pre-allocate small buffer
@@ -230,8 +255,9 @@ func (hub *SSEHub) ServeSSE(w http.ResponseWriter, r *http.Request) {
 	hub.register <- client
 
 	// Notify client connected (optional)
+	connectedMsg := `{"status":"connected"}`
 	select {
-	case client.SendChan <- `{"status":"connected"}`:
+	case client.SendChan <- connectedMsg:
 	default:
 		// If buffer full already, unlikely
 	}
