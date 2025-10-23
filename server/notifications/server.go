@@ -86,22 +86,21 @@ func CreateNotification(ctx context.Context, req *dto.CreateNotificationRequest)
 		Id:             notificationID,
 		UserId:         req.UserId,
 		OrganizationId: req.OrganizationId,
+		Type:           req.Type,
+		Category:       req.Category,
 		Title:          req.Title,
 		Message:        req.Message,
-		Type:           req.Type,
+		Data:           req.Data,
 		Priority:       req.Priority,
-		Metadata:       req.Metadata,
-		Status:         "unread",
 		CreatedAt:      time.Now(),
 		UpdatedAt:      time.Now(),
 	}
 
 	_, err = tx.Exec(ctx, `
-		INSERT INTO notifications (id, user_id, organization_id, title, message, type, priority, metadata, status, created_at, updated_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
+		INSERT INTO notifications (id, user_id, organization_id, title, message, type, priority, created_at, updated_at)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
 		notification.Id, notification.UserId, notification.OrganizationId, notification.Title,
-		notification.Message, notification.Type, notification.Priority, notification.Metadata,
-		notification.Status, notification.CreatedAt, notification.UpdatedAt)
+		notification.Message, notification.Type, notification.Priority, notification.CreatedAt, notification.UpdatedAt)
 	if err != nil {
 		return nil, errors.New("failed to create notification: " + err.Error())
 	}
@@ -140,8 +139,8 @@ func GetNotifications(ctx context.Context, params *dto.GetNotificationsRequest) 
 
 	// Normalize pagination
 	params.PageRequest.Normalize()
-	limit := params.Limit
-	offset := params.Offset()
+	limit := params.PageRequest.Limit
+	offset := params.PageRequest.Offset()
 
 	// Get total number of notifications (optimized with index)
 	var total int
@@ -171,7 +170,7 @@ func GetNotifications(ctx context.Context, params *dto.GetNotificationsRequest) 
 		var readAt sql.NullTime
 		var orgId sql.NullString
 
-		err := rows.Scan(&n.Id, &n.UserId, &orgId, &n.Title, &n.Message, &n.Type, &n.Priority, &n.Metadata, &n.Status, &readAt, &n.CreatedAt, &n.UpdatedAt)
+		err := rows.Scan(&n.Id, &n.UserId, &orgId, &n.Title, &n.Message, &n.Type, &n.Priority, &readAt, &n.CreatedAt, &n.UpdatedAt)
 		if err != nil {
 			return nil, errors.New("failed to scan notification: " + err.Error())
 		}
