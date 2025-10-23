@@ -43,7 +43,7 @@ func NotificationStream(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	rlog.Info("WebSocket connection from user", "user_id", userID, "remote_addr", r.RemoteAddr)
+	rlog.Info("SSE connection from user", "user_id", userID, "remote_addr", r.RemoteAddr)
 	sseHub.ServeSSE(w, r)
 }
 
