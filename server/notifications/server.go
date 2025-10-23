@@ -70,7 +70,7 @@ func CreateNotification(ctx context.Context, req *dto.CreateNotificationRequest)
 	if req.OrganizationId != "" {
 		var count int
 		err = tx.QueryRow(ctx, `
-			SELECT COUNT(*) FROM members WHERE user_id = $1 AND organization_id = $2`,
+			SELECT COUNT(*) FROM members WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL`,
 			userID, req.OrganizationId).Scan(&count)
 		if err != nil {
 			return nil, errors.New("failed to verify organization membership: " + err.Error())
@@ -82,6 +82,7 @@ func CreateNotification(ctx context.Context, req *dto.CreateNotificationRequest)
 
 	// Create notification with idempotency check (using a unique key if needed, e.g., req.IdempotencyKey)
 	notificationID := uuid.New().String()
+	now := time.Now()
 	notification := &entities.Notification{
 		Id:             notificationID,
 		UserId:         req.UserId,
@@ -92,15 +93,28 @@ func CreateNotification(ctx context.Context, req *dto.CreateNotificationRequest)
 		Message:        req.Message,
 		Data:           req.Data,
 		Priority:       req.Priority,
-		CreatedAt:      time.Now(),
-		UpdatedAt:      time.Now(),
+		CreatedAt:      now,
+		UpdatedAt:      now,
+	}
+
+	var organizationId interface{} = notification.OrganizationId
+	if notification.OrganizationId == "" {
+		organizationId = nil
+	}
+
+	var sentAt interface{}
+	if req.Type == "in_app" {
+		notification.SentAt = now
+		sentAt = notification.SentAt
+	} else {
+		sentAt = nil
 	}
 
 	_, err = tx.Exec(ctx, `
-		INSERT INTO notifications (id, user_id, organization_id, title, message, type, priority, created_at, updated_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
-		notification.Id, notification.UserId, notification.OrganizationId, notification.Title,
-		notification.Message, notification.Type, notification.Priority, notification.CreatedAt, notification.UpdatedAt)
+		INSERT INTO notifications (id, user_id, organization_id, title, message, type, category, data, priority, sent_at, created_at, updated_at)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
+		notification.Id, notification.UserId, organizationId, notification.Title,
+		notification.Message, notification.Type, notification.Category, notification.Data, notification.Priority, sentAt, notification.CreatedAt, notification.UpdatedAt)
 	if err != nil {
 		return nil, errors.New("failed to create notification: " + err.Error())
 	}
@@ -110,8 +124,7 @@ func CreateNotification(ctx context.Context, req *dto.CreateNotificationRequest)
 		return nil, errors.New("failed to commit transaction: " + err.Error())
 	}
 
-	// Optionally publish to pubsub for async processing if not immediate
-	// But since it's in-app, perhaps send via WS immediately if type 'in_app'
+	// Send or publish
 	if req.Type == "in_app" {
 		jsonNotification, err := json.Marshal(notification)
 		if err != nil {
@@ -119,6 +132,17 @@ func CreateNotification(ctx context.Context, req *dto.CreateNotificationRequest)
 		}
 		// Assuming hub has a method to send to specific user
 		sseHub.SendTo(req.UserId, jsonNotification)
+	} else {
+		// Publish to pubsub for async processing
+		_, err = NotificationEventManager.Publish(ctx, &entities.NotificationEvent{
+			Id:             notification.Id,
+			UserId:         notification.UserId,
+			OrganizationId: notification.OrganizationId,
+			Type:           notification.Type,
+		})
+		if err != nil {
+			rlog.Error("failed to publish notification event", "err", err)
+		}
 	}
 
 	rlog.Info("Notification created", "notification_id", notificationID, "user_id", req.UserId)
@@ -145,7 +169,7 @@ func GetNotifications(ctx context.Context, params *dto.GetNotificationsRequest) 
 	// Get total number of notifications (optimized with index)
 	var total int
 	err := databaseManager.QueryRow(ctx, `
-		SELECT COUNT(*) FROM notifications WHERE user_id = $1`,
+		SELECT COUNT(*) FROM notifications WHERE user_id = $1 AND deleted_at IS NULL`,
 		userID).Scan(&total)
 	if err != nil {
 		return nil, errors.New("failed to count notifications: " + err.Error())
@@ -153,9 +177,9 @@ func GetNotifications(ctx context.Context, params *dto.GetNotificationsRequest) 
 
 	// Get notifications (use prepared stmt if frequent)
 	rows, err := databaseManager.Query(ctx, `
-		SELECT id, user_id, organization_id, title, message, type, priority, metadata, status, read_at, created_at, updated_at
+		SELECT id, user_id, organization_id, title, message, type, category, data, priority, read_at, sent_at, created_at, updated_at
 		FROM notifications
-		WHERE user_id = $1
+		WHERE user_id = $1 AND deleted_at IS NULL
 		ORDER BY created_at DESC
 		LIMIT $2 OFFSET $3`,
 		userID, limit, offset)
@@ -168,15 +192,20 @@ func GetNotifications(ctx context.Context, params *dto.GetNotificationsRequest) 
 	for rows.Next() {
 		var n entities.Notification
 		var readAt sql.NullTime
+		var sentAt sql.NullTime
 		var orgId sql.NullString
 
-		err := rows.Scan(&n.Id, &n.UserId, &orgId, &n.Title, &n.Message, &n.Type, &n.Priority, &readAt, &n.CreatedAt, &n.UpdatedAt)
+		err := rows.Scan(&n.Id, &n.UserId, &orgId, &n.Title, &n.Message, &n.Type, &n.Category, &n.Data, &n.Priority, &readAt, &sentAt, &n.CreatedAt, &n.UpdatedAt)
 		if err != nil {
 			return nil, errors.New("failed to scan notification: " + err.Error())
 		}
 
 		if readAt.Valid {
 			n.ReadAt = readAt.Time
+		}
+
+		if sentAt.Valid {
+			n.SentAt = sentAt.Time
 		}
 
 		if orgId.Valid {
@@ -208,9 +237,9 @@ func DeleteNotifications(ctx context.Context) (*dto.DeleteNotificationsResponse,
 		return nil, errors.New("unauthorized")
 	}
 
-	// Delete all notifications for user (use batch if large)
+	// Soft-delete all notifications for user
 	_, err := databaseManager.Exec(ctx, `
-		DELETE FROM notifications WHERE user_id = $1`, userID)
+		UPDATE notifications SET deleted_at = NOW() WHERE user_id = $1 AND deleted_at IS NULL`, userID)
 	if err != nil {
 		return nil, errors.New("failed to delete notifications: " + err.Error())
 	}
@@ -233,8 +262,8 @@ func MarkAllNotificationRead(ctx context.Context) (*dto.MarkAllNotificationReadR
 	// Mark all unread notifications as read (optimized to only update unread)
 	_, err := databaseManager.Exec(ctx, `
 		UPDATE notifications
-		SET status = 'read', read_at = $1, updated_at = $2
-		WHERE user_id = $3 AND status = 'unread'`,
+		SET read_at = $1, updated_at = $2
+		WHERE user_id = $3 AND read_at IS NULL AND deleted_at IS NULL`,
 		time.Now(), time.Now(), userID)
 	if err != nil {
 		return nil, errors.New("failed to mark notifications as read: " + err.Error())
@@ -265,7 +294,7 @@ func MarkNotificationRead(ctx context.Context, id string) (*dto.MarkNotification
 	// Verify notification belongs to user
 	var count int
 	err = tx.QueryRow(ctx, `
-		SELECT COUNT(*) FROM notifications WHERE id = $1 AND user_id = $2`,
+		SELECT COUNT(*) FROM notifications WHERE id = $1 AND user_id = $2 AND deleted_at IS NULL`,
 		id, userID).Scan(&count)
 	if err != nil {
 		return nil, errors.New("failed to verify notification ownership: " + err.Error())
@@ -277,8 +306,8 @@ func MarkNotificationRead(ctx context.Context, id string) (*dto.MarkNotification
 	// Mark notification as read
 	_, err = tx.Exec(ctx, `
 		UPDATE notifications
-		SET status = 'read', read_at = $1, updated_at = $2
-		WHERE id = $3`,
+		SET read_at = $1, updated_at = $2
+		WHERE id = $3 AND deleted_at IS NULL`,
 		time.Now(), time.Now(), id)
 	if err != nil {
 		return nil, errors.New("failed to mark notification as read: " + err.Error())
@@ -314,11 +343,12 @@ func SendNotification(ctx context.Context, event *entities.NotificationEvent) er
 		rlog.Info("Sending push notification", "event_id", event.Id)
 	case "in_app":
 		// Send via WebSocket if user connected
-		// Assuming hub.SendTo(event.UserId, event) or similar; extract userId from Metadata if needed
-		// For example:
-		// var userId string
-		// json.Unmarshal(event.Metadata, &struct{UserId string `json:"user_id"`}{UserId: &userId})
-		// hub.SendTo(userId, event)
+		// Assuming hub has a method to send to specific user
+		jsonEvent, err := json.Marshal(event)
+		if err != nil {
+			return err
+		}
+		sseHub.SendTo(event.Id, jsonEvent) // Assume event has UserId
 		rlog.Info("Sending in-app notification via WS", "event_id", event.Id)
 	default:
 		rlog.Warn("Unknown notification type", "type", event.Type)
@@ -326,6 +356,13 @@ func SendNotification(ctx context.Context, event *entities.NotificationEvent) er
 
 	// Mark as sent in DB if stored
 	// But since event is pubsub, perhaps update if id corresponds to notification id
+	now := time.Now()
+	_, err := databaseManager.Exec(ctx, `
+		UPDATE notifications SET sent_at = $1, updated_at = $2 WHERE id = $3 AND sent_at IS NULL`,
+		now, now, event.Id)
+	if err != nil {
+		rlog.Error("failed to update sent_at", "err", err)
+	}
 
 	// Retry logic is handled by pubsub retry policy
 
