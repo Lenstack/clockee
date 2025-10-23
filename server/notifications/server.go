@@ -97,15 +97,15 @@ func CreateNotification(ctx context.Context, req *dto.CreateNotificationRequest)
 		UpdatedAt:      now,
 	}
 
-	var organizationId interface{} = notification.OrganizationId
+	var organizationId string = notification.OrganizationId
 	if notification.OrganizationId == "" {
-		organizationId = nil
+		organizationId = ""
 	}
 
-	var sentAt interface{}
+	var sentAt *time.Time
 	if req.Type == "in_app" {
 		notification.SentAt = now
-		sentAt = notification.SentAt
+		sentAt = &notification.SentAt
 	} else {
 		sentAt = nil
 	}
@@ -139,6 +139,12 @@ func CreateNotification(ctx context.Context, req *dto.CreateNotificationRequest)
 			UserId:         notification.UserId,
 			OrganizationId: notification.OrganizationId,
 			Type:           notification.Type,
+			Category:       notification.Category,
+			Title:          notification.Title,
+			Message:        notification.Message,
+			Data:           notification.Data,
+			Priority:       notification.Priority,
+			CreatedAt:      notification.CreatedAt,
 		})
 		if err != nil {
 			rlog.Error("failed to publish notification event", "err", err)

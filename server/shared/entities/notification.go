@@ -27,6 +27,10 @@ type NotificationEvent struct {
 	UserId         string          `json:"user_id"`
 	OrganizationId string          `json:"organization_id,omitempty"`
 	Type           string          `json:"type"`
-	Metadata       json.RawMessage `json:"metadata,omitempty"`
+	Category       string          `json:"category"`
+	Title          string          `json:"title"`
+	Message        string          `json:"message"`
+	Data           json.RawMessage `json:"data,omitempty"`
+	Priority       int             `json:"priority"`
 	CreatedAt      time.Time       `json:"created_at"`
 }

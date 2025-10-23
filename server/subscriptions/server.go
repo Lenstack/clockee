@@ -1145,7 +1145,7 @@ func handleSubscriptionTrialWillEnd(ctx context.Context, sub *stripe.Subscriptio
 	_, err := notifications.NotificationEventManager.Publish(ctx, &entities.NotificationEvent{
 		Id:        uuid.New().String(),
 		Type:      "subscription_trial_will_end",
-		Metadata:  json.RawMessage(`{"subscription_id": "` + sub.ID + `", "trial_end": ` + time.Unix(sub.TrialEnd, 0).String() + `}`),
+		Data:      json.RawMessage(`{"subscription_id": "` + sub.ID + `", "trial_end": ` + time.Unix(sub.TrialEnd, 0).String() + `}`),
 		CreatedAt: time.Now(),
 	})
 	if err != nil {
