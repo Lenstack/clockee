@@ -6,11 +6,11 @@ import (
 )
 
 type GetNotificationsRequest struct {
-	Type        string `json:"type,omitempty" query:"type"`
-	Category    string `json:"category,omitempty" query:"category"`
-	Priority    int    `json:"priority,omitempty" query:"priority"`
-	UnreadOnly  bool   `json:"unread_only,omitempty" query:"unread_only"`
-	PageRequest shared.PageRequest
+	Type       string `json:"type,omitempty" query:"type"`
+	Category   string `json:"category,omitempty" query:"category"`
+	Priority   int    `json:"priority,omitempty" query:"priority"`
+	UnreadOnly bool   `json:"unread_only,omitempty" query:"unread_only"`
+	shared.PageRequest
 }
 
 type GetNotificationsResponse struct {
