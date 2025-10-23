@@ -35,7 +35,7 @@ var _ = pubsub.NewSubscription(NotificationEventManager, "notification-events", 
 	},
 })
 
-//encore:api auth raw method=GET path=/ws/notifications
+//encore:api auth raw method=GET path=/sse/notifications
 func NotificationStream(w http.ResponseWriter, r *http.Request) {
 	userID, _ := auth.UserID()
 	if userID == "" {
