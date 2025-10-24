@@ -19,8 +19,7 @@ import (
 )
 
 var (
-	databaseManager = sqldb.Named("clockee")
-	//wshub                    = shared.NewHub(shared.DefaultConfig)
+	databaseManager          = sqldb.Named("clockee")
 	sseHub                   = shared.NewSSEHub(shared.SSEDefaultConfig)
 	NotificationEventManager = pubsub.NewTopic[*entities.NotificationEvent]("notification-events", pubsub.TopicConfig{DeliveryGuarantee: pubsub.AtLeastOnce})
 )
