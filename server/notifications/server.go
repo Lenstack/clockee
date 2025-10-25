@@ -26,6 +26,13 @@ var (
 	NotificationEventManager = pubsub.NewTopic[*entities.NotificationEvent]("notification-events", pubsub.TopicConfig{DeliveryGuarantee: pubsub.AtLeastOnce})
 )
 
+var (
+	Notifications = cache.NewStructKeyspace[string, entities.Notification](cacheManager, cache.KeyspaceConfig{
+		KeyPattern:    "notifications/all_notifications",
+		DefaultExpiry: cache.ExpireIn(30 * 24 * time.Hour),
+	})
+)
+
 // Subscribe to notification events and handle them with SendNotification
 var _ = pubsub.NewSubscription(NotificationEventManager, "notification-events", pubsub.SubscriptionConfig[*entities.NotificationEvent]{
 	Handler: SendNotification,
@@ -172,6 +179,8 @@ func GetNotifications(ctx context.Context, params *dto.GetNotificationsRequest) 
 	params.PageRequest.Normalize()
 	limit := params.PageRequest.Limit
 	offset := params.PageRequest.Offset()
+
+	// Check cache
 
 	// Get total number of notifications (optimized with index)
 	var total int
