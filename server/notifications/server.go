@@ -14,6 +14,7 @@ import (
 	"encore.dev/beta/auth"
 	"encore.dev/pubsub"
 	"encore.dev/rlog"
+	"encore.dev/storage/cache"
 	"encore.dev/storage/sqldb"
 	"github.com/google/uuid"
 )
@@ -21,6 +22,7 @@ import (
 var (
 	databaseManager          = sqldb.Named("clockee")
 	sseHub                   = shared.NewSSEHub(shared.SSEDefaultConfig)
+	cacheManager             = cache.NewCluster("cache-notifications", cache.ClusterConfig{EvictionPolicy: cache.AllKeysLRU})
 	NotificationEventManager = pubsub.NewTopic[*entities.NotificationEvent]("notification-events", pubsub.TopicConfig{DeliveryGuarantee: pubsub.AtLeastOnce})
 )
 
