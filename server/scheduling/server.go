@@ -19,7 +19,7 @@ import (
 
 var (
 	databaseManager         = sqldb.Named("clockee")
-	hub                     = shared.NewHub(shared.DefaultConfig)
+	wsHub                   = shared.NewWSHub(shared.WSDefaultConfig)
 	cacheManager            = cache.NewCluster("cache-availabilities", cache.ClusterConfig{EvictionPolicy: cache.AllKeysLRU})
 	AppointmentEventManager = pubsub.NewTopic[*entities.AppointmentEvent]("appointment-events", pubsub.TopicConfig{DeliveryGuarantee: pubsub.AtLeastOnce})
 )
@@ -33,7 +33,7 @@ func AppointmentStream(w http.ResponseWriter, r *http.Request) {
 	}
 
 	rlog.Info("WebSocket connection from user", "user_id", userID, "remote_addr", r.RemoteAddr)
-	hub.ServeWS(w, r)
+	wsHub.ServeWS(w, r)
 }
 
 //encore:api auth method=GET path=/appointments

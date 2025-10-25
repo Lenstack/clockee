@@ -1,19 +1,31 @@
 package entities
 
-import "time"
+import (
+	"encoding/json"
+	"time"
+)
 
 type Plan struct {
-	Id            string     `json:"id"`
-	PriceId       string     `json:"price_id"`
-	Name          string     `json:"name"`
-	Description   *string    `json:"description"`
-	Limits        []*Limit   `json:"limits"`
-	FreeTrialDays *int       `json:"free_trial_days"`
-	CreatedAt     *time.Time `json:"created_at"`
-	UpdatedAt     *time.Time `json:"updated_at"`
+	Id            string
+	ProductId     string
+	PriceId       string
+	Name          string
+	Description   *string
+	Price         float64
+	Currency      string
+	Interval      string
+	IntervalCount int
+	Features      json.RawMessage
+	FreeTrialDays int
+	IsActive      bool
+	IsPopular     bool
+	SortOrder     int
+	CreatedAt     *time.Time
+	UpdatedAt     *time.Time
+	DeletedAt     *time.Time
 }
 
 type Limit struct {
-	Key   string `json:"key"`
-	Value int    `json:"value"`
+	Key   string
+	Value int
 }

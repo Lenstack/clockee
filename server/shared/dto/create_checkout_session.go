@@ -2,9 +2,9 @@ package dto
 
 type CreateCheckoutSessionRequest struct {
 	PlanId     string `json:"plan_id" validate:"required"`
-	Seats      int    `json:"seats" validate:"required,gte=1"`
-	SuccessURL string `json:"success_url" validate:"required"`
-	CancelURL  string `json:"cancel_url" validate:"required"`
+	Seats      int    `json:"seats" validate:"required,gt=0"`
+	SuccessURL string `json:"success_url" validate:"required,url"`
+	CancelURL  string `json:"cancel_url" validate:"required,url"`
 }
 
 type CreateCheckoutSessionResponse struct {

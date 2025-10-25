@@ -1,8 +1,7 @@
 package dto
 
 type SignInMagicLinkRequest struct {
-	Email       string `json:"email" validate:"required,email"`
-	RedirectURL string `json:"redirect_url" validate:"required"`
+	Email string `json:"email" validate:"required,email"`
 }
 
 type SignInMagicLinkResponse struct {

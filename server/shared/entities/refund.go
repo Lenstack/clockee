@@ -1,17 +1,22 @@
 package entities
 
-import "time"
+import (
+	"encoding/json"
+	"time"
+)
 
 type Refund struct {
-	Id                    string
-	OrganizationId        string
-	SubscriptionId        string
-	StripeRefundedId      string
-	StripePaymentIntentId string
-	Amount                int
-	Currency              string
-	Status                string
-	Reason                *string
-	CreatedAt             *time.Time
-	UpdatedAt             *time.Time
+	Id             string
+	PaymentId      string
+	StripeRefundId string
+	Amount         float64
+	Currency       string
+	Reason         *string
+	Description    *string
+	Status         string
+	FailureReason  *string
+	Metadata       json.RawMessage
+	CreatedAt      *time.Time
+	UpdatedAt      *time.Time
+	DeletedAt      *time.Time
 }
