@@ -168,8 +168,8 @@ func GetNotifications(ctx context.Context, params *dto.GetNotificationsRequest) 
 
 	// Normalize pagination
 	params.PageRequest.Normalize()
-	limit := params.Limit
-	offset := params.Offset
+	limit := params.PageRequest.Limit
+	offset := params.PageRequest.Offset()
 
 	// Get total number of notifications (optimized with index)
 	var total int
