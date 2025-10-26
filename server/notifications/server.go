@@ -26,12 +26,14 @@ var (
 	NotificationEventManager = pubsub.NewTopic[*entities.NotificationEvent]("notification-events", pubsub.TopicConfig{DeliveryGuarantee: pubsub.AtLeastOnce})
 )
 
-var (
-	Notifications = cache.NewStructKeyspace[string, entities.Notification](cacheManager, cache.KeyspaceConfig{
-		KeyPattern:    "notifications/all_notifications",
-		DefaultExpiry: cache.ExpireIn(30 * 24 * time.Hour),
-	})
-)
+type CachedUserNotifications struct {
+	Notifications []*entities.Notification
+}
+
+var UserNotificationsCache = cache.NewStructKeyspace[auth.UID, CachedUserNotifications](cacheManager, cache.KeyspaceConfig{
+	KeyPattern:    "notifications/user/:key",
+	DefaultExpiry: cache.ExpireIn(30 * time.Minute),
+})
 
 // Subscribe to notification events and handle them with SendNotification
 var _ = pubsub.NewSubscription(NotificationEventManager, "notification-events", pubsub.SubscriptionConfig[*entities.NotificationEvent]{
@@ -132,6 +134,11 @@ func CreateNotification(ctx context.Context, req *dto.CreateNotificationRequest)
 		return nil, errors.New("failed to commit transaction: " + err.Error())
 	}
 
+	// Invalidate cache for the user
+	if _, err := UserNotificationsCache.Delete(ctx, auth.UID(req.UserId)); err != nil && !errors.Is(err, cache.Miss) {
+		rlog.Warn("failed to invalidate cache after create", "err", err)
+	}
+
 	// Send or publish
 	if req.Type == "in_app" {
 		jsonNotification, err := json.Marshal(notification)
@@ -170,10 +177,11 @@ func CreateNotification(ctx context.Context, req *dto.CreateNotificationRequest)
 
 //encore:api auth method=GET path=/notifications
 func GetNotifications(ctx context.Context, params *dto.GetNotificationsRequest) (*dto.GetNotificationsResponse, error) {
-	userID, _ := auth.UserID()
-	if userID == "" {
+	userIDStr, _ := auth.UserID()
+	if userIDStr == "" {
 		return nil, errors.New("unauthorized")
 	}
+	userID := auth.UID(userIDStr)
 
 	// Normalize pagination
 	params.PageRequest.Normalize()
@@ -181,24 +189,37 @@ func GetNotifications(ctx context.Context, params *dto.GetNotificationsRequest) 
 	offset := params.PageRequest.Offset()
 
 	// Check cache
-
-	// Get total number of notifications (optimized with index)
-	var total int
-	err := databaseManager.QueryRow(ctx, `
-		SELECT COUNT(*) FROM notifications WHERE user_id = $1 AND deleted_at IS NULL`,
-		userID).Scan(&total)
-	if err != nil {
-		return nil, errors.New("failed to count notifications: " + err.Error())
+	cached, err := UserNotificationsCache.Get(ctx, userID)
+	if err == nil {
+		allNotifications := cached.Notifications
+		total := len(allNotifications)
+		start := offset
+		end := offset + limit
+		if start > total {
+			start = total
+		}
+		if end > total {
+			end = total
+		}
+		sliced := allNotifications[start:end]
+		pageInfo := params.PageRequest.BuildResponse(total)
+		return &dto.GetNotificationsResponse{
+			Code:          200,
+			Message:       "notifications retrieved successfully",
+			Notifications: sliced,
+			Pagination:    pageInfo,
+		}, nil
+	} else if !errors.Is(err, cache.Miss) {
+		rlog.Warn("cache get error", "err", err)
 	}
 
-	// Get notifications (use prepared stmt if frequent)
+	// Cache miss or error: fetch all from DB
 	rows, err := databaseManager.Query(ctx, `
 		SELECT id, user_id, organization_id, title, message, type, category, data, priority, read_at, sent_at, created_at, updated_at
 		FROM notifications
 		WHERE user_id = $1 AND deleted_at IS NULL
-		ORDER BY created_at DESC
-		LIMIT $2 OFFSET $3`,
-		userID, limit, offset)
+		ORDER BY created_at DESC`,
+		userIDStr)
 	if err != nil {
 		return nil, errors.New("failed to get notifications: " + err.Error())
 	}
@@ -235,29 +256,52 @@ func GetNotifications(ctx context.Context, params *dto.GetNotificationsRequest) 
 		return nil, errors.New("failed to iterate over notifications: " + err.Error())
 	}
 
+	// Set cache
+	if err := UserNotificationsCache.Set(ctx, userID, CachedUserNotifications{Notifications: notifications}); err != nil {
+		rlog.Warn("failed to set cache", "err", err)
+	}
+
+	// Apply pagination
+	total := len(notifications)
+	start := offset
+	end := offset + limit
+	if start > total {
+		start = total
+	}
+	if end > total {
+		end = total
+	}
+	sliced := notifications[start:end]
+
 	// Build pagination response
 	pageInfo := params.PageRequest.BuildResponse(total)
 
 	return &dto.GetNotificationsResponse{
 		Code:          200,
 		Message:       "notifications retrieved successfully",
-		Notifications: notifications,
+		Notifications: sliced,
 		Pagination:    pageInfo,
 	}, nil
 }
 
 //encore:api auth method=DELETE path=/notifications
 func DeleteNotifications(ctx context.Context) (*dto.DeleteNotificationsResponse, error) {
-	userID, _ := auth.UserID()
-	if userID == "" {
+	userIDStr, _ := auth.UserID()
+	if userIDStr == "" {
 		return nil, errors.New("unauthorized")
 	}
+	userID := auth.UID(userIDStr)
 
 	// Soft-delete all notifications for user
 	_, err := databaseManager.Exec(ctx, `
-		UPDATE notifications SET deleted_at = NOW() WHERE user_id = $1 AND deleted_at IS NULL`, userID)
+		UPDATE notifications SET deleted_at = NOW() WHERE user_id = $1 AND deleted_at IS NULL`, userIDStr)
 	if err != nil {
 		return nil, errors.New("failed to delete notifications: " + err.Error())
+	}
+
+	// Invalidate cache
+	if _, err := UserNotificationsCache.Delete(ctx, userID); err != nil && !errors.Is(err, cache.Miss) {
+		rlog.Warn("failed to invalidate cache after delete", "err", err)
 	}
 
 	rlog.Info("Deleted notifications", "user_id", userID)
@@ -270,19 +314,25 @@ func DeleteNotifications(ctx context.Context) (*dto.DeleteNotificationsResponse,
 
 //encore:api auth method=PATCH path=/notifications/mark-read
 func MarkAllNotificationRead(ctx context.Context) (*dto.MarkAllNotificationReadResponse, error) {
-	userID, _ := auth.UserID()
-	if userID == "" {
+	userIDStr, _ := auth.UserID()
+	if userIDStr == "" {
 		return nil, errors.New("unauthorized")
 	}
+	userID := auth.UID(userIDStr)
 
 	// Mark all unread notifications as read (optimized to only update unread)
 	_, err := databaseManager.Exec(ctx, `
 		UPDATE notifications
 		SET read_at = $1, updated_at = $2
 		WHERE user_id = $3 AND read_at IS NULL AND deleted_at IS NULL`,
-		time.Now(), time.Now(), userID)
+		time.Now(), time.Now(), userIDStr)
 	if err != nil {
 		return nil, errors.New("failed to mark notifications as read: " + err.Error())
+	}
+
+	// Invalidate cache
+	if _, err := UserNotificationsCache.Delete(ctx, userID); err != nil && !errors.Is(err, cache.Miss) {
+		rlog.Warn("failed to invalidate cache after mark all read", "err", err)
 	}
 
 	rlog.Info("Marked notifications as read", "user_id", userID)
@@ -295,10 +345,11 @@ func MarkAllNotificationRead(ctx context.Context) (*dto.MarkAllNotificationReadR
 
 //encore:api auth method=PATCH path=/notifications/mark-read/:id
 func MarkNotificationRead(ctx context.Context, id string) (*dto.MarkNotificationReadResponse, error) {
-	userID, _ := auth.UserID()
-	if userID == "" {
+	userIDStr, _ := auth.UserID()
+	if userIDStr == "" {
 		return nil, errors.New("unauthorized")
 	}
+	userID := auth.UID(userIDStr)
 
 	// Start transaction for consistency
 	tx, err := databaseManager.Begin(ctx)
@@ -311,7 +362,7 @@ func MarkNotificationRead(ctx context.Context, id string) (*dto.MarkNotification
 	var count int
 	err = tx.QueryRow(ctx, `
 		SELECT COUNT(*) FROM notifications WHERE id = $1 AND user_id = $2 AND deleted_at IS NULL`,
-		id, userID).Scan(&count)
+		id, userIDStr).Scan(&count)
 	if err != nil {
 		return nil, errors.New("failed to verify notification ownership: " + err.Error())
 	}
@@ -332,6 +383,11 @@ func MarkNotificationRead(ctx context.Context, id string) (*dto.MarkNotification
 	// Commit transaction
 	if err = tx.Commit(); err != nil {
 		return nil, errors.New("failed to commit transaction: " + err.Error())
+	}
+
+	// Invalidate cache
+	if _, err := UserNotificationsCache.Delete(ctx, userID); err != nil && !errors.Is(err, cache.Miss) {
+		rlog.Warn("failed to invalidate cache after mark read", "err", err)
 	}
 
 	rlog.Info("Marked notification as read", "notification_id", id, "user_id", userID)
@@ -364,7 +420,7 @@ func SendNotification(ctx context.Context, event *entities.NotificationEvent) er
 		if err != nil {
 			return err
 		}
-		sseHub.SendTo(event.Id, jsonEvent) // Assume event has UserId
+		sseHub.SendTo(event.UserId, jsonEvent) // Assume event has UserId
 		rlog.Info("Sending in-app notification via WS", "event_id", event.Id)
 	default:
 		rlog.Warn("Unknown notification type", "type", event.Type)
@@ -378,6 +434,11 @@ func SendNotification(ctx context.Context, event *entities.NotificationEvent) er
 		now, now, event.Id)
 	if err != nil {
 		rlog.Error("failed to update sent_at", "err", err)
+	}
+
+	// Invalidate cache for the user
+	if _, err := UserNotificationsCache.Delete(ctx, auth.UID(event.UserId)); err != nil && !errors.Is(err, cache.Miss) {
+		rlog.Warn("failed to invalidate cache after send", "err", err)
 	}
 
 	// Retry logic is handled by pubsub retry policy
