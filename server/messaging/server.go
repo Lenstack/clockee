@@ -22,7 +22,10 @@ import (
 var (
 	MessagingEventManager = pubsub.NewTopic[*entities.MessagingEvent]("messaging-events", pubsub.TopicConfig{DeliveryGuarantee: pubsub.AtLeastOnce})
 	cacheManager          = cache.NewCluster("cache-messaging-events", cache.ClusterConfig{EvictionPolicy: cache.AllKeysLRU})
-	IdempotencyKeyspace   = cache.NewStringKeyspace[string](cacheManager, cache.KeyspaceConfig{
+)
+
+var (
+	IdempotencyKeyspace = cache.NewStringKeyspace[string](cacheManager, cache.KeyspaceConfig{
 		KeyPattern:    ":key",
 		DefaultExpiry: cache.ExpireIn(24 * time.Hour),
 	})
