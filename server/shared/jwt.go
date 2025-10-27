@@ -74,7 +74,7 @@ func ValidateJWT(tokenString string, secretKey string) (*PayloadJWT, error) {
 
 	// Parse the token
 	payload := &PayloadJWT{}
-	token, err := jwt.ParseWithClaims(tokenString, payload, func(token *jwt.Token) (interface{}, error) {
+	token, err := jwt.ParseWithClaims(tokenString, payload, func(token *jwt.Token) (any, error) {
 		// Verify the signing method is HS256
 		if _, ok := token.Method.(*jwt.SigningMethodHMAC); !ok {
 			return nil, errors.New("unexpected signing method")

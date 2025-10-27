@@ -153,7 +153,7 @@ type ContactInfo struct {
 	Name      ContactName  `json:"name"`
 	Phones    []Phone      `json:"phones,omitempty"`
 	Emails    []Email      `json:"emails,omitempty"`
-	Org       Organization `json:"org,omitempty"`
+	Org       Organization `json:"org"`
 	Addresses []Address    `json:"addresses,omitempty"`
 	Websites  []Website    `json:"websites,omitempty"`
 	Birthday  string       `json:"birthday,omitempty"`
@@ -246,7 +246,7 @@ type InteractiveObject struct {
 type InteractiveHeader struct {
 	Type  string           `json:"type"` // Possible values: text, image, video, document
 	Text  string           `json:"text,omitempty"`
-	Media InteractiveMedia `json:"media,omitempty"`
+	Media InteractiveMedia `json:"media"`
 }
 
 type InteractiveMedia struct {
@@ -333,9 +333,10 @@ type ListRow struct {
 }
 
 type SendCarouselMessageRequest struct {
-	PhoneNumber string `json:"phone_number"`
-	// Carousel structure is complex and depends on interactive messages with product lists
-	// Refer to WhatsApp Business API documentation for details
+	PhoneNumber        string   `json:"phone_number"`
+	Body               string   `json:"body"`
+	CatalogID          string   `json:"catalog_id"`
+	ProductRetailerIDs []string `json:"product_retailer_ids"`
 }
 
 type SendButtonMessageRequest struct {
@@ -349,7 +350,7 @@ type SendButtonMessageRequest struct {
 type ButtonHeader struct {
 	Type  string           `json:"type"` // Possible values: text, image, video, document
 	Text  string           `json:"text,omitempty"`
-	Media InteractiveMedia `json:"media,omitempty"`
+	Media InteractiveMedia `json:"media"`
 }
 
 type ButtonBody struct {
@@ -415,7 +416,7 @@ type SendSurveyMessageRequest struct {
 
 const messageAPIEndpoint = "https://graph.facebook.com/%s/%s/messages"
 
-func (wb *WhatsappBusiness) sendMessage(ctx context.Context, payload interface{}) error {
+func (wb *WhatsappBusiness) sendMessage(ctx context.Context, payload any) error {
 	apiURL := fmt.Sprintf(messageAPIEndpoint, wb.ApiVersion, wb.PhoneNumberId)
 
 	payloadBytes, err := json.Marshal(payload)
@@ -453,7 +454,7 @@ func (wb *WhatsappBusiness) sendMessage(ctx context.Context, payload interface{}
 }
 
 func (wb *WhatsappBusiness) SendTextMessage(ctx context.Context, req SendTextMessageRequest) error {
-	payload := map[string]interface{}{
+	payload := map[string]any{
 		"messaging_product": "whatsapp",
 		"recipient_type":    "individual",
 		"to":                req.PhoneNumber,
@@ -466,7 +467,7 @@ func (wb *WhatsappBusiness) SendTextMessage(ctx context.Context, req SendTextMes
 }
 
 func (wb *WhatsappBusiness) SendImageMessage(ctx context.Context, req SendImageMessageRequest) error {
-	payload := map[string]interface{}{
+	payload := map[string]any{
 		"messaging_product": "whatsapp",
 		"recipient_type":    "individual",
 		"to":                req.PhoneNumber,
@@ -482,7 +483,7 @@ func (wb *WhatsappBusiness) SendImageMessage(ctx context.Context, req SendImageM
 }
 
 func (wb *WhatsappBusiness) SendVideoMessage(ctx context.Context, req SendVideoMessageRequest) error {
-	payload := map[string]interface{}{
+	payload := map[string]any{
 		"messaging_product": "whatsapp",
 		"recipient_type":    "individual",
 		"to":                req.PhoneNumber,
@@ -498,7 +499,7 @@ func (wb *WhatsappBusiness) SendVideoMessage(ctx context.Context, req SendVideoM
 }
 
 func (wb *WhatsappBusiness) SendAudioMessage(ctx context.Context, req SendAudioMessageRequest) error {
-	payload := map[string]interface{}{
+	payload := map[string]any{
 		"messaging_product": "whatsapp",
 		"recipient_type":    "individual",
 		"to":                req.PhoneNumber,
@@ -511,7 +512,7 @@ func (wb *WhatsappBusiness) SendAudioMessage(ctx context.Context, req SendAudioM
 }
 
 func (wb *WhatsappBusiness) SendDocumentMessage(ctx context.Context, req SendDocumentMessageRequest) error {
-	payload := map[string]interface{}{
+	payload := map[string]any{
 		"messaging_product": "whatsapp",
 		"recipient_type":    "individual",
 		"to":                req.PhoneNumber,
@@ -530,21 +531,21 @@ func (wb *WhatsappBusiness) SendDocumentMessage(ctx context.Context, req SendDoc
 }
 
 func (wb *WhatsappBusiness) SendLocationMessage(ctx context.Context, req SendLocationMessageRequest) error {
-	payload := map[string]interface{}{
+	payload := map[string]any{
 		"messaging_product": "whatsapp",
 		"recipient_type":    "individual",
 		"to":                req.PhoneNumber,
 		"type":              "location",
-		"location": map[string]interface{}{
+		"location": map[string]any{
 			"latitude":  req.Latitude,
 			"longitude": req.Longitude,
 		},
 	}
 	if req.Name != "" {
-		payload["location"].(map[string]interface{})["name"] = req.Name
+		payload["location"].(map[string]any)["name"] = req.Name
 	}
 	if req.Address != "" {
-		payload["location"].(map[string]interface{})["address"] = req.Address
+		payload["location"].(map[string]any)["address"] = req.Address
 	}
 	return wb.sendMessage(ctx, payload)
 }
@@ -553,7 +554,7 @@ func (wb *WhatsappBusiness) SendContactMessage(ctx context.Context, req SendCont
 	if len(req.Contacts) == 0 {
 		return fmt.Errorf("at least one contact is required")
 	}
-	payload := map[string]interface{}{
+	payload := map[string]any{
 		"messaging_product": "whatsapp",
 		"recipient_type":    "individual",
 		"to":                req.PhoneNumber,
@@ -564,24 +565,24 @@ func (wb *WhatsappBusiness) SendContactMessage(ctx context.Context, req SendCont
 }
 
 func (wb *WhatsappBusiness) SendTemplateMessage(ctx context.Context, req SendTemplateMessageRequest) error {
-	payload := map[string]interface{}{
+	payload := map[string]any{
 		"messaging_product": "whatsapp",
 		"recipient_type":    "individual",
 		"to":                req.PhoneNumber,
 		"type":              "template",
-		"template": map[string]interface{}{
+		"template": map[string]any{
 			"name":     req.Template.Name,
 			"language": req.Template.Language,
 		},
 	}
 	if len(req.Template.Components) > 0 {
-		payload["template"].(map[string]interface{})["components"] = req.Template.Components
+		payload["template"].(map[string]any)["components"] = req.Template.Components
 	}
 	return wb.sendMessage(ctx, payload)
 }
 
 func (wb *WhatsappBusiness) SendInteractiveMessage(ctx context.Context, req SendInteractiveMessageRequest) error {
-	payload := map[string]interface{}{
+	payload := map[string]any{
 		"messaging_product": "whatsapp",
 		"recipient_type":    "individual",
 		"to":                req.PhoneNumber,
@@ -592,62 +593,99 @@ func (wb *WhatsappBusiness) SendInteractiveMessage(ctx context.Context, req Send
 }
 
 func (wb *WhatsappBusiness) SendListMessage(ctx context.Context, req SendListMessageRequest) error {
-	payload := map[string]interface{}{
+	payload := map[string]any{
 		"messaging_product": "whatsapp",
 		"recipient_type":    "individual",
 		"to":                req.PhoneNumber,
 		"type":              "list",
-		"list": map[string]interface{}{
+		"list": map[string]any{
 			"body":   req.Body,
 			"action": req.Action,
 		},
 	}
 	if req.Header != nil {
-		payload["list"].(map[string]interface{})["header"] = req.Header
+		payload["list"].(map[string]any)["header"] = req.Header
 	}
 	if req.Footer != nil {
-		payload["list"].(map[string]interface{})["footer"] = req.Footer
+		payload["list"].(map[string]any)["footer"] = req.Footer
 	}
 	return wb.sendMessage(ctx, payload)
 }
 
 func (wb *WhatsappBusiness) SendCarouselMessage(ctx context.Context, req SendCarouselMessageRequest) error {
-	// Carousel messages are implemented using interactive messages with product lists.
-	// The structure is complex and requires careful construction based on the API documentation.
-	// This is a placeholder implementation and needs further refinement.
-	return fmt.Errorf("carousel message functionality needs implementation using interactive messages with product lists")
+	if len(req.ProductRetailerIDs) < 2 || len(req.ProductRetailerIDs) > 10 {
+		return fmt.Errorf("must provide between 2 and 10 product retailer IDs")
+	}
+	if req.Body == "" {
+		return fmt.Errorf("body text is required")
+	}
+	if req.CatalogID == "" {
+		return fmt.Errorf("catalog ID is required")
+	}
+
+	cards := []map[string]any{}
+	for i, productID := range req.ProductRetailerIDs {
+		cards = append(cards, map[string]any{
+			"card_index": i,
+			"type":       "product",
+			"action": map[string]string{
+				"product_retailer_id": productID,
+				"catalog_id":          req.CatalogID,
+			},
+		})
+	}
+
+	interactive := map[string]any{
+		"type": "carousel",
+		"body": map[string]string{
+			"text": req.Body,
+		},
+		"action": map[string]any{
+			"cards": cards,
+		},
+	}
+
+	payload := map[string]any{
+		"messaging_product": "whatsapp",
+		"recipient_type":    "individual",
+		"to":                req.PhoneNumber,
+		"type":              "interactive",
+		"interactive":       interactive,
+	}
+
+	return wb.sendMessage(ctx, payload)
 }
 
 func (wb *WhatsappBusiness) SendButtonMessage(ctx context.Context, req SendButtonMessageRequest) error {
-	payload := map[string]interface{}{
+	payload := map[string]any{
 		"messaging_product": "whatsapp",
 		"recipient_type":    "individual",
 		"to":                req.PhoneNumber,
 		"type":              "button",
-		"button": map[string]interface{}{
+		"button": map[string]any{
 			"body":   req.Body,
 			"action": req.Action,
 		},
 	}
 	if req.Header != nil {
-		payload["button"].(map[string]interface{})["header"] = req.Header
+		payload["button"].(map[string]any)["header"] = req.Header
 	}
 	if req.Footer != nil {
-		payload["button"].(map[string]interface{})["footer"] = req.Footer
+		payload["button"].(map[string]any)["footer"] = req.Footer
 	}
 	return wb.sendMessage(ctx, payload)
 }
 
 func (wb *WhatsappBusiness) SendQuickReplyMessage(ctx context.Context, req SendQuickReplyMessageRequest) error {
-	payload := map[string]interface{}{
+	payload := map[string]any{
 		"messaging_product": "whatsapp",
 		"recipient_type":    "individual",
 		"to":                req.PhoneNumber,
 		"type":              "interactive",
-		"interactive": map[string]interface{}{
+		"interactive": map[string]any{
 			"type": "button",
 			"body": req.Body,
-			"action": map[string]interface{}{
+			"action": map[string]any{
 				"buttons": req.Action.Buttons,
 			},
 		},
@@ -656,7 +694,7 @@ func (wb *WhatsappBusiness) SendQuickReplyMessage(ctx context.Context, req SendQ
 }
 
 func (wb *WhatsappBusiness) SendStickerMessage(ctx context.Context, req SendStickerMessageRequest) error {
-	payload := map[string]interface{}{
+	payload := map[string]any{
 		"messaging_product": "whatsapp",
 		"recipient_type":    "individual",
 		"to":                req.PhoneNumber,
@@ -673,12 +711,12 @@ func (wb *WhatsappBusiness) SendStickerMessage(ctx context.Context, req SendStic
 }
 
 func (wb *WhatsappBusiness) SendPollMessage(ctx context.Context, req SendPollMessageRequest) error {
-	payload := map[string]interface{}{
+	payload := map[string]any{
 		"messaging_product": "whatsapp",
 		"recipient_type":    "individual",
 		"to":                req.PhoneNumber,
 		"type":              "poll",
-		"poll": map[string]interface{}{
+		"poll": map[string]any{
 			"name":    req.Name,
 			"options": req.Options,
 		},
@@ -817,7 +855,7 @@ type WhatsappWebhookContactObject struct {
 	Emails    []WhatsappWebhookEmailAddress     `json:"emails,omitempty"`
 	Imps      []WhatsappWebhookIm               `json:"imps,omitempty"`
 	Name      WhatsappWebhookNameObject         `json:"name"`
-	Org       WhatsappWebhookOrganizationObject `json:"org,omitempty"`
+	Org       WhatsappWebhookOrganizationObject `json:"org"`
 	Phones    []WhatsappWebhookPhoneObject      `json:"phones,omitempty"`
 	Urls      []WhatsappWebhookUrlObject        `json:"urls,omitempty"`
 }

@@ -140,7 +140,7 @@ func (h *WSHub) cleanupInactiveClients() {
 			return
 		case <-ticker.C:
 			now := time.Now()
-			h.clients.Range(func(key, _ interface{}) bool {
+			h.clients.Range(func(key, _ any) bool {
 				client := key.(*WSClient)
 				lastActive, _ := client.lastActive.Load().(time.Time)
 				if now.Sub(lastActive) > h.config.InactiveTimeout {
@@ -179,7 +179,7 @@ func (h *WSHub) run() {
 		case client := <-h.unregister:
 			h.handleUnregister(client)
 		case <-h.shutdown:
-			h.clients.Range(func(key, _ interface{}) bool {
+			h.clients.Range(func(key, _ any) bool {
 				h.handleUnregister(key.(*WSClient))
 				return true
 			})
@@ -303,7 +303,7 @@ func (h *WSHub) handleBroadcast(topic string, ch chan WSMessage) {
 			}
 			if tcRaw, ok := h.subscriptions.Load(topic); ok {
 				tc := tcRaw.(*topicClients)
-				tc.clients.Range(func(key, _ interface{}) bool {
+				tc.clients.Range(func(key, _ any) bool {
 					c := key.(*WSClient)
 					select {
 					case c.send <- msg:
