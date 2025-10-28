@@ -8,7 +8,6 @@ import (
 	"net/http"
 	"time"
 
-	"encore.app/server/notifications"
 	"encore.app/server/shared"
 	"encore.app/server/shared/dto"
 	"encore.app/server/shared/entities"
@@ -1142,7 +1141,7 @@ func handleInvoicePaymentFailed(ctx context.Context, inv *stripe.Invoice) error 
 func handleSubscriptionTrialWillEnd(ctx context.Context, sub *stripe.Subscription) error {
 	// Send notification or email about trial ending
 	// For example, publish to notifications
-	_, err := notifications.NotificationEventManager.Publish(ctx, &entities.NotificationEvent{
+	_, err := shared.NotificationEventManager.Publish(ctx, &entities.NotificationEvent{
 		Id:        uuid.New().String(),
 		Type:      "subscription_trial_will_end",
 		Data:      json.RawMessage(`{"subscription_id": "` + sub.ID + `", "trial_end": ` + time.Unix(sub.TrialEnd, 0).String() + `}`),

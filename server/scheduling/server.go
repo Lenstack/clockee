@@ -5,12 +5,10 @@ import (
 	"errors"
 	"net/http"
 
-	"encore.app/server/notifications"
 	"encore.app/server/shared"
 	"encore.app/server/shared/dto"
 	"encore.app/server/shared/entities"
 	"encore.dev/beta/auth"
-	"encore.dev/pubsub"
 	"encore.dev/rlog"
 	"encore.dev/storage/cache"
 	"encore.dev/storage/sqldb"
@@ -18,10 +16,9 @@ import (
 )
 
 var (
-	databaseManager         = sqldb.Named("clockee")
-	wsHub                   = shared.NewWSHub(shared.WSDefaultConfig)
-	cacheManager            = cache.NewCluster("cache-availabilities", cache.ClusterConfig{EvictionPolicy: cache.AllKeysLRU})
-	AppointmentEventManager = pubsub.NewTopic[*entities.AppointmentEvent]("appointment-events", pubsub.TopicConfig{DeliveryGuarantee: pubsub.AtLeastOnce})
+	databaseManager = sqldb.Named("clockee")
+	wsHub           = shared.NewWSHub(shared.WSDefaultConfig)
+	cacheManager    = cache.NewCluster("cache-availabilities", cache.ClusterConfig{EvictionPolicy: cache.AllKeysLRU})
 )
 
 //encore:api auth raw method=GET path=/ws/appointments
@@ -64,7 +61,7 @@ func CreateAppointment(ctx context.Context, req *dto.CreateAppointmentRequest) (
 		return nil, errors.New("unauthorized")
 	}
 
-	_, err := notifications.NotificationEventManager.Publish(ctx, &entities.NotificationEvent{
+	_, err := shared.NotificationEventManager.Publish(ctx, &entities.NotificationEvent{
 		Id: uuid.New().String(),
 	})
 	if err != nil {

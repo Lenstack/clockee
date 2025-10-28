@@ -18,4 +18,16 @@ var (
 			DeliveryGuarantee: pubsub.AtLeastOnce,
 		},
 	)
+	NotificationEventManager = pubsub.NewTopic[*entities.NotificationEvent](
+		"notification-events",
+		pubsub.TopicConfig{
+			DeliveryGuarantee: pubsub.AtLeastOnce,
+		},
+	)
+	AppointmentEventManager = pubsub.NewTopic[*entities.AppointmentEvent](
+		"appointment-events",
+		pubsub.TopicConfig{
+			DeliveryGuarantee: pubsub.AtLeastOnce,
+		},
+	)
 )

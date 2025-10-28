@@ -14,6 +14,7 @@ import (
 
 	"encore.app/server/shared"
 	"encore.app/server/shared/entities"
+	"encore.dev/pubsub"
 	"encore.dev/rlog"
 	"encore.dev/storage/cache"
 	"encore.dev/storage/sqldb"
@@ -24,6 +25,15 @@ var (
 	databaseManager = sqldb.Named("clockee")
 	cacheManager    = cache.NewCluster("cache-messaging-events", cache.ClusterConfig{EvictionPolicy: cache.AllKeysLRU})
 )
+
+var _ = pubsub.NewSubscription(shared.OutgoingMessagingEventManager, "notification-events", pubsub.SubscriptionConfig[*entities.OutgoingMessagingEvent]{
+	Handler: SendOutgoingMessagingEvent,
+	RetryPolicy: &pubsub.RetryPolicy{
+		MaxRetries: 5,
+		MinBackoff: time.Second,
+		MaxBackoff: time.Minute,
+	},
+})
 
 var (
 	IdempotencyKeyspace = cache.NewStringKeyspace[string](cacheManager, cache.KeyspaceConfig{
@@ -344,4 +354,9 @@ func (s *WebStrategy) Webhook(ctx context.Context, w http.ResponseWriter, r *htt
 	}
 
 	return handleIdempotency(ctx, "web", organizationId, body, event)
+}
+
+func SendOutgoingMessagingEvent(ctx context.Context, event *entities.OutgoingMessagingEvent) error {
+	rlog.Info("Sending outgoing messaging event", "event", event)
+	return nil
 }

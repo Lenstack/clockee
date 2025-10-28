@@ -20,10 +20,9 @@ import (
 )
 
 var (
-	databaseManager          = sqldb.Named("clockee")
-	sseHub                   = shared.NewSSEHub(shared.SSEDefaultConfig)
-	cacheManager             = cache.NewCluster("cache-notifications", cache.ClusterConfig{EvictionPolicy: cache.AllKeysLRU})
-	NotificationEventManager = pubsub.NewTopic[*entities.NotificationEvent]("notification-events", pubsub.TopicConfig{DeliveryGuarantee: pubsub.AtLeastOnce})
+	databaseManager = sqldb.Named("clockee")
+	sseHub          = shared.NewSSEHub(shared.SSEDefaultConfig)
+	cacheManager    = cache.NewCluster("cache-notifications", cache.ClusterConfig{EvictionPolicy: cache.AllKeysLRU})
 )
 
 type CachedUserNotifications struct {
@@ -36,7 +35,7 @@ var UserNotificationsCache = cache.NewStructKeyspace[auth.UID, CachedUserNotific
 })
 
 // Subscribe to notification events and handle them with SendNotification
-var _ = pubsub.NewSubscription(NotificationEventManager, "notification-events", pubsub.SubscriptionConfig[*entities.NotificationEvent]{
+var _ = pubsub.NewSubscription(shared.NotificationEventManager, "notification-events", pubsub.SubscriptionConfig[*entities.NotificationEvent]{
 	Handler: SendNotification,
 	RetryPolicy: &pubsub.RetryPolicy{ // Added retry policy for reliability
 		MaxRetries: 5,
@@ -149,7 +148,7 @@ func CreateNotification(ctx context.Context, req *dto.CreateNotificationRequest)
 		sseHub.SendTo(req.UserId, jsonNotification)
 	} else {
 		// Publish to pubsub for async processing
-		_, err = NotificationEventManager.Publish(ctx, &entities.NotificationEvent{
+		_, err = shared.NotificationEventManager.Publish(ctx, &entities.NotificationEvent{
 			Id:             notification.Id,
 			UserId:         notification.UserId,
 			OrganizationId: notification.OrganizationId,
