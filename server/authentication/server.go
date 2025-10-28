@@ -263,7 +263,7 @@ func SignIn(ctx context.Context, req *dto.SignInRequest) (*dto.SignInResponse, e
 	}
 
 	// Publish SignIn Notification
-	_, err = shared.NotificationEventManager.Publish(ctx, &entities.NotificationEvent{
+	_, err = shared.IncomingNotificationEventManager.Publish(ctx, &entities.IncomingNotificationEvent{
 		Id: uuid.New().String(),
 	})
 	if err != nil {

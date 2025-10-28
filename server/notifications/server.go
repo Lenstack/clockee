@@ -35,7 +35,7 @@ var UserNotificationsCache = cache.NewStructKeyspace[auth.UID, CachedUserNotific
 })
 
 // Subscribe to notification events and handle them with SendNotification
-var _ = pubsub.NewSubscription(shared.NotificationEventManager, "notification-events", pubsub.SubscriptionConfig[*entities.NotificationEvent]{
+var _ = pubsub.NewSubscription(shared.IncomingNotificationEventManager, "incoming-notification-events", pubsub.SubscriptionConfig[*entities.IncomingNotificationEvent]{
 	Handler: SendNotification,
 	RetryPolicy: &pubsub.RetryPolicy{ // Added retry policy for reliability
 		MaxRetries: 5,
@@ -148,7 +148,7 @@ func CreateNotification(ctx context.Context, req *dto.CreateNotificationRequest)
 		sseHub.SendTo(req.UserId, jsonNotification)
 	} else {
 		// Publish to pubsub for async processing
-		_, err = shared.NotificationEventManager.Publish(ctx, &entities.NotificationEvent{
+		_, err = shared.IncomingNotificationEventManager.Publish(ctx, &entities.IncomingNotificationEvent{
 			Id:             notification.Id,
 			UserId:         notification.UserId,
 			OrganizationId: notification.OrganizationId,
@@ -398,7 +398,7 @@ func MarkNotificationRead(ctx context.Context, id string) (*dto.MarkNotification
 }
 
 // SendNotification handles sending notifications to users.
-func SendNotification(ctx context.Context, event *entities.NotificationEvent) error {
+func SendNotification(ctx context.Context, event *entities.IncomingNotificationEvent) error {
 	rlog.Info("Processing notification event", "event_id", event.Id)
 
 	// Implement multi-channel sending based on event.Type

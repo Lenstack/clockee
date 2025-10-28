@@ -22,7 +22,7 @@ type Notification struct {
 	DeletedAt      time.Time       `json:"deleted_at,omitzero"`
 }
 
-type NotificationEvent struct {
+type IncomingNotificationEvent struct {
 	Id             string          `json:"id"`
 	UserId         string          `json:"user_id"`
 	OrganizationId string          `json:"organization_id,omitempty"`

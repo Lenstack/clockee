@@ -18,8 +18,8 @@ var (
 			DeliveryGuarantee: pubsub.AtLeastOnce,
 		},
 	)
-	NotificationEventManager = pubsub.NewTopic[*entities.NotificationEvent](
-		"notification-events",
+	IncomingNotificationEventManager = pubsub.NewTopic[*entities.IncomingNotificationEvent](
+		"incoming-notification-events",
 		pubsub.TopicConfig{
 			DeliveryGuarantee: pubsub.AtLeastOnce,
 		},
@@ -32,6 +32,12 @@ var (
 	)
 	PaymentEventManager = pubsub.NewTopic[*entities.PaymentEvent](
 		"payment-events",
+		pubsub.TopicConfig{
+			DeliveryGuarantee: pubsub.AtLeastOnce,
+		},
+	)
+	UsageEventManager = pubsub.NewTopic[*entities.UsageEvent](
+		"usage-events",
 		pubsub.TopicConfig{
 			DeliveryGuarantee: pubsub.AtLeastOnce,
 		},

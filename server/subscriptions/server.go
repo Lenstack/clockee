@@ -1141,7 +1141,7 @@ func handleInvoicePaymentFailed(ctx context.Context, inv *stripe.Invoice) error 
 func handleSubscriptionTrialWillEnd(ctx context.Context, sub *stripe.Subscription) error {
 	// Send notification or email about trial ending
 	// For example, publish to notifications
-	_, err := shared.NotificationEventManager.Publish(ctx, &entities.NotificationEvent{
+	_, err := shared.IncomingNotificationEventManager.Publish(ctx, &entities.IncomingNotificationEvent{
 		Id:        uuid.New().String(),
 		Type:      "subscription_trial_will_end",
 		Data:      json.RawMessage(`{"subscription_id": "` + sub.ID + `", "trial_end": ` + time.Unix(sub.TrialEnd, 0).String() + `}`),

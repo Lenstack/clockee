@@ -61,7 +61,7 @@ func CreateAppointment(ctx context.Context, req *dto.CreateAppointmentRequest) (
 		return nil, errors.New("unauthorized")
 	}
 
-	_, err := shared.NotificationEventManager.Publish(ctx, &entities.NotificationEvent{
+	_, err := shared.IncomingNotificationEventManager.Publish(ctx, &entities.IncomingNotificationEvent{
 		Id: uuid.New().String(),
 	})
 	if err != nil {
