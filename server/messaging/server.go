@@ -73,6 +73,10 @@ func ParseWebhookEvent(r *http.Request) (*entities.IncomingMessagingEvent, error
 		return nil, err
 	}
 
+	shared.NotificationEventManager.Publish(r.Context(), &entities.NotificationEvent{
+		Id: uuid.NewString(),
+	})
+
 	return &entities.IncomingMessagingEvent{
 		Id:      uuid.NewString(),
 		Payload: body,
