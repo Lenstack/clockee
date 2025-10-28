@@ -38,5 +38,7 @@ func ProcessIncomingMessagingEvent(ctx context.Context, event *entities.Incoming
 		Id: uuid.NewString(),
 	})
 
+	shared.IncomingUsageEventManager.Publish(ctx, &entities.IncomingUsageEvent{})
+
 	return nil
 }
