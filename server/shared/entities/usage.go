@@ -3,5 +3,5 @@ package entities
 type Usage struct {
 }
 
-type UsageEvent struct {
+type IncomingUsageEvent struct {
 }

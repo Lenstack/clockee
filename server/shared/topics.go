@@ -30,18 +30,13 @@ var IncomingPaymentEvents = pubsub.NewTopic[*entities.IncomingPaymentEvent](
 	pubsub.TopicConfig{DeliveryGuarantee: pubsub.AtLeastOnce},
 )
 
-var OutgoingPaymentEvents = pubsub.NewTopic[*entities.OutgoingPaymentEvent](
-	"outgoing-payment-events",
-	pubsub.TopicConfig{DeliveryGuarantee: pubsub.AtLeastOnce},
-)
-
 var IncomingNotificationEvents = pubsub.NewTopic[*entities.IncomingNotificationEvent](
 	"incoming-notification-events",
 	pubsub.TopicConfig{DeliveryGuarantee: pubsub.AtLeastOnce},
 )
 
-var AIScalationEvents = pubsub.NewTopic[*entities.AIScalationEvent](
-	"ai-scalation-events",
+var AgentScalationEvents = pubsub.NewTopic[*entities.AgentScalationEvent](
+	"agent-scalation-events",
 	pubsub.TopicConfig{DeliveryGuarantee: pubsub.AtLeastOnce},
 )
 
@@ -57,5 +52,10 @@ var CustomerUpdatedEvents = pubsub.NewTopic[*entities.CustomerUpdatedEvent](
 
 var StaffAvailabilityEvents = pubsub.NewTopic[*entities.StaffAvailabilityEvent](
 	"staff-availability-events",
+	pubsub.TopicConfig{DeliveryGuarantee: pubsub.AtLeastOnce},
+)
+
+var IncomingUsageEvents = pubsub.NewTopic[*entities.IncomingUsageEvent](
+	"incoming-usage-events",
 	pubsub.TopicConfig{DeliveryGuarantee: pubsub.AtLeastOnce},
 )
