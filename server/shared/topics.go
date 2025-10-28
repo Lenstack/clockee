@@ -36,8 +36,8 @@ var (
 			DeliveryGuarantee: pubsub.AtLeastOnce,
 		},
 	)
-	UsageEventManager = pubsub.NewTopic[*entities.UsageEvent](
-		"usage-events",
+	IncomingUsageEventManager = pubsub.NewTopic[*entities.UsageEvent](
+		"incoming-usage-events",
 		pubsub.TopicConfig{
 			DeliveryGuarantee: pubsub.AtLeastOnce,
 		},
