@@ -12,8 +12,8 @@ import (
 	"net/http"
 	"time"
 
+	"encore.app/server/shared"
 	"encore.app/server/shared/entities"
-	"encore.dev/pubsub"
 	"encore.dev/rlog"
 	"encore.dev/storage/cache"
 	"encore.dev/storage/sqldb"
@@ -21,10 +21,8 @@ import (
 )
 
 var (
-	databaseManager               = sqldb.Named("clockee")
-	IncomingMessagingEventManager = pubsub.NewTopic[*entities.IncomingMessagingEvent]("incoming-messaging-events", pubsub.TopicConfig{DeliveryGuarantee: pubsub.AtLeastOnce})
-	OutgoingMessagingEventManager = pubsub.NewTopic[*entities.OutgoingMessagingEvent]("outgoing-messaging-events", pubsub.TopicConfig{DeliveryGuarantee: pubsub.AtLeastOnce})
-	cacheManager                  = cache.NewCluster("cache-messaging-events", cache.ClusterConfig{EvictionPolicy: cache.AllKeysLRU})
+	databaseManager = sqldb.Named("clockee")
+	cacheManager    = cache.NewCluster("cache-messaging-events", cache.ClusterConfig{EvictionPolicy: cache.AllKeysLRU})
 )
 
 var (
@@ -137,7 +135,7 @@ func handleIdempotency(ctx context.Context, platform, organizationId string, bod
 		// Proceed anyway
 	}
 
-	_, err = IncomingMessagingEventManager.Publish(ctx, event)
+	_, err = shared.IncomingMessagingEventManager.Publish(ctx, event)
 	if err != nil {
 		rlog.Error("Failed to publish event", "err", err)
 		return fmt.Errorf("failed to publish event: %w", err)
