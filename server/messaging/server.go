@@ -16,10 +16,12 @@ import (
 	"encore.dev/pubsub"
 	"encore.dev/rlog"
 	"encore.dev/storage/cache"
+	"encore.dev/storage/sqldb"
 	"github.com/google/uuid"
 )
 
 var (
+	databaseManager       = sqldb.Named("clockee")
 	MessagingEventManager = pubsub.NewTopic[*entities.MessagingEvent]("messaging-events", pubsub.TopicConfig{DeliveryGuarantee: pubsub.AtLeastOnce})
 	cacheManager          = cache.NewCluster("cache-messaging-events", cache.ClusterConfig{EvictionPolicy: cache.AllKeysLRU})
 )
@@ -41,6 +43,7 @@ var strategies = map[string]IMessagingStrategy{
 	"instagram": &InstagramStrategy{},
 	"messenger": &MessengerStrategy{},
 	"telegram":  &TelegramStrategy{},
+	"web":       &WebStrategy{},
 }
 
 func GetStrategy(platform string) (IMessagingStrategy, error) {
@@ -319,4 +322,27 @@ func (s *TelegramStrategy) Webhook(ctx context.Context, w http.ResponseWriter, r
 	}
 
 	return handleIdempotency(ctx, "telegram", organizationId, body, event)
+}
+
+// WebStrategy implements the MessagingStrategy interface for web.
+type WebStrategy struct{}
+
+func (s *WebStrategy) Verify(ctx context.Context, w http.ResponseWriter, r *http.Request, organizationId string) error {
+	// Web does not require verification, but respond with 200 OK
+	return nil
+}
+
+func (s *WebStrategy) Webhook(ctx context.Context, w http.ResponseWriter, r *http.Request, organizationId string) error {
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
+		return err
+	}
+	r.Body = io.NopCloser(bytes.NewReader(body))
+
+	event, err := ParseWebhookEvent(r)
+	if err != nil {
+		return fmt.Errorf("invalid payload: %w", err)
+	}
+
+	return handleIdempotency(ctx, "web", organizationId, body, event)
 }
