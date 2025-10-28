@@ -34,4 +34,14 @@ type IncomingMessagingEvent struct {
 }
 
 type OutgoingMessagingEvent struct {
+	Id             string
+	EventType      string // e.g., "message_received", "message_sent"
+	OrganizationId string
+	ConversationId string
+	Payload        json.RawMessage
+	Status         string
+	Error          string
+	CreatedAt      *time.Time
+	UpdatedAt      *time.Time
+	ProcessedAt    *time.Time
 }
