@@ -6,26 +6,33 @@ import (
 )
 
 var (
+	IncomingMessagingTopic = "incoming-messaging-events"
+	OutgoingMessagingTopic = "outgoing-messaging-events"
+	NotificationTopic      = "notification-events"
+	AppointmentTopic       = "appointment-events"
+)
+
+var (
 	IncomingMessagingEventManager = pubsub.NewTopic[*entities.IncomingMessagingEvent](
-		"incoming-messaging-events",
+		IncomingMessagingTopic,
 		pubsub.TopicConfig{
 			DeliveryGuarantee: pubsub.AtLeastOnce,
 		},
 	)
 	OutgoingMessagingEventManager = pubsub.NewTopic[*entities.OutgoingMessagingEvent](
-		"outgoing-messaging-events",
+		OutgoingMessagingTopic,
 		pubsub.TopicConfig{
 			DeliveryGuarantee: pubsub.AtLeastOnce,
 		},
 	)
 	NotificationEventManager = pubsub.NewTopic[*entities.NotificationEvent](
-		"notification-events",
+		NotificationTopic,
 		pubsub.TopicConfig{
 			DeliveryGuarantee: pubsub.AtLeastOnce,
 		},
 	)
 	AppointmentEventManager = pubsub.NewTopic[*entities.AppointmentEvent](
-		"appointment-events",
+		AppointmentTopic,
 		pubsub.TopicConfig{
 			DeliveryGuarantee: pubsub.AtLeastOnce,
 		},
