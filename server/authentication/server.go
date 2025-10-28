@@ -268,6 +268,8 @@ func SignIn(ctx context.Context, req *dto.SignInRequest) (*dto.SignInResponse, e
 		UserId:   session.UserId,
 		Type:     "email",
 		Category: "system",
+		Title:    "Sign In",
+		Message:  "You have successfully signed in.",
 	})
 	if err != nil {
 		rlog.Error("failed to publish sign-in notification", "error", err)
