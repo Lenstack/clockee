@@ -30,4 +30,10 @@ var (
 			DeliveryGuarantee: pubsub.AtLeastOnce,
 		},
 	)
+	PaymentEventManager = pubsub.NewTopic[*entities.PaymentEvent](
+		"payment-events",
+		pubsub.TopicConfig{
+			DeliveryGuarantee: pubsub.AtLeastOnce,
+		},
+	)
 )
