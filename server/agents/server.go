@@ -3,9 +3,24 @@ package agents
 import (
 	"context"
 	"errors"
+	"time"
 
+	"encore.app/server/shared"
+	"encore.app/server/shared/entities"
 	"encore.dev/beta/auth"
+	"encore.dev/pubsub"
+	"encore.dev/rlog"
+	"github.com/google/uuid"
 )
+
+var _ = pubsub.NewSubscription(shared.IncomingMessagingEventManager, "incoming-messaging-events", pubsub.SubscriptionConfig[*entities.IncomingMessagingEvent]{
+	Handler: ProcessIncomingMessagingEvent,
+	RetryPolicy: &pubsub.RetryPolicy{ // Added retry policy for reliability
+		MaxRetries: 5,
+		MinBackoff: time.Second,
+		MaxBackoff: time.Minute,
+	},
+})
 
 //encore:api auth method=GET path=/agents
 func GetAgents(ctx context.Context) error {
@@ -13,5 +28,15 @@ func GetAgents(ctx context.Context) error {
 	if userID == "" {
 		return errors.New("unauthorized")
 	}
+	return nil
+}
+
+func ProcessIncomingMessagingEvent(ctx context.Context, event *entities.IncomingMessagingEvent) error {
+	rlog.Info("Processing incoming messaging event", event)
+
+	shared.OutgoingMessagingEventManager.Publish(ctx, &entities.OutgoingMessagingEvent{
+		Id: uuid.NewString(),
+	})
+
 	return nil
 }

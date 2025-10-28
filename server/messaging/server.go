@@ -26,7 +26,7 @@ var (
 	cacheManager    = cache.NewCluster("cache-messaging-events", cache.ClusterConfig{EvictionPolicy: cache.AllKeysLRU})
 )
 
-var _ = pubsub.NewSubscription(shared.OutgoingMessagingEventManager, "notification-events", pubsub.SubscriptionConfig[*entities.OutgoingMessagingEvent]{
+var _ = pubsub.NewSubscription(shared.OutgoingMessagingEventManager, "outgoing-messaging-events", pubsub.SubscriptionConfig[*entities.OutgoingMessagingEvent]{
 	Handler: SendOutgoingMessagingEvent,
 	RetryPolicy: &pubsub.RetryPolicy{
 		MaxRetries: 5,
