@@ -21,10 +21,8 @@ type Appointment struct {
 	UpdatedAt      *time.Time
 }
 
-// AppointmentEvent represents an event related to an appointment.
-type AppointmentEvent struct {
-	Id   string
-	Type AppointmentEventType
+type AppointmentCreatedEvent struct {
+	Id string
 }
 
 type AppointmentStatus string
@@ -35,15 +33,4 @@ const (
 	AppointmentStatusCancelled AppointmentStatus = "cancelled"
 	AppointmentStatusCompleted AppointmentStatus = "completed"
 	AppointmentStatusNoShow    AppointmentStatus = "no_show"
-)
-
-type AppointmentEventType string
-
-const (
-	AppointmentEventCreated     AppointmentEventType = "appointment.created"
-	AppointmentEventCancelled   AppointmentEventType = "appointment.cancelled"
-	AppointmentEventRescheduled AppointmentEventType = "appointment.rescheduled"
-	AppointmentEventConfirmed   AppointmentEventType = "appointment.confirmed"
-	AppointmentEventCompleted   AppointmentEventType = "appointment.completed"
-	AppointmentEventNoShow      AppointmentEventType = "appointment.no_show"
 )
