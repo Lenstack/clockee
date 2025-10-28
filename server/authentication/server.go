@@ -264,7 +264,10 @@ func SignIn(ctx context.Context, req *dto.SignInRequest) (*dto.SignInResponse, e
 
 	// Publish SignIn Notification
 	_, err = shared.IncomingNotificationEventManager.Publish(ctx, &entities.IncomingNotificationEvent{
-		Id: uuid.New().String(),
+		Id:       uuid.New().String(),
+		UserId:   session.UserId,
+		Type:     "email",
+		Category: "system",
 	})
 	if err != nil {
 		rlog.Error("failed to publish sign-in notification", "error", err)
