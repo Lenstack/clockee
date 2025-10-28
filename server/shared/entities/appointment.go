@@ -25,6 +25,11 @@ type AppointmentCreatedEvent struct {
 	Id string
 }
 
+type AppointmentStatusEvent struct {
+	Id     string
+	Status AppointmentStatus
+}
+
 type AppointmentStatus string
 
 const (
