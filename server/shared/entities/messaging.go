@@ -20,7 +20,7 @@ type Messaging struct {
 	UpdatedAt      *time.Time
 }
 
-type MessagingEvent struct {
+type IncomingMessagingEvent struct {
 	Id             string
 	EventType      string // e.g., "message_received", "message_sent"
 	OrganizationId string
@@ -31,4 +31,7 @@ type MessagingEvent struct {
 	CreatedAt      *time.Time
 	UpdatedAt      *time.Time
 	ProcessedAt    *time.Time
+}
+
+type OutgoingMessagingEvent struct {
 }

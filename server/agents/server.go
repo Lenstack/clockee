@@ -10,7 +10,7 @@ import (
 	"encore.dev/pubsub"
 )
 
-var _ = pubsub.NewSubscription(messaging.MessagingEventManager, "messaging-events", pubsub.SubscriptionConfig[*entities.MessagingEvent]{
+var _ = pubsub.NewSubscription(messaging.IncomingMessagingEventManager, "incoming-messaging-events", pubsub.SubscriptionConfig[*entities.IncomingMessagingEvent]{
 	Handler: ProcessMessagingEvent,
 })
 
@@ -24,7 +24,7 @@ func GetAgents(ctx context.Context) error {
 }
 
 // ProcessMessagingEvent handles incoming messaging events and processes them with AI agents.
-func ProcessMessagingEvent(ctx context.Context, event *entities.MessagingEvent) error {
+func ProcessMessagingEvent(ctx context.Context, event *entities.IncomingMessagingEvent) error {
 	userID, _ := auth.UserID()
 	if userID == "" {
 		return errors.New("unauthorized")

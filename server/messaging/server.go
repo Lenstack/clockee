@@ -21,9 +21,10 @@ import (
 )
 
 var (
-	databaseManager       = sqldb.Named("clockee")
-	MessagingEventManager = pubsub.NewTopic[*entities.MessagingEvent]("messaging-events", pubsub.TopicConfig{DeliveryGuarantee: pubsub.AtLeastOnce})
-	cacheManager          = cache.NewCluster("cache-messaging-events", cache.ClusterConfig{EvictionPolicy: cache.AllKeysLRU})
+	databaseManager               = sqldb.Named("clockee")
+	IncomingMessagingEventManager = pubsub.NewTopic[*entities.IncomingMessagingEvent]("incoming-messaging-events", pubsub.TopicConfig{DeliveryGuarantee: pubsub.AtLeastOnce})
+	OutgoingMessagingEventManager = pubsub.NewTopic[*entities.OutgoingMessagingEvent]("outgoing-messaging-events", pubsub.TopicConfig{DeliveryGuarantee: pubsub.AtLeastOnce})
+	cacheManager                  = cache.NewCluster("cache-messaging-events", cache.ClusterConfig{EvictionPolicy: cache.AllKeysLRU})
 )
 
 var (
@@ -54,7 +55,7 @@ func GetStrategy(platform string) (IMessagingStrategy, error) {
 	return strategy, nil
 }
 
-func ParseWebhookEvent(r *http.Request) (*entities.MessagingEvent, error) {
+func ParseWebhookEvent(r *http.Request) (*entities.IncomingMessagingEvent, error) {
 	body, err := io.ReadAll(r.Body)
 	if err != nil {
 		return nil, err
@@ -64,7 +65,7 @@ func ParseWebhookEvent(r *http.Request) (*entities.MessagingEvent, error) {
 		return nil, err
 	}
 
-	return &entities.MessagingEvent{
+	return &entities.IncomingMessagingEvent{
 		Id:      uuid.NewString(),
 		Payload: body,
 	}, nil
@@ -123,7 +124,7 @@ func getSecretToken(ctx context.Context, organizationId, platform string) string
 }
 
 // Helper function to check and set idempotency
-func handleIdempotency(ctx context.Context, platform, organizationId string, body []byte, event *entities.MessagingEvent) error {
+func handleIdempotency(ctx context.Context, platform, organizationId string, body []byte, event *entities.IncomingMessagingEvent) error {
 	hash := sha256.Sum256(body)
 	key := fmt.Sprintf("%s:%s:%s", platform, organizationId, hex.EncodeToString(hash[:]))
 
@@ -136,7 +137,7 @@ func handleIdempotency(ctx context.Context, platform, organizationId string, bod
 		// Proceed anyway
 	}
 
-	_, err = MessagingEventManager.Publish(ctx, event)
+	_, err = IncomingMessagingEventManager.Publish(ctx, event)
 	if err != nil {
 		rlog.Error("Failed to publish event", "err", err)
 		return fmt.Errorf("failed to publish event: %w", err)
