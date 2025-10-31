@@ -4,6 +4,7 @@ import (
 	"sync"
 
 	"github.com/tmc/langchaingo/llms"
+	"github.com/tmc/langchaingo/llms/openai"
 )
 
 type ILLMClient interface {
@@ -39,6 +40,12 @@ func NewLLMClient(options ...LLMOption) *LLMClient {
 	for _, option := range options {
 		option(client)
 	}
+
+	client.llm, _ = openai.New(
+		openai.WithModel(client.Model),
+		openai.WithToken(client.APIKey),
+	)
+
 	return client
 }
 
