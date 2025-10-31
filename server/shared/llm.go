@@ -62,6 +62,12 @@ func WithAPIKey(apiKey string) LLMOption {
 	}
 }
 
+func WithTemperature(temperature float64) LLMOption {
+	return func(client *LLMClient) {
+		client.Temperature = temperature
+	}
+}
+
 func (client *LLMClient) Generate(input string) (string, error) {
 	return "", nil
 }
