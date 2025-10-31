@@ -11,6 +11,7 @@ import (
 type ILLMClient interface {
 	Generate(input string) (string, error)
 	GenerateStream(input string) (<-chan string, error)
+	GenerateWithRAG(input string, context []string) (string, error)
 	GetHistory() ([]string, error)
 	SetHistory(history []string) error
 	ResetHistory()
