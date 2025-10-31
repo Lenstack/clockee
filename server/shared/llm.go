@@ -3,6 +3,7 @@ package shared
 import (
 	"sync"
 
+	"github.com/tmc/langchaingo/embeddings"
 	"github.com/tmc/langchaingo/llms"
 	"github.com/tmc/langchaingo/llms/openai"
 )
@@ -15,6 +16,7 @@ type ILLMClient interface {
 	ResetHistory()
 	GetTools() ([]string, error)
 	SetTools(tools []string) error
+	SetDocument(string) error
 	RunPipeline(pipeline []string) error
 }
 
@@ -28,6 +30,7 @@ type LLMClient struct {
 	llm          llms.Model
 	history      []llms.MessageContent
 	tools        []llms.FunctionDefinition
+	embedder     embeddings.EmbedderImpl
 	mu           sync.Mutex
 }
 
