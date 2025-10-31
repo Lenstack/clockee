@@ -1,10 +1,17 @@
 package shared
 
+import (
+	"sync"
+
+	"github.com/tmc/langchaingo/llms"
+)
+
 type ILLMClient interface {
 	Generate(input string) (string, error)
-	GenerateStream(input string) (chan string, error)
+	GenerateStream(input string) (<-chan string, error)
 	GetHistory() ([]string, error)
 	SetHistory(history []string) error
+	ResetHistory()
 	GetTools() ([]string, error)
 	SetTools(tools []string) error
 }
@@ -12,8 +19,13 @@ type ILLMClient interface {
 type LLMOption func(*LLMClient)
 
 type LLMClient struct {
-	Model  string
-	APIKey string
+	Model        string
+	APIKey       string
+	SystemPrompt string
+	llm          llms.Model
+	history      []llms.MessageContent
+	tools        []llms.FunctionDefinition
+	mu           sync.Mutex
 }
 
 func NewLLMClient(options ...LLMOption) *LLMClient {
@@ -41,4 +53,28 @@ func WithAPIKey(apiKey string) LLMOption {
 
 func (client *LLMClient) Generate(input string) (string, error) {
 	return "", nil
+}
+
+func (client *LLMClient) GenerateStream(input string) (<-chan string, error) {
+	return nil, nil
+}
+
+func (client *LLMClient) GetHistory() ([]string, error) {
+	return nil, nil
+}
+
+func (client *LLMClient) SetHistory(history []string) error {
+	return nil
+}
+
+func (client *LLMClient) ResetHistory() {
+	client.history = nil
+}
+
+func (client *LLMClient) GetTools() ([]string, error) {
+	return nil, nil
+}
+
+func (client *LLMClient) SetTools(tools []string) error {
+	return nil
 }
