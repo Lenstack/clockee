@@ -85,6 +85,8 @@ func (client *LLMClient) SetHistory(history []string) error {
 }
 
 func (client *LLMClient) ResetHistory() {
+	client.mu.Lock()
+	defer client.mu.Unlock()
 	client.history = nil
 }
 
