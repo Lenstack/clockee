@@ -15,6 +15,7 @@ type ILLMClient interface {
 	ResetHistory()
 	GetTools() ([]string, error)
 	SetTools(tools []string) error
+	RunPipeline(pipeline []string) error
 }
 
 type LLMOption func(*LLMClient)
@@ -86,5 +87,9 @@ func (client *LLMClient) GetTools() ([]string, error) {
 }
 
 func (client *LLMClient) SetTools(tools []string) error {
+	return nil
+}
+
+func (client *LLMClient) RunPipeline(pipeline []string) error {
 	return nil
 }
