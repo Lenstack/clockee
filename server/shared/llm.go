@@ -22,6 +22,7 @@ type LLMClient struct {
 	Model        string
 	APIKey       string
 	SystemPrompt string
+	Temperature  float64
 	llm          llms.Model
 	history      []llms.MessageContent
 	tools        []llms.FunctionDefinition
@@ -30,8 +31,10 @@ type LLMClient struct {
 
 func NewLLMClient(options ...LLMOption) *LLMClient {
 	client := &LLMClient{
-		Model:  "",
-		APIKey: "",
+		Model:        "",
+		APIKey:       "",
+		SystemPrompt: "",
+		Temperature:  1.0,
 	}
 	for _, option := range options {
 		option(client)
