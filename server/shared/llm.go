@@ -4,7 +4,9 @@ type ILLMClient interface {
 	Generate(input string) (string, error)
 	GenerateStream(input string) (chan string, error)
 	GetHistory() ([]string, error)
+	SetHistory(history []string) error
 	GetTools() ([]string, error)
+	SetTools(tools []string) error
 }
 
 type LLMOption func(*LLMClient)
