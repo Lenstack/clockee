@@ -14,12 +14,12 @@ import (
 )
 
 var secrets struct {
-	openaiModel  string
-	openaiAPIKey string
+	OpenAIModel  string
+	OpenAIAPIKey string
 }
 
 var (
-	llm = shared.NewLLMClient(shared.WithModel(secrets.openaiModel), shared.WithAPIKey(secrets.openaiAPIKey))
+	llm = shared.NewLLMClient(shared.WithModel(secrets.OpenAIModel), shared.WithAPIKey(secrets.OpenAIAPIKey))
 )
 
 var _ = pubsub.NewSubscription(shared.IncomingMessagingEventManager, "incoming-messaging-events", pubsub.SubscriptionConfig[*entities.IncomingMessagingEvent]{
@@ -42,6 +42,8 @@ func GetAgents(ctx context.Context) error {
 
 func ProcessIncomingMessagingEvent(ctx context.Context, event *entities.IncomingMessagingEvent) error {
 	rlog.Info("Processing incoming messaging event", event)
+
+	llm.Generate("SAY HELLO TO USER")
 
 	shared.OutgoingMessagingEventManager.Publish(ctx, &entities.OutgoingMessagingEvent{
 		Id: uuid.NewString(),
