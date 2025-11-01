@@ -6,6 +6,7 @@ import (
 	"github.com/tmc/langchaingo/embeddings"
 	"github.com/tmc/langchaingo/llms"
 	"github.com/tmc/langchaingo/llms/openai"
+	"github.com/tmc/langchaingo/vectorstores"
 )
 
 type ILLMClient interface {
@@ -31,7 +32,8 @@ type LLMClient struct {
 	llm          llms.Model
 	history      []llms.MessageContent
 	tools        []llms.FunctionDefinition
-	embedder     embeddings.EmbedderImpl
+	embeddings   embeddings.EmbedderImpl
+	vectorstores vectorstores.VectorStore
 	mu           sync.Mutex
 }
 
