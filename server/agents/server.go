@@ -13,6 +13,15 @@ import (
 	"github.com/google/uuid"
 )
 
+var secrets struct {
+	openaiModel  string
+	openaiAPIKey string
+}
+
+var (
+	llm = shared.NewLLMClient(shared.WithModel(secrets.openaiModel), shared.WithAPIKey(secrets.openaiAPIKey))
+)
+
 var _ = pubsub.NewSubscription(shared.IncomingMessagingEventManager, "incoming-messaging-events", pubsub.SubscriptionConfig[*entities.IncomingMessagingEvent]{
 	Handler: ProcessIncomingMessagingEvent,
 	RetryPolicy: &pubsub.RetryPolicy{ // Added retry policy for reliability
