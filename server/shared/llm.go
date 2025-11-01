@@ -32,8 +32,8 @@ type LLMClient struct {
 	llm          llms.Model
 	history      []llms.MessageContent
 	tools        []llms.FunctionDefinition
-	embeddings   embeddings.EmbedderImpl
-	vectorstores vectorstores.VectorStore
+	embedder     embeddings.EmbedderImpl
+	vectorStore  vectorstores.VectorStore
 	mu           sync.Mutex
 }
 
