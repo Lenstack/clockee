@@ -15,22 +15,22 @@ import (
 )
 
 type IWhatsappBusiness interface {
-	SendTextMessage(ctx context.Context, req SendTextMessageRequest) error
-	SendImageMessage(ctx context.Context, req SendImageMessageRequest) error
-	SendVideoMessage(ctx context.Context, req SendVideoMessageRequest) error
-	SendAudioMessage(ctx context.Context, req SendAudioMessageRequest) error
-	SendDocumentMessage(ctx context.Context, req SendDocumentMessageRequest) error
-	SendLocationMessage(ctx context.Context, req SendLocationMessageRequest) error
-	SendContactMessage(ctx context.Context, req SendContactMessageRequest) error
-	SendTemplateMessage(ctx context.Context, req SendTemplateMessageRequest) error
-	SendInteractiveMessage(ctx context.Context, req SendInteractiveMessageRequest) error
-	SendListMessage(ctx context.Context, req SendListMessageRequest) error
-	SendCarouselMessage(ctx context.Context, req SendCarouselMessageRequest) error
-	SendButtonMessage(ctx context.Context, req SendButtonMessageRequest) error
-	SendQuickReplyMessage(ctx context.Context, req SendQuickReplyMessageRequest) error
-	SendStickerMessage(ctx context.Context, req SendStickerMessageRequest) error
-	SendPollMessage(ctx context.Context, req SendPollMessageRequest) error
-	SendSurveyMessage(ctx context.Context, req SendSurveyMessageRequest) error
+	SendTextMessage(ctx context.Context, req WSSendTextMessageRequest) error
+	SendImageMessage(ctx context.Context, req WSSendImageMessageRequest) error
+	SendVideoMessage(ctx context.Context, req WSSendVideoMessageRequest) error
+	SendAudioMessage(ctx context.Context, req WSSendAudioMessageRequest) error
+	SendDocumentMessage(ctx context.Context, req WSSendDocumentMessageRequest) error
+	SendLocationMessage(ctx context.Context, req WSSendLocationMessageRequest) error
+	SendContactMessage(ctx context.Context, req WSSendContactMessageRequest) error
+	SendTemplateMessage(ctx context.Context, req WSSendTemplateMessageRequest) error
+	SendInteractiveMessage(ctx context.Context, req WSSendInteractiveMessageRequest) error
+	SendListMessage(ctx context.Context, req WSSendListMessageRequest) error
+	SendCarouselMessage(ctx context.Context, req WSSendCarouselMessageRequest) error
+	SendButtonMessage(ctx context.Context, req WSSendButtonMessageRequest) error
+	SendQuickReplyMessage(ctx context.Context, req WSSendQuickReplyMessageRequest) error
+	SendStickerMessage(ctx context.Context, req WSSendStickerMessageRequest) error
+	SendPollMessage(ctx context.Context, req WSSendPollMessageRequest) error
+	SendSurveyMessage(ctx context.Context, req WSSendSurveyMessageRequest) error
 	WebhookCallback(wr http.ResponseWriter, req *http.Request)
 	WebhookVerify(wr http.ResponseWriter, req *http.Request)
 }
@@ -107,36 +107,36 @@ func WithVerifySignature(verifySignature bool) WhatsappBusinessOption {
 	}
 }
 
-type SendTextMessageRequest struct {
+type WSSendTextMessageRequest struct {
 	PhoneNumber string `json:"phone_number"`
 	Message     string `json:"message"`
 }
 
-type SendImageMessageRequest struct {
+type WSSendImageMessageRequest struct {
 	PhoneNumber string `json:"phone_number"`
 	ImageUrl    string `json:"image_url"`
 	Caption     string `json:"caption,omitempty"`
 }
 
-type SendVideoMessageRequest struct {
+type WSSendVideoMessageRequest struct {
 	PhoneNumber string `json:"phone_number"`
 	VideoUrl    string `json:"video_url"`
 	Caption     string `json:"caption,omitempty"`
 }
 
-type SendAudioMessageRequest struct {
+type WSSendAudioMessageRequest struct {
 	PhoneNumber string `json:"phone_number"`
 	AudioUrl    string `json:"audio_url"`
 }
 
-type SendDocumentMessageRequest struct {
+type WSSendDocumentMessageRequest struct {
 	PhoneNumber string `json:"phone_number"`
 	DocumentUrl string `json:"document_url"`
 	Caption     string `json:"caption,omitempty"`
 	Filename    string `json:"filename,omitempty"`
 }
 
-type SendLocationMessageRequest struct {
+type WSSendLocationMessageRequest struct {
 	PhoneNumber string  `json:"phone_number"`
 	Latitude    float64 `json:"latitude"`
 	Longitude   float64 `json:"longitude"`
@@ -144,22 +144,22 @@ type SendLocationMessageRequest struct {
 	Address     string  `json:"address,omitempty"`
 }
 
-type SendContactMessageRequest struct {
-	PhoneNumber string        `json:"phone_number"`
-	Contacts    []ContactInfo `json:"contacts"`
+type WSSendContactMessageRequest struct {
+	PhoneNumber string          `json:"phone_number"`
+	Contacts    []WSContactInfo `json:"contacts"`
 }
 
-type ContactInfo struct {
-	Name      ContactName  `json:"name"`
-	Phones    []Phone      `json:"phones,omitempty"`
-	Emails    []Email      `json:"emails,omitempty"`
-	Org       Organization `json:"org"`
-	Addresses []Address    `json:"addresses,omitempty"`
-	Websites  []Website    `json:"websites,omitempty"`
-	Birthday  string       `json:"birthday,omitempty"`
+type WSContactInfo struct {
+	Name      WSContactName  `json:"name"`
+	Phones    []WSPhone      `json:"phones,omitempty"`
+	Emails    []WSEmail      `json:"emails,omitempty"`
+	Org       WSOrganization `json:"org"`
+	Addresses []WSAddress    `json:"addresses,omitempty"`
+	Websites  []WSWebsite    `json:"websites,omitempty"`
+	Birthday  string         `json:"birthday,omitempty"`
 }
 
-type ContactName struct {
+type WSContactName struct {
 	FormattedName string `json:"formatted_name"`
 	FirstName     string `json:"first_name,omitempty"`
 	LastName      string `json:"last_name,omitempty"`
@@ -168,24 +168,24 @@ type ContactName struct {
 	Prefix        string `json:"prefix,omitempty"`
 }
 
-type Phone struct {
+type WSPhone struct {
 	PhoneNumber string `json:"phone"`
 	Type        string `json:"type,omitempty"`
 	WaId        string `json:"wa_id,omitempty"`
 }
 
-type Email struct {
+type WSEmail struct {
 	Email string `json:"email"`
 	Type  string `json:"type,omitempty"`
 }
 
-type Organization struct {
+type WSOrganization struct {
 	Company    string `json:"company"`
 	Department string `json:"department,omitempty"`
 	Title      string `json:"title,omitempty"`
 }
 
-type Address struct {
+type WSAddress struct {
 	Street      string `json:"street,omitempty"`
 	City        string `json:"city,omitempty"`
 	State       string `json:"state,omitempty"`
@@ -195,34 +195,34 @@ type Address struct {
 	Type        string `json:"type,omitempty"`
 }
 
-type Website struct {
+type WSWebsite struct {
 	URL  string `json:"url"`
 	Type string `json:"type,omitempty"`
 }
 
-type SendTemplateMessageRequest struct {
-	PhoneNumber string         `json:"phone_number"`
-	Template    TemplateObject `json:"template"`
+type WSSendTemplateMessageRequest struct {
+	PhoneNumber string           `json:"phone_number"`
+	Template    WSTemplateObject `json:"template"`
 }
 
-type TemplateObject struct {
-	Name       string              `json:"name"`
-	Language   LanguageObject      `json:"language"`
-	Components []TemplateComponent `json:"components,omitempty"`
+type WSTemplateObject struct {
+	Name       string                `json:"name"`
+	Language   WSLanguageObject      `json:"language"`
+	Components []WSTemplateComponent `json:"components,omitempty"`
 }
 
-type LanguageObject struct {
+type WSLanguageObject struct {
 	Code string `json:"code"`
 }
 
-type TemplateComponent struct {
-	Type       string              `json:"type"`
-	SubType    string              `json:"subtype,omitempty"`
-	Index      string              `json:"index,omitempty"`
-	Parameters []TemplateParameter `json:"parameters,omitempty"`
+type WSTemplateComponent struct {
+	Type       string                `json:"type"`
+	SubType    string                `json:"subtype,omitempty"`
+	Index      string                `json:"index,omitempty"`
+	Parameters []WSTemplateParameter `json:"parameters,omitempty"`
 }
 
-type TemplateParameter struct {
+type WSTemplateParameter struct {
 	Type     string `json:"type"`
 	Text     string `json:"text,omitempty"`
 	Image    string `json:"image,omitempty"`
@@ -230,185 +230,185 @@ type TemplateParameter struct {
 	Document string `json:"document,omitempty"`
 }
 
-type SendInteractiveMessageRequest struct {
-	PhoneNumber string            `json:"phone_number"`
-	Type        string            `json:"type"` // Possible values: button, list, product, product_list
-	Interactive InteractiveObject `json:"interactive"`
+type WSSendInteractiveMessageRequest struct {
+	PhoneNumber string              `json:"phone_number"`
+	Type        string              `json:"type"` // Possible values: button, list, product, product_list
+	Interactive WSInteractiveObject `json:"interactive"`
 }
 
-type InteractiveObject struct {
-	Header *InteractiveHeader `json:"header,omitempty"`
-	Body   InteractiveBody    `json:"body"`
-	Footer *InteractiveFooter `json:"footer,omitempty"`
-	Action InteractiveAction  `json:"action"`
+type WSInteractiveObject struct {
+	Header *WSInteractiveHeader `json:"header,omitempty"`
+	Body   WSInteractiveBody    `json:"body"`
+	Footer *WSInteractiveFooter `json:"footer,omitempty"`
+	Action WSInteractiveAction  `json:"action"`
 }
 
-type InteractiveHeader struct {
-	Type  string           `json:"type"` // Possible values: text, image, video, document
-	Text  string           `json:"text,omitempty"`
-	Media InteractiveMedia `json:"media"`
+type WSInteractiveHeader struct {
+	Type  string             `json:"type"` // Possible values: text, image, video, document
+	Text  string             `json:"text,omitempty"`
+	Media WSInteractiveMedia `json:"media"`
 }
 
-type InteractiveMedia struct {
+type WSInteractiveMedia struct {
 	Link     string `json:"link,omitempty"`
 	Provider string `json:"provider,omitempty"`
 }
 
-type InteractiveBody struct {
+type WSInteractiveBody struct {
 	Text string `json:"text"`
 }
 
-type InteractiveFooter struct {
+type WSInteractiveFooter struct {
 	Text string `json:"text"`
 }
 
-type InteractiveAction struct {
-	Buttons      []InteractiveButton  `json:"buttons,omitempty"`       // For button type
-	Sections     []InteractiveSection `json:"sections,omitempty"`      // For list type
-	CatalogID    string               `json:"catalog_id,omitempty"`    // For product_list type
-	ProductItems []ProductItem        `json:"product_items,omitempty"` // For product_list type
+type WSInteractiveAction struct {
+	Buttons      []WSInteractiveButton  `json:"buttons,omitempty"`       // For button type
+	Sections     []WSInteractiveSection `json:"sections,omitempty"`      // For list type
+	CatalogID    string                 `json:"catalog_id,omitempty"`    // For product_list type
+	ProductItems []WSProductItem        `json:"product_items,omitempty"` // For product_list type
 }
 
-type InteractiveButton struct {
-	Type  string       `json:"type"` // Possible values: reply, url
-	Reply *ButtonReply `json:"reply,omitempty"`
-	URL   string       `json:"url,omitempty"`
+type WSInteractiveButton struct {
+	Type  string         `json:"type"` // Possible values: reply, url
+	Reply *WSButtonReply `json:"reply,omitempty"`
+	URL   string         `json:"url,omitempty"`
 }
 
-type ButtonReply struct {
+type WSButtonReply struct {
 	ID    string `json:"id"`
 	Title string `json:"title"`
 }
 
-type InteractiveSection struct {
-	Title string           `json:"title,omitempty"`
-	Rows  []InteractiveRow `json:"rows"`
+type WSInteractiveSection struct {
+	Title string             `json:"title,omitempty"`
+	Rows  []WSInteractiveRow `json:"rows"`
 }
 
-type InteractiveRow struct {
+type WSInteractiveRow struct {
 	ID          string `json:"id"`
 	Title       string `json:"title"`
 	Description string `json:"description,omitempty"`
 }
 
-type ProductItem struct {
+type WSProductItem struct {
 	ProductID string `json:"product_id"`
 }
 
-type SendListMessageRequest struct {
-	PhoneNumber string      `json:"phone_number"`
-	Header      *ListHeader `json:"header,omitempty"`
-	Body        ListBody    `json:"body"`
-	Footer      *ListFooter `json:"footer,omitempty"`
-	Action      ListAction  `json:"action"`
+type WSSendListMessageRequest struct {
+	PhoneNumber string        `json:"phone_number"`
+	Header      *WSListHeader `json:"header,omitempty"`
+	Body        WSListBody    `json:"body"`
+	Footer      *WSListFooter `json:"footer,omitempty"`
+	Action      WSListAction  `json:"action"`
 }
 
-type ListHeader struct {
+type WSListHeader struct {
 	Type string `json:"type"` // Currently only "text" is supported
 	Text string `json:"text"`
 }
 
-type ListBody struct {
+type WSListBody struct {
 	Text string `json:"text"`
 }
 
-type ListFooter struct {
+type WSListFooter struct {
 	Text string `json:"text"`
 }
 
-type ListAction struct {
-	Button   string        `json:"button"`
-	Sections []ListSection `json:"sections"`
+type WSListAction struct {
+	Button   string          `json:"button"`
+	Sections []WSListSection `json:"sections"`
 }
 
-type ListSection struct {
-	Title string    `json:"title,omitempty"`
-	Rows  []ListRow `json:"rows"`
+type WSListSection struct {
+	Title string      `json:"title,omitempty"`
+	Rows  []WSListRow `json:"rows"`
 }
 
-type ListRow struct {
+type WSListRow struct {
 	ID          string `json:"id"`
 	Title       string `json:"title"`
 	Description string `json:"description,omitempty"`
 }
 
-type SendCarouselMessageRequest struct {
+type WSSendCarouselMessageRequest struct {
 	PhoneNumber        string   `json:"phone_number"`
 	Body               string   `json:"body"`
 	CatalogID          string   `json:"catalog_id"`
 	ProductRetailerIDs []string `json:"product_retailer_ids"`
 }
 
-type SendButtonMessageRequest struct {
-	PhoneNumber string        `json:"phone_number"`
-	Header      *ButtonHeader `json:"header,omitempty"`
-	Body        ButtonBody    `json:"body"`
-	Footer      *ButtonFooter `json:"footer,omitempty"`
-	Action      ButtonAction  `json:"action"`
+type WSSendButtonMessageRequest struct {
+	PhoneNumber string          `json:"phone_number"`
+	Header      *WSButtonHeader `json:"header,omitempty"`
+	Body        WSButtonBody    `json:"body"`
+	Footer      *WSButtonFooter `json:"footer,omitempty"`
+	Action      WSButtonAction  `json:"action"`
 }
 
-type ButtonHeader struct {
-	Type  string           `json:"type"` // Possible values: text, image, video, document
-	Text  string           `json:"text,omitempty"`
-	Media InteractiveMedia `json:"media"`
+type WSButtonHeader struct {
+	Type  string             `json:"type"` // Possible values: text, image, video, document
+	Text  string             `json:"text,omitempty"`
+	Media WSInteractiveMedia `json:"media"`
 }
 
-type ButtonBody struct {
+type WSButtonBody struct {
 	Text string `json:"text"`
 }
 
-type ButtonFooter struct {
+type WSButtonFooter struct {
 	Text string `json:"text"`
 }
 
-type ButtonAction struct {
-	Buttons []ButtonDetail `json:"buttons"`
+type WSButtonAction struct {
+	Buttons []WSButtonDetail `json:"buttons"`
 }
 
-type ButtonDetail struct {
-	Type        string       `json:"type"` // Possible values: reply, url, call
-	Reply       *ButtonReply `json:"reply,omitempty"`
-	URL         string       `json:"url,omitempty"`
-	PhoneNumber string       `json:"phone_number,omitempty"`
+type WSButtonDetail struct {
+	Type        string         `json:"type"` // Possible values: reply, url, call
+	Reply       *WSButtonReply `json:"reply,omitempty"`
+	URL         string         `json:"url,omitempty"`
+	PhoneNumber string         `json:"phone_number,omitempty"`
 }
 
-type SendQuickReplyMessageRequest struct {
-	PhoneNumber string           `json:"phone_number"`
-	Body        QuickReplyBody   `json:"body"`
-	Action      QuickReplyAction `json:"action"`
+type WSSendQuickReplyMessageRequest struct {
+	PhoneNumber string             `json:"phone_number"`
+	Body        WSQuickReplyBody   `json:"body"`
+	Action      WSQuickReplyAction `json:"action"`
 }
 
-type QuickReplyBody struct {
+type WSQuickReplyBody struct {
 	Text string `json:"text"`
 }
 
-type QuickReplyAction struct {
-	Buttons []QuickReplyButton `json:"buttons"`
+type WSQuickReplyAction struct {
+	Buttons []WSQuickReplyButton `json:"buttons"`
 }
 
-type QuickReplyButton struct {
-	Type  string            `json:"type"` // Always "reply"
-	Reply QuickReplyPayload `json:"reply"`
+type WSQuickReplyButton struct {
+	Type  string              `json:"type"` // Always "reply"
+	Reply WSQuickReplyPayload `json:"reply"`
 }
 
-type QuickReplyPayload struct {
+type WSQuickReplyPayload struct {
 	ID    string `json:"id"`
 	Title string `json:"title"`
 }
 
-type SendStickerMessageRequest struct {
+type WSSendStickerMessageRequest struct {
 	PhoneNumber string `json:"phone_number"`
 	StickerId   string `json:"sticker_id,omitempty"` // Either sticker_id or link is required
 	StickerLink string `json:"link,omitempty"`
 }
 
-type SendPollMessageRequest struct {
+type WSSendPollMessageRequest struct {
 	PhoneNumber string   `json:"phone_number"`
 	Name        string   `json:"name"`
 	Options     []string `json:"options"`
 }
 
-type SendSurveyMessageRequest struct {
+type WSSendSurveyMessageRequest struct {
 	PhoneNumber string `json:"phone_number"`
 	// Survey messages are typically handled through interactive messages or templates
 	// Consider using SendInteractiveMessage or SendTemplateMessage for survey functionality
@@ -453,7 +453,7 @@ func (wb *WhatsappBusiness) sendMessage(ctx context.Context, payload any) error 
 	return nil
 }
 
-func (wb *WhatsappBusiness) SendTextMessage(ctx context.Context, req SendTextMessageRequest) error {
+func (wb *WhatsappBusiness) SendTextMessage(ctx context.Context, req WSSendTextMessageRequest) error {
 	payload := map[string]any{
 		"messaging_product": "whatsapp",
 		"recipient_type":    "individual",
@@ -466,7 +466,7 @@ func (wb *WhatsappBusiness) SendTextMessage(ctx context.Context, req SendTextMes
 	return wb.sendMessage(ctx, payload)
 }
 
-func (wb *WhatsappBusiness) SendImageMessage(ctx context.Context, req SendImageMessageRequest) error {
+func (wb *WhatsappBusiness) SendImageMessage(ctx context.Context, req WSSendImageMessageRequest) error {
 	payload := map[string]any{
 		"messaging_product": "whatsapp",
 		"recipient_type":    "individual",
@@ -482,7 +482,7 @@ func (wb *WhatsappBusiness) SendImageMessage(ctx context.Context, req SendImageM
 	return wb.sendMessage(ctx, payload)
 }
 
-func (wb *WhatsappBusiness) SendVideoMessage(ctx context.Context, req SendVideoMessageRequest) error {
+func (wb *WhatsappBusiness) SendVideoMessage(ctx context.Context, req WSSendVideoMessageRequest) error {
 	payload := map[string]any{
 		"messaging_product": "whatsapp",
 		"recipient_type":    "individual",
@@ -498,7 +498,7 @@ func (wb *WhatsappBusiness) SendVideoMessage(ctx context.Context, req SendVideoM
 	return wb.sendMessage(ctx, payload)
 }
 
-func (wb *WhatsappBusiness) SendAudioMessage(ctx context.Context, req SendAudioMessageRequest) error {
+func (wb *WhatsappBusiness) SendAudioMessage(ctx context.Context, req WSSendAudioMessageRequest) error {
 	payload := map[string]any{
 		"messaging_product": "whatsapp",
 		"recipient_type":    "individual",
@@ -511,7 +511,7 @@ func (wb *WhatsappBusiness) SendAudioMessage(ctx context.Context, req SendAudioM
 	return wb.sendMessage(ctx, payload)
 }
 
-func (wb *WhatsappBusiness) SendDocumentMessage(ctx context.Context, req SendDocumentMessageRequest) error {
+func (wb *WhatsappBusiness) SendDocumentMessage(ctx context.Context, req WSSendDocumentMessageRequest) error {
 	payload := map[string]any{
 		"messaging_product": "whatsapp",
 		"recipient_type":    "individual",
@@ -530,7 +530,7 @@ func (wb *WhatsappBusiness) SendDocumentMessage(ctx context.Context, req SendDoc
 	return wb.sendMessage(ctx, payload)
 }
 
-func (wb *WhatsappBusiness) SendLocationMessage(ctx context.Context, req SendLocationMessageRequest) error {
+func (wb *WhatsappBusiness) SendLocationMessage(ctx context.Context, req WSSendLocationMessageRequest) error {
 	payload := map[string]any{
 		"messaging_product": "whatsapp",
 		"recipient_type":    "individual",
@@ -550,7 +550,7 @@ func (wb *WhatsappBusiness) SendLocationMessage(ctx context.Context, req SendLoc
 	return wb.sendMessage(ctx, payload)
 }
 
-func (wb *WhatsappBusiness) SendContactMessage(ctx context.Context, req SendContactMessageRequest) error {
+func (wb *WhatsappBusiness) SendContactMessage(ctx context.Context, req WSSendContactMessageRequest) error {
 	if len(req.Contacts) == 0 {
 		return fmt.Errorf("at least one contact is required")
 	}
@@ -564,7 +564,7 @@ func (wb *WhatsappBusiness) SendContactMessage(ctx context.Context, req SendCont
 	return wb.sendMessage(ctx, payload)
 }
 
-func (wb *WhatsappBusiness) SendTemplateMessage(ctx context.Context, req SendTemplateMessageRequest) error {
+func (wb *WhatsappBusiness) SendTemplateMessage(ctx context.Context, req WSSendTemplateMessageRequest) error {
 	payload := map[string]any{
 		"messaging_product": "whatsapp",
 		"recipient_type":    "individual",
@@ -581,7 +581,7 @@ func (wb *WhatsappBusiness) SendTemplateMessage(ctx context.Context, req SendTem
 	return wb.sendMessage(ctx, payload)
 }
 
-func (wb *WhatsappBusiness) SendInteractiveMessage(ctx context.Context, req SendInteractiveMessageRequest) error {
+func (wb *WhatsappBusiness) SendInteractiveMessage(ctx context.Context, req WSSendInteractiveMessageRequest) error {
 	payload := map[string]any{
 		"messaging_product": "whatsapp",
 		"recipient_type":    "individual",
@@ -592,7 +592,7 @@ func (wb *WhatsappBusiness) SendInteractiveMessage(ctx context.Context, req Send
 	return wb.sendMessage(ctx, payload)
 }
 
-func (wb *WhatsappBusiness) SendListMessage(ctx context.Context, req SendListMessageRequest) error {
+func (wb *WhatsappBusiness) SendListMessage(ctx context.Context, req WSSendListMessageRequest) error {
 	payload := map[string]any{
 		"messaging_product": "whatsapp",
 		"recipient_type":    "individual",
@@ -612,7 +612,7 @@ func (wb *WhatsappBusiness) SendListMessage(ctx context.Context, req SendListMes
 	return wb.sendMessage(ctx, payload)
 }
 
-func (wb *WhatsappBusiness) SendCarouselMessage(ctx context.Context, req SendCarouselMessageRequest) error {
+func (wb *WhatsappBusiness) SendCarouselMessage(ctx context.Context, req WSSendCarouselMessageRequest) error {
 	if len(req.ProductRetailerIDs) < 2 || len(req.ProductRetailerIDs) > 10 {
 		return fmt.Errorf("must provide between 2 and 10 product retailer IDs")
 	}
@@ -656,7 +656,7 @@ func (wb *WhatsappBusiness) SendCarouselMessage(ctx context.Context, req SendCar
 	return wb.sendMessage(ctx, payload)
 }
 
-func (wb *WhatsappBusiness) SendButtonMessage(ctx context.Context, req SendButtonMessageRequest) error {
+func (wb *WhatsappBusiness) SendButtonMessage(ctx context.Context, req WSSendButtonMessageRequest) error {
 	payload := map[string]any{
 		"messaging_product": "whatsapp",
 		"recipient_type":    "individual",
@@ -676,7 +676,7 @@ func (wb *WhatsappBusiness) SendButtonMessage(ctx context.Context, req SendButto
 	return wb.sendMessage(ctx, payload)
 }
 
-func (wb *WhatsappBusiness) SendQuickReplyMessage(ctx context.Context, req SendQuickReplyMessageRequest) error {
+func (wb *WhatsappBusiness) SendQuickReplyMessage(ctx context.Context, req WSSendQuickReplyMessageRequest) error {
 	payload := map[string]any{
 		"messaging_product": "whatsapp",
 		"recipient_type":    "individual",
@@ -693,7 +693,7 @@ func (wb *WhatsappBusiness) SendQuickReplyMessage(ctx context.Context, req SendQ
 	return wb.sendMessage(ctx, payload)
 }
 
-func (wb *WhatsappBusiness) SendStickerMessage(ctx context.Context, req SendStickerMessageRequest) error {
+func (wb *WhatsappBusiness) SendStickerMessage(ctx context.Context, req WSSendStickerMessageRequest) error {
 	payload := map[string]any{
 		"messaging_product": "whatsapp",
 		"recipient_type":    "individual",
@@ -710,7 +710,7 @@ func (wb *WhatsappBusiness) SendStickerMessage(ctx context.Context, req SendStic
 	return wb.sendMessage(ctx, payload)
 }
 
-func (wb *WhatsappBusiness) SendPollMessage(ctx context.Context, req SendPollMessageRequest) error {
+func (wb *WhatsappBusiness) SendPollMessage(ctx context.Context, req WSSendPollMessageRequest) error {
 	payload := map[string]any{
 		"messaging_product": "whatsapp",
 		"recipient_type":    "individual",
@@ -724,7 +724,7 @@ func (wb *WhatsappBusiness) SendPollMessage(ctx context.Context, req SendPollMes
 	return wb.sendMessage(ctx, payload)
 }
 
-func (wb *WhatsappBusiness) SendSurveyMessage(ctx context.Context, req SendSurveyMessageRequest) error {
+func (wb *WhatsappBusiness) SendSurveyMessage(ctx context.Context, req WSSendSurveyMessageRequest) error {
 	// Survey messages can be implemented using interactive messages or templates.
 	// This is a placeholder and suggests using other message types.
 	return fmt.Errorf("survey message functionality should be implemented using interactive messages or templates")
