@@ -22,8 +22,11 @@ import (
 )
 
 var (
-	databaseManager = sqldb.Named("clockee")
-	cacheManager    = cache.NewCluster("cache-messaging-events", cache.ClusterConfig{EvictionPolicy: cache.AllKeysLRU})
+	databaseManager  = sqldb.Named("clockee")
+	cacheManager     = cache.NewCluster("cache-messaging-events", cache.ClusterConfig{EvictionPolicy: cache.AllKeysLRU})
+	instagramManager = shared.NewInstagram()
+	messengerManager = shared.NewMessenger()
+	whatsappManager  = shared.NewWhatsappBusiness()
 )
 
 var _ = pubsub.NewSubscription(shared.OutgoingMessagingEventManager, "outgoing-messaging-events", pubsub.SubscriptionConfig[*entities.OutgoingMessagingEvent]{
