@@ -366,47 +366,36 @@ type TGChosenInlineResult struct {
 	InlineMessageID string `json:"inline_message_id,omitempty"`
 }
 
-func (tb *TelegramBot) WebhookCallback(wr http.ResponseWriter, req *http.Request) {
+func (tb *TelegramBot) WebhookCallback(wr http.ResponseWriter, req *http.Request) TGUpdate {
 	if req.Method != http.MethodPost {
 		wr.WriteHeader(http.StatusMethodNotAllowed)
 		_, _ = wr.Write([]byte("Method not allowed"))
-		return
+		return TGUpdate{}
 	}
 
 	bodyBytes, err := io.ReadAll(req.Body)
 	if err != nil {
 		http.Error(wr, "Bad Request", http.StatusBadRequest)
-		return
+		return TGUpdate{}
 	}
 
 	req.Body = io.NopCloser(bytes.NewBuffer(bodyBytes))
 
 	if tb.verifyToken && req.Header.Get("X-Telegram-Bot-Api-Secret-Token") != tb.SecretToken {
 		http.Error(wr, "Forbidden", http.StatusForbidden)
-		return
+		return TGUpdate{}
 	}
 
 	var update TGUpdate
 	if err := json.Unmarshal(bodyBytes, &update); err != nil {
 		http.Error(wr, "Bad Request", http.StatusBadRequest)
-		return
+		return TGUpdate{}
 	}
 
 	if update.Message == nil {
 		wr.WriteHeader(http.StatusOK)
 		_, _ = wr.Write([]byte("No message found"))
-		return
+		return TGUpdate{}
 	}
-
-	payloadBytes, err := json.Marshal(update)
-	if err != nil {
-		http.Error(wr, "Internal Server Error", http.StatusInternalServerError)
-		return
-	}
-
-	// Publish to queue or handle
-	fmt.Printf("Payload %s\n", payloadBytes)
-
-	wr.WriteHeader(http.StatusOK)
-	_, _ = wr.Write([]byte("Update received successfully"))
+	return update
 }
