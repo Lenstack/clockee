@@ -36,7 +36,7 @@ type IWhatsappBusiness interface {
 	SendStickerMessage(ctx context.Context, req WSSendStickerMessageRequest) error
 	SendPollMessage(ctx context.Context, req WSSendPollMessageRequest) error
 	SendSurveyMessage(ctx context.Context, req WSSendSurveyMessageRequest) error
-	WebhookCallback(wr http.ResponseWriter, req *http.Request)
+	WebhookCallback(wr http.ResponseWriter, req *http.Request) WhatsappWebhookPayload
 	WebhookVerify(wr http.ResponseWriter, req *http.Request)
 }
 
