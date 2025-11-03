@@ -1,5 +1,10 @@
 package shared
 
+// WhatsApp Business API Implementation
+// Supported methods based on official docs: Text, Image, Video, Audio, Document, Location, Contact, Template, Interactive (includes buttons, lists, products, etc.), Sticker
+// No polls or surveys explicitly supported in the docs, so removed.
+// Reaction is supported but not as a send method in the interface.
+
 import (
 	"bytes"
 	"context"
