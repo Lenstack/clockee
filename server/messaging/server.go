@@ -122,22 +122,6 @@ func ReceiveWebhook(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// Placeholder functions to fetch configuration (implement these to retrieve from DB or config service)
-func getVerifyToken(ctx context.Context, organizationId, platform string) string {
-	// TODO: Fetch verify token for the organization and platform
-	return "your-verify-token"
-}
-
-func getAppSecret(ctx context.Context, organizationId, platform string) string {
-	// TODO: Fetch app secret for the organization and platform
-	return "your-app-secret"
-}
-
-func getSecretToken(ctx context.Context, organizationId, platform string) string {
-	// TODO: Fetch secret token for the organization and platform
-	return "your-secret-token"
-}
-
 // Helper function to check and set idempotency
 func handleIdempotency(ctx context.Context, platform, organizationId string, body []byte, event *entities.IncomingMessagingEvent) error {
 	hash := sha256.Sum256(body)
