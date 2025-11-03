@@ -414,10 +414,10 @@ type WSSendSurveyMessageRequest struct {
 	// Consider using SendInteractiveMessage or SendTemplateMessage for survey functionality
 }
 
-const messageAPIEndpoint = "https://graph.facebook.com/%s/%s/messages"
+const wsAPIEndpoint = "https://graph.facebook.com/%s/%s/messages"
 
 func (wb *WhatsappBusiness) sendMessage(ctx context.Context, payload any) error {
-	apiURL := fmt.Sprintf(messageAPIEndpoint, wb.ApiVersion, wb.PhoneNumberId)
+	apiURL := fmt.Sprintf(wsAPIEndpoint, wb.ApiVersion, wb.PhoneNumberId)
 
 	payloadBytes, err := json.Marshal(payload)
 	if err != nil {
