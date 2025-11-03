@@ -25,7 +25,7 @@ type IInstagram interface {
 	SendVideoMessage(ctx context.Context, req IGSendVideoMessageRequest) error
 	SendAudioMessage(ctx context.Context, req IGSendAudioMessageRequest) error
 	SendStickerMessage(ctx context.Context, req IGSendStickerMessageRequest) error
-	WebhookCallback(wr http.ResponseWriter, req *http.Request)
+	WebhookCallback(wr http.ResponseWriter, req *http.Request) InstagramWebhookPayload
 	WebhookVerify(wr http.ResponseWriter, req *http.Request)
 }
 
@@ -299,49 +299,39 @@ type InstagramRead struct {
 	MID string `json:"mid"`
 }
 
-func (ig *Instagram) WebhookCallback(wr http.ResponseWriter, req *http.Request) {
+func (ig *Instagram) WebhookCallback(wr http.ResponseWriter, req *http.Request) InstagramWebhookPayload {
 	if req.Method != http.MethodPost {
 		wr.WriteHeader(http.StatusMethodNotAllowed)
 		_, _ = wr.Write([]byte("Method not allowed"))
-		return
+		return InstagramWebhookPayload{}
 	}
 
 	bodyBytes, err := io.ReadAll(req.Body)
 	if err != nil {
 		http.Error(wr, "Bad Request", http.StatusBadRequest)
-		return
+		return InstagramWebhookPayload{}
 	}
 
 	req.Body = io.NopCloser(bytes.NewBuffer(bodyBytes))
 
 	if ig.verifySignature && !ig.isRequestSignatureValid(bodyBytes, req) {
 		http.Error(wr, "Forbidden", http.StatusForbidden)
-		return
+		return InstagramWebhookPayload{}
 	}
 
 	var payload InstagramWebhookPayload
 	if err := json.Unmarshal(bodyBytes, &payload); err != nil {
 		http.Error(wr, "Bad Request", http.StatusBadRequest)
-		return
+		return InstagramWebhookPayload{}
 	}
 
 	if len(payload.Entry) == 0 || len(payload.Entry[0].Messaging) == 0 {
 		wr.WriteHeader(http.StatusOK)
 		_, _ = wr.Write([]byte("No messages found"))
-		return
+		return InstagramWebhookPayload{}
 	}
 
-	payloadBytes, err := json.Marshal(payload)
-	if err != nil {
-		http.Error(wr, "Internal Server Error", http.StatusInternalServerError)
-		return
-	}
-
-	// Publish to queue or handle
-	fmt.Printf("Payload %s\n", payloadBytes)
-
-	wr.WriteHeader(http.StatusOK)
-	_, _ = wr.Write([]byte("Message received successfully"))
+	return payload
 }
 
 func (ig *Instagram) WebhookVerify(wr http.ResponseWriter, req *http.Request) {

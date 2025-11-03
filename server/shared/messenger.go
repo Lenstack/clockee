@@ -29,7 +29,7 @@ type IMessenger interface {
 	SendLocationMessage(ctx context.Context, req MSSendLocationMessageRequest) error
 	SendTemplateMessage(ctx context.Context, req MSSendTemplateMessageRequest) error
 	SendQuickReplyMessage(ctx context.Context, req MSSendQuickReplyMessageRequest) error
-	WebhookCallback(wr http.ResponseWriter, req *http.Request)
+	WebhookCallback(wr http.ResponseWriter, req *http.Request) MessengerWebhookPayload
 	WebhookVerify(wr http.ResponseWriter, req *http.Request)
 }
 
@@ -396,49 +396,39 @@ type MessengerOptin struct {
 	UserRef string `json:"user_ref,omitempty"`
 }
 
-func (m *Messenger) WebhookCallback(wr http.ResponseWriter, req *http.Request) {
+func (m *Messenger) WebhookCallback(wr http.ResponseWriter, req *http.Request) MessengerWebhookPayload {
 	if req.Method != http.MethodPost {
 		wr.WriteHeader(http.StatusMethodNotAllowed)
 		_, _ = wr.Write([]byte("Method not allowed"))
-		return
+		return MessengerWebhookPayload{}
 	}
 
 	bodyBytes, err := io.ReadAll(req.Body)
 	if err != nil {
 		http.Error(wr, "Bad Request", http.StatusBadRequest)
-		return
+		return MessengerWebhookPayload{}
 	}
 
 	req.Body = io.NopCloser(bytes.NewBuffer(bodyBytes))
 
 	if m.verifySignature && !m.isRequestSignatureValid(bodyBytes, req) {
 		http.Error(wr, "Forbidden", http.StatusForbidden)
-		return
+		return MessengerWebhookPayload{}
 	}
 
 	var payload MessengerWebhookPayload
 	if err := json.Unmarshal(bodyBytes, &payload); err != nil {
 		http.Error(wr, "Bad Request", http.StatusBadRequest)
-		return
+		return MessengerWebhookPayload{}
 	}
 
 	if len(payload.Entry) == 0 || len(payload.Entry[0].Messaging) == 0 {
 		wr.WriteHeader(http.StatusOK)
 		_, _ = wr.Write([]byte("No messages found"))
-		return
+		return MessengerWebhookPayload{}
 	}
 
-	payloadBytes, err := json.Marshal(payload)
-	if err != nil {
-		http.Error(wr, "Internal Server Error", http.StatusInternalServerError)
-		return
-	}
-
-	// Publish to queue or handle
-	fmt.Printf("Payload %s\n", payloadBytes)
-
-	wr.WriteHeader(http.StatusOK)
-	_, _ = wr.Write([]byte("Message received successfully"))
+	return payload
 }
 
 func (m *Messenger) WebhookVerify(wr http.ResponseWriter, req *http.Request) {
