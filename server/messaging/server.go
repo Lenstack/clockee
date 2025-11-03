@@ -176,31 +176,10 @@ func (s *WhatsAppStrategy) Verify(ctx context.Context, w http.ResponseWriter, r 
 }
 
 func (s *WhatsAppStrategy) Webhook(ctx context.Context, w http.ResponseWriter, r *http.Request, organizationId string) error {
-	body, err := io.ReadAll(r.Body)
-	if err != nil {
-		return err
-	}
-	r.Body = io.NopCloser(bytes.NewReader(body))
+	whatsappWebhookPayload := whatsappManager.WebhookCallback(w, r)
+	rlog.Info("Received WhatsApp webhook payload", "payload", whatsappWebhookPayload)
 
-	sigHeader := r.Header.Get("X-Hub-Signature-256")
-	if sigHeader == "" {
-		return fmt.Errorf("missing signature")
-	}
-
-	appSecret := getAppSecret(ctx, organizationId, "whatsapp")
-	hash := hmac.New(sha256.New, []byte(appSecret))
-	hash.Write(body)
-	expectedSig := "sha256=" + hex.EncodeToString(hash.Sum(nil))
-	if sigHeader != expectedSig {
-		return fmt.Errorf("invalid signature")
-	}
-
-	event, err := ParseWebhookEvent(r)
-	if err != nil {
-		return fmt.Errorf("invalid payload: %w", err)
-	}
-
-	return handleIdempotency(ctx, "whatsapp", organizationId, body, event)
+	return handleIdempotency(ctx, "whatsapp", organizationId, nil, nil)
 }
 
 // InstagramStrategy implements the MessagingStrategy interface for Instagram.

@@ -933,60 +933,43 @@ type WhatsappWebhookPayload struct {
 }
 
 // WebhookCallback handles incoming webhook callbacks from WhatsApp Business API
-func (wb *WhatsappBusiness) WebhookCallback(wr http.ResponseWriter, req *http.Request) {
+func (wb *WhatsappBusiness) WebhookCallback(wr http.ResponseWriter, req *http.Request) WhatsappWebhookPayload {
 	if req.Method != http.MethodPost {
 		wr.WriteHeader(http.StatusMethodNotAllowed)
 		_, _ = wr.Write([]byte("Method not allowed"))
-		return
+		return WhatsappWebhookPayload{}
 	}
 
-	// Read the request body to avoid issues with subsequent reads if signature validation is done later
 	bodyBytes, err := io.ReadAll(req.Body)
 	if err != nil {
 		fmt.Println("Error reading request body:", err)
 		http.Error(wr, "Bad Request", http.StatusBadRequest)
-		return
+		return WhatsappWebhookPayload{}
 	}
 
-	// Restore the request body for subsequent decoding
 	req.Body = io.NopCloser(bytes.NewBuffer(bodyBytes))
 
-	// Verify the request signature if enabled
 	if wb.verifySignature && !wb.isRequestSignatureValid(bodyBytes, req) {
 		fmt.Println("Request signature is invalid")
 		http.Error(wr, "Forbidden", http.StatusForbidden)
-		return
+		return WhatsappWebhookPayload{}
 	}
 
 	var payload WhatsappWebhookPayload
 	if err := json.Unmarshal(bodyBytes, &payload); err != nil {
 		fmt.Println("Error unmarshalling webhook payload:", err)
 		http.Error(wr, "Bad Request", http.StatusBadRequest)
-		return
+		return WhatsappWebhookPayload{}
 	}
 
 	if len(payload.Entry[0].Changes[0].Value.Messages) == 0 {
 		fmt.Println("No messages found in the webhook payload")
 		wr.WriteHeader(http.StatusOK)
 		_, _ = wr.Write([]byte("No messages found in the webhook payload"))
-		return
+		return WhatsappWebhookPayload{}
 	}
 
-	fmt.Println("Received webhook payload")
-
-	payloadBytes, err := json.Marshal(payload)
-	if err != nil {
-		fmt.Println("Failed to marshal payload:", err)
-		http.Error(wr, "Internal Server Error", http.StatusInternalServerError)
-		return
-	}
-
-	//Publish Message to Queue
-	fmt.Printf("Payload %s\n", payloadBytes)
-	fmt.Println("Message published to the queue")
-
-	wr.WriteHeader(http.StatusOK)
-	_, _ = wr.Write([]byte("Message received successfully"))
+	return payload
 }
 
 // WebhookVerify verifies the webhook middleware
