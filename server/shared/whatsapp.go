@@ -71,21 +71,21 @@ func NewWhatsappBusiness(opts ...WhatsappBusinessOption) *WhatsappBusiness {
 }
 
 // WithApiVersion sets the api version
-func WithApiVersion(apiVersion string) WhatsappBusinessOption {
+func WSWithApiVersion(apiVersion string) WhatsappBusinessOption {
 	return func(wb *WhatsappBusiness) {
 		wb.ApiVersion = apiVersion
 	}
 }
 
-// WithSecretKey sets the secret key
-func WithSecretKey(secretKey string) WhatsappBusinessOption {
+// WSWithSecretKey sets the secret key
+func WSWithSecretKey(secretKey string) WhatsappBusinessOption {
 	return func(wb *WhatsappBusiness) {
 		wb.SecretKey = secretKey
 	}
 }
 
-// WithConfig sets the config
-func WithConfig(accessToken string, phoneNumberId string, businessAccountId string) WhatsappBusinessOption {
+// WSWithConfig sets the config
+func WSWithConfig(accessToken string, phoneNumberId string, businessAccountId string) WhatsappBusinessOption {
 	return func(wb *WhatsappBusiness) {
 		wb.AccessToken = accessToken
 		wb.PhoneNumberId = phoneNumberId
@@ -93,15 +93,15 @@ func WithConfig(accessToken string, phoneNumberId string, businessAccountId stri
 	}
 }
 
-// WithRecipientPhoneNumber sets the recipient phone number
-func WithRecipientPhoneNumber(recipientPhoneNumber string) WhatsappBusinessOption {
+// WSWithRecipientPhoneNumber sets the recipient phone number
+func WSWithRecipientPhoneNumber(recipientPhoneNumber string) WhatsappBusinessOption {
 	return func(wb *WhatsappBusiness) {
 		wb.RecipientPhoneNumber = recipientPhoneNumber
 	}
 }
 
-// WithVerifySignature sets the verify signature
-func WithVerifySignature(verifySignature bool) WhatsappBusinessOption {
+// WSWithVerifySignature sets the verify signature
+func WSWithVerifySignature(verifySignature bool) WhatsappBusinessOption {
 	return func(wb *WhatsappBusiness) {
 		wb.verifySignature = verifySignature
 	}
