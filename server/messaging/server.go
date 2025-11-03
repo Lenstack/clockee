@@ -171,19 +171,7 @@ func handleIdempotency(ctx context.Context, platform, organizationId string, bod
 type WhatsAppStrategy struct{}
 
 func (s *WhatsAppStrategy) Verify(ctx context.Context, w http.ResponseWriter, r *http.Request, organizationId string) error {
-	mode := r.URL.Query().Get("hub.mode")
-	verifyToken := r.URL.Query().Get("hub.verify_token")
-	challenge := r.URL.Query().Get("hub.challenge")
-
-	if mode != "subscribe" || verifyToken != getVerifyToken(ctx, organizationId, "whatsapp") {
-		http.Error(w, "verification failed", http.StatusForbidden)
-		return nil
-	}
-
-	_, err := w.Write([]byte(challenge))
-	if err != nil {
-		return err
-	}
+	whatsappManager.WebhookVerify(w, r)
 	return nil
 }
 
@@ -219,19 +207,7 @@ func (s *WhatsAppStrategy) Webhook(ctx context.Context, w http.ResponseWriter, r
 type InstagramStrategy struct{}
 
 func (s *InstagramStrategy) Verify(ctx context.Context, w http.ResponseWriter, r *http.Request, organizationId string) error {
-	mode := r.URL.Query().Get("hub.mode")
-	verifyToken := r.URL.Query().Get("hub.verify_token")
-	challenge := r.URL.Query().Get("hub.challenge")
-
-	if mode != "subscribe" || verifyToken != getVerifyToken(ctx, organizationId, "instagram") {
-		http.Error(w, "verification failed", http.StatusForbidden)
-		return nil
-	}
-
-	_, err := w.Write([]byte(challenge))
-	if err != nil {
-		return err
-	}
+	instagramManager.WebhookVerify(w, r)
 	return nil
 }
 
@@ -267,19 +243,7 @@ func (s *InstagramStrategy) Webhook(ctx context.Context, w http.ResponseWriter, 
 type MessengerStrategy struct{}
 
 func (s *MessengerStrategy) Verify(ctx context.Context, w http.ResponseWriter, r *http.Request, organizationId string) error {
-	mode := r.URL.Query().Get("hub.mode")
-	verifyToken := r.URL.Query().Get("hub.verify_token")
-	challenge := r.URL.Query().Get("hub.challenge")
-
-	if mode != "subscribe" || verifyToken != getVerifyToken(ctx, organizationId, "messenger") {
-		http.Error(w, "verification failed", http.StatusForbidden)
-		return nil
-	}
-
-	_, err := w.Write([]byte(challenge))
-	if err != nil {
-		return err
-	}
+	instagramManager.WebhookVerify(w, r)
 	return nil
 }
 
