@@ -3,7 +3,6 @@ package messaging
 import (
 	"bytes"
 	"context"
-	"crypto/hmac"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -191,31 +190,10 @@ func (s *InstagramStrategy) Verify(ctx context.Context, w http.ResponseWriter, r
 }
 
 func (s *InstagramStrategy) Webhook(ctx context.Context, w http.ResponseWriter, r *http.Request, organizationId string) error {
-	body, err := io.ReadAll(r.Body)
-	if err != nil {
-		return err
-	}
-	r.Body = io.NopCloser(bytes.NewReader(body))
+	instagramWebhookPayload := instagramManager.WebhookCallback(w, r)
+	rlog.Info("Received Instagram webhook payload", "payload", instagramWebhookPayload)
 
-	sigHeader := r.Header.Get("X-Hub-Signature-256")
-	if sigHeader == "" {
-		return fmt.Errorf("missing signature")
-	}
-
-	appSecret := getAppSecret(ctx, organizationId, "instagram")
-	hash := hmac.New(sha256.New, []byte(appSecret))
-	hash.Write(body)
-	expectedSig := "sha256=" + hex.EncodeToString(hash.Sum(nil))
-	if sigHeader != expectedSig {
-		return fmt.Errorf("invalid signature")
-	}
-
-	event, err := ParseWebhookEvent(r)
-	if err != nil {
-		return fmt.Errorf("invalid payload: %w", err)
-	}
-
-	return handleIdempotency(ctx, "instagram", organizationId, body, event)
+	return handleIdempotency(ctx, "instagram", organizationId, nil, nil)
 }
 
 // MessengerStrategy implements the MessagingStrategy interface for Messenger.
@@ -227,31 +205,10 @@ func (s *MessengerStrategy) Verify(ctx context.Context, w http.ResponseWriter, r
 }
 
 func (s *MessengerStrategy) Webhook(ctx context.Context, w http.ResponseWriter, r *http.Request, organizationId string) error {
-	body, err := io.ReadAll(r.Body)
-	if err != nil {
-		return err
-	}
-	r.Body = io.NopCloser(bytes.NewReader(body))
+	messengerWebhookPayload := messengerManager.WebhookCallback(w, r)
+	rlog.Info("Received Messenger webhook payload", "payload", messengerWebhookPayload)
 
-	sigHeader := r.Header.Get("X-Hub-Signature-256")
-	if sigHeader == "" {
-		return fmt.Errorf("missing signature")
-	}
-
-	appSecret := getAppSecret(ctx, organizationId, "messenger")
-	hash := hmac.New(sha256.New, []byte(appSecret))
-	hash.Write(body)
-	expectedSig := "sha256=" + hex.EncodeToString(hash.Sum(nil))
-	if sigHeader != expectedSig {
-		return fmt.Errorf("invalid signature")
-	}
-
-	event, err := ParseWebhookEvent(r)
-	if err != nil {
-		return fmt.Errorf("invalid payload: %w", err)
-	}
-
-	return handleIdempotency(ctx, "messenger", organizationId, body, event)
+	return handleIdempotency(ctx, "messenger", organizationId, nil, nil)
 }
 
 // TelegramStrategy implements the MessagingStrategy interface for Telegram.
