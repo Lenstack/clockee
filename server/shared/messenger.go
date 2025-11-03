@@ -4,14 +4,19 @@ package shared
 // Supported methods based on docs: Text, Image, Audio, Video, Document (file), Template (includes buttons, generic/carousel, list), Quick Replies
 // Location is supported as attachment type "location".
 // No contacts, stickers, polls, surveys.
+// Webhook payload structs included based on official docs.
 
 import (
 	"bytes"
 	"context"
+	"crypto/hmac"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
+	"strings"
 	"time"
 )
 
@@ -214,20 +219,6 @@ func (m *Messenger) SendImageMessage(ctx context.Context, req MSSendImageMessage
 	return m.sendMessage(ctx, payload)
 }
 
-func (m *Messenger) SendAudioMessage(ctx context.Context, req MSSendAudioMessageRequest) error {
-	payload := map[string]any{
-		"recipient": map[string]string{"id": req.RecipientID},
-		"message": map[string]any{
-			"attachment": map[string]any{
-				"type":    "audio",
-				"payload": map[string]string{"url": req.AudioUrl},
-			},
-		},
-		"messaging_type": "RESPONSE",
-	}
-	return m.sendMessage(ctx, payload)
-}
-
 func (m *Messenger) SendVideoMessage(ctx context.Context, req MSSendVideoMessageRequest) error {
 	payload := map[string]any{
 		"recipient": map[string]string{"id": req.RecipientID},
@@ -235,6 +226,20 @@ func (m *Messenger) SendVideoMessage(ctx context.Context, req MSSendVideoMessage
 			"attachment": map[string]any{
 				"type":    "video",
 				"payload": map[string]string{"url": req.VideoUrl},
+			},
+		},
+		"messaging_type": "RESPONSE",
+	}
+	return m.sendMessage(ctx, payload)
+}
+
+func (m *Messenger) SendAudioMessage(ctx context.Context, req MSSendAudioMessageRequest) error {
+	payload := map[string]any{
+		"recipient": map[string]string{"id": req.RecipientID},
+		"message": map[string]any{
+			"attachment": map[string]any{
+				"type":    "audio",
+				"payload": map[string]string{"url": req.AudioUrl},
 			},
 		},
 		"messaging_type": "RESPONSE",
@@ -273,4 +278,209 @@ func (m *Messenger) SendLocationMessage(ctx context.Context, req MSSendLocationM
 		"messaging_type": "RESPONSE",
 	}
 	return m.sendMessage(ctx, payload)
+}
+
+func (m *Messenger) SendTemplateMessage(ctx context.Context, req MSSendTemplateMessageRequest) error {
+	payload := map[string]any{
+		"recipient": map[string]string{"id": req.RecipientID},
+		"message": map[string]any{
+			"attachment": map[string]any{
+				"type": "template",
+				"payload": map[string]any{
+					"template_type": req.TemplateType,
+					"text":          req.Text,
+					"buttons":       req.Buttons,
+					"elements":      req.Elements,
+				},
+			},
+		},
+		"messaging_type": "RESPONSE",
+	}
+	return m.sendMessage(ctx, payload)
+}
+
+func (m *Messenger) SendQuickReplyMessage(ctx context.Context, req MSSendQuickReplyMessageRequest) error {
+	payload := map[string]any{
+		"recipient": map[string]string{"id": req.RecipientID},
+		"message": map[string]any{
+			"text":          req.Text,
+			"quick_replies": req.QuickReplies,
+		},
+		"messaging_type": "RESPONSE",
+	}
+	return m.sendMessage(ctx, payload)
+}
+
+type MessengerWebhookPayload struct {
+	Object string                  `json:"object"`
+	Entry  []MessengerWebhookEntry `json:"entry"`
+}
+
+type MessengerWebhookEntry struct {
+	ID        string                    `json:"id"`
+	Time      int64                     `json:"time"`
+	Messaging []MessengerMessagingEvent `json:"messaging"`
+}
+
+type MessengerMessagingEvent struct {
+	Sender    MessengerUser      `json:"sender"`
+	Recipient MessengerUser      `json:"recipient"`
+	Timestamp int64              `json:"timestamp"`
+	Message   *MessengerMessage  `json:"message,omitempty"`
+	Postback  *MessengerPostback `json:"postback,omitempty"`
+	Delivery  *MessengerDelivery `json:"delivery,omitempty"`
+	Read      *MessengerRead     `json:"read,omitempty"`
+	Referral  *MessengerReferral `json:"referral,omitempty"`
+	Optin     *MessengerOptin    `json:"optin,omitempty"`
+}
+
+type MessengerUser struct {
+	ID string `json:"id"`
+}
+
+type MessengerMessage struct {
+	MID         string                `json:"mid"`
+	Text        string                `json:"text,omitempty"`
+	Attachments []MessengerAttachment `json:"attachments,omitempty"`
+	QuickReply  *MessengerQuickReply  `json:"quick_reply,omitempty"`
+	IsEcho      bool                  `json:"is_echo,omitempty"`
+	AppID       int64                 `json:"app_id,omitempty"`
+	Metadata    string                `json:"metadata,omitempty"`
+}
+
+type MessengerAttachment struct {
+	Type    string                     `json:"type"` // audio, fallback, file, image, location, video
+	Payload MessengerAttachmentPayload `json:"payload"`
+}
+
+type MessengerAttachmentPayload struct {
+	URL         string                `json:"url,omitempty"`
+	StickerID   string                `json:"sticker_id,omitempty"`
+	Coordinates *MessengerCoordinates `json:"coordinates,omitempty"`
+}
+
+type MessengerCoordinates struct {
+	Lat  float64 `json:"lat"`
+	Long float64 `json:"long"`
+}
+
+type MessengerQuickReply struct {
+	Payload string `json:"payload"`
+}
+
+type MessengerPostback struct {
+	Title    string             `json:"title"`
+	Payload  string             `json:"payload"`
+	Referral *MessengerReferral `json:"referral,omitempty"`
+	MID      string             `json:"mid,omitempty"`
+}
+
+type MessengerDelivery struct {
+	MIDs      []string `json:"mids"`
+	Watermark int64    `json:"watermark"`
+}
+
+type MessengerRead struct {
+	Watermark int64 `json:"watermark"`
+}
+
+type MessengerReferral struct {
+	Ref    string `json:"ref"`
+	Source string `json:"source"`
+	Type   string `json:"type"`
+	AdID   string `json:"ad_id,omitempty"`
+}
+
+type MessengerOptin struct {
+	Ref     string `json:"ref"`
+	UserRef string `json:"user_ref,omitempty"`
+}
+
+func (m *Messenger) WebhookCallback(wr http.ResponseWriter, req *http.Request) {
+	if req.Method != http.MethodPost {
+		wr.WriteHeader(http.StatusMethodNotAllowed)
+		_, _ = wr.Write([]byte("Method not allowed"))
+		return
+	}
+
+	bodyBytes, err := io.ReadAll(req.Body)
+	if err != nil {
+		http.Error(wr, "Bad Request", http.StatusBadRequest)
+		return
+	}
+
+	req.Body = io.NopCloser(bytes.NewBuffer(bodyBytes))
+
+	if m.verifySignature && !m.isRequestSignatureValid(bodyBytes, req) {
+		http.Error(wr, "Forbidden", http.StatusForbidden)
+		return
+	}
+
+	var payload MessengerWebhookPayload
+	if err := json.Unmarshal(bodyBytes, &payload); err != nil {
+		http.Error(wr, "Bad Request", http.StatusBadRequest)
+		return
+	}
+
+	if len(payload.Entry) == 0 || len(payload.Entry[0].Messaging) == 0 {
+		wr.WriteHeader(http.StatusOK)
+		_, _ = wr.Write([]byte("No messages found"))
+		return
+	}
+
+	payloadBytes, err := json.Marshal(payload)
+	if err != nil {
+		http.Error(wr, "Internal Server Error", http.StatusInternalServerError)
+		return
+	}
+
+	// Publish to queue or handle
+	fmt.Printf("Payload %s\n", payloadBytes)
+
+	wr.WriteHeader(http.StatusOK)
+	_, _ = wr.Write([]byte("Message received successfully"))
+}
+
+func (m *Messenger) WebhookVerify(wr http.ResponseWriter, req *http.Request) {
+	if req.Method != http.MethodGet {
+		wr.WriteHeader(http.StatusMethodNotAllowed)
+		_, _ = wr.Write([]byte("Method not allowed"))
+		return
+	}
+
+	hubChallenge := req.URL.Query().Get("hub.challenge")
+	hubMode := req.URL.Query().Get("hub.mode")
+	hubVerifyToken := req.URL.Query().Get("hub.verify_token")
+
+	if hubMode == "subscribe" && hubVerifyToken == m.VerifyToken {
+		wr.WriteHeader(http.StatusOK)
+		_, _ = wr.Write([]byte(hubChallenge))
+		return
+	}
+
+	wr.WriteHeader(http.StatusForbidden)
+	_, _ = wr.Write([]byte("Failed validation"))
+}
+
+func (m *Messenger) isRequestSignatureValid(body []byte, req *http.Request) bool {
+	signature := req.Header.Get("X-Hub-Signature-256")
+	if signature == "" {
+		return false
+	}
+
+	const prefix = "sha256="
+	if !strings.HasPrefix(signature, prefix) {
+		return false
+	}
+	signature = signature[len(prefix):]
+
+	mac := hmac.New(sha256.New, []byte(m.AppSecret))
+	mac.Write(body)
+	expectedMAC := mac.Sum(nil)
+	providedMAC, err := hex.DecodeString(signature)
+	if err != nil {
+		return false
+	}
+
+	return hmac.Equal(expectedMAC, providedMAC)
 }
