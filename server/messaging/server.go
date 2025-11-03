@@ -26,6 +26,7 @@ var (
 	instagramManager = shared.NewInstagram()
 	messengerManager = shared.NewMessenger()
 	whatsappManager  = shared.NewWhatsappBusiness()
+	telegramManager  = shared.NewTelegramBot()
 )
 
 var _ = pubsub.NewSubscription(shared.OutgoingMessagingEventManager, "outgoing-messaging-events", pubsub.SubscriptionConfig[*entities.OutgoingMessagingEvent]{
@@ -220,24 +221,10 @@ func (s *TelegramStrategy) Verify(ctx context.Context, w http.ResponseWriter, r 
 }
 
 func (s *TelegramStrategy) Webhook(ctx context.Context, w http.ResponseWriter, r *http.Request, organizationId string) error {
-	secretHeader := r.Header.Get("X-Telegram-Bot-Api-Secret-Token")
-	expectedSecret := getSecretToken(ctx, organizationId, "telegram")
-	if expectedSecret != "" && secretHeader != expectedSecret {
-		return fmt.Errorf("invalid secret token")
-	}
+	telegramWebhookPayload := telegramManager.WebhookCallback(w, r)
+	rlog.Info("Received Telegram webhook payload", "payload", telegramWebhookPayload)
 
-	body, err := io.ReadAll(r.Body)
-	if err != nil {
-		return err
-	}
-	r.Body = io.NopCloser(bytes.NewReader(body))
-
-	event, err := ParseWebhookEvent(r)
-	if err != nil {
-		return fmt.Errorf("invalid payload: %w", err)
-	}
-
-	return handleIdempotency(ctx, "telegram", organizationId, body, event)
+	return handleIdempotency(ctx, "telegram", organizationId, nil, nil)
 }
 
 // WebStrategy implements the MessagingStrategy interface for web.
