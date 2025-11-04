@@ -99,7 +99,7 @@ func ReceiveWebhook(w http.ResponseWriter, r *http.Request) {
 }
 
 // Helper function to check and set idempotency
-func handleIdempotency(ctx context.Context, platform, organizationId string, body []byte, event *entities.IncomingMessagingEvent) error {
+func handleIdempotency(ctx context.Context, platform, organizationId string, body []byte, messagingEvent *entities.IncomingMessagingEvent, notificationEvent *entities.IncomingNotificationEvent) error {
 	hash := sha256.Sum256(body)
 	key := fmt.Sprintf("%s:%s:%s", platform, organizationId, hex.EncodeToString(hash[:]))
 
@@ -112,21 +112,13 @@ func handleIdempotency(ctx context.Context, platform, organizationId string, bod
 		// Proceed anyway
 	}
 
-	_, err = shared.IncomingMessagingEventManager.Publish(ctx, event)
+	_, err = shared.IncomingMessagingEventManager.Publish(ctx, messagingEvent)
 	if err != nil {
 		rlog.Error("Failed to publish event", "err", err)
 		return fmt.Errorf("failed to publish event: %w", err)
 	}
 
-	_, err = shared.IncomingNotificationEventManager.Publish(ctx, &entities.IncomingNotificationEvent{
-		OrganizationId: organizationId,
-		Type:           "in_app",
-		Category:       "system",
-		Title:          "New Message",
-		Message:        "You have a new message",
-		Priority:       5,
-		CreatedAt:      time.Now(),
-	})
+	_, err = shared.IncomingNotificationEventManager.Publish(ctx, notificationEvent)
 	if err != nil {
 		rlog.Error("Failed to publish event", "err", err)
 		return fmt.Errorf("failed to publish event: %w", err)
@@ -176,7 +168,7 @@ func (s *WhatsAppStrategy) Webhook(ctx context.Context, w http.ResponseWriter, r
 	whatsappWebhookPayload := whatsappManager.WebhookCallback(w, r)
 	rlog.Info("Received WhatsApp webhook payload", "payload", whatsappWebhookPayload)
 
-	return handleIdempotency(ctx, "whatsapp", organizationId, nil, nil)
+	return handleIdempotency(ctx, "whatsapp", organizationId, nil, nil, nil)
 }
 
 // InstagramStrategy implements the MessagingStrategy interface for Instagram.
@@ -201,7 +193,7 @@ func (s *InstagramStrategy) Webhook(ctx context.Context, w http.ResponseWriter, 
 	instagramWebhookPayload := instagramManager.WebhookCallback(w, r)
 	rlog.Info("Received Instagram webhook payload", "payload", instagramWebhookPayload)
 
-	return handleIdempotency(ctx, "instagram", organizationId, nil, nil)
+	return handleIdempotency(ctx, "instagram", organizationId, nil, nil, nil)
 }
 
 // MessengerStrategy implements the MessagingStrategy interface for Messenger.
@@ -226,7 +218,7 @@ func (s *MessengerStrategy) Webhook(ctx context.Context, w http.ResponseWriter, 
 	messengerWebhookPayload := messengerManager.WebhookCallback(w, r)
 	rlog.Info("Received Messenger webhook payload", "payload", messengerWebhookPayload)
 
-	return handleIdempotency(ctx, "messenger", organizationId, nil, nil)
+	return handleIdempotency(ctx, "messenger", organizationId, nil, nil, nil)
 }
 
 // TelegramStrategy implements the MessagingStrategy interface for Telegram.
@@ -246,7 +238,7 @@ func (s *TelegramStrategy) Webhook(ctx context.Context, w http.ResponseWriter, r
 	telegramWebhookPayload := telegramManager.WebhookCallback(w, r)
 	rlog.Info("Received Telegram webhook payload", "payload", telegramWebhookPayload)
 
-	return handleIdempotency(ctx, "telegram", organizationId, nil, nil)
+	return handleIdempotency(ctx, "telegram", organizationId, nil, nil, nil)
 }
 
 // WebStrategy implements the MessagingStrategy interface for web.
@@ -263,7 +255,7 @@ func (s *WebStrategy) Webhook(ctx context.Context, w http.ResponseWriter, r *htt
 		rlog.Error("Failed to verify organization", "error", err)
 		return err
 	}
-	return handleIdempotency(ctx, "web", organizationId, nil, nil)
+	return handleIdempotency(ctx, "web", organizationId, nil, nil, nil)
 }
 
 func SendOutgoingMessagingEvent(ctx context.Context, event *entities.OutgoingMessagingEvent) error {
