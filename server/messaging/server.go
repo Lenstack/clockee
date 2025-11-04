@@ -121,6 +121,7 @@ func handleIdempotency(ctx context.Context, platform, organizationId string, bod
 	_, err = shared.IncomingNotificationEventManager.Publish(ctx, &entities.IncomingNotificationEvent{
 		OrganizationId: organizationId,
 		Type:           "in_app",
+		Category:       "system",
 		Title:          "New Message",
 		Message:        "You have a new message",
 		Priority:       5,
