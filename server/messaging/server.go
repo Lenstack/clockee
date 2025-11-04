@@ -268,5 +268,22 @@ func (s *WebStrategy) Webhook(ctx context.Context, w http.ResponseWriter, r *htt
 
 func SendOutgoingMessagingEvent(ctx context.Context, event *entities.OutgoingMessagingEvent) error {
 	rlog.Info("Sending outgoing messaging event", "event", event)
-	return nil
+	switch event.Platform {
+	case "web":
+		return nil
+	case "whatsapp":
+		whatsappManager.SendTextMessage(ctx, shared.WSSendTextMessageRequest{})
+		return nil
+	case "messenger":
+		messengerManager.SendTextMessage(ctx, shared.MSSendTextMessageRequest{})
+		return nil
+	case "instagram":
+		instagramManager.SendTextMessage(ctx, shared.IGSendTextMessageRequest{})
+		return nil
+	case "telegram":
+		telegramManager.SendTextMessage(ctx, shared.TGSendTextMessageRequest{})
+		return nil
+	default:
+		return fmt.Errorf("unknown event type: %s", event.EventType)
+	}
 }

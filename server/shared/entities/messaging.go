@@ -25,6 +25,7 @@ type IncomingMessagingEvent struct {
 	EventType      string // e.g., "message_received", "message_sent"
 	OrganizationId string
 	ConversationId string
+	Platform       string
 	Payload        json.RawMessage
 	Status         string
 	Error          string
@@ -35,10 +36,10 @@ type IncomingMessagingEvent struct {
 
 type OutgoingMessagingEvent struct {
 	Id             string
-	Origin         string
 	EventType      string // e.g., "message_received", "message_sent"
 	OrganizationId string
 	ConversationId string
+	Platform       string
 	Payload        json.RawMessage
 	Status         string
 	Error          string
