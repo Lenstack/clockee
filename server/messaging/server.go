@@ -137,6 +137,11 @@ func checkOrganization(ctx context.Context, organizationId string) error {
 type WhatsAppStrategy struct{}
 
 func (s *WhatsAppStrategy) Verify(ctx context.Context, w http.ResponseWriter, r *http.Request, organizationId string) error {
+	err := checkOrganization(ctx, organizationId)
+	if err != nil {
+		rlog.Error("Failed to verify organization", "error", err)
+		return err
+	}
 	whatsappManager.WebhookVerify(w, r)
 	return nil
 }
@@ -157,6 +162,11 @@ func (s *WhatsAppStrategy) Webhook(ctx context.Context, w http.ResponseWriter, r
 type InstagramStrategy struct{}
 
 func (s *InstagramStrategy) Verify(ctx context.Context, w http.ResponseWriter, r *http.Request, organizationId string) error {
+	err := checkOrganization(ctx, organizationId)
+	if err != nil {
+		rlog.Error("Failed to verify organization", "error", err)
+		return err
+	}
 	instagramManager.WebhookVerify(w, r)
 	return nil
 }
@@ -177,6 +187,11 @@ func (s *InstagramStrategy) Webhook(ctx context.Context, w http.ResponseWriter, 
 type MessengerStrategy struct{}
 
 func (s *MessengerStrategy) Verify(ctx context.Context, w http.ResponseWriter, r *http.Request, organizationId string) error {
+	err := checkOrganization(ctx, organizationId)
+	if err != nil {
+		rlog.Error("Failed to verify organization", "error", err)
+		return err
+	}
 	instagramManager.WebhookVerify(w, r)
 	return nil
 }
