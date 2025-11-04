@@ -168,7 +168,7 @@ func (s *WhatsAppStrategy) Webhook(ctx context.Context, w http.ResponseWriter, r
 	whatsappWebhookPayload := whatsappManager.WebhookCallback(w, r)
 	rlog.Info("Received WhatsApp webhook payload", "payload", whatsappWebhookPayload)
 
-	return handleIdempotency(ctx, "whatsapp", organizationId, nil, nil, nil)
+	return handleIdempotency(ctx, "whatsapp", organizationId, nil, &entities.IncomingMessagingEvent{}, &entities.IncomingNotificationEvent{})
 }
 
 // InstagramStrategy implements the MessagingStrategy interface for Instagram.
@@ -193,7 +193,7 @@ func (s *InstagramStrategy) Webhook(ctx context.Context, w http.ResponseWriter, 
 	instagramWebhookPayload := instagramManager.WebhookCallback(w, r)
 	rlog.Info("Received Instagram webhook payload", "payload", instagramWebhookPayload)
 
-	return handleIdempotency(ctx, "instagram", organizationId, nil, nil, nil)
+	return handleIdempotency(ctx, "instagram", organizationId, nil, &entities.IncomingMessagingEvent{}, &entities.IncomingNotificationEvent{})
 }
 
 // MessengerStrategy implements the MessagingStrategy interface for Messenger.
@@ -218,7 +218,7 @@ func (s *MessengerStrategy) Webhook(ctx context.Context, w http.ResponseWriter, 
 	messengerWebhookPayload := messengerManager.WebhookCallback(w, r)
 	rlog.Info("Received Messenger webhook payload", "payload", messengerWebhookPayload)
 
-	return handleIdempotency(ctx, "messenger", organizationId, nil, nil, nil)
+	return handleIdempotency(ctx, "messenger", organizationId, nil, &entities.IncomingMessagingEvent{}, &entities.IncomingNotificationEvent{})
 }
 
 // TelegramStrategy implements the MessagingStrategy interface for Telegram.
@@ -238,7 +238,7 @@ func (s *TelegramStrategy) Webhook(ctx context.Context, w http.ResponseWriter, r
 	telegramWebhookPayload := telegramManager.WebhookCallback(w, r)
 	rlog.Info("Received Telegram webhook payload", "payload", telegramWebhookPayload)
 
-	return handleIdempotency(ctx, "telegram", organizationId, nil, nil, nil)
+	return handleIdempotency(ctx, "telegram", organizationId, nil, &entities.IncomingMessagingEvent{}, &entities.IncomingNotificationEvent{})
 }
 
 // WebStrategy implements the MessagingStrategy interface for web.
@@ -255,7 +255,7 @@ func (s *WebStrategy) Webhook(ctx context.Context, w http.ResponseWriter, r *htt
 		rlog.Error("Failed to verify organization", "error", err)
 		return err
 	}
-	return handleIdempotency(ctx, "web", organizationId, nil, nil, nil)
+	return handleIdempotency(ctx, "web", organizationId, nil, &entities.IncomingMessagingEvent{}, &entities.IncomingNotificationEvent{})
 }
 
 func SendOutgoingMessagingEvent(ctx context.Context, event *entities.OutgoingMessagingEvent) error {
