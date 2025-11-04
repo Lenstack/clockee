@@ -1,13 +1,10 @@
 package messaging
 
 import (
-	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
-	"encoding/json"
 	"fmt"
-	"io"
 	"net/http"
 	"time"
 
@@ -17,7 +14,6 @@ import (
 	"encore.dev/rlog"
 	"encore.dev/storage/cache"
 	"encore.dev/storage/sqldb"
-	"github.com/google/uuid"
 )
 
 var (
@@ -64,26 +60,6 @@ func GetStrategy(platform string) (IMessagingStrategy, error) {
 		return nil, fmt.Errorf("unsupported platform: %s", platform)
 	}
 	return strategy, nil
-}
-
-func ParseWebhookEvent(r *http.Request) (*entities.IncomingMessagingEvent, error) {
-	body, err := io.ReadAll(r.Body)
-	if err != nil {
-		return nil, err
-	}
-	var payload map[string]any
-	if err := json.Unmarshal(body, &payload); err != nil {
-		return nil, err
-	}
-
-	shared.IncomingNotificationEventManager.Publish(r.Context(), &entities.IncomingNotificationEvent{
-		Id: uuid.NewString(),
-	})
-
-	return &entities.IncomingMessagingEvent{
-		Id:      uuid.NewString(),
-		Payload: body,
-	}, nil
 }
 
 // encore:api public raw method=GET path=/messaging/:platform/webhook/:organizationId
@@ -220,18 +196,7 @@ func (s *WebStrategy) Verify(ctx context.Context, w http.ResponseWriter, r *http
 }
 
 func (s *WebStrategy) Webhook(ctx context.Context, w http.ResponseWriter, r *http.Request, organizationId string) error {
-	body, err := io.ReadAll(r.Body)
-	if err != nil {
-		return err
-	}
-	r.Body = io.NopCloser(bytes.NewReader(body))
-
-	event, err := ParseWebhookEvent(r)
-	if err != nil {
-		return fmt.Errorf("invalid payload: %w", err)
-	}
-
-	return handleIdempotency(ctx, "web", organizationId, body, event)
+	return handleIdempotency(ctx, "web", organizationId, nil, nil)
 }
 
 func SendOutgoingMessagingEvent(ctx context.Context, event *entities.OutgoingMessagingEvent) error {
