@@ -127,6 +127,12 @@ func handleIdempotency(ctx context.Context, platform, organizationId string, bod
 	return nil
 }
 
+// Helper function to check organization
+func checkOrganization(ctx context.Context, organizationId string) error {
+	// Implement organization check logic here
+	return nil
+}
+
 // WhatsAppStrategy implements the MessagingStrategy interface for WhatsApp.
 type WhatsAppStrategy struct{}
 
@@ -136,6 +142,11 @@ func (s *WhatsAppStrategy) Verify(ctx context.Context, w http.ResponseWriter, r 
 }
 
 func (s *WhatsAppStrategy) Webhook(ctx context.Context, w http.ResponseWriter, r *http.Request, organizationId string) error {
+	err := checkOrganization(ctx, organizationId)
+	if err != nil {
+		rlog.Error("Failed to verify organization", "error", err)
+		return err
+	}
 	whatsappWebhookPayload := whatsappManager.WebhookCallback(w, r)
 	rlog.Info("Received WhatsApp webhook payload", "payload", whatsappWebhookPayload)
 
@@ -151,6 +162,11 @@ func (s *InstagramStrategy) Verify(ctx context.Context, w http.ResponseWriter, r
 }
 
 func (s *InstagramStrategy) Webhook(ctx context.Context, w http.ResponseWriter, r *http.Request, organizationId string) error {
+	err := checkOrganization(ctx, organizationId)
+	if err != nil {
+		rlog.Error("Failed to verify organization", "error", err)
+		return err
+	}
 	instagramWebhookPayload := instagramManager.WebhookCallback(w, r)
 	rlog.Info("Received Instagram webhook payload", "payload", instagramWebhookPayload)
 
@@ -166,6 +182,11 @@ func (s *MessengerStrategy) Verify(ctx context.Context, w http.ResponseWriter, r
 }
 
 func (s *MessengerStrategy) Webhook(ctx context.Context, w http.ResponseWriter, r *http.Request, organizationId string) error {
+	err := checkOrganization(ctx, organizationId)
+	if err != nil {
+		rlog.Error("Failed to verify organization", "error", err)
+		return err
+	}
 	messengerWebhookPayload := messengerManager.WebhookCallback(w, r)
 	rlog.Info("Received Messenger webhook payload", "payload", messengerWebhookPayload)
 
@@ -181,6 +202,11 @@ func (s *TelegramStrategy) Verify(ctx context.Context, w http.ResponseWriter, r 
 }
 
 func (s *TelegramStrategy) Webhook(ctx context.Context, w http.ResponseWriter, r *http.Request, organizationId string) error {
+	err := checkOrganization(ctx, organizationId)
+	if err != nil {
+		rlog.Error("Failed to verify organization", "error", err)
+		return err
+	}
 	telegramWebhookPayload := telegramManager.WebhookCallback(w, r)
 	rlog.Info("Received Telegram webhook payload", "payload", telegramWebhookPayload)
 
@@ -196,6 +222,11 @@ func (s *WebStrategy) Verify(ctx context.Context, w http.ResponseWriter, r *http
 }
 
 func (s *WebStrategy) Webhook(ctx context.Context, w http.ResponseWriter, r *http.Request, organizationId string) error {
+	err := checkOrganization(ctx, organizationId)
+	if err != nil {
+		rlog.Error("Failed to verify organization", "error", err)
+		return err
+	}
 	return handleIdempotency(ctx, "web", organizationId, nil, nil)
 }
 
