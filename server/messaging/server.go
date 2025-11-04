@@ -118,6 +118,19 @@ func handleIdempotency(ctx context.Context, platform, organizationId string, bod
 		return fmt.Errorf("failed to publish event: %w", err)
 	}
 
+	_, err = shared.IncomingNotificationEventManager.Publish(ctx, &entities.IncomingNotificationEvent{
+		OrganizationId: organizationId,
+		Type:           "in_app",
+		Title:          "New Message",
+		Message:        "You have a new message",
+		Priority:       5,
+		CreatedAt:      time.Now(),
+	})
+	if err != nil {
+		rlog.Error("Failed to publish event", "err", err)
+		return fmt.Errorf("failed to publish event: %w", err)
+	}
+
 	err = IdempotencyKeyspace.Set(ctx, key, "processed")
 	if err != nil {
 		rlog.Error("Failed to set idempotency cache", "err", err)
