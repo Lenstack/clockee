@@ -143,7 +143,14 @@ func handleIdempotency(ctx context.Context, platform, organizationId string, bod
 
 // Helper function to check organization
 func checkOrganization(ctx context.Context, organizationId string) error {
-	// Implement organization check logic here
+	var exists bool
+	err := databaseManager.QueryRow(ctx, "SELECT EXISTS(SELECT 1 FROM organizations WHERE id = $1 AND deleted_at IS NULL)", organizationId).Scan(&exists)
+	if err != nil {
+		return fmt.Errorf("failed to check organization: %w", err)
+	}
+	if !exists {
+		return fmt.Errorf("organization not found or deleted: %s", organizationId)
+	}
 	return nil
 }
 
