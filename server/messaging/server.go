@@ -146,6 +146,19 @@ func checkOrganization(ctx context.Context, organizationId string) error {
 	return nil
 }
 
+// Helper function to check integration enabled
+func checkIntegrationEnabled(ctx context.Context, organizationId string) error {
+	var enabled bool
+	err := databaseManager.QueryRow(ctx, "SELECT EXISTS(SELECT 1 FROM integrations WHERE organization_id = $1 AND type = 'whatsapp' AND enabled = true)", organizationId).Scan(&enabled)
+	if err != nil {
+		return fmt.Errorf("failed to check integration: %w", err)
+	}
+	if !enabled {
+		return fmt.Errorf("integration not enabled for organization: %s", organizationId)
+	}
+	return nil
+}
+
 // WhatsAppStrategy implements the MessagingStrategy interface for WhatsApp.
 type WhatsAppStrategy struct{}
 
