@@ -19,6 +19,7 @@ import (
 var (
 	databaseManager  = sqldb.Named("clockee")
 	cacheManager     = cache.NewCluster("cache-messaging-events", cache.ClusterConfig{EvictionPolicy: cache.AllKeysLRU})
+	wsHub            = shared.NewWSHub(shared.WSDefaultConfig)
 	instagramManager = shared.NewInstagram()
 	messengerManager = shared.NewMessenger()
 	whatsappManager  = shared.NewWhatsappBusiness()
@@ -275,6 +276,7 @@ func SendOutgoingMessagingEvent(ctx context.Context, event *entities.OutgoingMes
 	rlog.Info("Sending outgoing messaging event", "event", event)
 	switch event.Platform {
 	case "web":
+		wsHub.SendTo("", nil)
 		return nil
 	case "whatsapp":
 		whatsappManager.SendTextMessage(ctx, shared.WSSendTextMessageRequest{})
