@@ -230,16 +230,12 @@ func (s *InstagramStrategy) Webhook(ctx context.Context, w http.ResponseWriter, 
 		rlog.Error("Failed to verify organization", "error", err)
 		return err
 	}
-	instagramWebhookPayload := instagramManager.WebhookCallback(w, r)
-	rlog.Info("Received Instagram webhook payload", "payload", instagramWebhookPayload)
-
 	err = checkIntegrationEnabled(ctx, organizationId, "instagram")
 	if err != nil {
 		rlog.Error("Integration not enabled", "error", err)
 		return err
 	}
-
-	instagramWebhookPayload = instagramManager.WebhookCallback(w, r)
+	instagramWebhookPayload := instagramManager.WebhookCallback(w, r)
 	rlog.Info("Received Instagram webhook payload", "payload", instagramWebhookPayload)
 
 	payloadBytes, err := json.Marshal(instagramWebhookPayload)
