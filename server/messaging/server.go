@@ -233,7 +233,36 @@ func (s *InstagramStrategy) Webhook(ctx context.Context, w http.ResponseWriter, 
 	instagramWebhookPayload := instagramManager.WebhookCallback(w, r)
 	rlog.Info("Received Instagram webhook payload", "payload", instagramWebhookPayload)
 
-	return handleIdempotency(ctx, "instagram", organizationId, nil, &entities.IncomingMessagingEvent{}, &entities.IncomingNotificationEvent{})
+	err = checkIntegrationEnabled(ctx, organizationId, "instagram")
+	if err != nil {
+		rlog.Error("Integration not enabled", "error", err)
+		return err
+	}
+
+	instagramWebhookPayload = instagramManager.WebhookCallback(w, r)
+	rlog.Info("Received Instagram webhook payload", "payload", instagramWebhookPayload)
+
+	payloadBytes, err := json.Marshal(instagramWebhookPayload)
+	if err != nil {
+		rlog.Error("Failed to marshal payload", "err", err)
+		return err
+	}
+
+	messagingEvent := &entities.IncomingMessagingEvent{
+		Platform:       "instagram",
+		OrganizationId: organizationId,
+		Payload:        payloadBytes,
+	}
+
+	notificationEvent := &entities.IncomingNotificationEvent{
+		OrganizationId: organizationId,
+		Category:       "system",
+		Title:          "New Instagram message",
+		Message:        "You have a new message on Instagram",
+		Data:           payloadBytes,
+	}
+
+	return handleIdempotency(ctx, "instagram", organizationId, nil, messagingEvent, notificationEvent)
 }
 
 // MessengerStrategy implements the MessagingStrategy interface for Messenger.
