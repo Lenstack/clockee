@@ -202,7 +202,7 @@ func (s *WhatsAppStrategy) Webhook(ctx context.Context, w http.ResponseWriter, r
 
 	notificationEvent := &entities.IncomingNotificationEvent{
 		OrganizationId: organizationId,
-		Category:       "ai",
+		Category:       "system",
 		Title:          "New WhatsApp message",
 		Message:        "You have a new message on WhatsApp",
 		Data:           payloadBytes,
