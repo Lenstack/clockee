@@ -325,10 +325,35 @@ func (s *TelegramStrategy) Webhook(ctx context.Context, w http.ResponseWriter, r
 		rlog.Error("Failed to verify organization", "error", err)
 		return err
 	}
+	err = checkIntegrationEnabled(ctx, organizationId, "telegram")
+	if err != nil {
+		rlog.Error("Integration not enabled", "error", err)
+		return err
+	}
 	telegramWebhookPayload := telegramManager.WebhookCallback(w, r)
 	rlog.Info("Received Telegram webhook payload", "payload", telegramWebhookPayload)
 
-	return handleIdempotency(ctx, "telegram", organizationId, nil, &entities.IncomingMessagingEvent{}, &entities.IncomingNotificationEvent{})
+	payloadBytes, err := json.Marshal(telegramWebhookPayload)
+	if err != nil {
+		rlog.Error("Failed to marshal payload", "err", err)
+		return err
+	}
+
+	messagingEvent := &entities.IncomingMessagingEvent{
+		Platform:       "telegram",
+		OrganizationId: organizationId,
+		Payload:        payloadBytes,
+	}
+
+	notificationEvent := &entities.IncomingNotificationEvent{
+		OrganizationId: organizationId,
+		Category:       "system",
+		Title:          "New Telegram message",
+		Message:        "You have a new message on Telegram",
+		Data:           payloadBytes,
+	}
+
+	return handleIdempotency(ctx, "telegram", organizationId, payloadBytes, messagingEvent, notificationEvent)
 }
 
 // WebStrategy implements the MessagingStrategy interface for web.
