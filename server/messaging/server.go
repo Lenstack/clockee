@@ -208,7 +208,7 @@ func (s *WhatsAppStrategy) Webhook(ctx context.Context, w http.ResponseWriter, r
 		Data:           payloadBytes,
 	}
 
-	return handleIdempotency(ctx, "whatsapp", organizationId, nil, messagingEvent, notificationEvent)
+	return handleIdempotency(ctx, "whatsapp", organizationId, payloadBytes, messagingEvent, notificationEvent)
 }
 
 // InstagramStrategy implements the MessagingStrategy interface for Instagram.
@@ -262,7 +262,7 @@ func (s *InstagramStrategy) Webhook(ctx context.Context, w http.ResponseWriter, 
 		Data:           payloadBytes,
 	}
 
-	return handleIdempotency(ctx, "instagram", organizationId, nil, messagingEvent, notificationEvent)
+	return handleIdempotency(ctx, "instagram", organizationId, payloadBytes, messagingEvent, notificationEvent)
 }
 
 // MessengerStrategy implements the MessagingStrategy interface for Messenger.
