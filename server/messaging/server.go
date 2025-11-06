@@ -280,10 +280,35 @@ func (s *MessengerStrategy) Webhook(ctx context.Context, w http.ResponseWriter, 
 		rlog.Error("Failed to verify organization", "error", err)
 		return err
 	}
+	err = checkIntegrationEnabled(ctx, organizationId, "messenger")
+	if err != nil {
+		rlog.Error("Integration not enabled", "error", err)
+		return err
+	}
 	messengerWebhookPayload := messengerManager.WebhookCallback(w, r)
 	rlog.Info("Received Messenger webhook payload", "payload", messengerWebhookPayload)
 
-	return handleIdempotency(ctx, "messenger", organizationId, nil, &entities.IncomingMessagingEvent{}, &entities.IncomingNotificationEvent{})
+	payloadBytes, err := json.Marshal(messengerWebhookPayload)
+	if err != nil {
+		rlog.Error("Failed to marshal payload", "err", err)
+		return err
+	}
+
+	messagingEvent := &entities.IncomingMessagingEvent{
+		Platform:       "messenger",
+		OrganizationId: organizationId,
+		Payload:        payloadBytes,
+	}
+
+	notificationEvent := &entities.IncomingNotificationEvent{
+		OrganizationId: organizationId,
+		Category:       "system",
+		Title:          "New Messenger message",
+		Message:        "You have a new message on Messenger",
+		Data:           payloadBytes,
+	}
+
+	return handleIdempotency(ctx, "messenger", organizationId, payloadBytes, messagingEvent, notificationEvent)
 }
 
 // TelegramStrategy implements the MessagingStrategy interface for Telegram.
