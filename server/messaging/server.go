@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"time"
@@ -148,9 +149,9 @@ func checkOrganization(ctx context.Context, organizationId string) error {
 }
 
 // Helper function to check integration enabled
-func checkIntegrationEnabled(ctx context.Context, organizationId string) error {
+func checkIntegrationEnabled(ctx context.Context, organizationId string, platform string) error {
 	var enabled bool
-	err := databaseManager.QueryRow(ctx, "SELECT EXISTS(SELECT 1 FROM integrations WHERE organization_id = $1 AND type = 'whatsapp' AND enabled = true)", organizationId).Scan(&enabled)
+	err := databaseManager.QueryRow(ctx, "SELECT EXISTS(SELECT 1 FROM integrations WHERE organization_id = $1 AND provider = $2 AND is_active = true)", organizationId, platform).Scan(&enabled)
 	if err != nil {
 		return fmt.Errorf("failed to check integration: %w", err)
 	}
@@ -179,10 +180,35 @@ func (s *WhatsAppStrategy) Webhook(ctx context.Context, w http.ResponseWriter, r
 		rlog.Error("Failed to verify organization", "error", err)
 		return err
 	}
+	err = checkIntegrationEnabled(ctx, organizationId, "whatsapp")
+	if err != nil {
+		rlog.Error("Integration not enabled", "error", err)
+		return err
+	}
 	whatsappWebhookPayload := whatsappManager.WebhookCallback(w, r)
 	rlog.Info("Received WhatsApp webhook payload", "payload", whatsappWebhookPayload)
 
-	return handleIdempotency(ctx, "whatsapp", organizationId, nil, &entities.IncomingMessagingEvent{}, &entities.IncomingNotificationEvent{})
+	payloadBytes, err := json.Marshal(whatsappWebhookPayload)
+	if err != nil {
+		rlog.Error("Failed to marshal payload", "err", err)
+		return err
+	}
+
+	messagingEvent := &entities.IncomingMessagingEvent{
+		Platform:       "whatsapp",
+		OrganizationId: organizationId,
+		Payload:        payloadBytes,
+	}
+
+	notificationEvent := &entities.IncomingNotificationEvent{
+		OrganizationId: organizationId,
+		Category:       "ai",
+		Title:          "New WhatsApp message",
+		Message:        "You have a new message on WhatsApp",
+		Data:           payloadBytes,
+	}
+
+	return handleIdempotency(ctx, "whatsapp", organizationId, nil, messagingEvent, notificationEvent)
 }
 
 // InstagramStrategy implements the MessagingStrategy interface for Instagram.
