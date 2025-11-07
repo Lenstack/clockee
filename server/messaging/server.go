@@ -370,6 +370,11 @@ func (s *WebStrategy) Webhook(ctx context.Context, w http.ResponseWriter, r *htt
 		rlog.Error("Failed to verify organization", "error", err)
 		return err
 	}
+	err = checkIntegrationEnabled(ctx, organizationId, "web")
+	if err != nil {
+		rlog.Error("Integration not enabled", "error", err)
+		return err
+	}
 	return handleIdempotency(ctx, "web", organizationId, nil, &entities.IncomingMessagingEvent{}, &entities.IncomingNotificationEvent{})
 }
 
