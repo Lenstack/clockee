@@ -26,6 +26,7 @@ var (
 		shared.AgentWithAPIKey(secrets.AIAPIKey),
 		shared.AgentWithName("Questions"),
 		shared.AgentWithInstruction("You are a general assistant that answers questions directly. Refuse unrelated tasks."),
+		shared.AgentWithTools([]string{"getBusinessKnowledge"}),
 	)
 
 	appointmentAgent, _ = shared.NewDynamicAgent(
