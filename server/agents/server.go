@@ -72,24 +72,19 @@ func GetAgents(ctx context.Context) (*dto.GetAgentsResponse, error) {
 func ProcessIncomingMessagingEvent(ctx context.Context, event *entities.IncomingMessagingEvent) error {
 	rlog.Info("Processing incoming messaging event", "event", event)
 
-	go func() {
-		respCtx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-		defer cancel()
+	agentResponse, err := coordinator.Call(ctx, string(event.Payload), event.ConversationId, event.OrganizationId)
+	if err != nil {
+		rlog.Error("Failed to generate response", "error", err)
+		return err
+	}
 
-		agentResponse, err := coordinator.Call(respCtx, string(event.Payload), event.ConversationId, event.OrganizationId)
-		if err != nil {
-			rlog.Error("Failed to generate response", "error", err)
-			return
-		}
+	shared.OutgoingMessagingEventManager.Publish(ctx, &entities.OutgoingMessagingEvent{
+		Id:             uuid.NewString(),
+		ConversationId: event.ConversationId,
+		Payload:        json.RawMessage(agentResponse),
+	})
 
-		shared.OutgoingMessagingEventManager.Publish(respCtx, &entities.OutgoingMessagingEvent{
-			Id:             uuid.NewString(),
-			ConversationId: event.ConversationId,
-			Payload:        json.RawMessage(agentResponse),
-		})
-
-		shared.IncomingUsageEventManager.Publish(respCtx, &entities.IncomingUsageEvent{})
-	}()
+	shared.IncomingUsageEventManager.Publish(ctx, &entities.IncomingUsageEvent{})
 
 	return nil
 }
