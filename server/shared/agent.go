@@ -11,6 +11,7 @@ import (
 	"google.golang.org/adk/agent/llmagent"
 	"google.golang.org/adk/model"
 	"google.golang.org/adk/model/gemini"
+	"google.golang.org/adk/runner"
 	"google.golang.org/adk/session"
 	"google.golang.org/adk/tool"
 	"google.golang.org/adk/tool/agenttool"
@@ -110,16 +111,79 @@ func NewDynamicAgent(opts ...AgentOption) (*AgentClient, error) {
 }
 
 func (c *AgentClient) Call(ctx context.Context, prompt string, sessionID string, userID string) (string, error) {
-	return "", nil
+	// Obtener o crear sesión
+	sess, err := getOrCreateSession(c.session, ctx, sessionID)
+	if err != nil {
+		rlog.Error("Failed to get or create session")
+		return "", fmt.Errorf("failed to get or create session: %w", err)
+	}
+
+	// Crear el contenido del usuario
+	userContent := &genai.Content{
+		Role: "user",
+		Parts: []*genai.Part{
+			{
+				Text: prompt,
+			},
+		},
+	}
+
+	// Crear el runner
+	r, err := runner.New(runner.Config{
+		AppName:         c.Name, // Usar el nombre del agente como app name
+		Agent:           c.Agent,
+		SessionService:  c.session,
+		ArtifactService: nil, // Configurar si es necesario
+		MemoryService:   nil, // Configurar si es necesario
+	})
+	if err != nil {
+		rlog.Error("Failed to create runner")
+		return "", fmt.Errorf("failed to create runner: %w", err)
+	}
+
+	// Ejecutar el agente
+	events := r.Run(ctx, userID, sessionID, userContent, agent.RunConfig{})
+
+	// Recopilar la respuesta
+	var response strings.Builder
+	for event, err := range events {
+		if err != nil {
+			return "", fmt.Errorf("error during agent execution: %w", err)
+		}
+		// Añadir el evento a la sesión
+		if err := c.session.AppendEvent(ctx, *sess, event); err != nil {
+			return "", fmt.Errorf("failed to append event: %w", err)
+		}
+		// Extraer texto de respuestas del modelo
+		if event.Content != nil && event.Content.Role == "model" {
+			for _, part := range event.Content.Parts {
+				response.WriteString(part.Text)
+			}
+		}
+	}
+	return response.String(), nil
+}
+
+func getOrCreateSession(svc session.Service, ctx context.Context, sessionID string) (*session.Session, error) {
+	resp, err := svc.Get(ctx, &session.GetRequest{SessionID: sessionID})
+	if err == nil && resp.Session != nil {
+		return &resp.Session, nil
+	}
+
+	createResp, err := svc.Create(ctx, &session.CreateRequest{SessionID: sessionID})
+	if err != nil {
+		return nil, err
+	}
+	return &createResp.Session, nil
 }
 
 func createLLMModel(modelName string, apiKey string) (model.LLM, error) {
 	switch strings.ToLower(modelName) {
-	case "gemini-2.5-flash", "gemini-2.0-flash-exp", "gemini-1.5-pro", "gemini-1.5-flash":
+	case "gemini-2.5-flash":
 		return gemini.NewModel(context.Background(), modelName, &genai.ClientConfig{
 			APIKey: apiKey,
 		})
-	case "gpt-5-nano", "gpt-4", "gpt-3.5-turbo":
+	case "gpt-5-nano":
 		return nil, errors.New("OpenAI models not implemented yet")
 	default:
 		return nil, fmt.Errorf("unsupported model: %s", modelName)
@@ -131,7 +195,7 @@ func mapStringTools(toolNames []string) []tool.Tool {
 
 	toolMap := map[string]tool.Tool{
 		"search": geminitool.GoogleSearch{},
-		//add more tools as needed
+		// add more tools as needed
 	}
 
 	for _, name := range toolNames {
