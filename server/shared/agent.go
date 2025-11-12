@@ -79,6 +79,7 @@ func NewDynamicAgent(opts ...AgentOption) (*AgentClient, error) {
 
 	llmModel, err := createLLMModel(ac.Model, ac.APIKey)
 	if err != nil {
+		rlog.Error("Failed to create LLM model")
 		return nil, fmt.Errorf("failed to create LLM model: %w", err)
 	}
 
@@ -100,6 +101,7 @@ func NewDynamicAgent(opts ...AgentOption) (*AgentClient, error) {
 
 	rootAgent, err := llmagent.New(baseCfg)
 	if err != nil {
+		rlog.Error("Failed to create agent")
 		return nil, fmt.Errorf("failed to create agent: %w", err)
 	}
 
@@ -108,46 +110,7 @@ func NewDynamicAgent(opts ...AgentOption) (*AgentClient, error) {
 }
 
 func (c *AgentClient) Call(ctx context.Context, prompt string, sessionID string, userID string) (string, error) {
-	// Get or create session
-	sessionResp, err := c.session.Get(ctx, &session.GetRequest{
-		SessionID: sessionID,
-		UserID:    userID,
-	})
-	if err != nil {
-		return "", fmt.Errorf("failed to get session: %w", err)
-	}
-
-	sess := sessionResp.Session
-
-	// Set userID in session state for tools to access
-	sess.State().Set("userID", userID)
-
-	// Add user message to session
-	if err := c.session.AppendEvent(ctx, sess, &session.Event{}); err != nil {
-		return "", fmt.Errorf("failed to add user message: %w", err)
-	}
-
-	// Run agent - this executes the agent and adds events to the session
-
-	// Collect all text responses from assistant messages
-	var response strings.Builder
-	events := sess.Events().All()
-
-	for ev := range events {
-		if ev.Content.Role == "assistant" {
-			// Extract text from parts
-			for _, part := range ev.Content.Parts {
-				response.WriteString(part.Text)
-			}
-		}
-	}
-
-	result := response.String()
-	if result == "" {
-		return "", errors.New("no response from agent")
-	}
-
-	return result, nil
+	return "", nil
 }
 
 func createLLMModel(modelName string, apiKey string) (model.LLM, error) {
