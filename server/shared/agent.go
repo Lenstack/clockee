@@ -9,6 +9,7 @@ import (
 	"encore.dev/rlog"
 	"google.golang.org/adk/agent"
 	"google.golang.org/adk/agent/llmagent"
+	"google.golang.org/adk/artifact"
 	"google.golang.org/adk/memory"
 	"google.golang.org/adk/model"
 	"google.golang.org/adk/model/gemini"
@@ -35,6 +36,7 @@ type AgentClient struct {
 	Agent       agent.Agent
 	session     session.Service
 	memory      memory.Service
+	artifact    artifact.Service
 }
 
 type AgentOption func(*AgentClient)
@@ -133,11 +135,11 @@ func (c *AgentClient) Call(ctx context.Context, prompt string, sessionID string,
 
 	// Crear el runner
 	r, err := runner.New(runner.Config{
-		AppName:         c.Name, // Usar el nombre del agente como app name
+		AppName:         c.Name,
 		Agent:           c.Agent,
 		SessionService:  c.session,
-		ArtifactService: nil,      // Configurar si es necesario
-		MemoryService:   c.memory, // Configurar si es necesario
+		ArtifactService: c.artifact,
+		MemoryService:   c.memory,
 	})
 	if err != nil {
 		rlog.Error("Failed to create runner")
