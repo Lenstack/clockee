@@ -9,6 +9,7 @@ import (
 	"encore.dev/rlog"
 	"google.golang.org/adk/agent"
 	"google.golang.org/adk/agent/llmagent"
+	"google.golang.org/adk/memory"
 	"google.golang.org/adk/model"
 	"google.golang.org/adk/model/gemini"
 	"google.golang.org/adk/runner"
@@ -33,6 +34,7 @@ type AgentClient struct {
 	SubAgents   []agent.Agent
 	Agent       agent.Agent
 	session     session.Service
+	memory      memory.Service
 }
 
 type AgentOption func(*AgentClient)
@@ -72,6 +74,7 @@ func NewDynamicAgent(opts ...AgentOption) (*AgentClient, error) {
 		Instruction: "You are a helpful assistant.",
 		Model:       "gemini-2.5-flash",
 		session:     session.InMemoryService(),
+		memory:      memory.InMemoryService(),
 	}
 
 	for _, opt := range opts {
@@ -133,8 +136,8 @@ func (c *AgentClient) Call(ctx context.Context, prompt string, sessionID string,
 		AppName:         c.Name, // Usar el nombre del agente como app name
 		Agent:           c.Agent,
 		SessionService:  c.session,
-		ArtifactService: nil, // Configurar si es necesario
-		MemoryService:   nil, // Configurar si es necesario
+		ArtifactService: nil,      // Configurar si es necesario
+		MemoryService:   c.memory, // Configurar si es necesario
 	})
 	if err != nil {
 		rlog.Error("Failed to create runner")
