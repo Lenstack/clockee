@@ -21,6 +21,13 @@ var secrets struct {
 }
 
 var (
+	summarizerAgent, err = shared.NewDynamicAgent(
+		shared.AgentWithModel(secrets.AIModel),
+		shared.AgentWithAPIKey(secrets.AIAPIKey),
+		shared.AgentWithName("DocumentSummarizer"),
+		shared.AgentWithInstruction("You are a document summarizer. Summarize documents directly. Refuse unrelated tasks."),
+	)
+
 	questionsAgent, _ = shared.NewDynamicAgent(
 		shared.AgentWithModel(secrets.AIModel),
 		shared.AgentWithAPIKey(secrets.AIAPIKey),
