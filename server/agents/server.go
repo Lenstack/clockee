@@ -18,7 +18,25 @@ var secrets struct {
 	AIAPIKey string
 }
 
-var llm, _ = shared.NewDynamicAgent(shared.AgentWithModel(secrets.AIModel), shared.AgentWithAPIKey(secrets.AIAPIKey))
+var (
+	questionsAgent, _ = shared.NewDynamicAgent(
+		shared.AgentWithModel(secrets.AIModel),
+		shared.AgentWithAPIKey(secrets.AIAPIKey),
+		shared.AgentWithName("Questions"),
+	)
+	appointmentAgent, _ = shared.NewDynamicAgent(
+		shared.AgentWithModel(secrets.AIModel),
+		shared.AgentWithAPIKey(secrets.AIAPIKey),
+	)
+	coordinator, _ = shared.NewDynamicAgent(
+		shared.AgentWithModel(secrets.AIModel),
+		shared.AgentWithAPIKey(secrets.AIAPIKey),
+		shared.AgentWithSubAgents(
+			questionsAgent.Agent,
+			appointmentAgent.Agent,
+		),
+	)
+)
 
 var _ = pubsub.NewSubscription(shared.IncomingMessagingEventManager, "incoming-messaging-events", pubsub.SubscriptionConfig[*entities.IncomingMessagingEvent]{
 	Handler: ProcessIncomingMessagingEvent,
@@ -41,7 +59,7 @@ func GetAgents(ctx context.Context) error {
 func ProcessIncomingMessagingEvent(ctx context.Context, event *entities.IncomingMessagingEvent) error {
 	rlog.Info("Processing incoming messaging event", event)
 
-	llm.Call(ctx, "SAY Hello, world!", event.ConversationId)
+	coordinator.Call(ctx, "SAY Hello, world!", event.ConversationId)
 
 	shared.OutgoingMessagingEventManager.Publish(ctx, &entities.OutgoingMessagingEvent{
 		Id: uuid.NewString(),

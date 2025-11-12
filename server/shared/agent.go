@@ -30,7 +30,7 @@ type AgentClient struct {
 	APIKey      string
 	Tools       []string
 	SubAgents   []agent.Agent
-	agent       agent.Agent
+	Agent       agent.Agent
 	session     session.Service
 }
 
@@ -72,9 +72,9 @@ func AgentWithTools(tools []string) AgentOption {
 	}
 }
 
-func AgentWithSubAgents(subAgents []agent.Agent) AgentOption {
+func AgentWithSubAgents(agents ...agent.Agent) AgentOption {
 	return func(client *AgentClient) {
-		client.SubAgents = subAgents
+		client.SubAgents = append(client.SubAgents, agents...)
 	}
 }
 
@@ -135,7 +135,7 @@ func NewDynamicAgent(opts ...AgentOption) (*AgentClient, error) {
 		}
 	}
 
-	ac.agent = rootAgent
+	ac.Agent = rootAgent
 	return ac, nil
 }
 
