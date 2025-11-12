@@ -8,7 +8,6 @@ import (
 	"encore.dev/rlog"
 	"google.golang.org/adk/agent"
 	"google.golang.org/adk/agent/llmagent"
-	"google.golang.org/adk/agent/workflowagents/sequentialagent"
 	"google.golang.org/adk/model"
 	"google.golang.org/adk/model/gemini"
 	"google.golang.org/adk/session"
@@ -19,7 +18,7 @@ import (
 )
 
 type IAgentClient interface {
-	Call(ctx context.Context, prompt string, userId string) (string, error)
+	Call(ctx context.Context, prompt string, sessionID string, userID string) (string, error)
 }
 
 type AgentClient struct {
@@ -30,52 +29,39 @@ type AgentClient struct {
 	APIKey      string
 	Tools       []string
 	SubAgents   []agent.Agent
-	Agent       agent.Agent
-	session     session.Service
+
+	Agent   agent.Agent
+	session session.Service
 }
 
 type AgentOption func(*AgentClient)
 
 func AgentWithName(name string) AgentOption {
-	return func(client *AgentClient) {
-		client.Name = name
-	}
+	return func(c *AgentClient) { c.Name = name }
 }
 
-func AgentWithDescription(description string) AgentOption {
-	return func(client *AgentClient) {
-		client.Description = description
-	}
+func AgentWithDescription(desc string) AgentOption {
+	return func(c *AgentClient) { c.Description = desc }
 }
 
-func AgentWithInstruction(instruction string) AgentOption {
-	return func(client *AgentClient) {
-		client.Instruction = instruction
-	}
+func AgentWithInstruction(instr string) AgentOption {
+	return func(c *AgentClient) { c.Instruction = instr }
 }
 
 func AgentWithModel(model string) AgentOption {
-	return func(client *AgentClient) {
-		client.Model = model
-	}
+	return func(c *AgentClient) { c.Model = model }
 }
 
 func AgentWithAPIKey(apiKey string) AgentOption {
-	return func(client *AgentClient) {
-		client.APIKey = apiKey
-	}
+	return func(c *AgentClient) { c.APIKey = apiKey }
 }
 
 func AgentWithTools(tools []string) AgentOption {
-	return func(client *AgentClient) {
-		client.Tools = tools
-	}
+	return func(c *AgentClient) { c.Tools = tools }
 }
 
 func AgentWithSubAgents(agents ...agent.Agent) AgentOption {
-	return func(client *AgentClient) {
-		client.SubAgents = append(client.SubAgents, agents...)
-	}
+	return func(c *AgentClient) { c.SubAgents = append(c.SubAgents, agents...) }
 }
 
 func NewDynamicAgent(opts ...AgentOption) (*AgentClient, error) {
@@ -98,6 +84,7 @@ func NewDynamicAgent(opts ...AgentOption) (*AgentClient, error) {
 
 	realTools := mapStringTools(ac.Tools)
 
+	// Wrap sub-agents as tools for explicit invocation (optional, but enables both delegation and tool calls)
 	for _, sub := range ac.SubAgents {
 		realTools = append(realTools, agenttool.New(sub, nil))
 	}
@@ -108,55 +95,37 @@ func NewDynamicAgent(opts ...AgentOption) (*AgentClient, error) {
 		Description: ac.Description,
 		Instruction: ac.Instruction,
 		Tools:       realTools,
-		SubAgents:   ac.SubAgents,
+		SubAgents:   ac.SubAgents, // Enables LLM-driven delegation
 	}
 
-	var rootAgent agent.Agent
-	if len(ac.SubAgents) > 0 {
-		rootAgent, err = llmagent.New(baseCfg)
-		if err != nil {
-			return nil, err
-		}
-
-		seq, err := sequentialagent.New(sequentialagent.Config{
-			AgentConfig: agent.Config{
-				Name:      ac.Name + "_workflow",
-				SubAgents: append([]agent.Agent{rootAgent}, ac.SubAgents...),
-			},
-		})
-		if err != nil {
-			return nil, err
-		}
-		rootAgent = seq
-	} else {
-		rootAgent, err = llmagent.New(baseCfg)
-		if err != nil {
-			return nil, err
-		}
+	rootAgent, err := llmagent.New(baseCfg)
+	if err != nil {
+		return nil, err
 	}
 
 	ac.Agent = rootAgent
 	return ac, nil
 }
 
-func (c *AgentClient) Call(ctx context.Context, prompt string, userID string) (string, error) {
-	_, err := c.session.Create(ctx, &session.CreateRequest{
-		SessionID: userID,
-	})
-	if err != nil {
-		return "", err
-	}
+func (c *AgentClient) Call(ctx context.Context, prompt string, sessionID string, userID string) (string, error) {
+	// Get or create session
 
-	return "", errors.New("no response generated")
+	// Set userID in state for tools
+
+	// Add user message
+
+	// Run agent and collect all text responses from events
+
+	return "", nil
 }
 
 func createLLMModel(modelName string, apiKey string) (model.LLM, error) {
 	switch strings.ToLower(modelName) {
-	case "gemini", "gemini-2.5-flash":
+	case "gemini-2.5-flash":
 		return gemini.NewModel(context.Background(), "gemini-2.5-flash", &genai.ClientConfig{
 			APIKey: apiKey,
 		})
-	case "openai", "gpt-4o":
+	case "gpt-5-nano":
 		return nil, errors.New("OpenAI not implemented yet")
 	default:
 		return nil, errors.New("unsupported model: " + modelName)

@@ -23,20 +23,22 @@ var (
 		shared.AgentWithModel(secrets.AIModel),
 		shared.AgentWithAPIKey(secrets.AIAPIKey),
 		shared.AgentWithName("Questions"),
-		shared.AgentWithInstruction("You only answer."),
+		shared.AgentWithInstruction("You are a general assistant that answers questions directly. Refuse unrelated tasks."),
 	)
+
 	appointmentAgent, _ = shared.NewDynamicAgent(
 		shared.AgentWithModel(secrets.AIModel),
 		shared.AgentWithAPIKey(secrets.AIAPIKey),
 		shared.AgentWithName("Appointments"),
-		shared.AgentWithInstruction("You only handle appointment queries."),
+		shared.AgentWithInstruction(`You only handle appointment queries. Use tools with userID from state['userID']. Refuse unrelated tasks.`),
 		shared.AgentWithTools([]string{"getAppointments", "createAppointment", "updateAppointment", "deleteAppointment", "cancelAppointment", "rescheduleAppointment"}),
 	)
+
 	coordinator, _ = shared.NewDynamicAgent(
 		shared.AgentWithModel(secrets.AIModel),
 		shared.AgentWithAPIKey(secrets.AIAPIKey),
 		shared.AgentWithName("Coordinator"),
-		shared.AgentWithInstruction("You are a coordinator."),
+		shared.AgentWithInstruction(`You are a coordinator. Delegate to 'Appointments' for appointment-related queries (e.g., get, create, update). Delegate to 'Questions' for general questions. Respond directly if simple.`),
 		shared.AgentWithSubAgents(
 			questionsAgent.Agent,
 			appointmentAgent.Agent,
@@ -46,32 +48,49 @@ var (
 
 var _ = pubsub.NewSubscription(shared.IncomingMessagingEventManager, "incoming-messaging-events", pubsub.SubscriptionConfig[*entities.IncomingMessagingEvent]{
 	Handler: ProcessIncomingMessagingEvent,
-	RetryPolicy: &pubsub.RetryPolicy{ // Added retry policy for reliability
+	RetryPolicy: &pubsub.RetryPolicy{
 		MaxRetries: 5,
 		MinBackoff: time.Second,
 		MaxBackoff: time.Minute,
 	},
 })
 
+// AgentsResponse for API output.
+type AgentsResponse struct {
+	Agents []string `json:"agents"`
+}
+
 //encore:api auth method=GET path=/agents
-func GetAgents(ctx context.Context) error {
-	userID, _ := auth.UserID()
-	if userID == "" {
-		return errors.New("unauthorized")
+func GetAgents(ctx context.Context) (*AgentsResponse, error) {
+	userID, ok := auth.UserID()
+	if !ok || userID == "" {
+		return nil, errors.New("unauthorized")
 	}
-	return nil
+	return &AgentsResponse{
+		Agents: []string{"Coordinator", "Questions", "Appointments"},
+	}, nil
 }
 
 func ProcessIncomingMessagingEvent(ctx context.Context, event *entities.IncomingMessagingEvent) error {
-	rlog.Info("Processing incoming messaging event", event)
+	rlog.Info("Processing incoming messaging event", "event", event)
 
-	coordinator.Call(ctx, "SAY Hello, world!", event.ConversationId)
+	go func() {
+		respCtx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+		defer cancel()
 
-	shared.OutgoingMessagingEventManager.Publish(ctx, &entities.OutgoingMessagingEvent{
-		Id: uuid.NewString(),
-	})
+		_, err := coordinator.Call(respCtx, string(event.Payload), event.ConversationId, event.OrganizationId)
+		if err != nil {
+			rlog.Error("Failed to generate response", "error", err)
+			return
+		}
 
-	shared.IncomingUsageEventManager.Publish(ctx, &entities.IncomingUsageEvent{})
+		shared.OutgoingMessagingEventManager.Publish(respCtx, &entities.OutgoingMessagingEvent{
+			Id:             uuid.NewString(),
+			ConversationId: event.ConversationId,
+		})
+
+		shared.IncomingUsageEventManager.Publish(respCtx, &entities.IncomingUsageEvent{})
+	}()
 
 	return nil
 }
