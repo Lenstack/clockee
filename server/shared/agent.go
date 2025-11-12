@@ -182,11 +182,11 @@ func getOrCreateSession(svc session.Service, ctx context.Context, sessionID stri
 
 func createLLMModel(modelName string, apiKey string) (model.LLM, error) {
 	switch strings.ToLower(modelName) {
-	case "gemini-2.5-flash":
+	case "gemini-2.5-flash", "gemini-2.5-pro":
 		return gemini.NewModel(context.Background(), modelName, &genai.ClientConfig{
 			APIKey: apiKey,
 		})
-	case "gpt-5-nano":
+	case "gpt-5-nano", "gpt-5-mini", "gpt-5-pro":
 		return nil, errors.New("OpenAI models not implemented yet")
 	default:
 		return nil, fmt.Errorf("unsupported model: %s", modelName)
