@@ -1,6 +1,9 @@
 package entities
 
-import "time"
+import (
+	"encoding/json"
+	"time"
+)
 
 type Usage struct {
 	Id             string
@@ -20,5 +23,5 @@ type IncomingUsageEvent struct {
 	MetricKey      string
 	Increment      int
 	EventTime      time.Time
-	Metadata       map[string]any
+	Metadata       json.RawMessage
 }
