@@ -23,14 +23,20 @@ var (
 		shared.AgentWithModel(secrets.AIModel),
 		shared.AgentWithAPIKey(secrets.AIAPIKey),
 		shared.AgentWithName("Questions"),
+		shared.AgentWithInstruction("You only answer."),
 	)
 	appointmentAgent, _ = shared.NewDynamicAgent(
 		shared.AgentWithModel(secrets.AIModel),
 		shared.AgentWithAPIKey(secrets.AIAPIKey),
+		shared.AgentWithName("Appointments"),
+		shared.AgentWithInstruction("You only handle appointment queries."),
+		shared.AgentWithTools([]string{"getAppointments", "createAppointment", "updateAppointment", "deleteAppointment", "cancelAppointment", "rescheduleAppointment"}),
 	)
 	coordinator, _ = shared.NewDynamicAgent(
 		shared.AgentWithModel(secrets.AIModel),
 		shared.AgentWithAPIKey(secrets.AIAPIKey),
+		shared.AgentWithName("Coordinator"),
+		shared.AgentWithInstruction("You are a coordinator."),
 		shared.AgentWithSubAgents(
 			questionsAgent.Agent,
 			appointmentAgent.Agent,
