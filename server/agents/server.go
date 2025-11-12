@@ -2,6 +2,7 @@ package agents
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"time"
 
@@ -56,11 +57,6 @@ var _ = pubsub.NewSubscription(shared.IncomingMessagingEventManager, "incoming-m
 	},
 })
 
-// AgentsResponse for API output.
-type AgentsResponse struct {
-	Agents []string `json:"agents"`
-}
-
 //encore:api auth method=GET path=/agents
 func GetAgents(ctx context.Context) (*dto.GetAgentsResponse, error) {
 	userID, ok := auth.UserID()
@@ -79,7 +75,7 @@ func ProcessIncomingMessagingEvent(ctx context.Context, event *entities.Incoming
 		respCtx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 		defer cancel()
 
-		_, err := coordinator.Call(respCtx, string(event.Payload), event.ConversationId, event.OrganizationId)
+		agentResponse, err := coordinator.Call(respCtx, string(event.Payload), event.ConversationId, event.OrganizationId)
 		if err != nil {
 			rlog.Error("Failed to generate response", "error", err)
 			return
@@ -88,6 +84,7 @@ func ProcessIncomingMessagingEvent(ctx context.Context, event *entities.Incoming
 		shared.OutgoingMessagingEventManager.Publish(respCtx, &entities.OutgoingMessagingEvent{
 			Id:             uuid.NewString(),
 			ConversationId: event.ConversationId,
+			Payload:        json.RawMessage(agentResponse),
 		})
 
 		shared.IncomingUsageEventManager.Publish(respCtx, &entities.IncomingUsageEvent{})
