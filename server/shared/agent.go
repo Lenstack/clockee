@@ -69,6 +69,14 @@ func AgentWithSubAgents(agents ...agent.Agent) AgentOption {
 	return func(c *AgentClient) { c.SubAgents = append(c.SubAgents, agents...) }
 }
 
+func AgentWithMemory(memory memory.Service) AgentOption {
+	return func(c *AgentClient) { c.memory = memory }
+}
+
+func AgentWithSession(session session.Service) AgentOption {
+	return func(c *AgentClient) { c.session = session }
+}
+
 func NewDynamicAgent(opts ...AgentOption) (*AgentClient, error) {
 	ac := &AgentClient{
 		Name:        "dynamic-agent",
