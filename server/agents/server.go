@@ -84,7 +84,16 @@ func ProcessIncomingMessagingEvent(ctx context.Context, event *entities.Incoming
 		Payload:        json.RawMessage(agentResponse),
 	})
 
-	shared.IncomingUsageEventManager.Publish(ctx, &entities.IncomingUsageEvent{})
+	shared.IncomingUsageEventManager.Publish(ctx, &entities.IncomingUsageEvent{
+		MetricKey: "ai_messages_per_month",
+		Increment: 1,
+		EventTime: time.Now(),
+		Metadata: map[string]any{
+			"organization_id": event.OrganizationId,
+			"conversation_id": event.ConversationId,
+			"platform":        event.Platform,
+		},
+	})
 
 	return nil
 }
