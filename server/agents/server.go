@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"encore.app/server/shared"
+	"encore.app/server/shared/dto"
 	"encore.app/server/shared/entities"
 	"encore.dev/beta/auth"
 	"encore.dev/pubsub"
@@ -61,12 +62,12 @@ type AgentsResponse struct {
 }
 
 //encore:api auth method=GET path=/agents
-func GetAgents(ctx context.Context) (*AgentsResponse, error) {
+func GetAgents(ctx context.Context) (*dto.GetAgentsResponse, error) {
 	userID, ok := auth.UserID()
 	if !ok || userID == "" {
 		return nil, errors.New("unauthorized")
 	}
-	return &AgentsResponse{
+	return &dto.GetAgentsResponse{
 		Agents: []string{"Coordinator", "Questions", "Appointments"},
 	}, nil
 }
