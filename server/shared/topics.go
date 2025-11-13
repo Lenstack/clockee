@@ -59,3 +59,8 @@ var IncomingUsageEventManager = pubsub.NewTopic[*entities.IncomingUsageEvent](
 	"incoming-usage-events",
 	pubsub.TopicConfig{DeliveryGuarantee: pubsub.AtLeastOnce},
 )
+
+var UploadedDocumentEventManager = pubsub.NewTopic[*entities.UploadedDocumentEvent](
+	"uploaded-document-events",
+	pubsub.TopicConfig{DeliveryGuarantee: pubsub.AtLeastOnce},
+)

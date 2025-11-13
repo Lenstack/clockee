@@ -26,6 +26,7 @@ var (
 		shared.AgentWithAPIKey(secrets.AIAPIKey),
 		shared.AgentWithName("DocumentSummarizer"),
 		shared.AgentWithInstruction("You are a document summarizer. Summarize documents directly. Refuse unrelated tasks."),
+		shared.AgentWithMaxTokens(500),
 	)
 
 	questionsAgent, _ = shared.NewDynamicAgent(
@@ -34,6 +35,7 @@ var (
 		shared.AgentWithName("Questions"),
 		shared.AgentWithInstruction("You are a general assistant that answers questions directly. Refuse unrelated tasks."),
 		shared.AgentWithTools([]string{"getBusinessKnowledge"}),
+		shared.AgentWithMaxTokens(500),
 	)
 
 	appointmentAgent, _ = shared.NewDynamicAgent(
@@ -42,6 +44,7 @@ var (
 		shared.AgentWithName("Appointments"),
 		shared.AgentWithInstruction(`You only handle appointment queries. Use tools with userID from state['userID']. Refuse unrelated tasks.`),
 		shared.AgentWithTools([]string{"getAppointments", "createAppointment", "updateAppointment", "deleteAppointment", "cancelAppointment", "rescheduleAppointment"}),
+		shared.AgentWithMaxTokens(500),
 	)
 
 	coordinator, _ = shared.NewDynamicAgent(
@@ -58,6 +61,15 @@ var (
 
 var _ = pubsub.NewSubscription(shared.IncomingMessagingEventManager, "incoming-messaging-events", pubsub.SubscriptionConfig[*entities.IncomingMessagingEvent]{
 	Handler: ProcessIncomingMessagingEvent,
+	RetryPolicy: &pubsub.RetryPolicy{
+		MaxRetries: 5,
+		MinBackoff: time.Second,
+		MaxBackoff: time.Minute,
+	},
+})
+
+var _ = pubsub.NewSubscription(shared.UploadedDocumentEventManager, "uploaded-document-events", pubsub.SubscriptionConfig[*entities.UploadedDocumentEvent]{
+	Handler: ProcessUploadedDocumentEvent,
 	RetryPolicy: &pubsub.RetryPolicy{
 		MaxRetries: 5,
 		MinBackoff: time.Second,
@@ -101,6 +113,15 @@ func ProcessIncomingMessagingEvent(ctx context.Context, event *entities.Incoming
 			"platform": "` + event.Platform + `"
 		}`),
 	})
+
+	return nil
+}
+
+func ProcessUploadedDocumentEvent(ctx context.Context, event *entities.UploadedDocumentEvent) error {
+	rlog.Info("Processing uploaded document event", "event", event)
+
+	// Process the uploaded document event here
+	// ...
 
 	return nil
 }

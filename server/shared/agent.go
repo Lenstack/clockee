@@ -34,6 +34,7 @@ type AgentClient struct {
 	Tools       []string
 	SubAgents   []agent.Agent
 	Agent       agent.Agent
+	MaxTokens   int
 	session     session.Service
 	memory      memory.Service
 	artifact    artifact.Service
@@ -75,6 +76,10 @@ func AgentWithMemory(memory memory.Service) AgentOption {
 
 func AgentWithSession(session session.Service) AgentOption {
 	return func(c *AgentClient) { c.session = session }
+}
+
+func AgentWithMaxTokens(maxTokens int) AgentOption {
+	return func(c *AgentClient) { c.MaxTokens = maxTokens }
 }
 
 func NewDynamicAgent(opts ...AgentOption) (*AgentClient, error) {
