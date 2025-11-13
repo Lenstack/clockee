@@ -8,6 +8,3 @@ type Upload struct {
 	FileSize   int64
 	UploadedAt time.Time
 }
-
-type UploadedDocumentEvent struct {
-}

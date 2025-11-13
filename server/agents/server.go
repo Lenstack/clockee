@@ -132,8 +132,12 @@ func ProcessIncomingMessagingEvent(ctx context.Context, event *entities.Incoming
 func ProcessUploadedDocumentEvent(ctx context.Context, event *entities.UploadedDocumentEvent) error {
 	rlog.Info("Processing uploaded document event", "event", event)
 
-	// Process the uploaded document event here
-	// ...
+	agentResponse, err := summarizerAgent.Call(ctx, "text of document", "", "")
+	if err != nil {
+		rlog.Error("Failed to generate response", "error", err)
+		return err
+	}
 
+	rlog.Info("Generated response", "response", agentResponse)
 	return nil
 }
