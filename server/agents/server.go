@@ -104,7 +104,7 @@ func CreateAgent(ctx context.Context, request *dto.CreateAgentRequest) (*dto.Cre
 }
 
 //encore:api auth method=POST path=/agents/:agentId/upload-knowledge-base
-func UploadAgentKnowledgeBase(ctx context.Context, request *dto.UploadAgentKnowledgeBaseRequest) (*dto.UploadAgentKnowledgeBaseResponse, error) {
+func UploadAgentKnowledgeBase(ctx context.Context, agentId string, request *dto.UploadAgentKnowledgeBaseRequest) (*dto.UploadAgentKnowledgeBaseResponse, error) {
 	userID, ok := auth.UserID()
 	if !ok || userID == "" {
 		return nil, errors.New("unauthorized")
