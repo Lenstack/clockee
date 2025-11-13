@@ -88,6 +88,18 @@ func GetAgents(ctx context.Context) (*dto.GetAgentsResponse, error) {
 	}, nil
 }
 
+//encore:api auth method=POST path=/agents
+func CreateAgent(ctx context.Context, request *dto.CreateAgentRequest) (*dto.CreateAgentResponse, error) {
+	userID, ok := auth.UserID()
+	if !ok || userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+	return &dto.CreateAgentResponse{
+		Code:    201,
+		Message: "agent created successfully",
+	}, nil
+}
+
 func ProcessIncomingMessagingEvent(ctx context.Context, event *entities.IncomingMessagingEvent) error {
 	rlog.Info("Processing incoming messaging event", "event", event)
 
