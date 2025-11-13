@@ -12,6 +12,7 @@ import (
 	"encore.dev/beta/auth"
 	"encore.dev/pubsub"
 	"encore.dev/rlog"
+	"encore.dev/storage/cache"
 	"github.com/google/uuid"
 )
 
@@ -59,6 +60,8 @@ var (
 	)
 )
 
+var cacheManager = cache.NewCluster("cache-knowledge", cache.ClusterConfig{EvictionPolicy: cache.AllKeysLRU})
+
 var _ = pubsub.NewSubscription(shared.IncomingMessagingEventManager, "incoming-messaging-events", pubsub.SubscriptionConfig[*entities.IncomingMessagingEvent]{
 	Handler: ProcessIncomingMessagingEvent,
 	RetryPolicy: &pubsub.RetryPolicy{
@@ -97,6 +100,18 @@ func CreateAgent(ctx context.Context, request *dto.CreateAgentRequest) (*dto.Cre
 	return &dto.CreateAgentResponse{
 		Code:    201,
 		Message: "agent created successfully",
+	}, nil
+}
+
+//encore:api auth method=POST path=/agents/:agentId/upload-knowledge-base
+func UploadAgentKnowledgeBase(ctx context.Context, request *dto.UploadAgentKnowledgeBaseRequest) (*dto.UploadAgentKnowledgeBaseResponse, error) {
+	userID, ok := auth.UserID()
+	if !ok || userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+	return &dto.UploadAgentKnowledgeBaseResponse{
+		Code:    201,
+		Message: "agent knowledge base uploaded successfully",
 	}, nil
 }
 
