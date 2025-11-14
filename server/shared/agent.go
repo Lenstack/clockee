@@ -22,7 +22,7 @@ import (
 )
 
 type IAgentClient interface {
-	Call(ctx context.Context, prompt string, sessionID string, userID string) (string, error)
+	Call(ctx context.Context, prompt string, appName string, userID string, sessionID string) (string, error)
 }
 
 type AgentClient struct {
