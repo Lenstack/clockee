@@ -128,9 +128,9 @@ func NewDynamicAgent(opts ...AgentOption) (*AgentClient, error) {
 	return ac, nil
 }
 
-func (c *AgentClient) Call(ctx context.Context, prompt string, sessionID string, userID string) (string, error) {
+func (c *AgentClient) Call(ctx context.Context, prompt string, appName string, userID string, sessionID string) (string, error) {
 	// Obtener o crear sesión
-	sess, err := getOrCreateSession(c.session, ctx, sessionID)
+	sess, err := getOrCreateSession(c.session, ctx, appName, userID, sessionID)
 	if err != nil {
 		rlog.Error("Failed to get or create session")
 		return "", fmt.Errorf("failed to get or create session: %w", err)
@@ -182,13 +182,13 @@ func (c *AgentClient) Call(ctx context.Context, prompt string, sessionID string,
 	return response.String(), nil
 }
 
-func getOrCreateSession(svc session.Service, ctx context.Context, sessionID string) (*session.Session, error) {
-	resp, err := svc.Get(ctx, &session.GetRequest{SessionID: sessionID})
+func getOrCreateSession(svc session.Service, ctx context.Context, appName string, userID string, sessionID string) (*session.Session, error) {
+	resp, err := svc.Get(ctx, &session.GetRequest{AppName: appName, UserID: userID, SessionID: sessionID})
 	if err == nil && resp.Session != nil {
 		return &resp.Session, nil
 	}
 
-	createResp, err := svc.Create(ctx, &session.CreateRequest{SessionID: sessionID})
+	createResp, err := svc.Create(ctx, &session.CreateRequest{AppName: appName, UserID: userID, SessionID: sessionID})
 	if err != nil {
 		return nil, err
 	}
