@@ -34,7 +34,8 @@ type AgentClient struct {
 	Tools       []string
 	SubAgents   []agent.Agent
 	Agent       agent.Agent
-	MaxTokens   int
+	MaxTokens   int32
+	Temperature float32
 	session     session.Service
 	memory      memory.Service
 	artifact    artifact.Service
@@ -78,8 +79,12 @@ func AgentWithSession(session session.Service) AgentOption {
 	return func(c *AgentClient) { c.session = session }
 }
 
-func AgentWithMaxTokens(maxTokens int) AgentOption {
+func AgentWithMaxTokens(maxTokens int32) AgentOption {
 	return func(c *AgentClient) { c.MaxTokens = maxTokens }
+}
+
+func AgentWithTemperature(temperature float32) AgentOption {
+	return func(c *AgentClient) { c.Temperature = temperature }
 }
 
 func NewDynamicAgent(opts ...AgentOption) (*AgentClient, error) {
@@ -90,6 +95,8 @@ func NewDynamicAgent(opts ...AgentOption) (*AgentClient, error) {
 		Model:       "gemini-2.5-flash",
 		session:     session.InMemoryService(),
 		memory:      memory.InMemoryService(),
+		MaxTokens:   500,
+		Temperature: 0.2,
 	}
 
 	for _, opt := range opts {
@@ -116,6 +123,10 @@ func NewDynamicAgent(opts ...AgentOption) (*AgentClient, error) {
 		Instruction: ac.Instruction,
 		Tools:       realTools,
 		SubAgents:   ac.SubAgents,
+		GenerateContentConfig: &genai.GenerateContentConfig{
+			MaxOutputTokens: ac.MaxTokens,
+			Temperature:     &ac.Temperature,
+		},
 	}
 
 	rootAgent, err := llmagent.New(baseCfg)
