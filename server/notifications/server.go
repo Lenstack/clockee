@@ -102,8 +102,8 @@ func CreateNotification(ctx context.Context, req *dto.CreateNotificationRequest)
 		Message:        req.Message,
 		Data:           req.Data,
 		Priority:       req.Priority,
-		CreatedAt:      now,
-		UpdatedAt:      now,
+		CreatedAt:      &now,
+		UpdatedAt:      &now,
 	}
 
 	var organizationId string = notification.OrganizationId
@@ -113,8 +113,8 @@ func CreateNotification(ctx context.Context, req *dto.CreateNotificationRequest)
 
 	var sentAt *time.Time
 	if req.Type == "in_app" {
-		notification.SentAt = now
-		sentAt = &notification.SentAt
+		notification.SentAt = &now
+		sentAt = notification.SentAt
 	} else {
 		sentAt = nil
 	}
@@ -237,11 +237,11 @@ func GetNotifications(ctx context.Context, params *dto.GetNotificationsRequest) 
 		}
 
 		if readAt.Valid {
-			n.ReadAt = readAt.Time
+			n.ReadAt = &readAt.Time
 		}
 
 		if sentAt.Valid {
-			n.SentAt = sentAt.Time
+			n.SentAt = &sentAt.Time
 		}
 
 		if orgId.Valid {

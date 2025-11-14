@@ -271,7 +271,8 @@ func SignIn(ctx context.Context, req *dto.SignInRequest) (*dto.SignInResponse, e
 		Title:     "Sign In",
 		Message:   "You have successfully signed in.",
 		Priority:  5,
-		CreatedAt: time.Now(),
+		CreatedAt: shared.Ptr(time.Now()),
+		UpdatedAt: shared.Ptr(time.Now()),
 	})
 	if err != nil {
 		rlog.Error("failed to publish sign-in notification", "error", err)

@@ -15,6 +15,7 @@ import (
 	"encore.dev/rlog"
 	"encore.dev/storage/cache"
 	"encore.dev/storage/sqldb"
+	"github.com/google/uuid"
 )
 
 var (
@@ -340,17 +341,24 @@ func (s *TelegramStrategy) Webhook(ctx context.Context, w http.ResponseWriter, r
 	}
 
 	messagingEvent := &entities.IncomingMessagingEvent{
+		Id:             uuid.NewString(),
 		Channel:        "telegram",
 		OrganizationId: organizationId,
 		Payload:        payloadBytes,
+		Status:         "received",
+		CreatedAt:      shared.Ptr(time.Now()),
+		UpdatedAt:      shared.Ptr(time.Now()),
 	}
 
 	notificationEvent := &entities.IncomingNotificationEvent{
+		Id:             uuid.NewString(),
 		OrganizationId: organizationId,
 		Category:       "system",
 		Title:          "New Telegram message",
 		Message:        "You have a new message on Telegram",
 		Data:           payloadBytes,
+		CreatedAt:      shared.Ptr(time.Now()),
+		UpdatedAt:      shared.Ptr(time.Now()),
 	}
 
 	return handleIdempotency(ctx, "telegram", organizationId, payloadBytes, messagingEvent, notificationEvent)

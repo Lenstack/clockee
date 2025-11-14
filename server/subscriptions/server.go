@@ -1145,7 +1145,8 @@ func handleSubscriptionTrialWillEnd(ctx context.Context, sub *stripe.Subscriptio
 		Id:        uuid.New().String(),
 		Type:      "subscription_trial_will_end",
 		Data:      json.RawMessage(`{"subscription_id": "` + sub.ID + `", "trial_end": ` + time.Unix(sub.TrialEnd, 0).String() + `}`),
-		CreatedAt: time.Now(),
+		CreatedAt: shared.Ptr(time.Now()),
+		UpdatedAt: shared.Ptr(time.Now()),
 	})
 	if err != nil {
 		rlog.Error("failed to publish trial ending notification", "error", err)
