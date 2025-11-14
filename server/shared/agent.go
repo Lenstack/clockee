@@ -188,7 +188,7 @@ func getOrCreateSession(svc session.Service, ctx context.Context, appName string
 }
 
 func createLLMModel(modelName string, apiKey string) (model.LLM, error) {
-	switch strings.ToLower(modelName) {
+	switch strings.ToLower(strings.TrimSpace(modelName)) {
 	case "gemini-2.5-flash", "gemini-2.5-pro":
 		return gemini.NewModel(context.Background(), modelName, &genai.ClientConfig{
 			APIKey: apiKey,
