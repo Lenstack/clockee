@@ -397,6 +397,6 @@ func SendOutgoingMessagingEvent(ctx context.Context, event *entities.OutgoingMes
 		telegramManager.SendTextMessage(ctx, shared.TGSendTextMessageRequest{})
 		return nil
 	default:
-		return fmt.Errorf("unknown event type: %s", event.EventType)
+		return fmt.Errorf("unknown event platform: %s", event.Platform)
 	}
 }

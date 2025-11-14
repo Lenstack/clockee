@@ -22,10 +22,10 @@ type Messaging struct {
 
 type IncomingMessagingEvent struct {
 	Id             string
-	EventType      string // e.g., "message_received", "message_sent"
+	Type           string
 	OrganizationId string
 	ConversationId string
-	Platform       string
+	Platform       string // whatsapp, messenger, telegram, instagram, chat-web
 	Payload        json.RawMessage
 	Status         string
 	Error          string
@@ -36,7 +36,7 @@ type IncomingMessagingEvent struct {
 
 type OutgoingMessagingEvent struct {
 	Id             string
-	EventType      string // e.g., "message_received", "message_sent"
+	Type           string
 	OrganizationId string
 	ConversationId string
 	Platform       string
