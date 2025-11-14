@@ -27,6 +27,7 @@ var (
 		shared.AgentWithModel(secrets.AIModel),
 		shared.AgentWithAPIKey(secrets.AIAPIKey),
 		shared.AgentWithName("DocumentSummarizer"),
+		shared.AgentWithDescription("Summarizes documents into concise bullet-point summaries."),
 		shared.AgentWithInstruction(`You are a focused document summarizer.
 			- Input: a single document (text, PDF, etc.).
 			- Output: a concise, bullet-point summary (≤ 300 words) that captures purpose, key facts, and conclusions.
@@ -38,6 +39,7 @@ var (
 		shared.AgentWithModel(secrets.AIModel),
 		shared.AgentWithAPIKey(secrets.AIAPIKey),
 		shared.AgentWithName("Questions"),
+		shared.AgentWithDescription("Answers user questions concisely."),
 		shared.AgentWithInstruction(`You are a concise Q&A assistant.
 			- Answer the user’s exact question in ≤ 3 short paragraphs.
 			- Use tool "getBusinessKnowledge" **only** when the answer requires internal business data.
@@ -50,6 +52,7 @@ var (
 		shared.AgentWithModel(secrets.AIModel),
 		shared.AgentWithAPIKey(secrets.AIAPIKey),
 		shared.AgentWithName("Appointments"),
+		shared.AgentWithDescription("Manages appointments for users."),
 		shared.AgentWithInstruction(`You are a strict appointment manager.
 			- Use **only** these tools, always passing userID = state['userID']:
 			  • getAppointments
@@ -71,6 +74,7 @@ var (
 		shared.AgentWithModel(secrets.AIModel),
 		shared.AgentWithAPIKey(secrets.AIAPIKey),
 		shared.AgentWithName("Coordinator"),
+		shared.AgentWithDescription("Routes user requests to appropriate agents."),
 		shared.AgentWithInstruction(`You are a lightweight router.
 			- If the user asks about **appointments** (view, book, change, cancel, reschedule) → delegate to "Appointments".
 			- If the user asks a **general question** → delegate to "Questions".
