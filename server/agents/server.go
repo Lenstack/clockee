@@ -27,7 +27,10 @@ var (
 		shared.AgentWithModel(secrets.AIModel),
 		shared.AgentWithAPIKey(secrets.AIAPIKey),
 		shared.AgentWithName("DocumentSummarizer"),
-		shared.AgentWithInstruction("You are a document summarizer. Summarize documents directly. Refuse unrelated tasks."),
+		shared.AgentWithInstruction(`You are a focused document summarizer.
+			- Input: a single document (text, PDF, etc.).
+			- Output: a concise, bullet-point summary (≤ 300 words) that captures purpose, key facts, and conclusions.
+			- Refuse any request that is not a summarization task with: "I only summarize documents."`),
 		shared.AgentWithMaxTokens(500),
 	)
 
@@ -35,7 +38,10 @@ var (
 		shared.AgentWithModel(secrets.AIModel),
 		shared.AgentWithAPIKey(secrets.AIAPIKey),
 		shared.AgentWithName("Questions"),
-		shared.AgentWithInstruction("You are a general assistant that answers questions directly. Refuse unrelated tasks."),
+		shared.AgentWithInstruction(`You are a concise Q&A assistant.
+			- Answer the user’s exact question in ≤ 3 short paragraphs.
+			- Use tool "getBusinessKnowledge" **only** when the answer requires internal business data.
+			- Refuse any request that is not a direct question with: "I only answer questions."`),
 		shared.AgentWithTools([]string{"getBusinessKnowledge"}),
 		shared.AgentWithMaxTokens(500),
 	)
@@ -44,8 +50,20 @@ var (
 		shared.AgentWithModel(secrets.AIModel),
 		shared.AgentWithAPIKey(secrets.AIAPIKey),
 		shared.AgentWithName("Appointments"),
-		shared.AgentWithInstruction(`You only handle appointment queries. Use tools with userID from state['userID']. Refuse unrelated tasks.`),
-		shared.AgentWithTools([]string{"getAppointments", "createAppointment", "updateAppointment", "deleteAppointment", "cancelAppointment", "rescheduleAppointment"}),
+		shared.AgentWithInstruction(`You are a strict appointment manager.
+			- Use **only** these tools, always passing userID = state['userID']:
+			  • getAppointments
+			  • createAppointment
+			  • updateAppointment
+			  • deleteAppointment
+			  • cancelAppointment
+			  • rescheduleAppointment
+			- Respond **only** with the tool result or a short confirmation.
+			- Refuse any non-appointment request with: "I only handle appointments."`),
+		shared.AgentWithTools([]string{
+			"getAppointments", "createAppointment", "updateAppointment",
+			"deleteAppointment", "cancelAppointment", "rescheduleAppointment",
+		}),
 		shared.AgentWithMaxTokens(500),
 	)
 
@@ -53,11 +71,12 @@ var (
 		shared.AgentWithModel(secrets.AIModel),
 		shared.AgentWithAPIKey(secrets.AIAPIKey),
 		shared.AgentWithName("Coordinator"),
-		shared.AgentWithInstruction(`You are a coordinator. Delegate to 'Appointments' for appointment-related queries (e.g., get, create, update). Delegate to 'Questions' for general questions. Respond directly if simple.`),
-		shared.AgentWithSubAgents(
-			questionsAgent.Agent,
-			appointmentAgent.Agent,
-		),
+		shared.AgentWithInstruction(`You are a lightweight router.
+			- If the user asks about **appointments** (view, book, change, cancel, reschedule) → delegate to "Appointments".
+			- If the user asks a **general question** → delegate to "Questions".
+			- For trivial greetings or status checks → answer directly in ≤ 1 sentence.
+			- Never perform the sub-task yourself; always delegate.`),
+		shared.AgentWithSubAgents(questionsAgent.Agent, appointmentAgent.Agent),
 	)
 )
 
