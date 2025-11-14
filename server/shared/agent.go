@@ -129,25 +129,19 @@ func NewDynamicAgent(opts ...AgentOption) (*AgentClient, error) {
 }
 
 func (c *AgentClient) Call(ctx context.Context, prompt string, appName string, userID string, sessionID string) (string, error) {
-	// Obtener o crear sesión
+
 	sess, err := getOrCreateSession(c.session, ctx, appName, userID, sessionID)
 	if err != nil {
 		rlog.Error("Failed to get or create session")
 		return "", fmt.Errorf("failed to get or create session: %w", err)
 	}
 
-	// Crear el contenido del usuario
 	userContent := &genai.Content{
-		Role: "user",
-		Parts: []*genai.Part{
-			{
-				Text: prompt,
-			},
-		},
+		Role:  "user",
+		Parts: []*genai.Part{{Text: prompt}},
 	}
 
-	// Crear el runner
-	r, err := runner.New(runner.Config{
+	runn, err := runner.New(runner.Config{
 		AppName:         c.Name,
 		Agent:           c.Agent,
 		SessionService:  c.session,
@@ -159,20 +153,18 @@ func (c *AgentClient) Call(ctx context.Context, prompt string, appName string, u
 		return "", fmt.Errorf("failed to create runner: %w", err)
 	}
 
-	// Ejecutar el agente
-	events := r.Run(ctx, userID, sessionID, userContent, agent.RunConfig{})
+	events := runn.Run(ctx, userID, sessionID, userContent, agent.RunConfig{})
 
-	// Recopilar la respuesta
 	var response strings.Builder
 	for event, err := range events {
 		if err != nil {
 			return "", fmt.Errorf("error during agent execution: %w", err)
 		}
-		// Añadir el evento a la sesión
+
 		if err := c.session.AppendEvent(ctx, *sess, event); err != nil {
 			return "", fmt.Errorf("failed to append event: %w", err)
 		}
-		// Extraer texto de respuestas del modelo
+
 		if event.Content != nil && event.Content.Role == "model" {
 			for _, part := range event.Content.Parts {
 				response.WriteString(part.Text)
