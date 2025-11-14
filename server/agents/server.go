@@ -138,7 +138,7 @@ func ProcessIncomingMessagingEvent(ctx context.Context, event *entities.Incoming
 		Metadata: json.RawMessage(`{
 			"organization_id": "` + event.OrganizationId + `",
 			"conversation_id": "` + event.ConversationId + `",
-			"platform": "` + event.Platform + `"
+			"platform": "` + event.Channel + `"
 		}`),
 	})
 
