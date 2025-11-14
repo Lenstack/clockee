@@ -10,7 +10,7 @@ type Messaging struct {
 	UserId         string
 	OrganizationId string
 	ConversationId string
-	Platform       string
+	Channel        string
 	SenderId       string
 	SenderType     string
 	Content        string
@@ -25,7 +25,7 @@ type IncomingMessagingEvent struct {
 	Type           string
 	OrganizationId string
 	ConversationId string
-	Platform       string // whatsapp, messenger, telegram, instagram, chat-web
+	Channel        string
 	Payload        json.RawMessage
 	Status         string
 	Error          string
@@ -39,7 +39,7 @@ type OutgoingMessagingEvent struct {
 	Type           string
 	OrganizationId string
 	ConversationId string
-	Platform       string
+	Channel        string
 	Payload        json.RawMessage
 	Status         string
 	Error          string

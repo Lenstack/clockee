@@ -195,7 +195,7 @@ func (s *WhatsAppStrategy) Webhook(ctx context.Context, w http.ResponseWriter, r
 	}
 
 	messagingEvent := &entities.IncomingMessagingEvent{
-		Platform:       "whatsapp",
+		Channel:        "whatsapp",
 		OrganizationId: organizationId,
 		Payload:        payloadBytes,
 	}
@@ -245,7 +245,7 @@ func (s *InstagramStrategy) Webhook(ctx context.Context, w http.ResponseWriter, 
 	}
 
 	messagingEvent := &entities.IncomingMessagingEvent{
-		Platform:       "instagram",
+		Channel:        "instagram",
 		OrganizationId: organizationId,
 		Payload:        payloadBytes,
 	}
@@ -295,7 +295,7 @@ func (s *MessengerStrategy) Webhook(ctx context.Context, w http.ResponseWriter, 
 	}
 
 	messagingEvent := &entities.IncomingMessagingEvent{
-		Platform:       "messenger",
+		Channel:        "messenger",
 		OrganizationId: organizationId,
 		Payload:        payloadBytes,
 	}
@@ -340,7 +340,7 @@ func (s *TelegramStrategy) Webhook(ctx context.Context, w http.ResponseWriter, r
 	}
 
 	messagingEvent := &entities.IncomingMessagingEvent{
-		Platform:       "telegram",
+		Channel:        "telegram",
 		OrganizationId: organizationId,
 		Payload:        payloadBytes,
 	}
@@ -380,7 +380,7 @@ func (s *WebStrategy) Webhook(ctx context.Context, w http.ResponseWriter, r *htt
 
 func SendOutgoingMessagingEvent(ctx context.Context, event *entities.OutgoingMessagingEvent) error {
 	rlog.Info("Sending outgoing messaging event", "event", event)
-	switch event.Platform {
+	switch event.Channel {
 	case "web":
 		wsHub.SendTo("", nil)
 		return nil
@@ -397,6 +397,6 @@ func SendOutgoingMessagingEvent(ctx context.Context, event *entities.OutgoingMes
 		telegramManager.SendTextMessage(ctx, shared.TGSendTextMessageRequest{})
 		return nil
 	default:
-		return fmt.Errorf("unknown event platform: %s", event.Platform)
+		return fmt.Errorf("unknown event platform: %s", event.Channel)
 	}
 }
