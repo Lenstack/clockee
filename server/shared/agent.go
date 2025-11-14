@@ -142,7 +142,7 @@ func (c *AgentClient) Call(ctx context.Context, prompt string, appName string, u
 	}
 
 	runn, err := runner.New(runner.Config{
-		AppName:         c.Name,
+		AppName:         appName,
 		Agent:           c.Agent,
 		SessionService:  c.session,
 		ArtifactService: c.artifact,
