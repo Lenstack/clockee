@@ -17,6 +17,7 @@ import (
 )
 
 var secrets struct {
+	AppName  string
 	AIModel  string
 	AIAPIKey string
 }
@@ -118,7 +119,7 @@ func UploadAgentKnowledgeBase(ctx context.Context, agentId string, request *dto.
 func ProcessIncomingMessagingEvent(ctx context.Context, event *entities.IncomingMessagingEvent) error {
 	rlog.Info("Processing incoming messaging event", "event", event)
 
-	agentResponse, err := coordinator.Call(ctx, string(event.Payload), event.ConversationId, event.OrganizationId)
+	agentResponse, err := coordinator.Call(ctx, "prompt", secrets.AppName, "test", "test")
 	if err != nil {
 		rlog.Error("Failed to generate response", "error", err)
 		return err
@@ -147,7 +148,7 @@ func ProcessIncomingMessagingEvent(ctx context.Context, event *entities.Incoming
 func ProcessUploadedDocumentEvent(ctx context.Context, event *entities.UploadedDocumentEvent) error {
 	rlog.Info("Processing uploaded document event", "event", event)
 
-	agentResponse, err := summarizerAgent.Call(ctx, "text of document", "", "")
+	agentResponse, err := summarizerAgent.Call(ctx, "prompt", secrets.AppName, "test", "test")
 	if err != nil {
 		rlog.Error("Failed to generate response", "error", err)
 		return err
