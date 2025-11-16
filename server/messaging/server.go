@@ -200,6 +200,7 @@ func (s *WhatsAppStrategy) Webhook(ctx context.Context, w http.ResponseWriter, r
 			Id:   uuid.NewString(),
 			Type: entities.IncomingEventType,
 			Message: entities.Messaging{
+				Id: uuid.NewString(),
 				Metadata: entities.MessagingMetadata{
 					OrganizationId: organizationId,
 					Channel:        entities.MessagingChannelWhatsApp,
