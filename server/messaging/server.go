@@ -397,7 +397,10 @@ func SendOutgoingMessagingEvent(ctx context.Context, event *entities.OutgoingMes
 		wsHub.SendTo("", nil)
 		return nil
 	case "whatsapp":
-		whatsappManager.SendTextMessage(ctx, shared.WSSendTextMessageRequest{})
+		whatsappManager.SendTextMessage(ctx, shared.WSSendTextMessageRequest{
+			PhoneNumber: event.Message.Metadata.SenderId,
+			Message:     event.Message.Content.Text,
+		})
 		return nil
 	case "messenger":
 		messengerManager.SendTextMessage(ctx, shared.MSSendTextMessageRequest{})
