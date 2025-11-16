@@ -5,13 +5,7 @@ import (
 	"errors"
 
 	"encore.app/server/shared/dto"
-	"encore.app/server/shared/entities"
 	"encore.dev/beta/auth"
-	"encore.dev/pubsub"
-)
-
-var (
-	PaymentEventManager = pubsub.NewTopic[*entities.PaymentEvent]("payment-events", pubsub.TopicConfig{DeliveryGuarantee: pubsub.AtLeastOnce})
 )
 
 //encore:api auth method=GET path=/payments

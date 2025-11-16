@@ -15,14 +15,14 @@ type Notification struct {
 	Message        string          `json:"message"`
 	Data           json.RawMessage `json:"data,omitempty"`
 	Priority       int             `json:"priority"`
-	ReadAt         time.Time       `json:"read_at,omitzero"`
-	SentAt         time.Time       `json:"sent_at,omitzero"`
-	CreatedAt      time.Time       `json:"created_at"`
-	UpdatedAt      time.Time       `json:"updated_at"`
-	DeletedAt      time.Time       `json:"deleted_at,omitzero"`
+	ReadAt         *time.Time      `json:"read_at,omitempty"`
+	SentAt         *time.Time      `json:"sent_at,omitempty"`
+	CreatedAt      *time.Time      `json:"created_at,omitempty"`
+	UpdatedAt      *time.Time      `json:"updated_at,omitempty"`
+	DeletedAt      *time.Time      `json:"deleted_at,omitempty"`
 }
 
-type NotificationEvent struct {
+type IncomingNotificationEvent struct {
 	Id             string          `json:"id"`
 	UserId         string          `json:"user_id"`
 	OrganizationId string          `json:"organization_id,omitempty"`
@@ -32,5 +32,6 @@ type NotificationEvent struct {
 	Message        string          `json:"message"`
 	Data           json.RawMessage `json:"data,omitempty"`
 	Priority       int             `json:"priority"`
-	CreatedAt      time.Time       `json:"created_at"`
+	CreatedAt      *time.Time      `json:"created_at,omitempty"`
+	UpdatedAt      *time.Time      `json:"updated_at,omitempty"`
 }

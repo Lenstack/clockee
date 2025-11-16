@@ -2,21 +2,46 @@ package messaging
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
-	"io"
 	"net/http"
+	"time"
 
+	"encore.app/server/shared"
 	"encore.app/server/shared/entities"
 	"encore.dev/pubsub"
 	"encore.dev/rlog"
 	"encore.dev/storage/cache"
+	"encore.dev/storage/sqldb"
 	"github.com/google/uuid"
 )
 
 var (
-	MessagingEventManager = pubsub.NewTopic[*entities.MessagingEvent]("messaging-events", pubsub.TopicConfig{DeliveryGuarantee: pubsub.AtLeastOnce})
-	cacheManager          = cache.NewCluster("cache-messaging-events", cache.ClusterConfig{EvictionPolicy: cache.AllKeysLRU})
+	databaseManager  = sqldb.Named("clockee")
+	cacheManager     = cache.NewCluster("cache-messaging-events", cache.ClusterConfig{EvictionPolicy: cache.AllKeysLRU})
+	wsHub            = shared.NewWSHub(shared.WSDefaultConfig)
+	instagramManager = shared.NewInstagram()
+	messengerManager = shared.NewMessenger()
+	whatsappManager  = shared.NewWhatsappBusiness()
+	telegramManager  = shared.NewTelegramBot()
+)
+
+var _ = pubsub.NewSubscription(shared.OutgoingMessagingEventManager, "outgoing-messaging-events", pubsub.SubscriptionConfig[*entities.OutgoingMessagingEvent]{
+	Handler: SendOutgoingMessagingEvent,
+	RetryPolicy: &pubsub.RetryPolicy{
+		MaxRetries: 5,
+		MinBackoff: time.Second,
+		MaxBackoff: time.Minute,
+	},
+})
+
+var (
+	IdempotencyKeyspace = cache.NewStringKeyspace[string](cacheManager, cache.KeyspaceConfig{
+		KeyPattern:    ":key",
+		DefaultExpiry: cache.ExpireIn(24 * time.Hour),
+	})
 )
 
 type IMessagingStrategy interface {
@@ -29,6 +54,7 @@ var strategies = map[string]IMessagingStrategy{
 	"instagram": &InstagramStrategy{},
 	"messenger": &MessengerStrategy{},
 	"telegram":  &TelegramStrategy{},
+	"web":       &WebStrategy{},
 }
 
 func GetStrategy(platform string) (IMessagingStrategy, error) {
@@ -37,19 +63,6 @@ func GetStrategy(platform string) (IMessagingStrategy, error) {
 		return nil, fmt.Errorf("unsupported platform: %s", platform)
 	}
 	return strategy, nil
-}
-
-func ParseWebhookEvent(r *http.Request) (*entities.MessagingEvent, error) {
-	body, _ := io.ReadAll(r.Body)
-	var payload map[string]any
-	if err := json.Unmarshal(body, &payload); err != nil {
-		return nil, err
-	}
-
-	return &entities.MessagingEvent{
-		Id:      uuid.NewString(),
-		Payload: body,
-	}, nil
 }
 
 // encore:api public raw method=GET path=/messaging/:platform/webhook/:organizationId
@@ -83,56 +96,315 @@ func ReceiveWebhook(w http.ResponseWriter, r *http.Request) {
 
 	if err := strategy.Webhook(ctx, w, r, organizationId); err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
+	} else {
+		w.WriteHeader(http.StatusOK)
 	}
+}
+
+// Helper function to check and set idempotency
+func handleIdempotency(ctx context.Context, platform, organizationId string, body []byte, messagingEvent *entities.IncomingMessagingEvent, notificationEvent *entities.IncomingNotificationEvent) error {
+	hash := sha256.Sum256(body)
+	key := fmt.Sprintf("%s:%s:%s", platform, organizationId, hex.EncodeToString(hash[:]))
+
+	_, err := IdempotencyKeyspace.Get(ctx, key)
+	if err == nil {
+		rlog.Info("Duplicate webhook event detected", "key", key)
+		return nil // Already processed
+	} else if err != cache.Miss {
+		rlog.Error("Cache error during idempotency check", "err", err)
+		// Proceed anyway
+	}
+
+	_, err = shared.IncomingMessagingEventManager.Publish(ctx, messagingEvent)
+	if err != nil {
+		rlog.Error("Failed to publish event", "err", err)
+		return fmt.Errorf("failed to publish event: %w", err)
+	}
+
+	_, err = shared.IncomingNotificationEventManager.Publish(ctx, notificationEvent)
+	if err != nil {
+		rlog.Error("Failed to publish event", "err", err)
+		return fmt.Errorf("failed to publish event: %w", err)
+	}
+
+	err = IdempotencyKeyspace.Set(ctx, key, "processed")
+	if err != nil {
+		rlog.Error("Failed to set idempotency cache", "err", err)
+		// Non-fatal, proceed
+	}
+
+	return nil
+}
+
+// Helper function to check organization
+func checkOrganization(ctx context.Context, organizationId string) error {
+	var exists bool
+	err := databaseManager.QueryRow(ctx, "SELECT EXISTS(SELECT 1 FROM organizations WHERE id = $1 AND deleted_at IS NULL)", organizationId).Scan(&exists)
+	if err != nil {
+		return fmt.Errorf("failed to check organization: %w", err)
+	}
+	if !exists {
+		return fmt.Errorf("organization not found or deleted: %s", organizationId)
+	}
+	return nil
+}
+
+// Helper function to check integration enabled
+func checkIntegrationEnabled(ctx context.Context, organizationId string, platform string) error {
+	var enabled bool
+	err := databaseManager.QueryRow(ctx, "SELECT EXISTS(SELECT 1 FROM integrations WHERE organization_id = $1 AND provider = $2 AND is_active = true)", organizationId, platform).Scan(&enabled)
+	if err != nil {
+		return fmt.Errorf("failed to check integration: %w", err)
+	}
+	if !enabled {
+		return fmt.Errorf("integration not enabled for organization: %s", organizationId)
+	}
+	return nil
 }
 
 // WhatsAppStrategy implements the MessagingStrategy interface for WhatsApp.
 type WhatsAppStrategy struct{}
 
-func (s *WhatsAppStrategy) Verify(ctx context.Context, w http.ResponseWriter, r *http.Request, organizationID string) error {
+func (s *WhatsAppStrategy) Verify(ctx context.Context, w http.ResponseWriter, r *http.Request, organizationId string) error {
+	err := checkOrganization(ctx, organizationId)
+	if err != nil {
+		rlog.Error("Failed to verify organization", "error", err)
+		return err
+	}
+	whatsappManager.WebhookVerify(w, r)
 	return nil
 }
-func (s *WhatsAppStrategy) Webhook(ctx context.Context, w http.ResponseWriter, r *http.Request, organizationID string) error {
-	event, err := ParseWebhookEvent(r)
+
+func (s *WhatsAppStrategy) Webhook(ctx context.Context, w http.ResponseWriter, r *http.Request, organizationId string) error {
+	err := checkOrganization(ctx, organizationId)
 	if err != nil {
-		return fmt.Errorf("invalid payload: %w", err)
+		rlog.Error("Failed to verify organization", "error", err)
+		return err
+	}
+	err = checkIntegrationEnabled(ctx, organizationId, "whatsapp")
+	if err != nil {
+		rlog.Error("Integration not enabled", "error", err)
+		return err
+	}
+	whatsappWebhookPayload := whatsappManager.WebhookCallback(w, r)
+	rlog.Info("Received WhatsApp webhook payload", "payload", whatsappWebhookPayload)
+
+	payloadBytes, err := json.Marshal(whatsappWebhookPayload)
+	if err != nil {
+		rlog.Error("Failed to marshal payload", "err", err)
+		return err
 	}
 
-	_, err = MessagingEventManager.Publish(ctx, event)
-	if err != nil {
-		rlog.Error("failed to publish event")
-		return fmt.Errorf("failed to publish event: %w", err)
+	messagingEvent := &entities.IncomingMessagingEvent{
+		Channel:        "whatsapp",
+		OrganizationId: organizationId,
+		Payload:        payloadBytes,
 	}
 
-	return nil
+	notificationEvent := &entities.IncomingNotificationEvent{
+		OrganizationId: organizationId,
+		Category:       "system",
+		Title:          "New WhatsApp message",
+		Message:        "You have a new message on WhatsApp",
+		Data:           payloadBytes,
+	}
+
+	return handleIdempotency(ctx, "whatsapp", organizationId, payloadBytes, messagingEvent, notificationEvent)
 }
 
 // InstagramStrategy implements the MessagingStrategy interface for Instagram.
 type InstagramStrategy struct{}
 
-func (s *InstagramStrategy) Verify(ctx context.Context, w http.ResponseWriter, r *http.Request, organizationID string) error {
+func (s *InstagramStrategy) Verify(ctx context.Context, w http.ResponseWriter, r *http.Request, organizationId string) error {
+	err := checkOrganization(ctx, organizationId)
+	if err != nil {
+		rlog.Error("Failed to verify organization", "error", err)
+		return err
+	}
+	instagramManager.WebhookVerify(w, r)
 	return nil
 }
-func (s *InstagramStrategy) Webhook(ctx context.Context, w http.ResponseWriter, r *http.Request, organizationID string) error {
-	return nil
+
+func (s *InstagramStrategy) Webhook(ctx context.Context, w http.ResponseWriter, r *http.Request, organizationId string) error {
+	err := checkOrganization(ctx, organizationId)
+	if err != nil {
+		rlog.Error("Failed to verify organization", "error", err)
+		return err
+	}
+	err = checkIntegrationEnabled(ctx, organizationId, "instagram")
+	if err != nil {
+		rlog.Error("Integration not enabled", "error", err)
+		return err
+	}
+	instagramWebhookPayload := instagramManager.WebhookCallback(w, r)
+	rlog.Info("Received Instagram webhook payload", "payload", instagramWebhookPayload)
+
+	payloadBytes, err := json.Marshal(instagramWebhookPayload)
+	if err != nil {
+		rlog.Error("Failed to marshal payload", "err", err)
+		return err
+	}
+
+	messagingEvent := &entities.IncomingMessagingEvent{
+		Channel:        "instagram",
+		OrganizationId: organizationId,
+		Payload:        payloadBytes,
+	}
+
+	notificationEvent := &entities.IncomingNotificationEvent{
+		OrganizationId: organizationId,
+		Category:       "system",
+		Title:          "New Instagram message",
+		Message:        "You have a new message on Instagram",
+		Data:           payloadBytes,
+	}
+
+	return handleIdempotency(ctx, "instagram", organizationId, payloadBytes, messagingEvent, notificationEvent)
 }
 
 // MessengerStrategy implements the MessagingStrategy interface for Messenger.
 type MessengerStrategy struct{}
 
-func (s *MessengerStrategy) Verify(ctx context.Context, w http.ResponseWriter, r *http.Request, organizationID string) error {
+func (s *MessengerStrategy) Verify(ctx context.Context, w http.ResponseWriter, r *http.Request, organizationId string) error {
+	err := checkOrganization(ctx, organizationId)
+	if err != nil {
+		rlog.Error("Failed to verify organization", "error", err)
+		return err
+	}
+	instagramManager.WebhookVerify(w, r)
 	return nil
 }
-func (s *MessengerStrategy) Webhook(ctx context.Context, w http.ResponseWriter, r *http.Request, organizationID string) error {
-	return nil
+
+func (s *MessengerStrategy) Webhook(ctx context.Context, w http.ResponseWriter, r *http.Request, organizationId string) error {
+	err := checkOrganization(ctx, organizationId)
+	if err != nil {
+		rlog.Error("Failed to verify organization", "error", err)
+		return err
+	}
+	err = checkIntegrationEnabled(ctx, organizationId, "messenger")
+	if err != nil {
+		rlog.Error("Integration not enabled", "error", err)
+		return err
+	}
+	messengerWebhookPayload := messengerManager.WebhookCallback(w, r)
+	rlog.Info("Received Messenger webhook payload", "payload", messengerWebhookPayload)
+
+	payloadBytes, err := json.Marshal(messengerWebhookPayload)
+	if err != nil {
+		rlog.Error("Failed to marshal payload", "err", err)
+		return err
+	}
+
+	messagingEvent := &entities.IncomingMessagingEvent{
+		Channel:        "messenger",
+		OrganizationId: organizationId,
+		Payload:        payloadBytes,
+	}
+
+	notificationEvent := &entities.IncomingNotificationEvent{
+		OrganizationId: organizationId,
+		Category:       "system",
+		Title:          "New Messenger message",
+		Message:        "You have a new message on Messenger",
+		Data:           payloadBytes,
+	}
+
+	return handleIdempotency(ctx, "messenger", organizationId, payloadBytes, messagingEvent, notificationEvent)
 }
 
 // TelegramStrategy implements the MessagingStrategy interface for Telegram.
 type TelegramStrategy struct{}
 
-func (s *TelegramStrategy) Verify(ctx context.Context, w http.ResponseWriter, r *http.Request, organizationID string) error {
+func (s *TelegramStrategy) Verify(ctx context.Context, w http.ResponseWriter, r *http.Request, organizationId string) error {
+	// Telegram does not require GET verification, but respond with 200 OK
 	return nil
 }
-func (s *TelegramStrategy) Webhook(ctx context.Context, w http.ResponseWriter, r *http.Request, organizationID string) error {
+
+func (s *TelegramStrategy) Webhook(ctx context.Context, w http.ResponseWriter, r *http.Request, organizationId string) error {
+	err := checkOrganization(ctx, organizationId)
+	if err != nil {
+		rlog.Error("Failed to verify organization", "error", err)
+		return err
+	}
+	err = checkIntegrationEnabled(ctx, organizationId, "telegram")
+	if err != nil {
+		rlog.Error("Integration not enabled", "error", err)
+		return err
+	}
+	telegramWebhookPayload := telegramManager.WebhookCallback(w, r)
+	rlog.Info("Received Telegram webhook payload", "payload", telegramWebhookPayload)
+
+	payloadBytes, err := json.Marshal(telegramWebhookPayload)
+	if err != nil {
+		rlog.Error("Failed to marshal payload", "err", err)
+		return err
+	}
+
+	messagingEvent := &entities.IncomingMessagingEvent{
+		Id:             uuid.NewString(),
+		Channel:        "telegram",
+		OrganizationId: organizationId,
+		Payload:        payloadBytes,
+		Status:         "received",
+		CreatedAt:      shared.Ptr(time.Now()),
+		UpdatedAt:      shared.Ptr(time.Now()),
+	}
+
+	notificationEvent := &entities.IncomingNotificationEvent{
+		Id:             uuid.NewString(),
+		OrganizationId: organizationId,
+		Category:       "system",
+		Title:          "New Telegram message",
+		Message:        "You have a new message on Telegram",
+		Data:           payloadBytes,
+		CreatedAt:      shared.Ptr(time.Now()),
+		UpdatedAt:      shared.Ptr(time.Now()),
+	}
+
+	return handleIdempotency(ctx, "telegram", organizationId, payloadBytes, messagingEvent, notificationEvent)
+}
+
+// WebStrategy implements the MessagingStrategy interface for web.
+type WebStrategy struct{}
+
+func (s *WebStrategy) Verify(ctx context.Context, w http.ResponseWriter, r *http.Request, organizationId string) error {
+	// Web does not require verification, but respond with 200 OK
 	return nil
+}
+
+func (s *WebStrategy) Webhook(ctx context.Context, w http.ResponseWriter, r *http.Request, organizationId string) error {
+	err := checkOrganization(ctx, organizationId)
+	if err != nil {
+		rlog.Error("Failed to verify organization", "error", err)
+		return err
+	}
+	err = checkIntegrationEnabled(ctx, organizationId, "web")
+	if err != nil {
+		rlog.Error("Integration not enabled", "error", err)
+		return err
+	}
+	return handleIdempotency(ctx, "web", organizationId, nil, &entities.IncomingMessagingEvent{}, &entities.IncomingNotificationEvent{})
+}
+
+func SendOutgoingMessagingEvent(ctx context.Context, event *entities.OutgoingMessagingEvent) error {
+	rlog.Info("Sending outgoing messaging event", "event", event)
+	switch event.Channel {
+	case "web":
+		wsHub.SendTo("", nil)
+		return nil
+	case "whatsapp":
+		whatsappManager.SendTextMessage(ctx, shared.WSSendTextMessageRequest{})
+		return nil
+	case "messenger":
+		messengerManager.SendTextMessage(ctx, shared.MSSendTextMessageRequest{})
+		return nil
+	case "instagram":
+		instagramManager.SendTextMessage(ctx, shared.IGSendTextMessageRequest{})
+		return nil
+	case "telegram":
+		telegramManager.SendTextMessage(ctx, shared.TGSendTextMessageRequest{})
+		return nil
+	default:
+		return fmt.Errorf("unknown event platform: %s", event.Channel)
+	}
 }

@@ -10,7 +10,7 @@ type Messaging struct {
 	UserId         string
 	OrganizationId string
 	ConversationId string
-	Platform       string
+	Channel        string
 	SenderId       string
 	SenderType     string
 	Content        string
@@ -20,11 +20,26 @@ type Messaging struct {
 	UpdatedAt      *time.Time
 }
 
-type MessagingEvent struct {
+type IncomingMessagingEvent struct {
 	Id             string
-	EventType      string // e.g., "message_received", "message_sent"
+	Type           string
 	OrganizationId string
 	ConversationId string
+	Channel        string
+	Payload        json.RawMessage
+	Status         string
+	Error          string
+	CreatedAt      *time.Time
+	UpdatedAt      *time.Time
+	ProcessedAt    *time.Time
+}
+
+type OutgoingMessagingEvent struct {
+	Id             string
+	Type           string
+	OrganizationId string
+	ConversationId string
+	Channel        string
 	Payload        json.RawMessage
 	Status         string
 	Error          string

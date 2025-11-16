@@ -9,7 +9,6 @@ import (
 	"strings"
 	"time"
 
-	"encore.app/server/notifications"
 	"encore.app/server/shared"
 	"encore.app/server/shared/dto"
 	"encore.app/server/shared/entities"
@@ -264,8 +263,16 @@ func SignIn(ctx context.Context, req *dto.SignInRequest) (*dto.SignInResponse, e
 	}
 
 	// Publish SignIn Notification
-	_, err = notifications.NotificationEventManager.Publish(ctx, &entities.NotificationEvent{
-		Id: uuid.New().String(),
+	_, err = shared.IncomingNotificationEventManager.Publish(ctx, &entities.IncomingNotificationEvent{
+		Id:        uuid.New().String(),
+		UserId:    session.UserId,
+		Type:      "email",
+		Category:  "system",
+		Title:     "Sign In",
+		Message:   "You have successfully signed in.",
+		Priority:  5,
+		CreatedAt: shared.Ptr(time.Now()),
+		UpdatedAt: shared.Ptr(time.Now()),
 	})
 	if err != nil {
 		rlog.Error("failed to publish sign-in notification", "error", err)
