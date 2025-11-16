@@ -149,15 +149,16 @@ func ProcessIncomingMessagingEvent(ctx context.Context, event *entities.Incoming
 	}
 
 	shared.OutgoingMessagingEventManager.Publish(ctx, &entities.OutgoingMessagingEvent{
-		Id:             uuid.NewString(),
-		OrganizationId: event.OrganizationId,
-		ConversationId: event.ConversationId,
-		Channel:        event.Channel,
-		Payload:        json.RawMessage(agentResponse),
-		Status:         "processed",
-		CreatedAt:      shared.Ptr(time.Now()),
-		UpdatedAt:      shared.Ptr(time.Now()),
-		ProcessedAt:    shared.Ptr(time.Now()),
+		MessagingEventBase: entities.MessagingEventBase{
+			Id:        uuid.NewString(),
+			Type:      entities.OutgoingEventType,
+			Message:   event.Message,
+			Status:    entities.MessagingStatusReceived,
+			CreatedAt: shared.Ptr(time.Now()),
+		},
+		Response: entities.OutgoingMessagePayload{
+			Text: agentResponse,
+		},
 	})
 
 	shared.IncomingUsageEventManager.Publish(ctx, &entities.IncomingUsageEvent{
@@ -165,9 +166,9 @@ func ProcessIncomingMessagingEvent(ctx context.Context, event *entities.Incoming
 		Increment: 1,
 		EventTime: time.Now(),
 		Metadata: json.RawMessage(`{
-			"organization_id": "` + event.OrganizationId + `",
-			"conversation_id": "` + event.ConversationId + `",
-			"channel": "` + event.Channel + `"
+			"organization_id": "` + event.Message.Metadata.OrganizationId + `",
+			"conversation_id": "` + event.Message.Metadata.ConversationId + `",
+			"channel": "` + string(event.Message.Metadata.Channel) + `"
 		}`),
 	})
 

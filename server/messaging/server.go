@@ -196,9 +196,29 @@ func (s *WhatsAppStrategy) Webhook(ctx context.Context, w http.ResponseWriter, r
 	}
 
 	messagingEvent := &entities.IncomingMessagingEvent{
-		Channel:        "whatsapp",
-		OrganizationId: organizationId,
-		Payload:        payloadBytes,
+		MessagingEventBase: entities.MessagingEventBase{
+			Id:   uuid.NewString(),
+			Type: entities.IncomingEventType,
+			Message: entities.Messaging{
+				Metadata: entities.MessagingMetadata{
+					OrganizationId: organizationId,
+					Channel:        entities.MessagingChannelWhatsApp,
+					SenderType:     entities.CustomerSenderType,
+				},
+				Content: entities.MessagingPayload{
+					Text:     whatsappWebhookPayload.Entry[0].Changes[0].Value.Messages[0].Text.Body,
+					ImageUrl: whatsappWebhookPayload.Entry[0].Changes[0].Value.Messages[0].Image.Link,
+					AudioUrl: whatsappWebhookPayload.Entry[0].Changes[0].Value.Messages[0].Audio.Link,
+					FileUrl:  whatsappWebhookPayload.Entry[0].Changes[0].Value.Messages[0].Document.Link,
+					Raw:      payloadBytes,
+				},
+				MessageType: "text",
+				Status:      entities.MessagingStatusReceived,
+				CreatedAt:   shared.Ptr(time.Now()),
+			},
+			Status:    entities.MessagingStatusReceived,
+			CreatedAt: shared.Ptr(time.Now()),
+		},
 	}
 
 	notificationEvent := &entities.IncomingNotificationEvent{
@@ -245,11 +265,7 @@ func (s *InstagramStrategy) Webhook(ctx context.Context, w http.ResponseWriter, 
 		return err
 	}
 
-	messagingEvent := &entities.IncomingMessagingEvent{
-		Channel:        "instagram",
-		OrganizationId: organizationId,
-		Payload:        payloadBytes,
-	}
+	messagingEvent := &entities.IncomingMessagingEvent{}
 
 	notificationEvent := &entities.IncomingNotificationEvent{
 		OrganizationId: organizationId,
@@ -295,11 +311,7 @@ func (s *MessengerStrategy) Webhook(ctx context.Context, w http.ResponseWriter, 
 		return err
 	}
 
-	messagingEvent := &entities.IncomingMessagingEvent{
-		Channel:        "messenger",
-		OrganizationId: organizationId,
-		Payload:        payloadBytes,
-	}
+	messagingEvent := &entities.IncomingMessagingEvent{}
 
 	notificationEvent := &entities.IncomingNotificationEvent{
 		OrganizationId: organizationId,
@@ -340,15 +352,7 @@ func (s *TelegramStrategy) Webhook(ctx context.Context, w http.ResponseWriter, r
 		return err
 	}
 
-	messagingEvent := &entities.IncomingMessagingEvent{
-		Id:             uuid.NewString(),
-		Channel:        "telegram",
-		OrganizationId: organizationId,
-		Payload:        payloadBytes,
-		Status:         "received",
-		CreatedAt:      shared.Ptr(time.Now()),
-		UpdatedAt:      shared.Ptr(time.Now()),
-	}
+	messagingEvent := &entities.IncomingMessagingEvent{}
 
 	notificationEvent := &entities.IncomingNotificationEvent{
 		Id:             uuid.NewString(),
@@ -388,7 +392,7 @@ func (s *WebStrategy) Webhook(ctx context.Context, w http.ResponseWriter, r *htt
 
 func SendOutgoingMessagingEvent(ctx context.Context, event *entities.OutgoingMessagingEvent) error {
 	rlog.Info("Sending outgoing messaging event", "event", event)
-	switch event.Channel {
+	switch event.Message.Metadata.Channel {
 	case "web":
 		wsHub.SendTo("", nil)
 		return nil
@@ -405,6 +409,6 @@ func SendOutgoingMessagingEvent(ctx context.Context, event *entities.OutgoingMes
 		telegramManager.SendTextMessage(ctx, shared.TGSendTextMessageRequest{})
 		return nil
 	default:
-		return fmt.Errorf("unknown event platform: %s", event.Channel)
+		return fmt.Errorf("unknown event platform: %s", event.Message.Metadata.Channel)
 	}
 }
