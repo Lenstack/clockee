@@ -398,11 +398,22 @@ func SendOutgoingMessagingEvent(ctx context.Context, event *entities.OutgoingMes
 		wsHub.SendTo("", nil)
 		return nil
 	case "whatsapp":
-		whatsappManager.SendTextMessage(ctx, shared.WSSendTextMessageRequest{
-			PhoneNumber: event.Message.Metadata.SenderId,
-			Message:     event.Message.Content.Text,
-		})
-		return nil
+		switch event.Message.MessageType {
+		case "text":
+			whatsappManager.SendTextMessage(ctx, shared.WSSendTextMessageRequest{
+				PhoneNumber: event.Message.Metadata.SenderId,
+				Message:     event.Message.Content.Text,
+			})
+			return nil
+		case "image":
+			whatsappManager.SendImageMessage(ctx, shared.WSSendImageMessageRequest{
+				PhoneNumber: event.Message.Metadata.SenderId,
+				ImageUrl:    event.Message.Content.ImageUrl,
+			})
+			return nil
+		default:
+			return fmt.Errorf("unknown event type: %s", event.Message.MessageType)
+		}
 	case "messenger":
 		messengerManager.SendTextMessage(ctx, shared.MSSendTextMessageRequest{})
 		return nil
