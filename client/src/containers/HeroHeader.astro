@@ -1,0 +1,17 @@
+---
+interface Props {
+    navItems?: { name: string; href: string }[];
+}
+
+const {
+    navItems = [
+        { name: "Home", href: "/" },
+        { name: "About", href: "/about" },
+        { name: "Contact", href: "/contact" },
+    ],
+} = Astro.props;
+---
+
+<header>
+    {navItems.map((item) => <a href={item.href}>{item.name}</a>)}
+</header>
