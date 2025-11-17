@@ -18,7 +18,7 @@ export function proxy(request: NextRequest) {
       rule instanceof RegExp ? rule.test(pathname) : pathname.startsWith(rule),
     )
   ) {
-    const cookie = "cookie_value";
+    const cookie = false;
     if (!cookie) {
       const signInUrl = new URL(PUBLIC_ROUTES.SIGN_IN, request.url);
       signInUrl.searchParams.set("redirect", pathname);
