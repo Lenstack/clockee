@@ -1,30 +1,8 @@
 // @ts-check
-import { defineConfig } from 'astro/config';
-
-import tailwindcss from '@tailwindcss/vite';
-
-import react from '@astrojs/react';
-
-import vitePwa from '@vite-pwa/astro';
+import { defineConfig } from "astro/config";
+import tailwindcss from "@tailwindcss/vite";
 
 // https://astro.build/config
 export default defineConfig({
-  i18n: {
-    locales: ["es", "en"],
-    defaultLocale: "en",
-    routing: {
-      prefixDefaultLocale: true
-    }
-  },
-
-  vite: {
-    plugins: [tailwindcss()]
-  },
-
-  integrations: [react(), vitePwa({
-    devOptions: {
-      enabled: true
-      /* other options */
-    }
-  })]
+  vite: { plugins: [tailwindcss()] },
 });
