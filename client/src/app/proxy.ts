@@ -4,6 +4,7 @@ import { PUBLIC_ROUTES } from "@/constants/routes";
 
 const PROTECTED_PREFIXES = [
   "/orgs",
+  "/account",
   /^\/[^\/]+\/dashboard/,
   /^\/[^\/]+\/onboarding/,
   /^\/[^\/]+\/subscribe/,
