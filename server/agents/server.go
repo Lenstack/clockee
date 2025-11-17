@@ -141,11 +141,20 @@ func UploadAgentKnowledgeBase(ctx context.Context, agentId string, request *dto.
 
 func ProcessIncomingMessagingEvent(ctx context.Context, event *entities.IncomingMessagingEvent) error {
 	rlog.Info("Processing incoming messaging event", "event", event)
+	var agentResponse string
+	switch event.Message.MessageType {
+	case "text":
+		rlog.Info("Processing incoming message", "message", event.Message)
 
-	agentResponse, err := coordinator.Call(ctx, "prompt", secrets.AppName, "test", "test")
-	if err != nil {
-		rlog.Error("Failed to generate response", "error", err)
-		return err
+		agentResponse, err = coordinator.Call(ctx, "prompt", secrets.AppName, "test", "test")
+		if err != nil {
+			rlog.Error("Failed to generate response", "error", err)
+			return err
+		}
+
+		rlog.Info("Generated response", "response", agentResponse)
+	default:
+		rlog.Warn("Unknown message type", "type", event.Type)
 	}
 
 	shared.OutgoingMessagingEventManager.Publish(ctx, &entities.OutgoingMessagingEvent{
