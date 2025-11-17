@@ -1,4 +1,4 @@
-export default async function Landing({
+export default async function OrgBooking({
   params,
 }: {
   params: Promise<{ org: string }>;
@@ -6,7 +6,7 @@ export default async function Landing({
   const { org } = await params;
   return (
     <div>
-      <h1>{org} Landing</h1>
+      <h1>{org} Booking</h1>
     </div>
   );
 }
