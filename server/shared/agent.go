@@ -215,8 +215,9 @@ func mapStringTools(toolNames []string) []tool.Tool {
 	var tools []tool.Tool
 
 	toolMap := map[string]tool.Tool{
-		"search":             geminitool.GoogleSearch{},
-		"business_knowledge": &BusinessKnowledgeTool{},
+		"search":               geminitool.GoogleSearch{},
+		"getBusinessKnowledge": &BusinessKnowledgeTool{},
+		"getAppointments":      &GetAppointmentsTool{},
 	}
 
 	for _, name := range toolNames {
