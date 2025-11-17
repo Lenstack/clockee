@@ -162,7 +162,7 @@ func ProcessIncomingMessagingEvent(ctx context.Context, event *entities.Incoming
 			Id:        uuid.NewString(),
 			Type:      entities.OutgoingEventType,
 			Message:   event.Message,
-			Status:    entities.MessagingStatusReceived,
+			Status:    entities.MessagingStatusProcessed,
 			CreatedAt: shared.Ptr(time.Now()),
 		},
 		Response: entities.OutgoingMessagePayload{
