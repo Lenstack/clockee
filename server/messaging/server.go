@@ -228,6 +228,8 @@ func (s *WhatsAppStrategy) Webhook(ctx context.Context, w http.ResponseWriter, r
 		Title:          "New WhatsApp message",
 		Message:        "You have a new message on WhatsApp",
 		Data:           payloadBytes,
+		CreatedAt:      shared.Ptr(time.Now()),
+		UpdatedAt:      shared.Ptr(time.Now()),
 	}
 
 	return handleIdempotency(ctx, "whatsapp", organizationId, payloadBytes, messagingEvent, notificationEvent)
