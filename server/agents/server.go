@@ -146,7 +146,7 @@ func ProcessIncomingMessagingEvent(ctx context.Context, event *entities.Incoming
 	case "text":
 		rlog.Info("Processing incoming message", "message", event.Message)
 
-		agentResponse, err = coordinator.Call(ctx, event.Message.Content.Text, secrets.AppName, "test", "test")
+		agentResponse, err = coordinator.Call(ctx, event.Message.Content.Text, secrets.AppName, event.Message.Metadata.UserId, "test")
 		if err != nil {
 			rlog.Error("Failed to generate response", "error", err)
 			return err
