@@ -37,7 +37,14 @@ export const MagicLinkSignInForm = () => {
       const response = await api.authentication.SignInMagicLink({
         email: values.email,
       });
-      console.log(response);
+
+      if (response.code === 409) {
+        toast.error("Magic link already sent recently");
+        return;
+      }
+
+      toast.success("Magic link sent successfully");
+      form.reset();
     } catch (error) {
       toast.error("Failed to send magic link");
     }
