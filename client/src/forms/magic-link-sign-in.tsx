@@ -39,7 +39,8 @@ export const MagicLinkSignInForm = () => {
       });
 
       if (response.code === 409) {
-        toast.error("Magic link already sent recently");
+        toast.warning("Magic link already sent recently");
+        form.reset();
         return;
       }
 
