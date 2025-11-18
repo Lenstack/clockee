@@ -7,5 +7,9 @@ export default function Home() {
     { label: "Contact", href: "/contact" },
   ];
 
-  return <Header navItems={navItems} />;
+  return (
+    <div>
+      <Header navItems={navItems} />
+    </div>
+  );
 }
