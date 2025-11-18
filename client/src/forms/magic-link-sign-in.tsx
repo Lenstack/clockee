@@ -14,6 +14,9 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
+import Client, { Local } from "@/generated/client";
+
+const api = new Client(Local, {});
 
 const MagicLinkSignInFormSchema = z.object({
   email: z.email({
@@ -29,8 +32,12 @@ export const MagicLinkSignInForm = () => {
     },
   });
 
-  function onSubmit(values: z.infer<typeof MagicLinkSignInFormSchema>) {
+  async function onSubmit(values: z.infer<typeof MagicLinkSignInFormSchema>) {
     try {
+      const response = await api.authentication.SignInMagicLink({
+        email: values.email,
+      });
+      console.log(response);
     } catch (error) {
       toast.error("Failed to send magic link");
     }
