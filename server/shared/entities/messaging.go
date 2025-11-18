@@ -5,45 +5,91 @@ import (
 	"time"
 )
 
+type MessagingChannel string
+
+const (
+	MessagingChannelWhatsApp  MessagingChannel = "whatsapp"
+	MessagingChannelMessenger MessagingChannel = "messenger"
+	MessagingChannelTelegram  MessagingChannel = "telegram"
+	MessagingChannelInstagram MessagingChannel = "instagram"
+)
+
+type MessagingStatus string
+
+const (
+	MessagingStatusReceived   MessagingStatus = "received"
+	MessagingStatusProcessing MessagingStatus = "processing"
+	MessagingStatusProcessed  MessagingStatus = "processed"
+	MessagingStatusFailed     MessagingStatus = "failed"
+)
+
+type MessagingEventType string
+
+const (
+	IncomingEventType MessagingEventType = "incoming_message"
+	OutgoingEventType MessagingEventType = "outgoing_message"
+)
+
+type MessagingSenderType string
+
+const (
+	UserSenderType     MessagingSenderType = "user"
+	CustomerSenderType MessagingSenderType = "customer"
+	AgentSenderType    MessagingSenderType = "agent"
+	SystemSenderType   MessagingSenderType = "system"
+)
+
 type Messaging struct {
-	Id             string
+	Id          string
+	Metadata    MessagingMetadata
+	Content     MessagingPayload
+	MessageType string
+	Status      MessagingStatus
+	CreatedAt   *time.Time
+	UpdatedAt   *time.Time
+}
+
+type MessagingMetadata struct {
 	UserId         string
 	OrganizationId string
 	ConversationId string
-	Channel        string
+	Channel        MessagingChannel
 	SenderId       string
-	SenderType     string
-	Content        string
-	MessageType    string
-	Status         string
-	CreatedAt      *time.Time
-	UpdatedAt      *time.Time
+	SenderType     MessagingSenderType
+}
+
+type MessagingPayload struct {
+	Text     string
+	ImageUrl string
+	AudioUrl string
+	FileUrl  string
+	Raw      json.RawMessage
+}
+
+type MessagingEventBase struct {
+	Id          string
+	Type        MessagingEventType
+	Message     Messaging
+	Status      MessagingStatus
+	Error       string
+	CreatedAt   *time.Time
+	UpdatedAt   *time.Time
+	ProcessedAt *time.Time
 }
 
 type IncomingMessagingEvent struct {
-	Id             string
-	Type           string
-	OrganizationId string
-	ConversationId string
-	Channel        string
-	Payload        json.RawMessage
-	Status         string
-	Error          string
-	CreatedAt      *time.Time
-	UpdatedAt      *time.Time
-	ProcessedAt    *time.Time
+	MessagingEventBase
 }
 
 type OutgoingMessagingEvent struct {
-	Id             string
-	Type           string
-	OrganizationId string
-	ConversationId string
-	Channel        string
-	Payload        json.RawMessage
-	Status         string
-	Error          string
-	CreatedAt      *time.Time
-	UpdatedAt      *time.Time
-	ProcessedAt    *time.Time
+	MessagingEventBase
+	Response OutgoingMessagePayload
+}
+
+type OutgoingMessagePayload struct {
+	Text     string
+	ImageUrl string
+	AudioUrl string
+	FileUrl  string
+	Raw      json.RawMessage
 }
