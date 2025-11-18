@@ -1,3 +1,3 @@
-import type { Metadata, Viewport } from "next";
+import type { Metadata } from "next";
 
 export const Config: Metadata = {};
