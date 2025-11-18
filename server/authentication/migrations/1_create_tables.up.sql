@@ -1934,6 +1934,24 @@ END;
 $$ LANGUAGE plpgsql;
 COMMENT ON FUNCTION cleanup_expired_sessions() IS 'Remove sessions expired more than 7 days ago';
 
+CREATE OR REPLACE FUNCTION cleanup_expired_verifications()
+RETURNS INTEGER AS $$
+DECLARE
+    deleted_count INTEGER;
+BEGIN
+    WITH deleted AS (
+        DELETE FROM verifications
+        WHERE expires_at < NOW() - INTERVAL '5 minutes'
+          AND verified_at IS NULL
+        RETURNING id
+    )
+    SELECT COUNT(*) INTO deleted_count FROM deleted;
+
+    RETURN deleted_count;
+END;
+$$ LANGUAGE plpgsql;
+COMMENT ON FUNCTION cleanup_expired_verifications() IS 'Remove verifications expired more than 5 minutes ago';
+
 CREATE OR REPLACE FUNCTION cleanup_old_audit_logs()
 RETURNS INTEGER AS $$
 DECLARE
