@@ -703,6 +703,20 @@ func SignInMagicLink(ctx context.Context, req *dto.SignInMagicLinkRequest) (*dto
 		return nil, errors.New("failed to create verification: " + err.Error())
 	}
 
+	notificationEvent := &entities.IncomingNotificationEvent{
+		Id:        uuid.NewString(),
+		Category:  "email",
+		Title:     "send email verification",
+		Message:   "You have a new email verification",
+		CreatedAt: shared.Ptr(time.Now()),
+		UpdatedAt: shared.Ptr(time.Now()),
+	}
+	_, err = shared.IncomingNotificationEventManager.Publish(ctx, notificationEvent)
+	if err != nil {
+		rlog.Error("Failed to publish event", "err", err)
+		return nil, errors.New("failed to publish event: " + err.Error())
+	}
+
 	rlog.Info("Magic link sent to %s: %s", req.Email, token)
 
 	return &dto.SignInMagicLinkResponse{
