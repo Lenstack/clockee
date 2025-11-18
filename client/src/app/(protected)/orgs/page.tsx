@@ -1,3 +1,16 @@
+import Header from "@/components/header";
+
 export default function Organizations() {
-  return <div>Organizations</div>;
+  const navItems = [
+    { label: "Home", href: "/" },
+    { label: "Organizations", href: "/orgs" },
+    { label: "Profile", href: "/profile" },
+  ];
+
+  return (
+    <div>
+      <Header navItems={navItems} />
+      <div>Organizations</div>
+    </div>
+  );
 }

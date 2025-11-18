@@ -1,3 +1,11 @@
+import Header from "@/components/header";
+
 export default function Home() {
-  return <div className="container max-w-2xl">Home</div>;
+  const navItems = [
+    { label: "Home", href: "/" },
+    { label: "About", href: "/about" },
+    { label: "Contact", href: "/contact" },
+  ];
+
+  return <Header navItems={navItems} />;
 }
