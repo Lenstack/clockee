@@ -8,7 +8,7 @@ export default function Organizations() {
 
   return (
     <div>
-      <Header navItems={navItems} />
+      <Header navItems={navItems} isSupport />
       <div>Organizations</div>
     </div>
   );

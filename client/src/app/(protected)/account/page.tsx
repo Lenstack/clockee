@@ -8,7 +8,7 @@ export default async function Account() {
 
   return (
     <div>
-      <Header navItems={navItems} />
+      <Header navItems={navItems} isSupport />
     </div>
   );
 }
