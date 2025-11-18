@@ -1,4 +1,4 @@
-import { Menu, X } from "lucide-react";
+import { HandFist, Menu, X } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
@@ -38,10 +38,7 @@ export default async function Header({
                   {navItems &&
                     navItems.map((item, index) => (
                       <li key={index}>
-                        <Link
-                          href={item.href}
-                          className="text-muted-foreground hover:text-accent-foreground block duration-150"
-                        >
+                        <Link href={item.href} className="block duration-150">
                           <span>{item.label}</span>
                         </Link>
                       </li>
@@ -67,9 +64,10 @@ export default async function Header({
                 </ul>
               </div>
               <div className="flex w-full flex-col space-y-3 sm:flex-row sm:gap-3 sm:space-y-0 md:w-fit">
-                <Button asChild variant="link" size="sm">
+                <Button asChild variant="secondary" size="sm">
                   <Link href="/support">
-                    <span>Support</span>
+                    <HandFist className="h-5 w-5" />
+                    Support
                   </Link>
                 </Button>
               </div>
