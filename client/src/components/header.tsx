@@ -38,7 +38,10 @@ export default async function Header({
                   {navItems &&
                     navItems.map((item, index) => (
                       <li key={index}>
-                        <Link href={item.href} className="block duration-150">
+                        <Link
+                          href={item.href}
+                          className="hover:underline block duration-150"
+                        >
                           <span>{item.label}</span>
                         </Link>
                       </li>
@@ -55,7 +58,7 @@ export default async function Header({
                       <li key={index}>
                         <Link
                           href={item.href}
-                          className="text-muted-foreground hover:text-accent-foreground block duration-150"
+                          className="hover:underline block duration-150"
                         >
                           <span>{item.label}</span>
                         </Link>
