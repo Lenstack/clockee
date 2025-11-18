@@ -707,7 +707,7 @@ func SignInMagicLink(ctx context.Context, req *dto.SignInMagicLinkRequest) (*dto
 		Id:        uuid.NewString(),
 		Category:  "email",
 		Title:     "send email verification",
-		Message:   "You have a new email verification",
+		Message:   "here is your verification code: " + token,
 		CreatedAt: shared.Ptr(time.Now()),
 		UpdatedAt: shared.Ptr(time.Now()),
 	}
