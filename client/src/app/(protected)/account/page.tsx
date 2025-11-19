@@ -1,7 +1,14 @@
+import Header from "@/components/header";
+
 export default async function Account() {
+  const navItems = [
+    { label: "Organizations", href: "/orgs" },
+    { label: "Account", href: "/account" },
+  ];
+
   return (
     <div>
-      <h1>Account Settings</h1>
+      <Header navItems={navItems} isSupport />
     </div>
   );
 }

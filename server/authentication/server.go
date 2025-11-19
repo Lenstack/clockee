@@ -667,6 +667,27 @@ func SignInMagicLink(ctx context.Context, req *dto.SignInMagicLinkRequest) (*dto
 		return nil, err
 	}
 
+	//Check if verification code has been sent
+	var exists bool
+	err := databaseManager.QueryRow(ctx,
+		`SELECT EXISTS(
+            SELECT 1 FROM verifications
+            WHERE identifier = $1
+              AND verified_at IS NULL
+              AND expires_at > NOW()
+        )`, req.Email).Scan(&exists)
+	if err != nil {
+		rlog.Error("failed to check existing verification")
+		return nil, err
+	}
+	if exists {
+		rlog.Info("Magic link already sent recently (still valid)", "email", req.Email)
+		return &dto.SignInMagicLinkResponse{
+			Code:    409,
+			Message: "the magic link has been sent recently with the same email",
+		}, nil
+	}
+
 	token, err := shared.GenerateRandomToken(32)
 	if err != nil {
 		return nil, errors.New("failed to generate verification token: " + err.Error())
@@ -680,6 +701,20 @@ func SignInMagicLink(ctx context.Context, req *dto.SignInMagicLinkRequest) (*dto
 		verificationID, req.Email, token, expiresAt, time.Now(), time.Now())
 	if err != nil {
 		return nil, errors.New("failed to create verification: " + err.Error())
+	}
+
+	notificationEvent := &entities.IncomingNotificationEvent{
+		Id:        uuid.NewString(),
+		Category:  "email",
+		Title:     "send email verification",
+		Message:   "here is your verification code: " + token,
+		CreatedAt: shared.Ptr(time.Now()),
+		UpdatedAt: shared.Ptr(time.Now()),
+	}
+	_, err = shared.IncomingNotificationEventManager.Publish(ctx, notificationEvent)
+	if err != nil {
+		rlog.Error("Failed to publish event", "err", err)
+		return nil, errors.New("failed to publish event: " + err.Error())
 	}
 
 	rlog.Info("Magic link sent to %s: %s", req.Email, token)
