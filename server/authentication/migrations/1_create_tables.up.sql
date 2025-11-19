@@ -23,7 +23,7 @@
 CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 CREATE EXTENSION IF NOT EXISTS "pgcrypto";
 CREATE EXTENSION IF NOT EXISTS "pg_trgm";
-CREATE EXTENSION IF NOT EXISTS "pg_cron";
+-- CREATE EXTENSION IF NOT EXISTS "pg_cron";
 -- Performance settings (add to postgresql.conf)
 -- shared_buffers = 512MB
 -- effective_cache_size = 2GB
@@ -2047,85 +2047,84 @@ Also runs VACUUM ANALYZE. Run manually or schedule monthly.';
 -- ============================================================================
 -- PG_CRON JOBS - AUTOMATED MAINTENANCE (Production-Ready)
 -- ============================================================================
-
 -- 1. Clean up expired sessions (every 30 minutes)
-SELECT cron.schedule(
-    'cleanup-expired-sessions',
-    '*/30 * * * *',
-    $$SELECT cleanup_expired_sessions();$$
-);
+-- SELECT cron.schedule(
+--     'cleanup-expired-sessions',
+--     '*/30 * * * *',
+--     $$SELECT cleanup_expired_sessions();$$
+-- );
 
 -- 2. Clean up expired magic links / OTPs (every 15 minutes)
-SELECT cron.schedule(
-    'cleanup-expired-verifications',
-    '*/15 * * * *',
-    $$SELECT cleanup_expired_verifications();$$
-);
+-- SELECT cron.schedule(
+--     'cleanup-expired-verifications',
+--     '*/15 * * * *',
+--     $$SELECT cleanup_expired_verifications();$$
+-- );
 
 -- 3. Clean up expired password reset tokens (hourly)
-SELECT cron.schedule(
-    'cleanup-expired-password-resets',
-    '0 * * * *',
-    $$DELETE FROM password_resets WHERE expires_at < NOW() - INTERVAL '5 minutes';$$
-);
+-- SELECT cron.schedule(
+--     'cleanup-expired-password-resets',
+--     '0 * * * *',
+--     $$DELETE FROM password_resets WHERE expires_at < NOW() - INTERVAL '5 minutes';$$
+-- );
 
 -- 4. Archive conversations inactive for more than 90 days (daily at 2 AM)
-SELECT cron.schedule(
-    'archive-old-conversations',
-    '0 2 * * *',
-    $$SELECT archive_old_conversations();$$
-);
+-- SELECT cron.schedule(
+--     'archive-old-conversations',
+--     '0 2 * * *',
+--     $$SELECT archive_old_conversations();$$
+-- );
 
 -- 5. Soft-delete audit logs older than 2 years (monthly on day 1 at 4 AM)
-SELECT cron.schedule(
-    'cleanup-old-audit-logs',
-    '0 4 1 * *',
-    $$SELECT cleanup_old_audit_logs();$$
-);
+-- SELECT cron.schedule(
+--     'cleanup-old-audit-logs',
+--     '0 4 1 * *',
+--     $$SELECT cleanup_old_audit_logs();$$
+-- );
 
 -- 6. Clean up old webhook delivery attempts (> 30 days) (weekly on Sunday)
-SELECT cron.schedule(
-    'cleanup-old-webhook-deliveries',
-    '0 5 * * 0',
-    $$DELETE FROM webhook_deliveries WHERE created_at < NOW() - INTERVAL '30 days';$$
-);
+-- SELECT cron.schedule(
+--     'cleanup-old-webhook-deliveries',
+--     '0 5 * * 0',
+--     $$DELETE FROM webhook_deliveries WHERE created_at < NOW() - INTERVAL '30 days';$$
+-- );
 
 -- 7. Clean up processed Stripe events older than 90 days (weekly on Sunday)
-SELECT cron.schedule(
-    'cleanup-old-stripe-events',
-    '0 6 * * 0',
-    $$DELETE FROM stripe_events WHERE processed = true AND created_at < NOW() - INTERVAL '90 days';$$
-);
+-- SELECT cron.schedule(
+--     'cleanup-old-stripe-events',
+--     '0 6 * * 0',
+--     $$DELETE FROM stripe_events WHERE processed = true AND created_at < NOW() - INTERVAL '90 days';$$
+-- );
 
 -- 8. Clean up old notification schedules (> 60 days or failed) (monthly)
-SELECT cron.schedule(
-    'cleanup-old-notification-schedules',
-    '0 3 1 * *',
-    $$DELETE FROM notification_schedules
-     WHERE sent_at < NOW() - INTERVAL '60 days'
-        OR (status = 'failed' AND attempts >= 3 AND updated_at < NOW() - INTERVAL '7 days');$$
-);
+-- SELECT cron.schedule(
+--     'cleanup-old-notification-schedules',
+--     '0 3 1 * *',
+--     $$DELETE FROM notification_schedules
+--      WHERE sent_at < NOW() - INTERVAL '60 days'
+--         OR (status = 'failed' AND attempts >= 3 AND updated_at < NOW() - INTERVAL '7 days');$$
+-- );
 
 -- 9. Daily VACUUM + ANALYZE for all tables (daily at 3:30 AM)
-SELECT cron.schedule(
-    'daily-vacuum-analyze',
-    '30 3 * * *',
-    $$SELECT vacuum_and_analyze_all();$$
-);
+-- SELECT cron.schedule(
+--     'daily-vacuum-analyze',
+--     '30 3 * * *',
+--     $$SELECT vacuum_and_analyze_all();$$
+-- );
 
 -- 10. Remove usage_metrics from previous months (1st of each month at 00:10)
-SELECT cron.schedule(
-    'reset-previous-month-usage',
-    '10 0 1 * *',
-    $$DELETE FROM usage_metrics WHERE period_end < DATE_TRUNC('month', NOW());$$
-);
+-- SELECT cron.schedule(
+--     'reset-previous-month-usage',
+--     '10 0 1 * *',
+--     $$DELETE FROM usage_metrics WHERE period_end < DATE_TRUNC('month', NOW());$$
+-- );
 
 -- Monthly full hard cleanup (1st of every month at 4:30 AM)
-SELECT cron.schedule(
-    'monthly-hard-cleanup',
-    '30 4 1 * *',
-    $$SELECT cleanup_everything();$$
-);
+-- SELECT cron.schedule(
+--     'monthly-hard-cleanup',
+--     '30 4 1 * *',
+--     $$SELECT cleanup_everything();$$
+-- );
 -- ============================================================================
 -- PERFORMANCE OPTIMIZATION
 -- ============================================================================
