@@ -23,6 +23,7 @@
 CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 CREATE EXTENSION IF NOT EXISTS "pgcrypto";
 CREATE EXTENSION IF NOT EXISTS "pg_trgm";
+CREATE EXTENSION IF NOT EXISTS "pg_cron";
 -- Performance settings (add to postgresql.conf)
 -- shared_buffers = 512MB
 -- effective_cache_size = 2GB
