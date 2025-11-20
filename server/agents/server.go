@@ -141,6 +141,12 @@ func UploadAgentKnowledgeBase(ctx context.Context, agentId string, request *dto.
 
 func ProcessIncomingMessagingEvent(ctx context.Context, event *entities.IncomingMessagingEvent) error {
 	rlog.Info("Processing incoming messaging event", "event", event)
+
+	// Check if customer exists otherwise create
+	// Check if customer has conversation otherwise create
+	// Save message to conversation
+	// Check if agent is enabled and process the message with ai agent otherwise send notification to organization and return
+
 	var agentResponse string
 	switch event.Message.MessageType {
 	case "text":
@@ -186,6 +192,12 @@ func ProcessIncomingMessagingEvent(ctx context.Context, event *entities.Incoming
 
 func ProcessUploadedDocumentEvent(ctx context.Context, event *entities.UploadedDocumentEvent) error {
 	rlog.Info("Processing uploaded document event", "event", event)
+
+	// Upload the document to storage
+	// Read the document and divide it into chunks if necessary
+	// Summarize the document using the summarizer agent
+	// Upload the summary to database knowledge base
+	// Delete the document from storage
 
 	agentResponse, err := summarizerAgent.Call(ctx, "prompt", secrets.AppName, "test", "test")
 	if err != nil {
