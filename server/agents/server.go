@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"net/http"
 	"time"
 
 	"encore.app/server/shared"
@@ -13,6 +14,7 @@ import (
 	"encore.dev/pubsub"
 	"encore.dev/rlog"
 	"encore.dev/storage/cache"
+	"encore.dev/storage/objects"
 	"github.com/google/uuid"
 )
 
@@ -83,7 +85,7 @@ var (
 		shared.AgentWithSubAgents(questionsAgent.Agent, appointmentAgent.Agent),
 	)
 )
-
+var storageKnowledge = objects.NewBucket("storage-knowledge", objects.BucketConfig{Versioned: false})
 var cacheManager = cache.NewCluster("cache-knowledge", cache.ClusterConfig{EvictionPolicy: cache.AllKeysLRU})
 
 var _ = pubsub.NewSubscription(shared.IncomingMessagingEventManager, "incoming-messaging-events", pubsub.SubscriptionConfig[*entities.IncomingMessagingEvent]{
@@ -127,16 +129,13 @@ func CreateAgent(ctx context.Context, request *dto.CreateAgentRequest) (*dto.Cre
 	}, nil
 }
 
-//encore:api auth method=POST path=/agents/:agentId/upload-knowledge-base
-func UploadAgentKnowledgeBase(ctx context.Context, agentId string, request *dto.UploadAgentKnowledgeBaseRequest) (*dto.UploadAgentKnowledgeBaseResponse, error) {
+//encore:api auth raw method=POST path=/agents/:agentId/upload-knowledge-base
+func UploadAgentKnowledgeBase(w http.ResponseWriter, req *http.Request) {
 	userID, ok := auth.UserID()
 	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
+		return
 	}
-	return &dto.UploadAgentKnowledgeBaseResponse{
-		Code:    201,
-		Message: "agent knowledge base uploaded successfully",
-	}, nil
+
 }
 
 func ProcessIncomingMessagingEvent(ctx context.Context, event *entities.IncomingMessagingEvent) error {
