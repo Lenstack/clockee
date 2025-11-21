@@ -85,6 +85,7 @@ var (
 		shared.AgentWithSubAgents(questionsAgent.Agent, appointmentAgent.Agent),
 	)
 )
+
 var storageKnowledge = objects.NewBucket("storage-knowledge", objects.BucketConfig{Versioned: false})
 var cacheManager = cache.NewCluster("cache-knowledge", cache.ClusterConfig{EvictionPolicy: cache.AllKeysLRU})
 
