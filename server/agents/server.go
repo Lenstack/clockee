@@ -142,18 +142,13 @@ func UploadAgentKnowledgeBase(ctx context.Context, agentId string, request *dto.
 func ProcessIncomingMessagingEvent(ctx context.Context, event *entities.IncomingMessagingEvent) error {
 	rlog.Info("Processing incoming messaging event", "event", event)
 
-	// Check if customer exists otherwise create
-	customer, err := getOrCreateCustomer(ctx, event.Message.Metadata.SenderId)
-	if err != nil {
-		return err
-	}
-	// Check if customer has conversation otherwise create
-	_, err = getOrCreateConversation(ctx, customer.Id)
-	if err != nil {
-		return err
-	}
-	// Save message to conversation
-	// Check if agent is enabled and process the message with ai agent otherwise send notification to organization and return
+	// upsert conversation + customer once query
+	// save message incoming to conversation
+	// check if ai is disabled level integration or conversation
+	// process the message with ai agent otherwise send notification to staff and return
+	// check if escalated to human is needed
+	// send response to customer
+	// update metrics and conversation statuses
 
 	var agentResponse string
 	switch event.Message.MessageType {
@@ -215,12 +210,4 @@ func ProcessUploadedDocumentEvent(ctx context.Context, event *entities.UploadedD
 
 	rlog.Info("Generated response", "response", agentResponse)
 	return nil
-}
-
-func getOrCreateCustomer(ctx context.Context, customerId string) (*entities.Customer, error) {
-	return nil, nil
-}
-
-func getOrCreateConversation(ctx context.Context, customerId string) (*entities.Conversation, error) {
-	return nil, nil
 }
