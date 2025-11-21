@@ -5,7 +5,6 @@ import (
 	"time"
 )
 
-// Conversation represents the conversations table (AI-powered chats)
 type Conversation struct {
 	Id               string
 	OrganizationId   string
