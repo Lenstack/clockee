@@ -143,7 +143,15 @@ func ProcessIncomingMessagingEvent(ctx context.Context, event *entities.Incoming
 	rlog.Info("Processing incoming messaging event", "event", event)
 
 	// Check if customer exists otherwise create
+	customer, err := getOrCreateCustomer(ctx, event.Message.Metadata.SenderId)
+	if err != nil {
+		return err
+	}
 	// Check if customer has conversation otherwise create
+	_, err = getOrCreateConversation(ctx, customer.Id)
+	if err != nil {
+		return err
+	}
 	// Save message to conversation
 	// Check if agent is enabled and process the message with ai agent otherwise send notification to organization and return
 
@@ -207,4 +215,12 @@ func ProcessUploadedDocumentEvent(ctx context.Context, event *entities.UploadedD
 
 	rlog.Info("Generated response", "response", agentResponse)
 	return nil
+}
+
+func getOrCreateCustomer(ctx context.Context, customerId string) (*entities.Customer, error) {
+	return nil, nil
+}
+
+func getOrCreateConversation(ctx context.Context, customerId string) (*entities.Conversation, error) {
+	return nil, nil
 }
