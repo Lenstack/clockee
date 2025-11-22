@@ -15,6 +15,7 @@ import (
 	"encore.dev/rlog"
 	"encore.dev/storage/cache"
 	"encore.dev/storage/objects"
+	"encore.dev/storage/sqldb"
 	"github.com/google/uuid"
 )
 
@@ -86,8 +87,11 @@ var (
 	)
 )
 
-var storageKnowledge = objects.NewBucket("storage-knowledge", objects.BucketConfig{Versioned: false})
-var cacheManager = cache.NewCluster("cache-knowledge", cache.ClusterConfig{EvictionPolicy: cache.AllKeysLRU})
+var (
+	databaseManager  = sqldb.Named("clockee")
+	storageKnowledge = objects.NewBucket("storage-knowledge", objects.BucketConfig{Versioned: false})
+	cacheManager     = cache.NewCluster("cache-knowledge", cache.ClusterConfig{EvictionPolicy: cache.AllKeysLRU})
+)
 
 var _ = pubsub.NewSubscription(shared.IncomingMessagingEventManager, "incoming-messaging-events", pubsub.SubscriptionConfig[*entities.IncomingMessagingEvent]{
 	Handler: ProcessIncomingMessagingEvent,
