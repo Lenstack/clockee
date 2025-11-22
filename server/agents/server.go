@@ -147,7 +147,8 @@ func ProcessIncomingMessagingEvent(ctx context.Context, event *entities.Incoming
 	rlog.Info("Processing incoming messaging event", "event", event)
 
 	// upsert conversation + customer once query
-	customerId, conversation, err := upsertCustomerAndConversation(ctx, event.Message.Metadata.OrganizationId, event.Message.Metadata.SenderId, event.Message.Metadata.Channel, "", event.Message.Metadata.UserId)
+	customerId, conversation, err := upsertCustomerAndConversation(ctx, event.Message.Metadata.OrganizationId,
+		event.Message.Metadata.SenderId, event.Message.Metadata.Channel, "", event.Message.Metadata.UserId)
 	if err != nil {
 		rlog.Error("Failed to upsert customer and conversation", "error", err)
 		return err
