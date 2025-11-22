@@ -206,6 +206,9 @@ func ProcessAgentScalationEvent(ctx context.Context, event *entities.AgentScalat
 	// check if ai is disabled
 	// process the message with ai agent otherwise send notification to staff and return
 	// check if escalated to human is needed
+	// publish response to outgoing customer
+	// update metrics and status
+
 	return nil
 }
 

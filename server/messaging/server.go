@@ -409,7 +409,7 @@ func ProcessIncomingMessagingEvent(ctx context.Context, event *entities.Incoming
 	// check if integration is enabled
 	// upsert conversation + customer once query
 	// save message incoming to conversation
-	// publish response to outgoing customer
+	// publish message to agent scalation
 	// update metrics and conversation statuses
 
 	return nil
