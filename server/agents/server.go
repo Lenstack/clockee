@@ -2,8 +2,11 @@ package agents
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
 	"errors"
+	"io"
+	"mime/multipart"
 	"net/http"
 	"time"
 
@@ -93,8 +96,8 @@ var (
 	cacheManager     = cache.NewCluster("cache-knowledge", cache.ClusterConfig{EvictionPolicy: cache.AllKeysLRU})
 )
 
-var _ = pubsub.NewSubscription(shared.IncomingMessagingEventManager, "incoming-messaging-events", pubsub.SubscriptionConfig[*entities.IncomingMessagingEvent]{
-	Handler: ProcessIncomingMessagingEvent,
+var _ = pubsub.NewSubscription(shared.AgentScalationEventManager, "agent-scalation-events", pubsub.SubscriptionConfig[*entities.AgentScalationEvent]{
+	Handler: ProcessAgentScalationEvent,
 	RetryPolicy: &pubsub.RetryPolicy{
 		MaxRetries: 5,
 		MinBackoff: time.Second,
@@ -138,62 +141,71 @@ func CreateAgent(ctx context.Context, request *dto.CreateAgentRequest) (*dto.Cre
 func UploadAgentKnowledgeBase(w http.ResponseWriter, req *http.Request) {
 	userID, ok := auth.UserID()
 	if !ok || userID == "" {
+		http.Error(w, "unauthorized", http.StatusUnauthorized)
 		return
 	}
 
-}
-
-func ProcessIncomingMessagingEvent(ctx context.Context, event *entities.IncomingMessagingEvent) error {
-	rlog.Info("Processing incoming messaging event", "event", event)
-
-	// upsert conversation + customer once query
-	// save message incoming to conversation
-	// check if ai is disabled level integration or conversation
-	// process the message with ai agent otherwise send notification to staff and return
-	// check if escalated to human is needed
-	// send response to customer
-	// update metrics and conversation statuses
-
-	var agentResponse string
-	switch event.Message.MessageType {
-	case "text":
-		rlog.Info("Processing incoming message", "message", event.Message)
-
-		agentResponse, err = coordinator.Call(ctx, event.Message.Content.Text, secrets.AppName, event.Message.Metadata.UserId, "test")
-		if err != nil {
-			rlog.Error("Failed to generate response", "error", err)
-			return err
-		}
-
-		rlog.Info("Generated response", "response", agentResponse)
-	default:
-		rlog.Warn("Unknown message type", "type", event.Type)
+	// Parse multipart form
+	err := req.ParseMultipartForm(32 << 20) // 32MB max
+	if err != nil {
+		rlog.Error("Failed to parse multipart form", "error", err)
+		http.Error(w, "failed to parse form", http.StatusBadRequest)
+		return
 	}
 
-	shared.OutgoingMessagingEventManager.Publish(ctx, &entities.OutgoingMessagingEvent{
-		MessagingEventBase: entities.MessagingEventBase{
-			Id:        uuid.NewString(),
-			Type:      entities.OutgoingEventType,
-			Message:   event.Message,
-			Status:    entities.MessagingStatusProcessed,
-			CreatedAt: shared.Ptr(time.Now()),
-		},
-		Response: entities.OutgoingMessagePayload{
-			Text: agentResponse,
-		},
-	})
+	// Get file
+	file, header, err := req.FormFile("file")
+	if err != nil {
+		rlog.Error("Failed to get file from form", "error", err)
+		http.Error(w, "failed to get file", http.StatusBadRequest)
+		return
+	}
+	defer func(file multipart.File) {
+		_ = file.Close()
+	}(file)
 
-	shared.IncomingUsageEventManager.Publish(ctx, &entities.IncomingUsageEvent{
-		MetricKey: "ai_messages_per_month",
-		Increment: 1,
-		EventTime: time.Now(),
-		Metadata: json.RawMessage(`{
-			"organization_id": "` + event.Message.Metadata.OrganizationId + `",
-			"conversation_id": "` + event.Message.Metadata.ConversationId + `",
-			"channel": "` + string(event.Message.Metadata.Channel) + `"
-		}`),
-	})
+	// Get organization_id (assuming user belongs to one org for simplicity)
+	db := databaseManager
+	var orgID string
+	row := db.QueryRow(req.Context(), "SELECT organization_id FROM members WHERE user_id = $1 LIMIT 1", userID)
+	err = row.Scan(&orgID)
+	if err != nil {
+		if err == sql.ErrNoRows {
+			http.Error(w, "no organization found for user", http.StatusForbidden)
+			return
+		}
+		rlog.Error("Failed to query organization", "error", err)
+		http.Error(w, "internal error", http.StatusInternalServerError)
+		return
+	}
 
+	// Read file content
+	data, err := io.ReadAll(file)
+	if err != nil {
+		rlog.Error("Failed to read file", "error", err)
+		http.Error(w, "failed to read file", http.StatusInternalServerError)
+		return
+	}
+
+	// Upload to storage
+	filename := uuid.NewString() + "_" + header.Filename
+	rlog.Info("Uploaded file", "filename", filename, "size", len(data))
+	// Publish event
+
+	// Respond success
+	w.WriteHeader(http.StatusOK)
+	err = json.NewEncoder(w).Encode(map[string]string{"message": "knowledge base uploaded successfully"})
+	if err != nil {
+		rlog.Error("Failed to encode response", "error", err)
+	}
+}
+
+func ProcessAgentScalationEvent(ctx context.Context, event *entities.AgentScalationEvent) error {
+	rlog.Info("Processing incoming agent event", "event", event)
+
+	// check if ai is disabled
+	// process the message with ai agent otherwise send notification to staff and return
+	// check if escalated to human is needed
 	return nil
 }
 

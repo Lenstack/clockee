@@ -37,6 +37,15 @@ var _ = pubsub.NewSubscription(shared.OutgoingMessagingEventManager, "outgoing-m
 	},
 })
 
+var _ = pubsub.NewSubscription(shared.IncomingMessagingEventManager, "incoming-messaging-events", pubsub.SubscriptionConfig[*entities.IncomingMessagingEvent]{
+	Handler: ProcessIncomingMessagingEvent,
+	RetryPolicy: &pubsub.RetryPolicy{
+		MaxRetries: 5,
+		MinBackoff: time.Second,
+		MaxBackoff: time.Minute,
+	},
+})
+
 var (
 	IdempotencyKeyspace = cache.NewStringKeyspace[string](cacheManager, cache.KeyspaceConfig{
 		KeyPattern:    ":key",
@@ -392,6 +401,18 @@ func (s *WebStrategy) Webhook(ctx context.Context, w http.ResponseWriter, r *htt
 		return err
 	}
 	return handleIdempotency(ctx, "web", organizationId, nil, &entities.IncomingMessagingEvent{}, &entities.IncomingNotificationEvent{})
+}
+
+func ProcessIncomingMessagingEvent(ctx context.Context, event *entities.IncomingMessagingEvent) error {
+	rlog.Info("Processing incoming messaging event", "event", event)
+
+	// check if integration is enabled
+	// upsert conversation + customer once query
+	// save message incoming to conversation
+	// publish response to outgoing customer
+	// update metrics and conversation statuses
+
+	return nil
 }
 
 func SendOutgoingMessagingEvent(ctx context.Context, event *entities.OutgoingMessagingEvent) error {
