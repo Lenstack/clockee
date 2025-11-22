@@ -147,6 +147,14 @@ func ProcessIncomingMessagingEvent(ctx context.Context, event *entities.Incoming
 	rlog.Info("Processing incoming messaging event", "event", event)
 
 	// upsert conversation + customer once query
+	customerId, conversation, err := upsertCustomerAndConversation(ctx, event.Message.Metadata.OrganizationId, event.Message.Metadata.SenderId, event.Message.Metadata.Channel, "", event.Message.Metadata.UserId)
+	if err != nil {
+		rlog.Error("Failed to upsert customer and conversation", "error", err)
+		return err
+	}
+
+	rlog.Info("Upserted customer and conversation", "customerId", customerId, "conversationId", conversation.Id)
+
 	// save message incoming to conversation
 	// check if ai is disabled level integration or conversation
 	// process the message with ai agent otherwise send notification to staff and return
@@ -214,4 +222,44 @@ func ProcessUploadedDocumentEvent(ctx context.Context, event *entities.UploadedD
 
 	rlog.Info("Generated response", "response", agentResponse)
 	return nil
+}
+
+func upsertCustomerAndConversation(ctx context.Context, orgId string, externalUserId string, channel entities.MessagingChannel, externalConvId string, userId string) (customerId string, conversation *entities.Conversation, err error) {
+	tx, err := databaseManager.Begin(ctx)
+	if err != nil {
+		return "", nil, err
+	}
+	defer tx.Rollback()
+
+	// Upsert Customer
+	err = tx.QueryRow(ctx, `
+		INSERT INTO customers (id, organization_id, phone, created_at, updated_at)
+		VALUES (gen_random_uuid(), $1, $2, NOW(), NOW())
+		ON CONFLICT (organization_id, phone) DO UPDATE SET updated_at = NOW()
+		RETURNING id
+	`, orgId, externalUserId).Scan(&customerId)
+	if err != nil {
+		return
+	}
+
+	// Upsert Conversation
+	var aiEnabled bool
+	err = tx.QueryRow(ctx, `
+		INSERT INTO conversations (
+			id, organization_id, customer_id, integration_id, channel,
+			external_id, external_user_id, ai_enabled, status
+		) VALUES (
+			gen_random_uuid(), $1, $2, (SELECT id FROM integrations WHERE organization_id=$1 AND provider=$3 LIMIT 1),
+			$4, $5, $6, TRUE, 'active'
+		)
+		ON CONFLICT (external_id) DO UPDATE SET last_message_at = NOW()
+		RETURNING id, ai_enabled
+	`, orgId, customerId, "whatsapp", channel, externalConvId, externalUserId, userId).
+		Scan(&conversation.Id, &aiEnabled)
+	if err != nil {
+		return
+	}
+	conversation.AiEnabled = aiEnabled
+	tx.Commit()
+	return
 }
