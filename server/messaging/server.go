@@ -628,7 +628,7 @@ func SendOutgoingMessagingEvent(ctx context.Context, event *entities.OutgoingMes
 	rlog.Info("Sending outgoing messaging event", "event", event)
 	switch event.Message.Metadata.Channel {
 	case "web":
-		wsHub.SendTo("", nil)
+		wsHub.SendTo(event.MessagingEventBase.Message.Metadata.UserId, nil)
 		return nil
 	case "whatsapp":
 		switch event.Message.MessageType {
