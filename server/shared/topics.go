@@ -40,6 +40,11 @@ var AgentScalationEventManager = pubsub.NewTopic[*entities.AgentScalationEvent](
 	pubsub.TopicConfig{DeliveryGuarantee: pubsub.AtLeastOnce},
 )
 
+var AgentKnowledgeBaseEventManager = pubsub.NewTopic[*entities.AgentKnowledgeBaseEvent](
+	"agent-knowledge-base-events",
+	pubsub.TopicConfig{DeliveryGuarantee: pubsub.AtLeastOnce},
+)
+
 var ConversationStatusEventManager = pubsub.NewTopic[*entities.ConversationStatusEvent](
 	"conversation-status-events",
 	pubsub.TopicConfig{DeliveryGuarantee: pubsub.AtLeastOnce},
@@ -60,7 +65,7 @@ var IncomingUsageEventManager = pubsub.NewTopic[*entities.IncomingUsageEvent](
 	pubsub.TopicConfig{DeliveryGuarantee: pubsub.AtLeastOnce},
 )
 
-var UploadedDocumentEventManager = pubsub.NewTopic[*entities.UploadedDocumentEvent](
-	"uploaded-document-events",
+var UploadDocumentEventManager = pubsub.NewTopic[*entities.UploadDocumentEvent](
+	"upload-document-events",
 	pubsub.TopicConfig{DeliveryGuarantee: pubsub.AtLeastOnce},
 )

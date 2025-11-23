@@ -12,7 +12,7 @@ type AgentScalationEvent struct {
 	Timestamp      *time.Time
 }
 
-type UploadedDocumentEvent struct {
+type AgentKnowledgeBaseEvent struct {
 }
 
 type KnowledgeDocument struct {
