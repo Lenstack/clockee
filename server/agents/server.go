@@ -107,8 +107,8 @@ var _ = pubsub.NewSubscription(shared.AgentScalationEventManager, "agent-scalati
 	},
 })
 
-var _ = pubsub.NewSubscription(shared.AgentKnowledgeBaseEventManager, "agent-knowledge-base-events", pubsub.SubscriptionConfig[*entities.AgentKnowledgeBaseEvent]{
-	Handler: ProcessUploadAgentKnowledgeBaseEvent,
+var _ = pubsub.NewSubscription(shared.AgentKnowledgeEventManager, "agent-knowledge-events", pubsub.SubscriptionConfig[*entities.AgentKnowledgeEvent]{
+	Handler: ProcessUploadAgentKnowledgeEvent,
 	RetryPolicy: &pubsub.RetryPolicy{
 		MaxRetries: 5,
 		MinBackoff: time.Second,
@@ -252,7 +252,7 @@ func ProcessAgentScalationEvent(ctx context.Context, event *entities.AgentScalat
 	return nil
 }
 
-func ProcessUploadAgentKnowledgeBaseEvent(ctx context.Context, event *entities.AgentKnowledgeBaseEvent) error {
+func ProcessUploadAgentKnowledgeEvent(ctx context.Context, event *entities.AgentKnowledgeEvent) error {
 	rlog.Info("Processing uploaded document event", "event", event)
 
 	// Upload the document to storage

@@ -40,8 +40,8 @@ var AgentScalationEventManager = pubsub.NewTopic[*entities.AgentScalationEvent](
 	pubsub.TopicConfig{DeliveryGuarantee: pubsub.AtLeastOnce},
 )
 
-var AgentKnowledgeBaseEventManager = pubsub.NewTopic[*entities.AgentKnowledgeBaseEvent](
-	"agent-knowledge-base-events",
+var AgentKnowledgeEventManager = pubsub.NewTopic[*entities.AgentKnowledgeEvent](
+	"agent-knowledge-events",
 	pubsub.TopicConfig{DeliveryGuarantee: pubsub.AtLeastOnce},
 )
 

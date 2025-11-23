@@ -12,7 +12,7 @@ type AgentScalationEvent struct {
 	Timestamp      *time.Time
 }
 
-type AgentKnowledgeBaseEvent struct {
+type AgentKnowledgeEvent struct {
 }
 
 type KnowledgeDocument struct {
