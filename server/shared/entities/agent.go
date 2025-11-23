@@ -13,6 +13,13 @@ type AgentScalationEvent struct {
 }
 
 type AgentKnowledgeEvent struct {
+	AgentId      string
+	ObjectKey    string
+	OriginalName string
+	SizeBytes    int64
+	ContentType  string
+	UploadedBy   string
+	UploadedAt   *time.Time
 }
 
 type KnowledgeDocument struct {
