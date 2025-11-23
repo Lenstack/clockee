@@ -93,7 +93,7 @@ var (
 
 var (
 	databaseManager  = sqldb.Named("clockee")
-	storageKnowledge = objects.NewBucket("storage-knowledge", objects.BucketConfig{Versioned: false})
+	storageKnowledge = objects.NewBucket("storage-knowledge", objects.BucketConfig{Versioned: false, Public: false})
 	cacheManager     = cache.NewCluster("cache-knowledge", cache.ClusterConfig{EvictionPolicy: cache.AllKeysLRU})
 )
 
