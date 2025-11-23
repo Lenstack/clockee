@@ -3,8 +3,7 @@ import Header from "@/components/header";
 export default function Home() {
   const navItems = [
     { label: "Home", href: "/" },
-    { label: "About", href: "/about" },
-    { label: "Contact", href: "/contact" },
+    { label: "Sign In", href: "/sign-in" },
   ];
 
   return (
