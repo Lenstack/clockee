@@ -5,9 +5,10 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
-	"mime/multipart"
 	"net/http"
+	"path"
 	"time"
 
 	"encore.app/server/shared"
@@ -145,59 +146,97 @@ func UploadAgentKnowledgeBase(w http.ResponseWriter, req *http.Request) {
 		return
 	}
 
-	// Parse multipart form
-	err := req.ParseMultipartForm(32 << 20) // 32MB max
-	if err != nil {
-		rlog.Error("Failed to parse multipart form", "error", err)
-		http.Error(w, "failed to parse form", http.StatusBadRequest)
+	agentID := req.Header.Get("agentId")
+	if agentID == "" {
+		http.Error(w, "missing agent id", http.StatusBadRequest)
 		return
 	}
 
-	// Get file
+	const maxUploadSize = 50 << 20 // 50 MB
+	if err := req.ParseMultipartForm(maxUploadSize); err != nil {
+		rlog.Error("failed to parse multipart form", "error", err)
+		http.Error(w, "file too large or invalid form", http.StatusBadRequest)
+		return
+	}
+
 	file, header, err := req.FormFile("file")
 	if err != nil {
-		rlog.Error("Failed to get file from form", "error", err)
-		http.Error(w, "failed to get file", http.StatusBadRequest)
+		rlog.Error("no file in form", "error", err)
+		http.Error(w, "file is required", http.StatusBadRequest)
 		return
 	}
-	defer func(file multipart.File) {
-		_ = file.Close()
-	}(file)
+	defer file.Close()
 
-	// Get organization_id (assuming user belongs to one org for simplicity)
-	db := databaseManager
+	if header.Size == 0 {
+		http.Error(w, "empty file", http.StatusBadRequest)
+		return
+	}
+	if header.Size > maxUploadSize {
+		http.Error(w, "file exceeds maximum size (50MB)", http.StatusBadRequest)
+		return
+	}
+
 	var orgID string
-	row := db.QueryRow(req.Context(), "SELECT organization_id FROM members WHERE user_id = $1 LIMIT 1", userID)
-	err = row.Scan(&orgID)
+	err = databaseManager.QueryRow(req.Context(),
+		`SELECT organization_id FROM members WHERE user_id = $1 LIMIT 1`, userID).
+		Scan(&orgID)
+	if err == sql.ErrNoRows {
+		http.Error(w, "user has no organization", http.StatusForbidden)
+		return
+	}
 	if err != nil {
-		if err == sql.ErrNoRows {
-			http.Error(w, "no organization found for user", http.StatusForbidden)
-			return
-		}
-		rlog.Error("Failed to query organization", "error", err)
+		rlog.Error("db error fetching org", "error", err)
 		http.Error(w, "internal error", http.StatusInternalServerError)
 		return
 	}
 
-	// Read file content
-	data, err := io.ReadAll(file)
-	if err != nil {
-		rlog.Error("Failed to read file", "error", err)
-		http.Error(w, "failed to read file", http.StatusInternalServerError)
+	var exists bool
+	err = databaseManager.QueryRow(req.Context(),
+		`SELECT EXISTS(SELECT 1 FROM agents WHERE id = $1 AND organization_id = $2)`,
+		agentID, orgID).Scan(&exists)
+	if err != nil || !exists {
+		http.Error(w, "agent not found or access denied", http.StatusForbidden)
 		return
 	}
 
-	// Upload to storage
-	filename := uuid.NewString() + "_" + header.Filename
-	rlog.Info("Uploaded file", "filename", filename, "size", len(data))
-	// Publish event
+	ext := path.Ext(header.Filename)
+	objectKey := fmt.Sprintf("agents/%s/knowledge/%s%s", agentID, uuid.NewString(), ext)
 
-	// Respond success
-	w.WriteHeader(http.StatusOK)
-	err = json.NewEncoder(w).Encode(map[string]string{"message": "knowledge base uploaded successfully"})
-	if err != nil {
-		rlog.Error("Failed to encode response", "error", err)
+	writer := storageKnowledge.Upload(req.Context(), objectKey)
+	if _, err := io.Copy(writer, file); err != nil {
+		writer.Abort(err)
+		rlog.Error("upload failed during copy", "error", err, "key", objectKey)
+		http.Error(w, "upload failed", http.StatusInternalServerError)
+		return
 	}
+
+	if err := writer.Close(); err != nil {
+		rlog.Error("failed to finalize upload", "error", err, "key", objectKey)
+		http.Error(w, "failed to save file", http.StatusInternalServerError)
+		return
+	}
+
+	rlog.Info("knowledge base uploaded successfully",
+		"agent_id", agentID,
+		"object_key", objectKey,
+		"original_filename", header.Filename,
+		"size_bytes", header.Size,
+		"content_type", header.Header.Get("Content-Type"),
+		"user_id", userID,
+	)
+
+	// 10. (Optional) Publish event
+	// event.Publish(&events.KnowledgeBaseUploaded{...})
+
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+	json.NewEncoder(w).Encode(map[string]any{
+		"message":    "knowledge base uploaded successfully",
+		"agent_id":   agentID,
+		"file_key":   objectKey,
+		"filename":   header.Filename,
+		"size_bytes": header.Size,
+	})
 }
 
 func ProcessAgentScalationEvent(ctx context.Context, event *entities.AgentScalationEvent) error {
