@@ -6,6 +6,10 @@ type Agent struct {
 }
 
 type AgentScalationEvent struct {
+	ConversationId string
+	OrganizationId string
+	Message        string
+	Timestamp      *time.Time
 }
 
 type UploadedDocumentEvent struct {
