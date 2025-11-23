@@ -147,7 +147,7 @@ func UploadAgentKnowledgeBase(w http.ResponseWriter, req *http.Request) {
 		return
 	}
 
-	agentID := encore.CurrentRequest().PathParams.Get("agentID")
+	agentID := encore.CurrentRequest().PathParams.Get("agentId")
 
 	const maxUploadSize = 50 << 20 // 50 MB
 	if err := req.ParseMultipartForm(maxUploadSize); err != nil {
