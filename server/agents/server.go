@@ -257,7 +257,7 @@ func ProcessAgentScalationEvent(ctx context.Context, event *entities.AgentScalat
 func ProcessUploadAgentKnowledgeEvent(ctx context.Context, event *entities.AgentKnowledgeEvent) error {
 	rlog.Info("Processing uploaded document event", "event", event)
 
-	// Upload the document to storage
+	// Download the document from storage
 	// Read the document and divide it into chunks if necessary
 	// Summarize the document using the summarizer agent
 	// Upload the summary to database knowledge base
