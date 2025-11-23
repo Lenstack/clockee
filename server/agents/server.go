@@ -14,6 +14,7 @@ import (
 	"encore.app/server/shared"
 	"encore.app/server/shared/dto"
 	"encore.app/server/shared/entities"
+	"encore.dev"
 	"encore.dev/beta/auth"
 	"encore.dev/pubsub"
 	"encore.dev/rlog"
@@ -146,11 +147,7 @@ func UploadAgentKnowledgeBase(w http.ResponseWriter, req *http.Request) {
 		return
 	}
 
-	agentID := req.Header.Get("agentId")
-	if agentID == "" {
-		http.Error(w, "missing agent id", http.StatusBadRequest)
-		return
-	}
+	agentID := encore.CurrentRequest().PathParams.Get("agentID")
 
 	const maxUploadSize = 50 << 20 // 50 MB
 	if err := req.ParseMultipartForm(maxUploadSize); err != nil {
