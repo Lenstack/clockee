@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"time"
@@ -309,6 +310,16 @@ func CreateCheckoutSession(ctx context.Context, organizationId string, req *dto.
 		return nil, errors.New("failed to fetch plan: " + err.Error())
 	}
 
+	// Enforce plan limit: staff_members (seats)
+	staffLimit, err := GetPlanFeatureLimit(ctx, plan.Id, "staff_members")
+	if err != nil {
+		rlog.Error("failed to fetch staff_members limit", "error", err, "plan_id", plan.Id)
+		return nil, errors.New("internal error checking plan limits")
+	}
+	if staffLimit > 0 && int64(req.Seats) > staffLimit {
+		return nil, fmt.Errorf("requested seats (%d) exceed plan limit (%d)", req.Seats, staffLimit)
+	}
+
 	var memberCount int
 	err = tx.QueryRow(ctx, `
 		SELECT COUNT(*) FROM members WHERE organization_id = $1 AND deleted_at IS NULL`, organizationId).Scan(&memberCount)
@@ -570,6 +581,7 @@ func UpdateSubscription(ctx context.Context, organizationId string, req *dto.Upd
 	}
 
 	var newPlanPriceID string
+	var newPlanID string
 	if req.PlanId != "" {
 		err = tx.QueryRow(ctx, `
 			SELECT price_id FROM plans WHERE id = $1 AND deleted_at IS NULL`, req.PlanId).Scan(&newPlanPriceID)
@@ -578,6 +590,17 @@ func UpdateSubscription(ctx context.Context, organizationId string, req *dto.Upd
 				return nil, errors.New("plan not found")
 			}
 			return nil, errors.New("failed to fetch plan: " + err.Error())
+		}
+		newPlanID = req.PlanId
+
+		// Enforce new plan limit: staff_members (seats)
+		staffLimit, err := GetPlanFeatureLimit(ctx, newPlanID, "staff_members")
+		if err != nil {
+			rlog.Error("failed to fetch staff_members limit", "error", err, "plan_id", newPlanID)
+			return nil, errors.New("internal error checking plan limits")
+		}
+		if staffLimit > 0 && int64(req.Seats) > staffLimit {
+			return nil, fmt.Errorf("requested seats (%d) exceed new plan limit (%d)", req.Seats, staffLimit)
 		}
 	}
 
@@ -619,10 +642,9 @@ func UpdateSubscription(ctx context.Context, organizationId string, req *dto.Upd
 	if err != nil {
 		return nil, errors.New("failed to update subscription: " + err.Error())
 	}
-
-	if req.PlanId != "" {
+	if newPlanID != "" {
 		_, err = tx.Exec(ctx, `
-			UPDATE subscriptions SET plan_id = $1, updated_at = $2 WHERE id = $3`, req.PlanId, time.Now(), subscription.Id)
+			UPDATE subscriptions SET plan_id = $1, updated_at = $2 WHERE id = $3`, newPlanID, time.Now(), subscription.Id)
 		if err != nil {
 			return nil, errors.New("failed to update plan: " + err.Error())
 		}
@@ -681,7 +703,8 @@ func CancelSubscription(ctx context.Context, organizationId string) (*dto.Cancel
 	}
 
 	_, err = tx.Exec(ctx, `
-		UPDATE subscriptions SET status = 'canceled', canceled_at = $1, updated_at = $2 WHERE organization_id = $3`, time.Now(), time.Now(), organizationId)
+		UPDATE subscriptions SET status = 'canceled', canceled_at = $1, updated_at = $2 WHERE organization_id = $3`,
+		time.Now(), time.Now(), organizationId)
 	if err != nil {
 		return nil, errors.New("failed to update subscription: " + err.Error())
 	}
@@ -952,7 +975,7 @@ func handleCheckoutSessionCompleted(ctx context.Context, checkoutSession *stripe
 
 	var planID string
 	err = tx.QueryRow(ctx, `
-				SELECT id FROM plans WHERE price_id = $1`, subscription.Items.Data[0].Price.ID).Scan(&planID)
+		SELECT id FROM plans WHERE price_id = $1`, subscription.Items.Data[0].Price.ID).Scan(&planID)
 	if err != nil {
 		return errors.New("failed to fetch plan: " + err.Error())
 	}
@@ -973,9 +996,9 @@ func handleCheckoutSessionCompleted(ctx context.Context, checkoutSession *stripe
 	}
 
 	_, err = tx.Exec(ctx, `
-				INSERT INTO subscriptions (id, organization_id, plan_id, stripe_subscription_id, stripe_customer_id, status, period_start, period_end,
-				                           cancel_at_period_end, canceled_at, cancel_reason, trial_start, trial_end, seats, metadata, created_at, updated_at)
-				VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)`,
+		INSERT INTO subscriptions (id, organization_id, plan_id, stripe_subscription_id, stripe_customer_id, status, period_start, period_end,
+		                           cancel_at_period_end, canceled_at, cancel_reason, trial_start, trial_end, seats, metadata, created_at, updated_at)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)`,
 		subID, organizationID, planID, subscription.ID, subscription.Customer.ID, subscription.Status, time.Unix(subscription.Items.Data[0].CurrentPeriodStart, 0), time.Unix(subscription.Items.Data[0].CurrentPeriodEnd, 0),
 		false, nil, nil, trialStart, trialEnd, subscription.Items.Data[0].Quantity, subscription.Metadata, time.Now(), time.Now())
 	if err != nil {
