@@ -1,6 +1,6 @@
 import Header from "@/components/header";
 
-export default function Home() {
+export default function HomePage() {
   const navItems = [
     { label: "Home", href: "/" },
     { label: "Sign In", href: "/sign-in" },
