@@ -1,4 +1,4 @@
-export default async function OrgBooking({
+export default async function BookPage({
   params,
 }: {
   params: Promise<{ org: string }>;
@@ -6,7 +6,7 @@ export default async function OrgBooking({
   const { org } = await params;
   return (
     <div>
-      <h1>{org} Booking</h1>
+      <h1>{org} Book</h1>
     </div>
   );
 }
