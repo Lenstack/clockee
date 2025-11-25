@@ -152,8 +152,6 @@ func UploadAgentKnowledgeBase(w http.ResponseWriter, req *http.Request) {
 		return
 	}
 
-	//Check if agent exists
-
 	const maxUploadSize = 50 << 20 // 50 MB
 	if err := req.ParseMultipartForm(maxUploadSize); err != nil {
 		rlog.Error("failed to parse multipart form", "error", err)
