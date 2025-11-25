@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { PUBLIC_ROUTES } from "@/constants/routes";
-import { getCookieCache } from "@/lib/api";
+import { getCookieCache } from "@/lib/auth";
 
 const PROTECTED_PREFIXES = [
   "/orgs",
