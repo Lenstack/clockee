@@ -2,6 +2,7 @@ package subscriptions
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
 	"errors"
 	"io"
@@ -54,6 +55,28 @@ func ensureWebhookIdempotence(ctx context.Context, eventID string) error {
 		return errors.New("webhook event already processed")
 	}
 	return WebhookEvents.Set(ctx, eventID, "processed")
+}
+
+// GetPlanFeatureLimit fetches the int_value for a feature_key from plan_features (returns 0 for unlimited/no limit).
+func GetPlanFeatureLimit(ctx context.Context, planID string, featureKey string) (int64, error) {
+	var limit sql.NullInt64
+	err := databaseManager.QueryRow(ctx, `
+		SELECT int_value
+		FROM plan_features
+		WHERE plan_id = $1
+		  AND feature_key = $2
+		  AND value_type = 'int'
+	`, planID, featureKey).Scan(&limit)
+	if err == sql.ErrNoRows {
+		return 0, nil // unlimited
+	}
+	if err != nil {
+		return 0, err
+	}
+	if !limit.Valid {
+		return 0, nil // unlimited
+	}
+	return limit.Int64, nil
 }
 
 //encore:api auth method=GET path=/plans
