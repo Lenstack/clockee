@@ -10,11 +10,13 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { APIServer } from "@/lib/api";
+import Client, { Local } from "@/generated/client";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
+
+const APIClient = new Client(Local, { auth: "" });
 
 const MagicLinkSignInFormSchema = z.object({
   email: z.email({
@@ -32,7 +34,7 @@ export const MagicLinkSignInForm = () => {
 
   async function onSubmit(values: z.infer<typeof MagicLinkSignInFormSchema>) {
     try {
-      const response = await APIServer.authentication.SignInMagicLink({
+      const response = await APIClient.authentication.SignInMagicLink({
         email: values.email,
       });
 

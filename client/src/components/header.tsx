@@ -5,10 +5,8 @@ import { Button } from "@/components/ui/button";
 
 export default async function Header({
   navItems,
-  isSupport = false,
 }: {
   navItems: { href: string; label: string }[];
-  isSupport?: boolean;
 }) {
   return (
     <header>
@@ -68,16 +66,7 @@ export default async function Header({
                     ))}
                 </ul>
               </div>
-              <div className="flex w-full flex-col space-y-3 sm:flex-row sm:gap-3 sm:space-y-0 md:w-fit">
-                {isSupport && (
-                  <Button asChild variant="secondary" size="sm">
-                    <Link href="/support">
-                      <HandFist className="h-5 w-5" />
-                      Support
-                    </Link>
-                  </Button>
-                )}
-              </div>
+              <div className="flex w-full flex-col space-y-3 sm:flex-row sm:gap-3 sm:space-y-0 md:w-fit"></div>
             </div>
           </div>
         </div>

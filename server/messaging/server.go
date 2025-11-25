@@ -3,8 +3,10 @@ package messaging
 import (
 	"context"
 	"crypto/sha256"
+	"database/sql"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"time"
@@ -30,6 +32,15 @@ var (
 
 var _ = pubsub.NewSubscription(shared.OutgoingMessagingEventManager, "outgoing-messaging-events", pubsub.SubscriptionConfig[*entities.OutgoingMessagingEvent]{
 	Handler: SendOutgoingMessagingEvent,
+	RetryPolicy: &pubsub.RetryPolicy{
+		MaxRetries: 5,
+		MinBackoff: time.Second,
+		MaxBackoff: time.Minute,
+	},
+})
+
+var _ = pubsub.NewSubscription(shared.IncomingMessagingEventManager, "incoming-messaging-events", pubsub.SubscriptionConfig[*entities.IncomingMessagingEvent]{
+	Handler: ProcessIncomingMessagingEvent,
 	RetryPolicy: &pubsub.RetryPolicy{
 		MaxRetries: 5,
 		MinBackoff: time.Second,
@@ -268,15 +279,38 @@ func (s *InstagramStrategy) Webhook(ctx context.Context, w http.ResponseWriter, 
 		rlog.Error("Failed to marshal payload", "err", err)
 		return err
 	}
-
-	messagingEvent := &entities.IncomingMessagingEvent{}
-
+	messagingEvent := &entities.IncomingMessagingEvent{
+		MessagingEventBase: entities.MessagingEventBase{
+			Id:   uuid.NewString(),
+			Type: entities.IncomingEventType,
+			Message: entities.Messaging{
+				Id: uuid.NewString(),
+				Metadata: entities.MessagingMetadata{
+					OrganizationId: organizationId,
+					Channel:        entities.MessagingChannelInstagram,
+					SenderType:     entities.CustomerSenderType,
+					SenderId:       instagramWebhookPayload.Entry[0].Messaging[0].Sender.ID,
+				},
+				Content: entities.MessagingPayload{
+					Text: instagramWebhookPayload.Entry[0].Messaging[0].Message.Text,
+					Raw:  payloadBytes,
+				},
+				MessageType: "text",
+				Status:      entities.MessagingStatusReceived,
+				CreatedAt:   shared.Ptr(time.Now()),
+			},
+			Status:    entities.MessagingStatusReceived,
+			CreatedAt: shared.Ptr(time.Now()),
+		},
+	}
 	notificationEvent := &entities.IncomingNotificationEvent{
 		OrganizationId: organizationId,
 		Category:       "system",
 		Title:          "New Instagram message",
 		Message:        "You have a new message on Instagram",
 		Data:           payloadBytes,
+		CreatedAt:      shared.Ptr(time.Now()),
+		UpdatedAt:      shared.Ptr(time.Now()),
 	}
 
 	return handleIdempotency(ctx, "instagram", organizationId, payloadBytes, messagingEvent, notificationEvent)
@@ -291,7 +325,7 @@ func (s *MessengerStrategy) Verify(ctx context.Context, w http.ResponseWriter, r
 		rlog.Error("Failed to verify organization", "error", err)
 		return err
 	}
-	instagramManager.WebhookVerify(w, r)
+	messengerManager.WebhookVerify(w, r)
 	return nil
 }
 
@@ -314,15 +348,38 @@ func (s *MessengerStrategy) Webhook(ctx context.Context, w http.ResponseWriter, 
 		rlog.Error("Failed to marshal payload", "err", err)
 		return err
 	}
-
-	messagingEvent := &entities.IncomingMessagingEvent{}
-
+	messagingEvent := &entities.IncomingMessagingEvent{
+		MessagingEventBase: entities.MessagingEventBase{
+			Id:   uuid.NewString(),
+			Type: entities.IncomingEventType,
+			Message: entities.Messaging{
+				Id: uuid.NewString(),
+				Metadata: entities.MessagingMetadata{
+					OrganizationId: organizationId,
+					Channel:        entities.MessagingChannelMessenger,
+					SenderType:     entities.CustomerSenderType,
+					SenderId:       messengerWebhookPayload.Entry[0].Messaging[0].Sender.ID,
+				},
+				Content: entities.MessagingPayload{
+					Text: messengerWebhookPayload.Entry[0].Messaging[0].Message.Text,
+					Raw:  payloadBytes,
+				},
+				MessageType: "text",
+				Status:      entities.MessagingStatusReceived,
+				CreatedAt:   shared.Ptr(time.Now()),
+			},
+			Status:    entities.MessagingStatusReceived,
+			CreatedAt: shared.Ptr(time.Now()),
+		},
+	}
 	notificationEvent := &entities.IncomingNotificationEvent{
 		OrganizationId: organizationId,
 		Category:       "system",
 		Title:          "New Messenger message",
 		Message:        "You have a new message on Messenger",
 		Data:           payloadBytes,
+		CreatedAt:      shared.Ptr(time.Now()),
+		UpdatedAt:      shared.Ptr(time.Now()),
 	}
 
 	return handleIdempotency(ctx, "messenger", organizationId, payloadBytes, messagingEvent, notificationEvent)
@@ -355,9 +412,30 @@ func (s *TelegramStrategy) Webhook(ctx context.Context, w http.ResponseWriter, r
 		rlog.Error("Failed to marshal payload", "err", err)
 		return err
 	}
-
-	messagingEvent := &entities.IncomingMessagingEvent{}
-
+	messagingEvent := &entities.IncomingMessagingEvent{
+		MessagingEventBase: entities.MessagingEventBase{
+			Id:   uuid.NewString(),
+			Type: entities.IncomingEventType,
+			Message: entities.Messaging{
+				Id: uuid.NewString(),
+				Metadata: entities.MessagingMetadata{
+					OrganizationId: organizationId,
+					Channel:        entities.MessagingChannelTelegram,
+					SenderType:     entities.CustomerSenderType,
+					SenderId:       fmt.Sprint(telegramWebhookPayload.Message.From.ID),
+				},
+				Content: entities.MessagingPayload{
+					Text: telegramWebhookPayload.Message.Text,
+					Raw:  payloadBytes,
+				},
+				MessageType: "text",
+				Status:      entities.MessagingStatusReceived,
+				CreatedAt:   shared.Ptr(time.Now()),
+			},
+			Status:    entities.MessagingStatusReceived,
+			CreatedAt: shared.Ptr(time.Now()),
+		},
+	}
 	notificationEvent := &entities.IncomingNotificationEvent{
 		Id:             uuid.NewString(),
 		OrganizationId: organizationId,
@@ -394,11 +472,163 @@ func (s *WebStrategy) Webhook(ctx context.Context, w http.ResponseWriter, r *htt
 	return handleIdempotency(ctx, "web", organizationId, nil, &entities.IncomingMessagingEvent{}, &entities.IncomingNotificationEvent{})
 }
 
+func ProcessIncomingMessagingEvent(ctx context.Context, event *entities.IncomingMessagingEvent) error {
+	rlog.Info("Processing incoming messaging event", "event", event)
+	orgID := event.Message.Metadata.OrganizationId
+	channel := string(event.Message.Metadata.Channel)
+	senderID := event.Message.Metadata.SenderId
+
+	// check if integration is enabled
+	err := checkIntegrationEnabled(ctx, orgID, channel)
+	if err != nil {
+		rlog.Error("Integration not enabled", "error", err)
+		return nil // drop silently or return err to retry
+	}
+
+	// upsert conversation + customer once query
+	// First, upsert customer
+	var customer entities.Customer
+	var customerID string
+	row := databaseManager.QueryRow(ctx, `
+		SELECT id FROM customers WHERE organization_id = $1 AND phone = $2 AND deleted_at IS NULL`, orgID, senderID)
+	err = row.Scan(&customerID)
+	if err == sql.ErrNoRows {
+		customerID = uuid.NewString()
+		customer.Id = customerID
+		customer.OrganizationId = orgID
+		customer.Name = "Messaging Customer " + senderID
+		customer.Phone = senderID
+		customer.Email = "" // default or from payload if available
+		customer.CreatedAt = shared.Ptr(time.Now())
+		customer.UpdatedAt = shared.Ptr(time.Now())
+		_, err = databaseManager.Exec(ctx, `
+			INSERT INTO customers (id, organization_id, name, email, phone, created_at, updated_at)
+			VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+			customer.Id, customer.OrganizationId, customer.Name, customer.Email, customer.Phone, customer.CreatedAt, customer.UpdatedAt)
+		if err != nil {
+			rlog.Error("Failed to insert new customer", "error", err)
+			return err
+		}
+		// Publish CustomerUpdatedEvent
+		_, err = shared.CustomerUpdatedEventManager.Publish(ctx, &entities.CustomerUpdatedEvent{
+			CustomerId:     customerID,
+			OrganizationId: orgID,
+			EventType:      "created",
+			Timestamp:      shared.Ptr(time.Now()),
+			Before:         &entities.Customer{},
+			After:          &customer,
+		})
+		if err != nil {
+			rlog.Error("Failed to publish customer updated event", "error", err)
+		}
+	} else if err != nil {
+		rlog.Error("Failed to query customer", "error", err)
+		return err
+	}
+
+	// Get integration_id
+	var integrationID string
+	row = databaseManager.QueryRow(ctx, `
+		SELECT id FROM integrations WHERE organization_id = $1 AND provider = $2 AND is_active = true AND deleted_at IS NULL LIMIT 1`, orgID, channel)
+	err = row.Scan(&integrationID)
+	if err == sql.ErrNoRows {
+		rlog.Error("No active integration found for channel", "channel", channel)
+		return errors.New("no active integration for channel")
+	} else if err != nil {
+		rlog.Error("Failed to query integration", "error", err)
+		return err
+	}
+
+	// Upsert conversation
+	var conv entities.Conversation
+	var convID string = event.Message.Metadata.ConversationId
+	if convID == "" {
+		convID = uuid.NewString()
+	}
+	row = databaseManager.QueryRow(ctx, `
+		SELECT id FROM conversations WHERE organization_id = $1 AND external_id = $2 AND deleted_at IS NULL`, orgID, convID)
+	err = row.Scan(&convID)
+	if err == sql.ErrNoRows {
+		conv.Id = convID
+		conv.OrganizationId = orgID
+		conv.CustomerId = customerID
+		conv.IntegrationId = integrationID
+		conv.Channel = channel
+		conv.ExternalId = convID
+		conv.ExternalUserId = senderID
+		conv.Status = "active"
+		conv.AiEnabled = true
+		conv.CreatedAt = shared.Ptr(time.Now())
+		conv.UpdatedAt = shared.Ptr(time.Now())
+		_, err = databaseManager.Exec(ctx, `
+			INSERT INTO conversations (id, organization_id, customer_id, integration_id, channel, external_id, external_user_id, status, ai_enabled, created_at, updated_at)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
+			conv.Id, conv.OrganizationId, conv.CustomerId, conv.IntegrationId, conv.Channel, conv.ExternalId, conv.ExternalUserId, conv.Status, conv.AiEnabled, conv.CreatedAt, conv.UpdatedAt)
+		if err != nil {
+			rlog.Error("Failed to insert new conversation", "error", err)
+			return err
+		}
+		// Publish ConversationStatusEvent if needed
+	} else if err != nil {
+		rlog.Error("Failed to query conversation", "error", err)
+		return err
+	}
+
+	// save message incoming to conversation
+	msgID := uuid.NewString()
+	_, err = databaseManager.Exec(ctx, `
+		INSERT INTO messages (id, conversation_id, sender_type, sender_id, content, message_type, status, created_at, updated_at, external_id)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+		msgID, convID, string(event.Message.Metadata.SenderType), senderID, event.Message.Content.Text, event.Message.MessageType, string(entities.MessagingStatusReceived),
+		shared.Ptr(time.Now()), shared.Ptr(time.Now()), event.Message.Id)
+	if err != nil {
+		rlog.Error("Failed to save incoming message", "error", err)
+		return err
+	}
+
+	// publish message to agent scalation
+	_, err = shared.AgentScalationEventManager.Publish(ctx, &entities.AgentScalationEvent{
+		ConversationId: convID,
+		OrganizationId: orgID,
+		Message:        event.Message.Content.Text,
+		Timestamp:      shared.Ptr(time.Now()),
+	})
+	if err != nil {
+		rlog.Error("Failed to publish agent scalation event", "error", err)
+		return err
+	}
+
+	// update metrics and conversation statuses
+	// Update conversation (trigger will handle message_count, last_message_at)
+	_, err = databaseManager.Exec(ctx, `
+		UPDATE conversations SET updated_at = $1 WHERE id = $2`,
+		shared.Ptr(time.Now()), convID)
+	if err != nil {
+		rlog.Error("Failed to update conversation", "error", err)
+		return err
+	}
+
+	// Publish usage event
+	_, err = shared.IncomingUsageEventManager.Publish(ctx, &entities.IncomingUsageEvent{
+		OrganizationId: orgID,
+		MetricKey:      "messages_per_month",
+		Increment:      1,
+		EventTime:      time.Now(),
+		Metadata:       json.RawMessage(fmt.Sprintf(`{"organization_id": "%s", "channel": "%s"}`, orgID, channel)),
+	})
+	if err != nil {
+		rlog.Error("Failed to publish usage event", "error", err)
+		// non-fatal
+	}
+
+	return nil
+}
+
 func SendOutgoingMessagingEvent(ctx context.Context, event *entities.OutgoingMessagingEvent) error {
 	rlog.Info("Sending outgoing messaging event", "event", event)
 	switch event.Message.Metadata.Channel {
 	case "web":
-		wsHub.SendTo("", nil)
+		wsHub.SendTo(event.MessagingEventBase.Message.Metadata.UserId, nil)
 		return nil
 	case "whatsapp":
 		switch event.Message.MessageType {

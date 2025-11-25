@@ -2,8 +2,13 @@ package agents
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
 	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"path"
 	"time"
 
 	"encore.app/server/shared"
@@ -13,6 +18,8 @@ import (
 	"encore.dev/pubsub"
 	"encore.dev/rlog"
 	"encore.dev/storage/cache"
+	"encore.dev/storage/objects"
+	"encore.dev/storage/sqldb"
 	"github.com/google/uuid"
 )
 
@@ -84,10 +91,14 @@ var (
 	)
 )
 
-var cacheManager = cache.NewCluster("cache-knowledge", cache.ClusterConfig{EvictionPolicy: cache.AllKeysLRU})
+var (
+	databaseManager  = sqldb.Named("clockee")
+	storageKnowledge = objects.NewBucket("storage-knowledge", objects.BucketConfig{Versioned: false, Public: false})
+	cacheManager     = cache.NewCluster("cache-knowledge", cache.ClusterConfig{EvictionPolicy: cache.AllKeysLRU})
+)
 
-var _ = pubsub.NewSubscription(shared.IncomingMessagingEventManager, "incoming-messaging-events", pubsub.SubscriptionConfig[*entities.IncomingMessagingEvent]{
-	Handler: ProcessIncomingMessagingEvent,
+var _ = pubsub.NewSubscription(shared.AgentScalationEventManager, "agent-scalation-events", pubsub.SubscriptionConfig[*entities.AgentScalationEvent]{
+	Handler: ProcessAgentScalationEvent,
 	RetryPolicy: &pubsub.RetryPolicy{
 		MaxRetries: 5,
 		MinBackoff: time.Second,
@@ -95,8 +106,8 @@ var _ = pubsub.NewSubscription(shared.IncomingMessagingEventManager, "incoming-m
 	},
 })
 
-var _ = pubsub.NewSubscription(shared.UploadedDocumentEventManager, "uploaded-document-events", pubsub.SubscriptionConfig[*entities.UploadedDocumentEvent]{
-	Handler: ProcessUploadedDocumentEvent,
+var _ = pubsub.NewSubscription(shared.AgentKnowledgeEventManager, "agent-knowledge-events", pubsub.SubscriptionConfig[*entities.AgentKnowledgeEvent]{
+	Handler: ProcessUploadAgentKnowledgeEvent,
 	RetryPolicy: &pubsub.RetryPolicy{
 		MaxRetries: 5,
 		MinBackoff: time.Second,
@@ -127,65 +138,137 @@ func CreateAgent(ctx context.Context, request *dto.CreateAgentRequest) (*dto.Cre
 	}, nil
 }
 
-//encore:api auth method=POST path=/agents/:agentId/upload-knowledge-base
-func UploadAgentKnowledgeBase(ctx context.Context, agentId string, request *dto.UploadAgentKnowledgeBaseRequest) (*dto.UploadAgentKnowledgeBaseResponse, error) {
+//encore:api auth raw method=POST path=/agents/:agentId/upload-knowledge-base
+func UploadAgentKnowledgeBase(w http.ResponseWriter, req *http.Request) {
 	userID, ok := auth.UserID()
 	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
+		http.Error(w, "unauthorized", http.StatusUnauthorized)
+		return
 	}
-	return &dto.UploadAgentKnowledgeBaseResponse{
-		Code:    201,
-		Message: "agent knowledge base uploaded successfully",
-	}, nil
+
+	agentID := req.URL.Query().Get("agentId")
+	if agentID == "" {
+		http.Error(w, "missing agent id", http.StatusBadRequest)
+		return
+	}
+
+	const maxUploadSize = 50 << 20 // 50 MB
+	if err := req.ParseMultipartForm(maxUploadSize); err != nil {
+		rlog.Error("failed to parse multipart form", "error", err)
+		http.Error(w, "file too large or invalid form", http.StatusBadRequest)
+		return
+	}
+
+	file, header, err := req.FormFile("file")
+	if err != nil {
+		rlog.Error("no file in form", "error", err)
+		http.Error(w, "file is required", http.StatusBadRequest)
+		return
+	}
+	defer file.Close()
+
+	if header.Size == 0 {
+		http.Error(w, "empty file", http.StatusBadRequest)
+		return
+	}
+	if header.Size > maxUploadSize {
+		http.Error(w, "file exceeds maximum size (50MB)", http.StatusBadRequest)
+		return
+	}
+
+	var orgID string
+	err = databaseManager.QueryRow(req.Context(),
+		`SELECT organization_id FROM members WHERE user_id = $1 LIMIT 1`, userID).
+		Scan(&orgID)
+	if err == sql.ErrNoRows {
+		http.Error(w, "user has no organization", http.StatusForbidden)
+		return
+	}
+	if err != nil {
+		rlog.Error("db error fetching org", "error", err)
+		http.Error(w, "internal error", http.StatusInternalServerError)
+		return
+	}
+
+	var exists bool
+	err = databaseManager.QueryRow(req.Context(),
+		`SELECT EXISTS(SELECT 1 FROM agents WHERE id = $1 AND organization_id = $2)`,
+		agentID, orgID).Scan(&exists)
+	if err != nil || !exists {
+		http.Error(w, "agent not found or access denied", http.StatusForbidden)
+		return
+	}
+
+	ext := path.Ext(header.Filename)
+	objectKey := fmt.Sprintf("agents/%s/knowledge/%s%s", agentID, uuid.NewString(), ext)
+
+	writer := storageKnowledge.Upload(req.Context(), objectKey)
+	if _, err := io.Copy(writer, file); err != nil {
+		writer.Abort(err)
+		rlog.Error("upload failed during copy", "error", err, "key", objectKey)
+		http.Error(w, "upload failed", http.StatusInternalServerError)
+		return
+	}
+
+	if err := writer.Close(); err != nil {
+		rlog.Error("failed to finalize upload", "error", err, "key", objectKey)
+		http.Error(w, "failed to save file", http.StatusInternalServerError)
+		return
+	}
+
+	rlog.Info("knowledge base uploaded successfully",
+		"agent_id", agentID,
+		"object_key", objectKey,
+		"original_filename", header.Filename,
+		"size_bytes", header.Size,
+		"content_type", header.Header.Get("Content-Type"),
+		"user_id", userID,
+	)
+
+	_, err = shared.AgentKnowledgeEventManager.Publish(req.Context(), &entities.AgentKnowledgeEvent{
+		AgentId:      agentID,
+		ObjectKey:    objectKey,
+		OriginalName: header.Filename,
+		SizeBytes:    header.Size,
+		ContentType:  header.Header.Get("Content-Type"),
+		UploadedBy:   string(agentID),
+		UploadedAt:   shared.Ptr(time.Now()),
+	})
+	if err != nil {
+		rlog.Error("failed to publish event", "error", err)
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+	json.NewEncoder(w).Encode(map[string]any{
+		"message":    "knowledge base uploaded successfully",
+		"agent_id":   agentID,
+		"file_key":   objectKey,
+		"filename":   header.Filename,
+		"size_bytes": header.Size,
+	})
 }
 
-func ProcessIncomingMessagingEvent(ctx context.Context, event *entities.IncomingMessagingEvent) error {
-	rlog.Info("Processing incoming messaging event", "event", event)
-	var agentResponse string
-	switch event.Message.MessageType {
-	case "text":
-		rlog.Info("Processing incoming message", "message", event.Message)
+func ProcessAgentScalationEvent(ctx context.Context, event *entities.AgentScalationEvent) error {
+	rlog.Info("Processing incoming agent event", "event", event)
 
-		agentResponse, err = coordinator.Call(ctx, event.Message.Content.Text, secrets.AppName, event.Message.Metadata.UserId, "test")
-		if err != nil {
-			rlog.Error("Failed to generate response", "error", err)
-			return err
-		}
-
-		rlog.Info("Generated response", "response", agentResponse)
-	default:
-		rlog.Warn("Unknown message type", "type", event.Type)
-	}
-
-	shared.OutgoingMessagingEventManager.Publish(ctx, &entities.OutgoingMessagingEvent{
-		MessagingEventBase: entities.MessagingEventBase{
-			Id:        uuid.NewString(),
-			Type:      entities.OutgoingEventType,
-			Message:   event.Message,
-			Status:    entities.MessagingStatusProcessed,
-			CreatedAt: shared.Ptr(time.Now()),
-		},
-		Response: entities.OutgoingMessagePayload{
-			Text: agentResponse,
-		},
-	})
-
-	shared.IncomingUsageEventManager.Publish(ctx, &entities.IncomingUsageEvent{
-		MetricKey: "ai_messages_per_month",
-		Increment: 1,
-		EventTime: time.Now(),
-		Metadata: json.RawMessage(`{
-			"organization_id": "` + event.Message.Metadata.OrganizationId + `",
-			"conversation_id": "` + event.Message.Metadata.ConversationId + `",
-			"channel": "` + string(event.Message.Metadata.Channel) + `"
-		}`),
-	})
+	// check if ai is disabled
+	// process the message with ai agent otherwise send notification to staff and return
+	// check if escalated to human is needed
+	// publish response to outgoing customer
+	// update metrics and status
 
 	return nil
 }
 
-func ProcessUploadedDocumentEvent(ctx context.Context, event *entities.UploadedDocumentEvent) error {
+func ProcessUploadAgentKnowledgeEvent(ctx context.Context, event *entities.AgentKnowledgeEvent) error {
 	rlog.Info("Processing uploaded document event", "event", event)
+
+	// Download the document from storage
+	// Read the document and divide it into chunks if necessary
+	// Summarize the document using the summarizer agent
+	// Upload the summary to database knowledge base
+	// Delete the document from storage
 
 	agentResponse, err := summarizerAgent.Call(ctx, "prompt", secrets.AppName, "test", "test")
 	if err != nil {

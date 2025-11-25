@@ -720,11 +720,14 @@ CREATE TABLE appointment_attendees (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     appointment_id UUID NOT NULL REFERENCES appointments(id) ON DELETE CASCADE,
     customer_id UUID NOT NULL REFERENCES customers(id) ON DELETE CASCADE,
-    status TEXT DEFAULT 'pending' CHECK (status IN ('pending', 'success', 'failed', 'retrying', 'cancelled')),
-    error_message TEXT,
+    status TEXT DEFAULT 'confirmed' CHECK (status IN ('confirmed', 'cancelled', 'waitlist', 'no_show')),
+    checked_in BOOLEAN DEFAULT FALSE,
+    checked_in_at TIMESTAMPTZ,
     created_at TIMESTAMPTZ DEFAULT NOW(),
     updated_at TIMESTAMPTZ DEFAULT NOW(),
-    deleted_at TIMESTAMPTZ
+    deleted_at TIMESTAMPTZ,
+
+    UNIQUE(appointment_id, customer_id)
 );
 CREATE INDEX idx_appointment_attendees_appointment_id ON appointment_attendees(appointment_id);
 CREATE INDEX idx_appointment_attendees_customer_id ON appointment_attendees(customer_id);
