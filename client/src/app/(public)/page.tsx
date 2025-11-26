@@ -9,24 +9,51 @@ import Image from "next/image";
 import Link from "next/link";
 
 export default function HomePage() {
-  const navItems = [
+  const navItemsHeader = [
     { label: "Use cases", href: "#" },
     { label: "Solution", href: "#" },
     { label: "Features", href: "#" },
     { label: "Pricing", href: "#" },
   ];
-  //background blur
+
+  const navItemsFooter = [
+    {
+      group: "Company",
+      items: [
+        { href: "#", title: "About" },
+        { href: "#", title: "Contact" },
+        { href: "#", title: "Blog" },
+      ],
+    },
+    {
+      group: "Resources",
+      items: [
+        { href: "#", title: "Documentation" },
+        { href: "#", title: "Support" },
+        { href: "#", title: "Blog" },
+      ],
+    },
+    {
+      group: "Legal",
+      items: [
+        { href: "#", title: "Terms of Service" },
+        { href: "#", title: "Privacy Policy" },
+        { href: "#", title: "Cookie Policy" },
+      ],
+    },
+  ];
+
   return (
     <div>
       <AppBanner />
-      <AppHeader navItems={navItems} />
+      <AppHeader navItems={navItemsHeader} />
       <main>
         <HomeHero />
         <section></section>
         <section></section>
         <section></section>
       </main>
-      <AppFooter />
+      <AppFooter navItems={navItemsFooter} />
     </div>
   );
 }
