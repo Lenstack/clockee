@@ -2,7 +2,7 @@ import { Menu, X } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 
-export default async function Header({
+export default async function AppHeader({
   navItems,
 }: {
   navItems: { href: string; label: string }[];
