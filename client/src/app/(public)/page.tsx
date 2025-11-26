@@ -1,5 +1,6 @@
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { PUBLIC_ROUTES } from "@/constants/routes";
 import Image from "next/image";
 import Link from "next/link";
 
@@ -7,7 +8,13 @@ export default function HomePage() {
   return (
     <div>
       <header>
-        <Image src="#" alt="Clockee Logo" width={100} height={100} />
+        <Image
+          src="https://html.tailus.io/blocks/customers/column.svg"
+          alt="Clockee Logo"
+          width={100}
+          height={100}
+          className="dark:invert"
+        />
         <nav>
           <Link href="#">Use cases</Link>
           <Link href="#">Solution</Link>
@@ -15,7 +22,9 @@ export default function HomePage() {
           <Link href="#">Pricing</Link>
         </nav>
         <section>
-          <Button>Connect</Button>
+          <Button>
+            <Link href={PUBLIC_ROUTES.SIGN_IN}>Connect</Link>
+          </Button>
           <Button>Get Started</Button>
         </section>
       </header>
