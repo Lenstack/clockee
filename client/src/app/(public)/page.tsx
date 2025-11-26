@@ -1,12 +1,7 @@
 import { AppBanner } from "@/components/app-banner";
+import { AppHeader } from "@/components/app-header";
 import { AppFooter } from "@/components/app-footer";
-import AppHeader from "@/components/app-header";
 import { HomeHero } from "@/components/home-hero";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { PUBLIC_ROUTES } from "@/constants/routes";
-import Image from "next/image";
-import Link from "next/link";
 
 export default function HomePage() {
   const navItemsHeader = [

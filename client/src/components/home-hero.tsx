@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 
 export const HomeHero = () => {
   return (
-    <section>
+    <section className="py-32">
       <Badge variant="default">READY TO GROW? WE'RE READY TO GO</Badge>
       <h1>CUSTOMIZE YOUR AI AGENT'S AND MAXIMIZE YOUR PRODUCTIVITY</h1>
       <p>

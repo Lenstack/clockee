@@ -2,11 +2,11 @@ import { Menu, X } from "lucide-react";
 import Link from "next/link";
 import { AppLogo } from "@/components/app-logo";
 
-export default async function AppHeader({
+export const AppHeader = ({
   navItems,
 }: {
   navItems: { href: string; label: string }[];
-}) {
+}) => {
   return (
     <header>
       <nav className="bg-background/50 fixed z-20 w-full border-b backdrop-blur-3xl">
@@ -69,4 +69,4 @@ export default async function AppHeader({
       </nav>
     </header>
   );
-}
+};
