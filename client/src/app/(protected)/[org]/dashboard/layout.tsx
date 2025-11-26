@@ -1,10 +1,18 @@
 import Header from "@/components/header";
 import { ReactNode } from "react";
 
-export default function DashboardLayout({ children }: { children: ReactNode }) {
+export default async function DashboardLayout({
+  children,
+  params,
+}: {
+  children: ReactNode;
+  params: Promise<{ org: string }>;
+}) {
+  const { org } = await params;
+
   const navItems = [
-    { label: "Dashboard", href: "/dashboard" },
-    { label: "Settings", href: "/settings" },
+    { label: "Dashboard", href: `/${org}/dashboard` },
+    { label: "Settings", href: `/${org}/settings` },
   ];
   return (
     <div>
