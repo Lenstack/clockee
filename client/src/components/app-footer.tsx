@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AppLogo } from "@/components/app-logo";
 
 export const AppFooter = ({
   navItems,
@@ -11,7 +12,10 @@ export const AppFooter = ({
         <div className="grid gap-12 md:grid-cols-5">
           <div className="md:col-span-2">
             <Link href="/" aria-label="go home" className="block size-fit">
-              Logo
+              <AppLogo
+                src="https://html.tailus.io/blocks/customers/column.svg"
+                alt="column"
+              />
             </Link>
           </div>
 

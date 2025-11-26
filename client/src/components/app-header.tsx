@@ -1,6 +1,6 @@
 import { Menu, X } from "lucide-react";
-import Image from "next/image";
 import Link from "next/link";
+import { AppLogo } from "@/components/app-logo";
 
 export default async function AppHeader({
   navItems,
@@ -18,12 +18,9 @@ export default async function AppHeader({
                 aria-label="home"
                 className="flex items-center space-x-2"
               >
-                <Image
-                  className="h-4 w-fit dark:invert"
+                <AppLogo
                   src="https://html.tailus.io/blocks/customers/column.svg"
-                  alt="Logo"
-                  width={32}
-                  height={32}
+                  alt="column"
                 />
               </Link>
 
