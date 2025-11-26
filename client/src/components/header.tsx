@@ -1,7 +1,6 @@
-import { HandFist, Menu, X } from "lucide-react";
+import { Menu, X } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { Button } from "@/components/ui/button";
 
 export default async function Header({
   navItems,
@@ -34,7 +33,7 @@ export default async function Header({
               </button>
 
               <div className="hidden lg:block">
-                <ul className="flex gap-8 text-sm">
+                <ul className="flex gap-6 text-sm">
                   {navItems &&
                     navItems.map((item, index) => (
                       <li key={index}>
