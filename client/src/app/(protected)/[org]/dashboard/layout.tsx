@@ -1,4 +1,4 @@
-import Header from "@/components/header";
+import Header from "@/components/app-header";
 import { ReactNode } from "react";
 
 export default async function DashboardLayout({
