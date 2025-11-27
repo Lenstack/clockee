@@ -21,13 +21,17 @@ import (
 )
 
 var secrets struct {
-	SecretKey               string
-	GoogleClientID          string
-	GoogleClientSecret      string
-	GoogleClientRedirectURL string
+	SecretKey                string
+	GoogleClientID           string
+	GoogleClientSecret       string
+	GoogleClientRedirectURL  string
+	DiscordClientID          string
+	DiscordClientSecret      string
+	DiscordClientRedirectURL string
 }
 
 var googleOAuthProvider = shared.NewGoogleOauthProvider(secrets.GoogleClientID, secrets.GoogleClientSecret, secrets.GoogleClientRedirectURL)
+var discordOAuthProvider = shared.NewDiscordOauthProvider(secrets.DiscordClientID, secrets.DiscordClientSecret, secrets.DiscordClientRedirectURL)
 
 var (
 	databaseManager = sqldb.NewDatabase("clockee", sqldb.DatabaseConfig{Migrations: "./migrations"})
