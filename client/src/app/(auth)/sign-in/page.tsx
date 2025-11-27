@@ -1,3 +1,4 @@
+import { PUBLIC_ROUTES } from "@/constants/routes";
 import { MagicLinkSignInForm } from "@/forms/magic-link-sign-in";
 import { SocialSignInForm } from "@/forms/social-sign-in";
 import Image from "next/image";
@@ -9,7 +10,7 @@ export default function SignInPage() {
       <div className="bg-card m-auto h-fit w-full max-w-sm rounded-[calc(var(--radius)+.125rem)] border p-0.5 shadow-md dark:[--color-muted:var(--color-zinc-900)]">
         <div className="p-8 pb-6 space-y-8">
           <div>
-            <Link href="/" aria-label="go home">
+            <Link href={PUBLIC_ROUTES.HOME} aria-label="go home">
               <Image
                 className="h-4 w-fit dark:invert"
                 src="https://html.tailus.io/blocks/customers/column.svg"
