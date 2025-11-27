@@ -1,6 +1,7 @@
 package dto
 
 type SignInSocialCallbackRequest struct {
+	Code string `json:"code"`
 }
 
 type SignInSocialCallbackResponse struct {

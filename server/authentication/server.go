@@ -863,9 +863,9 @@ func SignInSocial(ctx context.Context, req *dto.SignInSocialRequest) (*dto.SignI
 }
 
 //encore:api public method=GET path=/sign_in/social/callback/:provider
-func SignInSocialCallback(ctx context.Context, provider string, code string) (*dto.SignInSocialCallbackResponse, error) {
+func SignInSocialCallback(ctx context.Context, provider string, req *dto.SignInSocialCallbackRequest) (*dto.SignInSocialCallbackResponse, error) {
 
-	userInformation, err := oauthManager.OAuthCallback(provider, code)
+	userInformation, err := oauthManager.OAuthCallback(provider, req.Code)
 	if err != nil {
 		return nil, err
 	}
@@ -903,9 +903,9 @@ func SignInSocialCallback(ctx context.Context, provider string, code string) (*d
 
 			accountID := uuid.New().String()
 			_, err = tx.Exec(ctx, `
-				INSERT INTO accounts (id, provider_id, provider_account_id, user_id, access_token, created_at, updated_at)
-				VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-				accountID, provider, userInformation.Id, user.Id, userInformation.TokenInformation.AccessToken, time.Now(), time.Now())
+				INSERT INTO accounts (id, provider_id, provider_account_id, user_id, access_token, refresh_token, created_at, updated_at)
+				VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+				accountID, provider, userInformation.Id, user.Id, userInformation.TokenInformation.AccessToken, userInformation.TokenInformation.RefreshToken, time.Now(), time.Now())
 			if err != nil {
 				return nil, errors.New("failed to create account: " + err.Error())
 			}
