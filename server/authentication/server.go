@@ -131,7 +131,7 @@ func SignUp(ctx context.Context, req *dto.SignUpRequest) (*dto.SignUpResponse, e
 	// Insert account
 	accountID := uuid.New().String()
 	_, err = tx.Exec(ctx, `
-		INSERT INTO accounts (id, provider_id, user_id, password, created_at, updated_at)
+		INSERT INTO accounts (id, provider, user_id, password, created_at, updated_at)
 		VALUES ($1, $2, $3, $4, $5, $6)`,
 		accountID, "email", userID, hashedPassword, time.Now(), time.Now())
 	if err != nil {
@@ -174,7 +174,7 @@ func SignIn(ctx context.Context, req *dto.SignInRequest) (*dto.SignInResponse, e
 		SELECT u.id, u.name, u.email, u.email_verified, a.password, u.two_factor_enabled
 		FROM users u
 		JOIN accounts a ON u.id = a.user_id
-		WHERE u.email = $1 AND a.provider_id = 'email'`,
+		WHERE u.email = $1 AND a.provider = 'email'`,
 		req.Email).Scan(&user.Id, &user.Name, &user.Email, &user.EmailVerified, &account.Password, &user.TwoFactorEnabled)
 	if err != nil {
 		if err == sqldb.ErrNoRows {
@@ -500,7 +500,7 @@ func ForgetPassword(ctx context.Context, req *dto.ForgetPasswordRequest) (*dto.F
 
 	var count int
 	err = databaseManager.QueryRow(ctx, `
-		SELECT COUNT(*) FROM accounts WHERE user_id = $1 AND provider_id = $2`,
+		SELECT COUNT(*) FROM accounts WHERE user_id = $1 AND provider = $2`,
 		userID, "email").Scan(&count)
 	if err != nil {
 		return nil, errors.New("failed to check account: " + err.Error())
@@ -575,7 +575,7 @@ func ResetPassword(ctx context.Context, req *dto.ResetPasswordRequest) (*dto.Res
 
 	var accountID string
 	err = tx.QueryRow(ctx, `
-		SELECT id FROM accounts WHERE user_id = $1 AND provider_id = $2`,
+		SELECT id FROM accounts WHERE user_id = $1 AND provider = $2`,
 		userID, "email").Scan(&accountID)
 	if err != nil {
 		if err == sqldb.ErrNoRows {
@@ -630,9 +630,9 @@ func ChangePassword(ctx context.Context, req *dto.ChangePasswordRequest) (*dto.C
 
 	var account entities.Account
 	err = tx.QueryRow(ctx, `
-		SELECT id, user_id, provider_id, password
-		FROM accounts WHERE user_id = $1 AND provider_id = $2`,
-		userID, "email").Scan(&account.Id, &account.UserId, &account.ProviderId, &account.Password)
+		SELECT id, user_id, provider, password
+		FROM accounts WHERE user_id = $1 AND provider = $2`,
+		userID, "email").Scan(&account.Id, &account.UserId, &account.Provider, &account.Password)
 	if err != nil {
 		if err == sqldb.ErrNoRows {
 			return nil, errors.New("no password-based account found")
@@ -784,7 +784,7 @@ func MagicLinkVerify(ctx context.Context, req *dto.MagicLinkVerifyRequest) (*dto
 
 			accountID := uuid.New().String()
 			_, err = tx.Exec(ctx, `
-				INSERT INTO accounts (id, provider_id, user_id, created_at, updated_at)
+				INSERT INTO accounts (id, provider, user_id, created_at, updated_at)
 				VALUES ($1, $2, $3, $4, $5)`,
 				accountID, "magic_link", user.Id, time.Now(), time.Now())
 			if err != nil {
@@ -888,7 +888,7 @@ func SignInSocialCallback(ctx context.Context, provider string, req *dto.SignInS
 		SELECT u.id, u.name, u.email, u.email_verified
 		FROM users u
 		JOIN accounts a ON u.id = a.user_id
-		WHERE a.provider_id = $1 AND a.provider_account_id = $2`, provider, userInformation.Id).Scan(&user.Id, &user.Name, &user.Email, &user.EmailVerified)
+		WHERE a.provider = $1 AND a.provider_id = $2`, provider, userInformation.Id).Scan(&user.Id, &user.Name, &user.Email, &user.EmailVerified)
 	if err != nil {
 		if err == sqldb.ErrNoRows {
 			userID := uuid.New().String()
@@ -910,7 +910,7 @@ func SignInSocialCallback(ctx context.Context, provider string, req *dto.SignInS
 
 			accountID := uuid.New().String()
 			_, err = tx.Exec(ctx, `
-				INSERT INTO accounts (id, provider_id, provider_account_id, user_id, access_token, refresh_token, created_at, updated_at)
+				INSERT INTO accounts (id, provider, provider_id, user_id, access_token, refresh_token, created_at, updated_at)
 				VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
 				accountID, provider, userInformation.Id, user.Id, userInformation.TokenInformation.AccessToken, userInformation.TokenInformation.RefreshToken, time.Now(), time.Now())
 			if err != nil {
