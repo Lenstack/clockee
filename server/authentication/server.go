@@ -890,7 +890,7 @@ func SignInSocialCallback(ctx context.Context, provider string, req *dto.SignInS
 		JOIN accounts a ON u.id = a.user_id
 		WHERE a.provider = $1 AND a.provider_id = $2`, provider, userInformation.Id).Scan(&user.Id, &user.Name, &user.Email, &user.EmailVerified)
 	if err != nil {
-		if err == sqldb.ErrNoRows {
+		if errors.Is(err, sqldb.ErrNoRows) {
 			userID := uuid.New().String()
 			user = entities.User{
 				Id:            userID,
