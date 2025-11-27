@@ -51,7 +51,8 @@ type OAuthProvider struct {
 }
 
 type OAuthClient struct {
-	providers []OAuthProvider
+	providers   []OAuthProvider
+	stateExpiry time.Duration
 }
 
 func NewOAuthClient(options ...OAuthClientOption) *OAuthClient {
@@ -60,4 +61,10 @@ func NewOAuthClient(options ...OAuthClientOption) *OAuthClient {
 		option(client)
 	}
 	return client
+}
+
+func WithStateExpiry(duration time.Duration) OAuthClientOption {
+	return func(c *OAuthClient) {
+		c.stateExpiry = duration
+	}
 }
