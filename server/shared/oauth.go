@@ -1,6 +1,7 @@
 package shared
 
 import (
+	"errors"
 	"net/http"
 	"time"
 
@@ -67,4 +68,13 @@ func WithStateExpiry(duration time.Duration) OAuthClientOption {
 	return func(c *OAuthClient) {
 		c.stateExpiry = duration
 	}
+}
+
+func (o *OAuthClient) getProvider(provider string) (OAuthProvider, error) {
+	for _, p := range o.providers {
+		if p.Name == provider {
+			return p, nil
+		}
+	}
+	return OAuthProvider{}, errors.New("provider not found")
 }
