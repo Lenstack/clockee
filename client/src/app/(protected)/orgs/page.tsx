@@ -1,4 +1,4 @@
-import Header from "@/components/app-header";
+import { AppHeader } from "@/components/app-header";
 
 export default function Organizations() {
   const navItems = [
@@ -8,7 +8,7 @@ export default function Organizations() {
 
   return (
     <div>
-      <Header navItems={navItems} />
+      <AppHeader navItems={navItems} />
       <div>Organizations</div>
     </div>
   );

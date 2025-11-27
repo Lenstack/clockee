@@ -1,4 +1,4 @@
-import Header from "@/components/app-header";
+import { AppHeader } from "@/components/app-header";
 import { ReactNode } from "react";
 
 export default async function SettingsLayout({
@@ -16,7 +16,7 @@ export default async function SettingsLayout({
   ];
   return (
     <div>
-      <Header navItems={navItems} />
+      <AppHeader navItems={navItems} />
       <main>{children}</main>
     </div>
   );
