@@ -864,6 +864,9 @@ func SignInSocial(ctx context.Context, req *dto.SignInSocialRequest) (*dto.SignI
 
 //encore:api public method=GET path=/sign_in/social/callback/:provider
 func SignInSocialCallback(ctx context.Context, provider string, req *dto.SignInSocialCallbackRequest) (*dto.SignInSocialCallbackResponse, error) {
+	if err := shared.ValidateStruct(req); err != nil {
+		return nil, err
+	}
 
 	userInformation, err := oauthManager.OAuthCallback(provider, req.Code)
 	if err != nil {
