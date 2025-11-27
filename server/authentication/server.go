@@ -849,19 +849,19 @@ func SignInSocial(ctx context.Context, req *dto.SignInSocialRequest) (*dto.SignI
 		return nil, err
 	}
 
-	var authURL string
+	var redirectURL string
 	switch req.Provider {
 	case "google":
 		state, _ := shared.GenerateRandomToken(16)
-		authURL = googleOAuthConfig.AuthCodeURL(state)
+		redirectURL = googleOAuthConfig.AuthCodeURL(state)
 	default:
 		return nil, errors.New("unsupported provider")
 	}
 
 	return &dto.SignInSocialResponse{
-		Code:    200,
-		Message: "redirect to auth URL",
-		AuthURL: authURL,
+		Code:        200,
+		Message:     "redirect url to social provider",
+		RedirectURL: redirectURL,
 	}, nil
 }
 

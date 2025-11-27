@@ -5,7 +5,7 @@ type SignInSocialRequest struct {
 }
 
 type SignInSocialResponse struct {
-	Code    int    `json:"code"`
-	Message string `json:"message"`
-	AuthURL string `json:"auth_url"`
+	Code        int    `json:"code"`
+	Message     string `json:"message"`
+	RedirectURL string `json:"redirect_url"`
 }
