@@ -940,7 +940,9 @@ func SignInSocialCallback(ctx context.Context, provider string, req *dto.SignInS
 	}
 
 	return &dto.SignInSocialCallbackResponse{
-		RedirectURL: "/?access_token=" + accessToken + "&refresh_token=" + refreshToken,
+		AccessToken:  accessToken,
+		RefreshToken: refreshToken,
+		ExpiresAt:    time.Now().Add(15 * time.Minute).Unix(),
 	}, nil
 }
 
