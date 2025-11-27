@@ -11,8 +11,10 @@ import (
 )
 
 type IOAuthClient interface {
-	OAuthSignIn(provider string) (string, error)
+	OAuthGetAuthURL(provider string) (string, error)
 	OAuthCallback(provider string, state string, code string) (OAuthUserInformation, error)
+	OAuthRevokeToken(provider string, token string) error
+	OAuthRefreshToken(provider string, refreshToken string) (OAuthTokenInformation, error)
 }
 
 type OAuthClientOption func(*OAuthClient)
@@ -172,7 +174,7 @@ func (o *OAuthClient) getUserInformation(provider string, userInformation map[st
 	}
 }
 
-func (o *OAuthClient) OAuthSignIn(provider string) (string, error) {
+func (o *OAuthClient) OAuthGetAuthURL(provider string) (string, error) {
 	oauthProvider, err := o.getProvider(provider)
 	if err != nil {
 		return "", err

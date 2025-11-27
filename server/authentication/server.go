@@ -852,7 +852,7 @@ func SignInSocial(ctx context.Context, req *dto.SignInSocialRequest) (*dto.SignI
 		return nil, err
 	}
 
-	redirectURL, err := oauthManager.OAuthSignIn(req.Provider)
+	redirectURL, err := oauthManager.OAuthGetAuthURL(req.Provider)
 	if err != nil {
 		return nil, err
 	}
