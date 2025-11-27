@@ -29,10 +29,12 @@ var secrets struct {
 	GoogleClientRedirectURL string
 }
 
+var googleOAuthProvider = shared.NewGoogleOauthProvider(secrets.GoogleClientID, secrets.GoogleClientSecret, secrets.GoogleClientRedirectURL)
+
 var (
 	databaseManager = sqldb.NewDatabase("clockee", sqldb.DatabaseConfig{Migrations: "./migrations"})
 	cacheManager    = cache.NewCluster("cache-sessions", cache.ClusterConfig{EvictionPolicy: cache.AllKeysLRU})
-	oauthManager    = shared.NewOAuthClient(shared.OAuthWithProviders([]shared.OAuthProvider{}))
+	oauthManager    = shared.NewOAuthClient(shared.OAuthWithProviders(*googleOAuthProvider))
 )
 
 var (

@@ -72,7 +72,7 @@ func OAuthWithStateExpiry(duration time.Duration) OAuthClientOption {
 	}
 }
 
-func OAuthWithProviders(providers []OAuthProvider) OAuthClientOption {
+func OAuthWithProviders(providers ...OAuthProvider) OAuthClientOption {
 	return func(c *OAuthClient) {
 		c.providers = providers
 	}
