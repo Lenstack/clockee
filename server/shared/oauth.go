@@ -32,16 +32,17 @@ type OAuthTokenInformation struct {
 }
 
 type OAuthProviderConfig struct {
-	ClientId     string
-	ClientSecret string
-	RedirectUrl  string
-	Scopes       []string
-	AuthUrl      string
-	TokenUrl     string
-	UserInfoUrl  string
-	UsePKCE      bool
-	AuthStyle    oauth2.AuthStyle
-	AllowRefresh bool
+	ClientId          string
+	ClientSecret      string
+	RedirectUrl       string
+	Scopes            []string
+	AuthUrl           string
+	TokenUrl          string
+	UserInfoUrl       string
+	UsePKCE           bool
+	AuthStyle         oauth2.AuthStyle
+	AllowRefresh      bool
+	TokenExpiryBuffer time.Duration
 }
 
 type OAuthProvider struct {
