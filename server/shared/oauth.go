@@ -1,6 +1,7 @@
 package shared
 
 import (
+	"context"
 	"crypto/rand"
 	"encoding/base64"
 	"errors"
@@ -198,4 +199,34 @@ func (o *OAuthClient) OAuthGetAuthURL(provider string) (string, error) {
 	}
 
 	return oauthConfig.AuthCodeURL(state, oauth2.AccessTypeOnline), nil
+}
+
+func (o *OAuthClient) OAuthRefreshToken(provider string, refreshToken string) (OAuthTokenInformation, error) {
+	oauthProvider, err := o.getProvider(provider)
+	if err != nil {
+		return OAuthTokenInformation{}, err
+	}
+
+	oauthConfig := oauth2.Config{
+		ClientID:     oauthProvider.Config.ClientId,
+		ClientSecret: oauthProvider.Config.ClientSecret,
+		RedirectURL:  oauthProvider.Config.RedirectUrl,
+		Scopes:       oauthProvider.Config.Scopes,
+		Endpoint: oauth2.Endpoint{
+			AuthURL:   oauthProvider.Config.AuthUrl,
+			TokenURL:  oauthProvider.Config.TokenUrl,
+			AuthStyle: oauthProvider.Config.AuthStyle,
+		},
+	}
+
+	token, err := oauthConfig.TokenSource(context.Background(), &oauth2.Token{RefreshToken: refreshToken}).Token()
+	if err != nil {
+		return OAuthTokenInformation{}, err
+	}
+
+	return OAuthTokenInformation{
+		AccessToken:  token.AccessToken,
+		RefreshToken: token.RefreshToken,
+		Expiry:       token.Expiry,
+	}, nil
 }
