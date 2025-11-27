@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/base64"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"time"
@@ -199,6 +200,49 @@ func (o *OAuthClient) OAuthGetAuthURL(provider string) (string, error) {
 	}
 
 	return oauthConfig.AuthCodeURL(state, oauth2.AccessTypeOnline), nil
+}
+
+func (o *OAuthClient) OAuthCallback(provider string, code string) (OAuthUserInformation, error) {
+	oauthProvider, err := o.getProvider(provider)
+	if err != nil {
+		return OAuthUserInformation{}, err
+	}
+
+	oauthConfig := oauth2.Config{
+		ClientID:     oauthProvider.Config.ClientId,
+		ClientSecret: oauthProvider.Config.ClientSecret,
+		RedirectURL:  oauthProvider.Config.RedirectUrl,
+		Scopes:       oauthProvider.Config.Scopes,
+		Endpoint: oauth2.Endpoint{
+			AuthURL:   oauthProvider.Config.AuthUrl,
+			TokenURL:  oauthProvider.Config.TokenUrl,
+			AuthStyle: oauthProvider.Config.AuthStyle,
+		},
+	}
+
+	token, err := oauthConfig.Exchange(context.Background(), code)
+	if err != nil {
+		return OAuthUserInformation{}, err
+	}
+
+	response, err := oauthConfig.Client(context.Background(), token).Get(oauthProvider.Config.UserInfoUrl)
+	if err != nil {
+		return OAuthUserInformation{}, err
+	}
+	defer response.Body.Close()
+
+	userInformation := make(map[string]any)
+	err = json.NewDecoder(response.Body).Decode(&userInformation)
+	if err != nil {
+		return OAuthUserInformation{}, err
+	}
+
+	userInformationParsed, err := o.getUserInformation(provider, userInformation)
+	if err != nil {
+		return OAuthUserInformation{}, err
+	}
+
+	return userInformationParsed, nil
 }
 
 func (o *OAuthClient) OAuthRefreshToken(provider string, refreshToken string) (OAuthTokenInformation, error) {
