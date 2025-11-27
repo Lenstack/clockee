@@ -5,15 +5,14 @@ import (
 	"encoding/base64"
 	"errors"
 	"fmt"
-	"net/http"
 	"time"
 
 	"golang.org/x/oauth2"
 )
 
 type IOAuthClient interface {
-	OAuthSignIn(provider string, wr http.ResponseWriter) (string, error)
-	OAuthCallback(provider string, state string, code string, wr http.ResponseWriter, req *http.Request) (OAuthUserInformation, error)
+	OAuthSignIn(provider string) (string, error)
+	OAuthCallback(provider string, state string, code string) (OAuthUserInformation, error)
 }
 
 type OAuthClientOption func(*OAuthClient)
@@ -67,9 +66,15 @@ func NewOAuthClient(options ...OAuthClientOption) *OAuthClient {
 	return client
 }
 
-func WithStateExpiry(duration time.Duration) OAuthClientOption {
+func OAuthWithStateExpiry(duration time.Duration) OAuthClientOption {
 	return func(c *OAuthClient) {
 		c.stateExpiry = duration
+	}
+}
+
+func OAuthWithProviders(providers []OAuthProvider) OAuthClientOption {
+	return func(c *OAuthClient) {
+		c.providers = providers
 	}
 }
 
@@ -95,7 +100,7 @@ func (o *OAuthClient) genStateOAuth() (string, time.Time, error) {
 	return state, time.Now().Add(validity), nil
 }
 
-func (o *OAuthClient) OAuthSignIn(provider string, wr http.ResponseWriter) (string, error) {
+func (o *OAuthClient) OAuthSignIn(provider string) (string, error) {
 	oauthProvider, err := o.getProvider(provider)
 	if err != nil {
 		return "", err

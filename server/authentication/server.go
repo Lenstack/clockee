@@ -32,6 +32,7 @@ var secrets struct {
 var (
 	databaseManager = sqldb.NewDatabase("clockee", sqldb.DatabaseConfig{Migrations: "./migrations"})
 	cacheManager    = cache.NewCluster("cache-sessions", cache.ClusterConfig{EvictionPolicy: cache.AllKeysLRU})
+	oauthManager    = shared.NewOAuthClient(shared.OAuthWithProviders([]shared.OAuthProvider{}))
 )
 
 var (
@@ -849,13 +850,9 @@ func SignInSocial(ctx context.Context, req *dto.SignInSocialRequest) (*dto.SignI
 		return nil, err
 	}
 
-	var redirectURL string
-	switch req.Provider {
-	case "google":
-		state, _ := shared.GenerateRandomToken(16)
-		redirectURL = googleOAuthConfig.AuthCodeURL(state)
-	default:
-		return nil, errors.New("unsupported provider")
+	redirectURL, err := oauthManager.OAuthSignIn(req.Provider)
+	if err != nil {
+		return nil, err
 	}
 
 	return &dto.SignInSocialResponse{
