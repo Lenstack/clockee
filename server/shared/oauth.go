@@ -15,15 +15,20 @@ type IOAuthClient interface {
 type OAuthClientOption func(*OAuthClient)
 
 type OAuthUserInformation struct {
-	Id           string
-	Name         string
-	Email        string
-	Avatar       string
-	TokenType    string
+	Id            string
+	Name          string
+	Email         string
+	Avatar        string
+	EmailVerified bool
+	Provider      string
+	CreatedAt     *time.Time
+}
+
+type OAuthTokenInformation struct {
 	AccessToken  string
 	RefreshToken string
-	Expiry       *time.Time
-	Provider     string
+	TokenType    string
+	Expiry       time.Time
 }
 
 type OAuthProviderConfig struct {
