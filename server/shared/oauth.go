@@ -100,6 +100,78 @@ func (o *OAuthClient) genStateOAuth() (string, time.Time, error) {
 	return state, time.Now().Add(validity), nil
 }
 
+func (o *OAuthClient) getUserInformation(provider string, userInformation map[string]any) (OAuthUserInformation, error) {
+	switch provider {
+	case "google":
+		return OAuthUserInformation{
+			Id:            userInformation["sub"].(string),
+			Name:          userInformation["name"].(string),
+			Email:         userInformation["email"].(string),
+			Avatar:        userInformation["picture"].(string),
+			EmailVerified: userInformation["email_verified"].(bool),
+			Provider:      provider,
+		}, nil
+	case "facebook":
+		return OAuthUserInformation{
+			Id:       userInformation["id"].(string),
+			Name:     userInformation["name"].(string),
+			Email:    userInformation["email"].(string),
+			Avatar:   userInformation["picture"].(map[string]any)["data"].(map[string]any)["url"].(string),
+			Provider: provider,
+		}, nil
+	case "discord":
+		return OAuthUserInformation{
+			Id:       userInformation["id"].(string),
+			Name:     userInformation["username"].(string),
+			Email:    userInformation["email"].(string),
+			Avatar:   "https://cdn.discordapp.com/avatars/" + userInformation["id"].(string) + "/" + userInformation["avatar"].(string) + ".png",
+			Provider: provider,
+		}, nil
+	case "github":
+		return OAuthUserInformation{
+			Id:       userInformation["id"].(string),
+			Name:     userInformation["name"].(string),
+			Email:    userInformation["email"].(string),
+			Avatar:   userInformation["avatar_url"].(string),
+			Provider: provider,
+		}, nil
+	case "twitter":
+		return OAuthUserInformation{
+			Id:       userInformation["id_str"].(string),
+			Name:     userInformation["name"].(string),
+			Email:    userInformation["email"].(string),
+			Avatar:   userInformation["profile_image_url_https"].(string),
+			Provider: provider,
+		}, nil
+	case "linkedin":
+		return OAuthUserInformation{
+			Id:       userInformation["id"].(string),
+			Name:     userInformation["name"].(string),
+			Email:    userInformation["email"].(string),
+			Avatar:   userInformation["pictureUrl"].(string),
+			Provider: provider,
+		}, nil
+	case "microsoft":
+		return OAuthUserInformation{
+			Id:       userInformation["id"].(string),
+			Name:     userInformation["displayName"].(string),
+			Email:    userInformation["userPrincipalName"].(string),
+			Avatar:   "https://graph.microsoft.com/v1.0/users/" + userInformation["id"].(string) + "/photo/$value",
+			Provider: provider,
+		}, nil
+	case "apple":
+		return OAuthUserInformation{
+			Id:       userInformation["sub"].(string),
+			Name:     userInformation["name"].(string),
+			Email:    userInformation["email"].(string),
+			Avatar:   userInformation["picture"].(string),
+			Provider: provider,
+		}, nil
+	default:
+		return OAuthUserInformation{}, errors.New("provider not found")
+	}
+}
+
 func (o *OAuthClient) OAuthSignIn(provider string) (string, error) {
 	oauthProvider, err := o.getProvider(provider)
 	if err != nil {
