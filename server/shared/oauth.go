@@ -22,13 +22,14 @@ type IOAuthClient interface {
 type OAuthClientOption func(*OAuthClient)
 
 type OAuthUserInformation struct {
-	Id            string
-	Name          string
-	Email         string
-	Avatar        string
-	EmailVerified bool
-	Provider      string
-	CreatedAt     *time.Time
+	Id               string
+	Name             string
+	Email            string
+	Avatar           string
+	EmailVerified    bool
+	Provider         string
+	CreatedAt        *time.Time
+	TokenInformation OAuthTokenInformation
 }
 
 type OAuthTokenInformation struct {
@@ -241,6 +242,11 @@ func (o *OAuthClient) OAuthCallback(provider string, code string) (OAuthUserInfo
 	if err != nil {
 		return OAuthUserInformation{}, err
 	}
+
+	userInformationParsed.TokenInformation.TokenType = token.TokenType
+	userInformationParsed.TokenInformation.AccessToken = token.AccessToken
+	userInformationParsed.TokenInformation.RefreshToken = token.RefreshToken
+	userInformationParsed.TokenInformation.Expiry = token.Expiry
 
 	return userInformationParsed, nil
 }

@@ -2,10 +2,8 @@ package authentication
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"strings"
 	"time"
 
@@ -865,48 +863,11 @@ func SignInSocial(ctx context.Context, req *dto.SignInSocialRequest) (*dto.SignI
 }
 
 //encore:api public method=GET path=/sign_in/social/callback/:provider
-func SignInSocialCallback(ctx context.Context, provider string) (*dto.SignInSocialCallbackResponse, error) {
-	// Note: In Encore, use req := http.Request from context or query params
-	// For simplicity, assume code is from query
-	// In practice, use encore's http.Request
-	code := "" // Get from query "code"
+func SignInSocialCallback(ctx context.Context, provider string, code string) (*dto.SignInSocialCallbackResponse, error) {
 
-	if code == "" {
-		return nil, errors.New("missing code")
-	}
-
-	var oauthConfig *oauth2.Config
-	switch provider {
-	case "google":
-		oauthConfig = googleOAuthConfig
-	default:
-		return nil, errors.New("unsupported provider")
-	}
-
-	token, err := oauthConfig.Exchange(ctx, code)
+	userInformation, err := oauthManager.OAuthCallback(provider, code)
 	if err != nil {
-		return nil, errors.New("failed to exchange code: " + err.Error())
-	}
-
-	client := oauthConfig.Client(ctx, token)
-	resp, err := client.Get("https://www.googleapis.com/oauth2/v2/userinfo")
-	if err != nil {
-		return nil, errors.New("failed to get user info: " + err.Error())
-	}
-	defer resp.Body.Close()
-
-	body, err := io.ReadAll(resp.Body)
-	if err != nil {
-		return nil, errors.New("failed to read user info: " + err.Error())
-	}
-
-	var userInfo struct {
-		ID    string `json:"id"`
-		Email string `json:"email"`
-		Name  string `json:"name"`
-	}
-	if err := json.Unmarshal(body, &userInfo); err != nil {
-		return nil, errors.New("failed to unmarshal user info: " + err.Error())
+		return nil, err
 	}
 
 	tx, err := databaseManager.Begin(ctx)
@@ -920,15 +881,15 @@ func SignInSocialCallback(ctx context.Context, provider string) (*dto.SignInSoci
 		SELECT u.id, u.name, u.email, u.email_verified
 		FROM users u
 		JOIN accounts a ON u.id = a.user_id
-		WHERE a.provider_id = $1 AND a.provider_account_id = $2`, provider, userInfo.ID).Scan(&user.Id, &user.Name, &user.Email, &user.EmailVerified)
+		WHERE a.provider_id = $1 AND a.provider_account_id = $2`, provider, userInformation.Id).Scan(&user.Id, &user.Name, &user.Email, &user.EmailVerified)
 	if err != nil {
 		if err == sqldb.ErrNoRows {
 			userID := uuid.New().String()
 			user = entities.User{
 				Id:            userID,
-				Name:          userInfo.Name,
-				Email:         userInfo.Email,
-				EmailVerified: true,
+				Name:          userInformation.Name,
+				Email:         userInformation.Email,
+				EmailVerified: userInformation.EmailVerified,
 				CreatedAt:     shared.Ptr(time.Now()),
 				UpdatedAt:     shared.Ptr(time.Now()),
 			}
@@ -944,7 +905,7 @@ func SignInSocialCallback(ctx context.Context, provider string) (*dto.SignInSoci
 			_, err = tx.Exec(ctx, `
 				INSERT INTO accounts (id, provider_id, provider_account_id, user_id, access_token, created_at, updated_at)
 				VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-				accountID, provider, userInfo.ID, user.Id, token.AccessToken, time.Now(), time.Now())
+				accountID, provider, userInformation.Id, user.Id, userInformation.TokenInformation.AccessToken, time.Now(), time.Now())
 			if err != nil {
 				return nil, errors.New("failed to create account: " + err.Error())
 			}
