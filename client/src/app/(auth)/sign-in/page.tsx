@@ -1,6 +1,6 @@
 import { CredentialSignInForm } from "@/forms/credential-sign-in";
 import { MagicLinkSignInForm } from "@/forms/magic-link-sign-in";
-import { SocialSignIn } from "@/forms/social-sign-in";
+import { SocialSignInForm } from "@/forms/social-sign-in";
 import Image from "next/image";
 import Link from "next/link";
 
@@ -38,7 +38,7 @@ export default function SignInPage() {
           <hr className="border-dashed" />
         </div>
         <div className="bg-muted rounded-(--radius) border p-3">
-          <SocialSignIn />
+          <SocialSignInForm />
         </div>
       </div>
     </section>
