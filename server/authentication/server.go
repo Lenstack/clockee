@@ -36,7 +36,7 @@ var discordOAuthProvider = shared.NewDiscordOauthProvider(secrets.DiscordClientI
 var (
 	databaseManager = sqldb.NewDatabase("clockee", sqldb.DatabaseConfig{Migrations: "./migrations"})
 	cacheManager    = cache.NewCluster("cache-sessions", cache.ClusterConfig{EvictionPolicy: cache.AllKeysLRU})
-	oauthManager    = shared.NewOAuthClient(shared.OAuthWithProviders(*googleOAuthProvider))
+	oauthManager    = shared.NewOAuthClient(shared.OAuthWithProviders(*googleOAuthProvider, *discordOAuthProvider))
 )
 
 var (
