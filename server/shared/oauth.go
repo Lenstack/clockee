@@ -4,6 +4,7 @@ import (
 	"crypto/rand"
 	"encoding/base64"
 	"errors"
+	"fmt"
 	"net/http"
 	"time"
 
@@ -81,14 +82,17 @@ func (o *OAuthClient) getProvider(provider string) (OAuthProvider, error) {
 	return OAuthProvider{}, errors.New("provider not found")
 }
 
-func (o *OAuthClient) genStateOauth() (state string, expiration time.Time) {
-	expiration = time.Now().Add(1 * time.Minute) // 1 minute
-	token := make([]byte, 32)
+func (o *OAuthClient) genStateOAuth() (string, time.Time, error) {
+	const stateBytes = 32
+	const validity = time.Minute
+
+	token := make([]byte, stateBytes)
 	if _, err := rand.Read(token); err != nil {
-		errors.New("error generating state oauth")
+		return "", time.Time{}, fmt.Errorf("generating oauth state: %w", err)
 	}
-	state = base64.URLEncoding.EncodeToString(token)
-	return state, expiration
+
+	state := base64.URLEncoding.EncodeToString(token)
+	return state, time.Now().Add(validity), nil
 }
 
 func (o *OAuthClient) OAuthSignIn(provider string, wr http.ResponseWriter) (string, error) {
@@ -109,7 +113,10 @@ func (o *OAuthClient) OAuthSignIn(provider string, wr http.ResponseWriter) (stri
 		},
 	}
 
-	state, _ := o.genStateOauth()
+	state, _, err := o.genStateOAuth()
+	if err != nil {
+		return "", err
+	}
 
 	return oauthConfig.AuthCodeURL(state, oauth2.AccessTypeOnline), nil
 }
