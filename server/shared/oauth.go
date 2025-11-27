@@ -1,6 +1,8 @@
 package shared
 
 import (
+	"crypto/rand"
+	"encoding/base64"
 	"errors"
 	"net/http"
 	"time"
@@ -77,4 +79,37 @@ func (o *OAuthClient) getProvider(provider string) (OAuthProvider, error) {
 		}
 	}
 	return OAuthProvider{}, errors.New("provider not found")
+}
+
+func (o *OAuthClient) genStateOauth() (state string, expiration time.Time) {
+	expiration = time.Now().Add(1 * time.Minute) // 1 minute
+	token := make([]byte, 32)
+	if _, err := rand.Read(token); err != nil {
+		errors.New("error generating state oauth")
+	}
+	state = base64.URLEncoding.EncodeToString(token)
+	return state, expiration
+}
+
+func (o *OAuthClient) OAuthSignIn(provider string, wr http.ResponseWriter) (string, error) {
+	oauthProvider, err := o.getProvider(provider)
+	if err != nil {
+		return "", err
+	}
+
+	oauthConfig := oauth2.Config{
+		ClientID:     oauthProvider.Config.ClientId,
+		ClientSecret: oauthProvider.Config.ClientSecret,
+		RedirectURL:  oauthProvider.Config.RedirectUrl,
+		Scopes:       oauthProvider.Config.Scopes,
+		Endpoint: oauth2.Endpoint{
+			AuthURL:   oauthProvider.Config.AuthUrl,
+			TokenURL:  oauthProvider.Config.TokenUrl,
+			AuthStyle: oauthProvider.Config.AuthStyle,
+		},
+	}
+
+	state, _ := o.genStateOauth()
+
+	return oauthConfig.AuthCodeURL(state, oauth2.AccessTypeOnline), nil
 }
