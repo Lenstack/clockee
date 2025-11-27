@@ -1,8 +1,6 @@
 package shared
 
 import (
-	"os"
-
 	"golang.org/x/oauth2"
 )
 
@@ -135,13 +133,13 @@ func NewLinkedInOauthProvider(clientId string, clientSecret string, redirectURL 
 	}
 }
 
-func NewTwitterOauthProvider() *OAuthProvider {
+func NewTwitterOauthProvider(clientId string, clientSecret string, redirectURL string) *OAuthProvider {
 	return &OAuthProvider{
 		Name: "twitter",
 		Config: OAuthProviderConfig{
-			ClientId:     os.Getenv("TWITTER_CLIENT_ID"),
-			ClientSecret: os.Getenv("TWITTER_CLIENT_SECRET"),
-			RedirectUrl:  os.Getenv("TWITTER_REDIRECT_URL"),
+			ClientId:     clientId,
+			ClientSecret: clientSecret,
+			RedirectUrl:  redirectURL,
 			Scopes:       []string{"tweet.read", "users.read"},
 			AuthUrl:      "https://twitter.com/i/oauth2/authorize",
 			TokenUrl:     "https://api.twitter.com/2/oauth2/token",
