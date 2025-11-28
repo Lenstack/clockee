@@ -16,8 +16,6 @@ import (
 	"encore.dev/storage/sqldb"
 	"github.com/google/uuid"
 	"github.com/pquerna/otp/totp"
-	"golang.org/x/oauth2"
-	"golang.org/x/oauth2/google"
 )
 
 var secrets struct {
@@ -49,14 +47,6 @@ var (
 		DefaultExpiry: cache.ExpireIn(30 * 24 * time.Hour),
 	})
 )
-
-var googleOAuthConfig = &oauth2.Config{
-	RedirectURL:  secrets.GoogleClientRedirectURL,
-	ClientID:     secrets.GoogleClientID,
-	ClientSecret: secrets.GoogleClientSecret,
-	Scopes:       []string{"https://www.googleapis.com/auth/userinfo.profile", "https://www.googleapis.com/auth/userinfo.email"},
-	Endpoint:     google.Endpoint,
-}
 
 //encore:authhandler
 func AuthenticationHandler(ctx context.Context, access_token string) (auth.UID, error) {
