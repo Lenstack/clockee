@@ -1,7 +1,7 @@
 "use client";
 import { AppLogo } from "@/components/app-logo";
 import Link from "next/link";
-import { Button } from "./ui/button";
+import { Button } from "@/components/ui/button";
 import { Menu, X } from "lucide-react";
 import { useState } from "react";
 
