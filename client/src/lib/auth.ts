@@ -4,8 +4,6 @@
  */
 
 import Client, { APIError, isAPIError } from "@/generated/client";
-import { cookies } from "next/headers";
-import { cache } from "react";
 
 // ============================================================================
 // Types
@@ -53,18 +51,25 @@ interface AuthResult {
 // Constants
 // ============================================================================
 
-const COOKIE_OPTIONS = {
-  httpOnly: true,
-  secure: process.env.NODE_ENV === "production",
-  sameSite: "lax" as const,
-  path: "/",
-  maxAge: 60 * 60 * 24 * 30, // 30 days
-};
-
 const TOKEN_REFRESH_THRESHOLD = 5 * 60 * 1000; // 5 minutes
 
 // ============================================================================
-// THE ONE FUNCTION YOU NEED
+// Server-side cache
+// ============================================================================
+
+let serverAuthCache: AuthResult | null = null;
+let serverCacheTime = 0;
+const SERVER_CACHE_TTL = 1000; // 1 second cache for server requests
+
+// ============================================================================
+// Client-side state
+// ============================================================================
+
+let clientAuthCache: AuthResult | null = null;
+let refreshPromise: Promise<boolean> | null = null;
+
+// ============================================================================
+// THE ONE FUNCTION YOU NEED - WORKS EVERYWHERE
 // ============================================================================
 
 /**
@@ -81,7 +86,7 @@ const TOKEN_REFRESH_THRESHOLD = 5 * 60 * 1000; // 5 minutes
  * await auth.signIn(email, password);
  * const user = auth.user;
  */
-export const useAuth = cache(async (): Promise<AuthResult> => {
+export async function useAuth(): Promise<AuthResult> {
   const isServer = typeof window === "undefined";
 
   if (isServer) {
@@ -89,14 +94,21 @@ export const useAuth = cache(async (): Promise<AuthResult> => {
   } else {
     return await getClientAuth();
   }
-});
+}
 
 // ============================================================================
 // Server Implementation
 // ============================================================================
 
 async function getServerAuth(): Promise<AuthResult> {
+  // Simple server-side cache
+  const now = Date.now();
+  if (serverAuthCache && now - serverCacheTime < SERVER_CACHE_TTL) {
+    return serverAuthCache;
+  }
+
   try {
+    const { cookies } = await import("next/headers");
     const cookieStore = await cookies();
     const accessToken = cookieStore.get("access_token")?.value;
     const refreshToken = cookieStore.get("refresh_token")?.value;
@@ -104,12 +116,15 @@ async function getServerAuth(): Promise<AuthResult> {
 
     // Create unauthenticated result
     if (!accessToken || !refreshToken) {
-      return createUnauthenticatedResult(true);
+      const result = createUnauthenticatedResult(true);
+      serverAuthCache = result;
+      serverCacheTime = now;
+      return result;
     }
 
     // Auto-refresh if needed
     if (shouldRefreshToken(expiresAt)) {
-      await serverRefreshTokens(refreshToken);
+      await serverRefreshTokens(refreshToken, cookieStore);
     }
 
     // Get user data
@@ -119,7 +134,7 @@ async function getServerAuth(): Promise<AuthResult> {
     );
     const { user, session, subscription } = await client.authentication.Me();
 
-    return {
+    const result = {
       user,
       session,
       subscription,
@@ -134,22 +149,39 @@ async function getServerAuth(): Promise<AuthResult> {
         error: "Use client component for auth actions",
       }),
       signOut: async () => serverSignOut(cookieStore),
-      refresh: async () => serverRefreshTokens(refreshToken),
+      refresh: async () => serverRefreshTokens(refreshToken, cookieStore),
     };
+
+    serverAuthCache = result;
+    serverCacheTime = now;
+    return result;
   } catch (error) {
     console.error("[Auth] Server auth failed:", error);
-    return createUnauthenticatedResult(true);
+    const result = createUnauthenticatedResult(true);
+    serverAuthCache = result;
+    serverCacheTime = now;
+    return result;
   }
 }
 
-async function serverRefreshTokens(refreshToken: string): Promise<boolean> {
+async function serverRefreshTokens(
+  refreshToken: string,
+  cookieStore: any,
+): Promise<boolean> {
   try {
     const client = new Client(getBaseUrl(true));
     const response = await client.authentication.RefreshToken({
       refresh_token: refreshToken,
     });
 
-    const cookieStore = await cookies();
+    const COOKIE_OPTIONS = {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax" as const,
+      path: "/",
+      maxAge: 60 * 60 * 24 * 30,
+    };
+
     cookieStore.set("access_token", response.access_token, COOKIE_OPTIONS);
     cookieStore.set("refresh_token", response.refresh_token, COOKIE_OPTIONS);
     cookieStore.set(
@@ -158,13 +190,14 @@ async function serverRefreshTokens(refreshToken: string): Promise<boolean> {
       COOKIE_OPTIONS,
     );
 
+    serverAuthCache = null; // Clear cache
     return true;
   } catch (error) {
     console.error("[Auth] Token refresh failed:", error);
-    const cookieStore = await cookies();
     cookieStore.delete("access_token");
     cookieStore.delete("refresh_token");
     cookieStore.delete("expires_at");
+    serverAuthCache = null;
     return false;
   }
 }
@@ -173,21 +206,26 @@ async function serverSignOut(cookieStore: any): Promise<void> {
   cookieStore.delete("access_token");
   cookieStore.delete("refresh_token");
   cookieStore.delete("expires_at");
+  serverAuthCache = null;
 }
 
 // ============================================================================
 // Client Implementation
 // ============================================================================
 
-let clientCache: AuthResult | null = null;
-let refreshPromise: Promise<boolean> | null = null;
-
 async function getClientAuth(): Promise<AuthResult> {
+  // Return cached result if available
+  if (clientAuthCache) {
+    return clientAuthCache;
+  }
+
   try {
     const tokens = getStoredTokens();
 
     if (!tokens) {
-      return createUnauthenticatedResult(false);
+      const result = createUnauthenticatedResult(false);
+      clientAuthCache = result;
+      return result;
     }
 
     // Auto-refresh if needed
@@ -215,9 +253,12 @@ async function getClientAuth(): Promise<AuthResult> {
     } catch (error) {
       // User not authenticated
       clearTokens();
+      const result = createUnauthenticatedResult(false);
+      clientAuthCache = result;
+      return result;
     }
 
-    return {
+    const result = {
       user,
       session,
       subscription,
@@ -228,9 +269,14 @@ async function getClientAuth(): Promise<AuthResult> {
       signOut: clientSignOut,
       refresh: clientRefreshTokens,
     };
+
+    clientAuthCache = result;
+    return result;
   } catch (error) {
     console.error("[Auth] Client auth failed:", error);
-    return createUnauthenticatedResult(false);
+    const result = createUnauthenticatedResult(false);
+    clientAuthCache = result;
+    return result;
   }
 }
 
@@ -253,7 +299,7 @@ async function clientSignIn(
       expiresAt: response.expires_at,
     });
 
-    clientCache = null; // Clear cache
+    clientAuthCache = null; // Clear cache to force refresh
     return { success: true };
   } catch (error) {
     if (isAPIError(error)) {
@@ -269,7 +315,7 @@ async function clientSignUp(
   password: string,
 ): Promise<{ success: boolean; error?: string }> {
   try {
-    const client = new Client(getBaseUrl(false), {});
+    const client = new Client(getBaseUrl(false));
     await client.authentication.SignUp({ name, email, password });
     return { success: true };
   } catch (error) {
@@ -294,7 +340,7 @@ async function clientSignOut(): Promise<void> {
     console.error("[Auth] Sign out failed:", error);
   } finally {
     clearTokens();
-    clientCache = null;
+    clientAuthCache = null;
   }
 }
 
@@ -327,11 +373,12 @@ async function performClientRefresh(): Promise<boolean> {
       expiresAt: response.expires_at,
     });
 
-    clientCache = null; // Clear cache
+    clientAuthCache = null; // Clear cache
     return true;
   } catch (error) {
     console.error("[Auth] Token refresh failed:", error);
     clearTokens();
+    clientAuthCache = null;
     return false;
   }
 }
@@ -390,6 +437,15 @@ export function getCookieFromRequest(
   return match ? match[2] : null;
 }
 
+/**
+ * Force refresh auth state (clears cache)
+ * Useful after sign in/out or when you know state changed
+ */
+export function refreshAuth(): void {
+  clientAuthCache = null;
+  serverAuthCache = null;
+}
+
 // ============================================================================
 // Shared Utilities
 // ============================================================================
@@ -402,7 +458,7 @@ function createClient(
 }
 
 function createUnauthenticatedResult(isServer: boolean): AuthResult {
-  const client = new Client(getBaseUrl(isServer), {});
+  const client = new Client(getBaseUrl(isServer));
 
   return {
     user: null,

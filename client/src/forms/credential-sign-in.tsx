@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import Client, { Local } from "@/generated/client";
+import { useAuth } from "@/lib/auth";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
@@ -28,6 +29,8 @@ const CredentialsSignInFormSchema = z.object({
 });
 
 export const CredentialSignInForm = () => {
+  const auth = useAuth();
+
   const form = useForm<z.infer<typeof CredentialsSignInFormSchema>>({
     resolver: zodResolver(CredentialsSignInFormSchema),
     defaultValues: {
@@ -38,7 +41,9 @@ export const CredentialSignInForm = () => {
 
   async function onSubmit(values: z.infer<typeof CredentialsSignInFormSchema>) {
     try {
-      const response = await APIClient.authentication.SignIn({
+      const response = await (
+        await auth
+      ).client.authentication.SignIn({
         email: values.email,
         password: values.password,
         two_factor_code: "",
