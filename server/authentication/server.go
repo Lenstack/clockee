@@ -28,8 +28,10 @@ var secrets struct {
 	DiscordClientRedirectURL string
 }
 
-var googleOAuthProvider = shared.NewGoogleOauthProvider(secrets.GoogleClientID, secrets.GoogleClientSecret, secrets.GoogleClientRedirectURL)
-var discordOAuthProvider = shared.NewDiscordOauthProvider(secrets.DiscordClientID, secrets.DiscordClientSecret, secrets.DiscordClientRedirectURL)
+var (
+	googleOAuthProvider  = shared.NewGoogleOauthProvider(secrets.GoogleClientID, secrets.GoogleClientSecret, secrets.GoogleClientRedirectURL)
+	discordOAuthProvider = shared.NewDiscordOauthProvider(secrets.DiscordClientID, secrets.DiscordClientSecret, secrets.DiscordClientRedirectURL)
+)
 
 var (
 	databaseManager = sqldb.NewDatabase("clockee", sqldb.DatabaseConfig{Migrations: "./migrations"})
