@@ -7,8 +7,8 @@ export const AppFooter = ({
   navItems: { group: string; items: { href: string; title: string }[] }[];
 }) => {
   return (
-    <footer className="px-6 py-8 pt-20 dark:bg-transparent mx-auto max-w-7xl">
-      <div className="grid gap-12 md:grid-cols-5">
+    <footer className="p-8 pt-20 dark:bg-transparent">
+      <div className="grid gap-12 md:grid-cols-5 mx-auto max-w-7xl">
         <div className="md:col-span-2">
           <Link href="/" aria-label="go home" className="block size-fit">
             <AppLogo
@@ -35,7 +35,7 @@ export const AppFooter = ({
           ))}
         </div>
       </div>
-      <div className="mt-12 flex flex-wrap items-end justify-between gap-6 py-6">
+      <div className="mt-12 flex flex-wrap items-end justify-between gap-6 p-8 border-t">
         <span className="text-muted-foreground order-last block text-center text-sm md:order-first">
           © {new Date().getFullYear()} Tailark, All rights reserved
         </span>
