@@ -46,7 +46,7 @@ export default function HomePage() {
     <div className="min-h-screen w-full">
       <AppBanner />
       <HomeHeader navItems={navItemsHeader} />
-      <main className="mx-auto max-w-7xl py-16">
+      <main className="mx-auto max-w-7xl py-32">
         <HomeHero />
         <HomeUseCases />
         <HomeSolution />
