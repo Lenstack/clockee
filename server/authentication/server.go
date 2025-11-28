@@ -2,10 +2,8 @@ package authentication
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"strings"
 	"time"
 
@@ -18,20 +16,25 @@ import (
 	"encore.dev/storage/sqldb"
 	"github.com/google/uuid"
 	"github.com/pquerna/otp/totp"
-	"golang.org/x/oauth2"
-	"golang.org/x/oauth2/google"
 )
 
 var secrets struct {
-	SecretKey               string
-	GoogleClientID          string
-	GoogleClientSecret      string
-	GoogleClientRedirectURL string
+	SecretKey                string
+	GoogleClientID           string
+	GoogleClientSecret       string
+	GoogleClientRedirectURL  string
+	DiscordClientID          string
+	DiscordClientSecret      string
+	DiscordClientRedirectURL string
 }
+
+var googleOAuthProvider = shared.NewGoogleOauthProvider(secrets.GoogleClientID, secrets.GoogleClientSecret, secrets.GoogleClientRedirectURL)
+var discordOAuthProvider = shared.NewDiscordOauthProvider(secrets.DiscordClientID, secrets.DiscordClientSecret, secrets.DiscordClientRedirectURL)
 
 var (
 	databaseManager = sqldb.NewDatabase("clockee", sqldb.DatabaseConfig{Migrations: "./migrations"})
 	cacheManager    = cache.NewCluster("cache-sessions", cache.ClusterConfig{EvictionPolicy: cache.AllKeysLRU})
+	oauthManager    = shared.NewOAuthClient(shared.OAuthWithProviders(*googleOAuthProvider, *discordOAuthProvider))
 )
 
 var (
@@ -44,14 +47,6 @@ var (
 		DefaultExpiry: cache.ExpireIn(30 * 24 * time.Hour),
 	})
 )
-
-var googleOAuthConfig = &oauth2.Config{
-	RedirectURL:  secrets.GoogleClientRedirectURL,
-	ClientID:     secrets.GoogleClientID,
-	ClientSecret: secrets.GoogleClientSecret,
-	Scopes:       []string{"https://www.googleapis.com/auth/userinfo.profile", "https://www.googleapis.com/auth/userinfo.email"},
-	Endpoint:     google.Endpoint,
-}
 
 //encore:authhandler
 func AuthenticationHandler(ctx context.Context, access_token string) (auth.UID, error) {
@@ -126,7 +121,7 @@ func SignUp(ctx context.Context, req *dto.SignUpRequest) (*dto.SignUpResponse, e
 	// Insert account
 	accountID := uuid.New().String()
 	_, err = tx.Exec(ctx, `
-		INSERT INTO accounts (id, provider_id, user_id, password, created_at, updated_at)
+		INSERT INTO accounts (id, provider, user_id, password, created_at, updated_at)
 		VALUES ($1, $2, $3, $4, $5, $6)`,
 		accountID, "email", userID, hashedPassword, time.Now(), time.Now())
 	if err != nil {
@@ -169,7 +164,7 @@ func SignIn(ctx context.Context, req *dto.SignInRequest) (*dto.SignInResponse, e
 		SELECT u.id, u.name, u.email, u.email_verified, a.password, u.two_factor_enabled
 		FROM users u
 		JOIN accounts a ON u.id = a.user_id
-		WHERE u.email = $1 AND a.provider_id = 'email'`,
+		WHERE u.email = $1 AND a.provider = 'email'`,
 		req.Email).Scan(&user.Id, &user.Name, &user.Email, &user.EmailVerified, &account.Password, &user.TwoFactorEnabled)
 	if err != nil {
 		if err == sqldb.ErrNoRows {
@@ -495,7 +490,7 @@ func ForgetPassword(ctx context.Context, req *dto.ForgetPasswordRequest) (*dto.F
 
 	var count int
 	err = databaseManager.QueryRow(ctx, `
-		SELECT COUNT(*) FROM accounts WHERE user_id = $1 AND provider_id = $2`,
+		SELECT COUNT(*) FROM accounts WHERE user_id = $1 AND provider = $2`,
 		userID, "email").Scan(&count)
 	if err != nil {
 		return nil, errors.New("failed to check account: " + err.Error())
@@ -570,7 +565,7 @@ func ResetPassword(ctx context.Context, req *dto.ResetPasswordRequest) (*dto.Res
 
 	var accountID string
 	err = tx.QueryRow(ctx, `
-		SELECT id FROM accounts WHERE user_id = $1 AND provider_id = $2`,
+		SELECT id FROM accounts WHERE user_id = $1 AND provider = $2`,
 		userID, "email").Scan(&accountID)
 	if err != nil {
 		if err == sqldb.ErrNoRows {
@@ -625,9 +620,9 @@ func ChangePassword(ctx context.Context, req *dto.ChangePasswordRequest) (*dto.C
 
 	var account entities.Account
 	err = tx.QueryRow(ctx, `
-		SELECT id, user_id, provider_id, password
-		FROM accounts WHERE user_id = $1 AND provider_id = $2`,
-		userID, "email").Scan(&account.Id, &account.UserId, &account.ProviderId, &account.Password)
+		SELECT id, user_id, provider, password
+		FROM accounts WHERE user_id = $1 AND provider = $2`,
+		userID, "email").Scan(&account.Id, &account.UserId, &account.Provider, &account.Password)
 	if err != nil {
 		if err == sqldb.ErrNoRows {
 			return nil, errors.New("no password-based account found")
@@ -779,7 +774,7 @@ func MagicLinkVerify(ctx context.Context, req *dto.MagicLinkVerifyRequest) (*dto
 
 			accountID := uuid.New().String()
 			_, err = tx.Exec(ctx, `
-				INSERT INTO accounts (id, provider_id, user_id, created_at, updated_at)
+				INSERT INTO accounts (id, provider, user_id, created_at, updated_at)
 				VALUES ($1, $2, $3, $4, $5)`,
 				accountID, "magic_link", user.Id, time.Now(), time.Now())
 			if err != nil {
@@ -849,65 +844,27 @@ func SignInSocial(ctx context.Context, req *dto.SignInSocialRequest) (*dto.SignI
 		return nil, err
 	}
 
-	var authURL string
-	switch req.Provider {
-	case "google":
-		state, _ := shared.GenerateRandomToken(16)
-		authURL = googleOAuthConfig.AuthCodeURL(state)
-	default:
-		return nil, errors.New("unsupported provider")
+	redirectURL, err := oauthManager.OAuthGetAuthURL(req.Provider)
+	if err != nil {
+		return nil, err
 	}
 
 	return &dto.SignInSocialResponse{
-		Code:    200,
-		Message: "redirect to auth URL",
-		AuthURL: authURL,
+		Code:        200,
+		Message:     "redirect url to social provider",
+		RedirectURL: redirectURL,
 	}, nil
 }
 
 //encore:api public method=GET path=/sign_in/social/callback/:provider
-func SignInSocialCallback(ctx context.Context, provider string) (*dto.SignInSocialCallbackResponse, error) {
-	// Note: In Encore, use req := http.Request from context or query params
-	// For simplicity, assume code is from query
-	// In practice, use encore's http.Request
-	code := "" // Get from query "code"
-
-	if code == "" {
-		return nil, errors.New("missing code")
+func SignInSocialCallback(ctx context.Context, provider string, req *dto.SignInSocialCallbackRequest) (*dto.SignInSocialCallbackResponse, error) {
+	if err := shared.ValidateStruct(req); err != nil {
+		return nil, err
 	}
 
-	var oauthConfig *oauth2.Config
-	switch provider {
-	case "google":
-		oauthConfig = googleOAuthConfig
-	default:
-		return nil, errors.New("unsupported provider")
-	}
-
-	token, err := oauthConfig.Exchange(ctx, code)
+	userInformation, err := oauthManager.OAuthCallback(provider, req.Code)
 	if err != nil {
-		return nil, errors.New("failed to exchange code: " + err.Error())
-	}
-
-	client := oauthConfig.Client(ctx, token)
-	resp, err := client.Get("https://www.googleapis.com/oauth2/v2/userinfo")
-	if err != nil {
-		return nil, errors.New("failed to get user info: " + err.Error())
-	}
-	defer resp.Body.Close()
-
-	body, err := io.ReadAll(resp.Body)
-	if err != nil {
-		return nil, errors.New("failed to read user info: " + err.Error())
-	}
-
-	var userInfo struct {
-		ID    string `json:"id"`
-		Email string `json:"email"`
-		Name  string `json:"name"`
-	}
-	if err := json.Unmarshal(body, &userInfo); err != nil {
-		return nil, errors.New("failed to unmarshal user info: " + err.Error())
+		return nil, err
 	}
 
 	tx, err := databaseManager.Begin(ctx)
@@ -921,31 +878,33 @@ func SignInSocialCallback(ctx context.Context, provider string) (*dto.SignInSoci
 		SELECT u.id, u.name, u.email, u.email_verified
 		FROM users u
 		JOIN accounts a ON u.id = a.user_id
-		WHERE a.provider_id = $1 AND a.provider_account_id = $2`, provider, userInfo.ID).Scan(&user.Id, &user.Name, &user.Email, &user.EmailVerified)
+		WHERE a.provider = $1 AND a.provider_id = $2`, provider, userInformation.Id).Scan(&user.Id, &user.Name, &user.Email, &user.EmailVerified)
 	if err != nil {
-		if err == sqldb.ErrNoRows {
+		if errors.Is(err, sqldb.ErrNoRows) {
 			userID := uuid.New().String()
 			user = entities.User{
 				Id:            userID,
-				Name:          userInfo.Name,
-				Email:         userInfo.Email,
-				EmailVerified: true,
+				Name:          userInformation.Name,
+				Email:         userInformation.Email,
+				EmailVerified: userInformation.EmailVerified,
+				Image:         &userInformation.Avatar,
+				LastLoginAt:   shared.Ptr(time.Now()),
 				CreatedAt:     shared.Ptr(time.Now()),
 				UpdatedAt:     shared.Ptr(time.Now()),
 			}
 			_, err = tx.Exec(ctx, `
-				INSERT INTO users (id, name, email, email_verified, created_at, updated_at)
-				VALUES ($1, $2, $3, $4, $5, $6)`,
-				user.Id, user.Name, user.Email, user.EmailVerified, user.CreatedAt, user.UpdatedAt)
+				INSERT INTO users (id, name, email, email_verified, image, last_login_at, created_at, updated_at)
+				VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+				user.Id, user.Name, user.Email, user.EmailVerified, user.Image, user.LastLoginAt, user.CreatedAt, user.UpdatedAt)
 			if err != nil {
 				return nil, errors.New("failed to create user: " + err.Error())
 			}
 
 			accountID := uuid.New().String()
 			_, err = tx.Exec(ctx, `
-				INSERT INTO accounts (id, provider_id, provider_account_id, user_id, access_token, created_at, updated_at)
-				VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-				accountID, provider, userInfo.ID, user.Id, token.AccessToken, time.Now(), time.Now())
+				INSERT INTO accounts (id, provider, provider_id, user_id, access_token, refresh_token, created_at, updated_at)
+				VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+				accountID, provider, userInformation.Id, user.Id, userInformation.TokenInformation.AccessToken, userInformation.TokenInformation.RefreshToken, time.Now(), time.Now())
 			if err != nil {
 				return nil, errors.New("failed to create account: " + err.Error())
 			}
@@ -977,7 +936,9 @@ func SignInSocialCallback(ctx context.Context, provider string) (*dto.SignInSoci
 	}
 
 	return &dto.SignInSocialCallbackResponse{
-		RedirectURL: "/?access_token=" + accessToken + "&refresh_token=" + refreshToken,
+		AccessToken:  accessToken,
+		RefreshToken: refreshToken,
+		ExpiresAt:    time.Now().Add(15 * time.Minute).Unix(),
 	}, nil
 }
 
@@ -1987,7 +1948,7 @@ func EnableTwoFactor(ctx context.Context, req *dto.EnableTwoFactorRequest) (*dto
 	_, err = tx.Exec(ctx, `
 		INSERT INTO two_factor (id, user_id, secret, backup_codes, created_at, updated_at)
 		VALUES ($1, $2, $3, $4, $5, $6)`,
-		twoFactorID, userID, secret.Secret(), backupCodes, time.Now(), time.Now())
+		twoFactorID, userID, secret.Secret(), strings.Join(backupCodes, ","), time.Now(), time.Now())
 	if err != nil {
 		return nil, errors.New("failed to enable 2FA: " + err.Error())
 	}
@@ -2089,7 +2050,7 @@ func VerifyTwoFactor(ctx context.Context, req *dto.VerifyTwoFactorRequest) (*dto
 		}
 		_, err = databaseManager.Exec(ctx, `
 			UPDATE two_factor SET backup_codes = $1, updated_at = $2 WHERE id = $3`,
-			backupCodes, time.Now(), twoFactor.Id)
+			strings.Join(backupCodes, ","), time.Now(), twoFactor.Id)
 		if err != nil {
 			return nil, errors.New("failed to update backup codes: " + err.Error())
 		}
@@ -2128,7 +2089,7 @@ func GenerateBackupCodes(ctx context.Context) (*dto.GenerateBackupCodesResponse,
 
 	_, err = databaseManager.Exec(ctx, `
 		UPDATE two_factor SET backup_codes = $1, updated_at = $2 WHERE id = $3`,
-		backupCodes, time.Now(), twoFactorID)
+		strings.Join(backupCodes, ","), time.Now(), twoFactorID)
 	if err != nil {
 		return nil, errors.New("failed to update backup codes: " + err.Error())
 	}

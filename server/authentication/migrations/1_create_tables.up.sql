@@ -73,6 +73,7 @@ CREATE INDEX idx_users_email_trgm ON users USING GIN (email gin_trgm_ops);
 
 CREATE TABLE accounts (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    provider TEXT NOT NULL,
     provider_id TEXT NOT NULL,
     user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     id_token TEXT,

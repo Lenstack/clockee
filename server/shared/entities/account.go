@@ -4,6 +4,7 @@ import "time"
 
 type Account struct {
 	Id                    string
+	Provider              string
 	ProviderId            string
 	UserId                string
 	IdToken               *string

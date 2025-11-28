@@ -1,4 +1,4 @@
-import Header from "@/components/header";
+import { AppHeader } from "@/components/app-header";
 
 export default async function Account() {
   const navItems = [
@@ -8,7 +8,7 @@ export default async function Account() {
 
   return (
     <div>
-      <Header navItems={navItems} />
+      <AppHeader navItems={navItems} />
     </div>
   );
 }

@@ -1,17 +1,16 @@
-import { HandFist, Menu, X } from "lucide-react";
-import Image from "next/image";
+import { Menu, X } from "lucide-react";
 import Link from "next/link";
-import { Button } from "@/components/ui/button";
+import { AppLogo } from "@/components/app-logo";
 
-export default async function Header({
+export const AppHeader = ({
   navItems,
 }: {
   navItems: { href: string; label: string }[];
-}) {
+}) => {
   return (
     <header>
       <nav className="bg-background/50 fixed z-20 w-full border-b backdrop-blur-3xl">
-        <div className="mx-auto max-w-6xl px-6 py-4 transition-all duration-300">
+        <div className="mx-auto max-w-5xl px-6 py-4 transition-all duration-300">
           <div className="relative flex flex-wrap items-center justify-between gap-6 py-3 lg:gap-0 lg:py-4">
             <div className="flex w-full items-center justify-between gap-12 lg:w-auto">
               <Link
@@ -19,12 +18,9 @@ export default async function Header({
                 aria-label="home"
                 className="flex items-center space-x-2"
               >
-                <Image
-                  className="h-4 w-fit dark:invert"
+                <AppLogo
                   src="https://html.tailus.io/blocks/customers/column.svg"
-                  alt="Logo"
-                  width={32}
-                  height={32}
+                  alt="column"
                 />
               </Link>
 
@@ -34,7 +30,7 @@ export default async function Header({
               </button>
 
               <div className="hidden lg:block">
-                <ul className="flex gap-8 text-sm">
+                <ul className="flex gap-6 text-sm">
                   {navItems &&
                     navItems.map((item, index) => (
                       <li key={index}>
@@ -73,4 +69,4 @@ export default async function Header({
       </nav>
     </header>
   );
-}
+};
