@@ -3,7 +3,7 @@
  * Ultra-simple API - just one function call for everything
  */
 
-import Client, { APIError, isAPIError } from "@/generated/client";
+import Client, { isAPIError } from "@/generated/client";
 
 // ============================================================================
 // Types
