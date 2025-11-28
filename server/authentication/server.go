@@ -909,7 +909,7 @@ func SignInSocialCallback(ctx context.Context, provider string, req *dto.SignInS
 				Id:            userID,
 				Name:          userInformation.Name,
 				Email:         userInformation.Email,
-				EmailVerified: userInformation.EmailVerified,
+				EmailVerified: true,
 				Image:         &userInformation.Avatar,
 				LastLoginAt:   shared.Ptr(time.Now()),
 				CreatedAt:     shared.Ptr(time.Now()),
