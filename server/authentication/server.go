@@ -897,13 +897,15 @@ func SignInSocialCallback(ctx context.Context, provider string, req *dto.SignInS
 				Name:          userInformation.Name,
 				Email:         userInformation.Email,
 				EmailVerified: userInformation.EmailVerified,
+				Image:         &userInformation.Avatar,
+				LastLoginAt:   shared.Ptr(time.Now()),
 				CreatedAt:     shared.Ptr(time.Now()),
 				UpdatedAt:     shared.Ptr(time.Now()),
 			}
 			_, err = tx.Exec(ctx, `
-				INSERT INTO users (id, name, email, email_verified, created_at, updated_at)
-				VALUES ($1, $2, $3, $4, $5, $6)`,
-				user.Id, user.Name, user.Email, user.EmailVerified, user.CreatedAt, user.UpdatedAt)
+				INSERT INTO users (id, name, email, email_verified, image, last_login_at, created_at, updated_at)
+				VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+				user.Id, user.Name, user.Email, user.EmailVerified, user.Image, user.LastLoginAt, user.CreatedAt, user.UpdatedAt)
 			if err != nil {
 				return nil, errors.New("failed to create user: " + err.Error())
 			}
