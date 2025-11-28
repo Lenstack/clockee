@@ -10,6 +10,7 @@ import (
 	"encore.app/server/shared"
 	"encore.app/server/shared/dto"
 	"encore.app/server/shared/entities"
+	"encore.dev"
 	"encore.dev/beta/auth"
 	"encore.dev/rlog"
 	"encore.dev/storage/cache"
@@ -28,8 +29,10 @@ var secrets struct {
 	DiscordClientRedirectURL string
 }
 
-var googleOAuthProvider = shared.NewGoogleOauthProvider(secrets.GoogleClientID, secrets.GoogleClientSecret, secrets.GoogleClientRedirectURL)
-var discordOAuthProvider = shared.NewDiscordOauthProvider(secrets.DiscordClientID, secrets.DiscordClientSecret, secrets.DiscordClientRedirectURL)
+var (
+	googleOAuthProvider  = shared.NewGoogleOauthProvider(secrets.GoogleClientID, secrets.GoogleClientSecret, secrets.GoogleClientRedirectURL)
+	discordOAuthProvider = shared.NewDiscordOauthProvider(secrets.DiscordClientID, secrets.DiscordClientSecret, secrets.DiscordClientRedirectURL)
+)
 
 var (
 	databaseManager = sqldb.NewDatabase("clockee", sqldb.DatabaseConfig{Migrations: "./migrations"})
@@ -157,6 +160,10 @@ func SignIn(ctx context.Context, req *dto.SignInRequest) (*dto.SignInResponse, e
 		return nil, err
 	}
 
+	// Extract user agent and IP address from request headers
+	ua := encore.CurrentRequest().Headers.Get("User-Agent")
+	ip := encore.CurrentRequest().Headers.Get("X-Forwarded-For")
+
 	// Find user by email
 	var user entities.User
 	var account entities.Account
@@ -236,6 +243,8 @@ func SignIn(ctx context.Context, req *dto.SignInRequest) (*dto.SignInResponse, e
 	session := &entities.Session{
 		Id:                    sessionID,
 		UserId:                user.Id,
+		IpAddress:             &ip,
+		UserAgent:             &ua,
 		AccessToken:           accessToken,
 		RefreshToken:          refreshToken,
 		AccessTokenExpiresAt:  shared.Ptr(time.Now().Add(15 * time.Minute)),
@@ -250,9 +259,9 @@ func SignIn(ctx context.Context, req *dto.SignInRequest) (*dto.SignInResponse, e
 
 	// Insert session in database
 	_, err = databaseManager.Exec(ctx, `
-		INSERT INTO sessions (id, user_id, access_token, refresh_token, access_token_expires_at, refresh_token_expires_at, created_at, updated_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
-		session.Id, session.UserId, session.AccessToken, session.RefreshToken, session.AccessTokenExpiresAt, session.RefreshTokenExpiresAt, session.CreatedAt, session.UpdatedAt)
+		INSERT INTO sessions (id, user_id, ip_address, user_agent, access_token, refresh_token, access_token_expires_at, refresh_token_expires_at, created_at, updated_at)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+		session.Id, session.UserId, session.IpAddress, session.UserAgent, session.AccessToken, session.RefreshToken, session.AccessTokenExpiresAt, session.RefreshTokenExpiresAt, session.CreatedAt, session.UpdatedAt)
 	if err != nil {
 		return nil, errors.New("failed to create session: " + err.Error())
 	}
@@ -415,6 +424,10 @@ func RefreshToken(ctx context.Context, req *dto.RefreshTokenRequest) (*dto.Refre
 		return nil, err
 	}
 
+	// Extract user agent and IP address from request headers
+	ua := encore.CurrentRequest().Headers.Get("User-Agent")
+	ip := encore.CurrentRequest().Headers.Get("X-Forwarded-For")
+
 	payload, err := shared.ValidateJWT(req.RefreshToken, secrets.SecretKey)
 	if err != nil {
 		return nil, errors.New("invalid refresh token: " + err.Error())
@@ -450,9 +463,9 @@ func RefreshToken(ctx context.Context, req *dto.RefreshTokenRequest) (*dto.Refre
 	}
 
 	_, err = databaseManager.Exec(ctx, `
-		UPDATE sessions SET access_token = $1, refresh_token = $2, access_token_expires_at = $3, refresh_token_expires_at = $4, updated_at = $5
-		WHERE id = $6`,
-		accessToken, newRefreshToken, time.Now().Add(15*time.Minute), time.Now().Add(30*24*time.Hour), time.Now(), session.Id)
+		UPDATE sessions SET ip_address = $1, user_agent = $2, access_token = $3, refresh_token = $4, access_token_expires_at = $5, refresh_token_expires_at = $6, updated_at = $7
+		WHERE id = $8`,
+		&ip, &ua, accessToken, newRefreshToken, time.Now().Add(15*time.Minute), time.Now().Add(30*24*time.Hour), time.Now(), session.Id)
 	if err != nil {
 		return nil, errors.New("failed to update session: " + err.Error())
 	}
@@ -726,6 +739,10 @@ func MagicLinkVerify(ctx context.Context, req *dto.MagicLinkVerifyRequest) (*dto
 		return nil, err
 	}
 
+	// Extract user agent and IP address from request headers
+	ua := encore.CurrentRequest().Headers.Get("User-Agent")
+	ip := encore.CurrentRequest().Headers.Get("X-Forwarded-For")
+
 	tx, err := databaseManager.Begin(ctx)
 	if err != nil {
 		return nil, errors.New("failed to begin transaction: " + err.Error())
@@ -807,6 +824,8 @@ func MagicLinkVerify(ctx context.Context, req *dto.MagicLinkVerifyRequest) (*dto
 	session := &entities.Session{
 		Id:                    sessionID,
 		UserId:                user.Id,
+		IpAddress:             &ip,
+		UserAgent:             &ua,
 		AccessToken:           accessToken,
 		RefreshToken:          refreshToken,
 		AccessTokenExpiresAt:  shared.Ptr(time.Now().Add(15 * time.Minute)),
@@ -819,9 +838,9 @@ func MagicLinkVerify(ctx context.Context, req *dto.MagicLinkVerifyRequest) (*dto
 		return nil, errors.New("failed to cache session: " + err.Error())
 	}
 	_, err = tx.Exec(ctx, `
-		INSERT INTO sessions (id, user_id, access_token, refresh_token, access_token_expires_at, refresh_token_expires_at, created_at, updated_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
-		session.Id, session.UserId, session.AccessToken, session.RefreshToken,
+		INSERT INTO sessions (id, user_id, ip_address, user_agent, access_token, refresh_token, access_token_expires_at, refresh_token_expires_at, created_at, updated_at)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+		session.Id, session.UserId, session.IpAddress, session.UserAgent, session.AccessToken, session.RefreshToken,
 		session.AccessTokenExpiresAt, session.RefreshTokenExpiresAt, session.CreatedAt, session.UpdatedAt)
 	if err != nil {
 		return nil, errors.New("failed to create session: " + err.Error())
@@ -862,6 +881,10 @@ func SignInSocialCallback(ctx context.Context, provider string, req *dto.SignInS
 		return nil, err
 	}
 
+	// Extract user agent and IP address from request headers
+	ua := encore.CurrentRequest().Headers.Get("User-Agent")
+	ip := encore.CurrentRequest().Headers.Get("X-Forwarded-For")
+
 	userInformation, err := oauthManager.OAuthCallback(provider, req.Code)
 	if err != nil {
 		return nil, err
@@ -886,7 +909,7 @@ func SignInSocialCallback(ctx context.Context, provider string, req *dto.SignInS
 				Id:            userID,
 				Name:          userInformation.Name,
 				Email:         userInformation.Email,
-				EmailVerified: userInformation.EmailVerified,
+				EmailVerified: true,
 				Image:         &userInformation.Avatar,
 				LastLoginAt:   shared.Ptr(time.Now()),
 				CreatedAt:     shared.Ptr(time.Now()),
@@ -923,10 +946,22 @@ func SignInSocialCallback(ctx context.Context, provider string, req *dto.SignInS
 	}
 
 	sessionID := uuid.New().String()
+	session := &entities.Session{
+		Id:                    sessionID,
+		UserId:                user.Id,
+		IpAddress:             &ip,
+		UserAgent:             &ua,
+		AccessToken:           accessToken,
+		RefreshToken:          refreshToken,
+		AccessTokenExpiresAt:  shared.Ptr(time.Now().Add(15 * time.Minute)),
+		RefreshTokenExpiresAt: shared.Ptr(time.Now().Add(30 * 24 * time.Hour)),
+		CreatedAt:             shared.Ptr(time.Now()),
+		UpdatedAt:             shared.Ptr(time.Now()),
+	}
 	_, err = tx.Exec(ctx, `
-		INSERT INTO sessions (id, user_id, access_token, refresh_token, access_token_expires_at, refresh_token_expires_at, created_at, updated_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
-		sessionID, user.Id, accessToken, refreshToken, time.Now().Add(15*time.Minute), time.Now().Add(30*24*time.Hour), time.Now(), time.Now())
+		INSERT INTO sessions (id, user_id, ip_address, user_agent, access_token, refresh_token, access_token_expires_at, refresh_token_expires_at, created_at, updated_at)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+		sessionID, user.Id, session.IpAddress, session.UserAgent, session.AccessToken, session.RefreshToken, session.AccessTokenExpiresAt, session.RefreshTokenExpiresAt, session.CreatedAt, session.UpdatedAt)
 	if err != nil {
 		return nil, errors.New("failed to create session: " + err.Error())
 	}
