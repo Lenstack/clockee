@@ -1958,7 +1958,7 @@ func EnableTwoFactor(ctx context.Context, req *dto.EnableTwoFactorRequest) (*dto
 	_, err = tx.Exec(ctx, `
 		INSERT INTO two_factor (id, user_id, secret, backup_codes, created_at, updated_at)
 		VALUES ($1, $2, $3, $4, $5, $6)`,
-		twoFactorID, userID, secret.Secret(), backupCodes, time.Now(), time.Now())
+		twoFactorID, userID, secret.Secret(), strings.Join(backupCodes, ","), time.Now(), time.Now())
 	if err != nil {
 		return nil, errors.New("failed to enable 2FA: " + err.Error())
 	}
@@ -2060,7 +2060,7 @@ func VerifyTwoFactor(ctx context.Context, req *dto.VerifyTwoFactorRequest) (*dto
 		}
 		_, err = databaseManager.Exec(ctx, `
 			UPDATE two_factor SET backup_codes = $1, updated_at = $2 WHERE id = $3`,
-			backupCodes, time.Now(), twoFactor.Id)
+			strings.Join(backupCodes, ","), time.Now(), twoFactor.Id)
 		if err != nil {
 			return nil, errors.New("failed to update backup codes: " + err.Error())
 		}
@@ -2099,7 +2099,7 @@ func GenerateBackupCodes(ctx context.Context) (*dto.GenerateBackupCodesResponse,
 
 	_, err = databaseManager.Exec(ctx, `
 		UPDATE two_factor SET backup_codes = $1, updated_at = $2 WHERE id = $3`,
-		backupCodes, time.Now(), twoFactorID)
+		strings.Join(backupCodes, ","), time.Now(), twoFactorID)
 	if err != nil {
 		return nil, errors.New("failed to update backup codes: " + err.Error())
 	}
