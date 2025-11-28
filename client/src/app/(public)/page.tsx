@@ -1,11 +1,11 @@
 import { AppBanner } from "@/components/app-banner";
-import { AppHeader } from "@/components/app-header";
 import { AppFooter } from "@/components/app-footer";
 import { HomeHero } from "@/components/home-hero";
 import { HomeUseCases } from "@/components/home-usecases";
 import { HomeSolution } from "@/components/home-solution";
 import { HomeFeatures } from "@/components/home-features";
 import { HomePricing } from "@/components/home-pricing";
+import { HomeHeader } from "@/components/home-header";
 
 export default function HomePage() {
   const navItemsHeader = [
@@ -45,8 +45,8 @@ export default function HomePage() {
   return (
     <div>
       <AppBanner />
-      <AppHeader navItems={navItemsHeader} />
-      <main>
+      <HomeHeader navItems={navItemsHeader} />
+      <main className="">
         <HomeHero />
         <HomeUseCases />
         <HomeSolution />
