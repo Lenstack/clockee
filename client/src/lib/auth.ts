@@ -337,6 +337,60 @@ async function performClientRefresh(): Promise<boolean> {
 }
 
 // ============================================================================
+// Middleware Helper - Fast cookie check without async
+// ============================================================================
+
+/**
+ * Synchronously checks if auth cookie exists
+ * Perfect for Next.js middleware where you need fast cookie validation
+ *
+ * @example middleware.ts
+ * import { getCookieCache } from '@/lib/auth';
+ *
+ * export function middleware(request: NextRequest) {
+ *   const hasAuth = getCookieCache(request);
+ *   if (!hasAuth) return NextResponse.redirect('/login');
+ *   return NextResponse.next();
+ * }
+ */
+export function getCookieCache(request?: Request): boolean {
+  // In middleware context (with request)
+  if (request) {
+    const cookie = request.headers.get("cookie");
+    if (!cookie) return false;
+
+    return (
+      cookie.includes("access_token=") && cookie.includes("refresh_token=")
+    );
+  }
+
+  // In browser context
+  if (typeof document !== "undefined") {
+    const cookie = document.cookie;
+    return (
+      cookie.includes("access_token=") && cookie.includes("refresh_token=")
+    );
+  }
+
+  // In server context (but not middleware)
+  return false;
+}
+
+/**
+ * Gets cookie value from request (for middleware)
+ */
+export function getCookieFromRequest(
+  request: Request,
+  name: string,
+): string | null {
+  const cookie = request.headers.get("cookie");
+  if (!cookie) return null;
+
+  const match = cookie.match(new RegExp("(^|; )" + name + "=([^;]+)"));
+  return match ? match[2] : null;
+}
+
+// ============================================================================
 // Shared Utilities
 // ============================================================================
 
