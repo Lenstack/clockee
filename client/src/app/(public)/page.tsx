@@ -43,7 +43,7 @@ export default function HomePage() {
   ];
 
   return (
-    <div>
+    <div className="min-h-screen w-full">
       <AppBanner />
       <HomeHeader navItems={navItemsHeader} />
       <main className="mx-auto max-w-5xl">
