@@ -350,9 +350,16 @@ export namespace authentication {
             return await resp.json() as dto.SignInSocialResponse
         }
 
-        public async SignInSocialCallback(provider: string): Promise<dto.SignInSocialCallbackResponse> {
+        public async SignInSocialCallback(provider: string, params: dto.SignInSocialCallbackRequest): Promise<dto.SignInSocialCallbackResponse> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                code:  params.code,
+                error: params.error,
+                state: params.state,
+            })
+
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/sign_in/social/callback/${encodeURIComponent(provider)}`)
+            const resp = await this.baseClient.callTypedAPI("GET", `/sign_in/social/callback/${encodeURIComponent(provider)}`, undefined, {query})
             return await resp.json() as dto.SignInSocialCallbackResponse
         }
 
@@ -1224,8 +1231,16 @@ export namespace dto {
         "expires_at": number
     }
 
+    export interface SignInSocialCallbackRequest {
+        code: string
+        state: string
+        error: string
+    }
+
     export interface SignInSocialCallbackResponse {
-        "redirect_url": string
+        "access_token": string
+        "refresh_token": string
+        "expires_at": number
     }
 
     export interface SignInSocialRequest {
