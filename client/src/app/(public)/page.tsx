@@ -6,6 +6,7 @@ import { HomeSolution } from "@/components/home-solution";
 import { HomeFeatures } from "@/components/home-features";
 import { HomePricing } from "@/components/home-pricing";
 import { HomeHeader } from "@/components/home-header";
+import { HomeLogoCloud } from "@/components/home-logo-cloud";
 
 export default function HomePage() {
   const navItemsHeader = [
@@ -46,8 +47,9 @@ export default function HomePage() {
     <div className="min-h-screen w-full">
       <AppBanner />
       <HomeHeader navItems={navItemsHeader} />
-      <main className="mx-auto max-w-7xl py-32">
+      <main className="mx-auto max-w-7xl py-36">
         <HomeHero />
+        <HomeLogoCloud />
         <HomeUseCases />
         <HomeSolution />
         <HomeFeatures />
