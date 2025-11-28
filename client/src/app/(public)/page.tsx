@@ -46,7 +46,7 @@ export default function HomePage() {
     <div>
       <AppBanner />
       <HomeHeader navItems={navItemsHeader} />
-      <main className="">
+      <main className="mx-auto max-w-5xl">
         <HomeHero />
         <HomeUseCases />
         <HomeSolution />
