@@ -7,7 +7,7 @@ export const AppFooter = ({
   navItems: { group: string; items: { href: string; title: string }[] }[];
 }) => {
   return (
-    <footer className="p-8 pt-20 dark:bg-transparent">
+    <footer className="p-8 pt-20 bg-background/50 backdrop-blur-3xl dark:bg-transparent">
       <div className="grid gap-12 md:grid-cols-5 mx-auto max-w-7xl">
         <div className="md:col-span-2">
           <Link href="/" aria-label="go home" className="block size-fit">
