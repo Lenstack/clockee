@@ -10,14 +10,12 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import Client, { Local } from "@/generated/client";
 import { useAuth } from "@/lib/auth";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
-
-const APIClient = new Client(Local, { auth: "" });
 
 const CredentialsSignInFormSchema = z.object({
   email: z.string().email({
@@ -30,6 +28,7 @@ const CredentialsSignInFormSchema = z.object({
 
 export const CredentialSignInForm = () => {
   const auth = useAuth();
+  const router = useRouter();
 
   const form = useForm<z.infer<typeof CredentialsSignInFormSchema>>({
     resolver: zodResolver(CredentialsSignInFormSchema),
@@ -54,7 +53,7 @@ export const CredentialSignInForm = () => {
         toast.success("Signed in successfully");
         form.reset();
         // Optionally redirect or update auth context here
-        // router.push("/dashboard");
+        router.push("/acme/dashboard");
       }
     } catch (error: any) {
       console.error("Sign-in error:", error);
