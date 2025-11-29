@@ -52,10 +52,7 @@ var (
 )
 
 //encore:authhandler
-func AuthenticationHandler(ctx context.Context) (auth.UID, error) {
-	//Extract access token from request headers
-	access_token := encore.CurrentRequest().Headers.Get("Authorization")
-
+func AuthenticationHandler(ctx context.Context, access_token string) (auth.UID, error) {
 	// Validate the JWT token using the shared package
 	payload, err := shared.ValidateJWT(access_token, secrets.SecretKey)
 	if err != nil {
@@ -285,6 +282,11 @@ func SignIn(ctx context.Context, req *dto.SignInRequest) (*dto.SignInResponse, e
 		rlog.Error("failed to publish sign-in notification", "error", err)
 		return nil, err
 	}
+
+	encore.CurrentRequest().Headers.Set("Set-Cookie", fmt.Sprintf(
+		"refresh_token=%s; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=%d",
+		refreshToken, 30*24*60*60,
+	))
 
 	return &dto.SignInResponse{
 		AccessToken:  accessToken,
