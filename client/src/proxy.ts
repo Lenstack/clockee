@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
-import { getCookieCache } from "@/lib/auth";
+import { useAuth } from "@/lib/auth";
 import { PUBLIC_ROUTES } from "@/constants/routes";
 
 const PROTECTED_PREFIXES = [
@@ -20,7 +20,7 @@ export function proxy(request: NextRequest) {
   );
 
   if (isProtected) {
-    const hasAuth = getCookieCache(request);
+    const hasAuth = useAuth.isAuthenticated();
 
     if (!hasAuth) {
       const signInUrl = new URL(PUBLIC_ROUTES.SIGN_IN, request.url);

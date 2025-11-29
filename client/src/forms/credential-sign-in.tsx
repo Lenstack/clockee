@@ -27,7 +27,6 @@ const CredentialsSignInFormSchema = z.object({
 });
 
 export const CredentialSignInForm = () => {
-  const auth = useAuth();
   const router = useRouter();
 
   const form = useForm<z.infer<typeof CredentialsSignInFormSchema>>({
@@ -40,12 +39,10 @@ export const CredentialSignInForm = () => {
 
   async function onSubmit(values: z.infer<typeof CredentialsSignInFormSchema>) {
     try {
-      const response = await (
-        await auth
-      ).client.authentication.SignIn({
+      const response = await useAuth.signIn({
         email: values.email,
         password: values.password,
-        two_factor_code: "",
+        twoFactorCode: "",
       });
 
       // Assuming your generated client returns a session/token on success
