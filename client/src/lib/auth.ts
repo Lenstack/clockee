@@ -1,12 +1,5 @@
-// lib/auth.ts - Universal Auth for Server & Client Components
+// lib/auth.ts - Universal Cookie-Based Auth (Next.js 15 Compatible)
 import Client, { BaseURL } from "@/generated/client";
-
-// Conditional imports for Next.js
-let cookies: any;
-if (typeof window === "undefined") {
-  // Server-side only
-  cookies = require("next/headers").cookies;
-}
 
 const BASE_URL: BaseURL =
   process.env.NEXT_PUBLIC_ENCORE_API_URL || "http://localhost:4000";
@@ -19,75 +12,105 @@ const TOKEN_KEYS = {
 
 const EXPIRY_BUFFER_MS = 2 * 60 * 1000;
 
-// Runtime detection
-const isServer = typeof window === "undefined";
-const isBrowser = !isServer;
+const COOKIE_OPTIONS = {
+  path: "/",
+  secure: process.env.NODE_ENV === "production",
+  sameSite: "lax" as const,
+  maxAge: 30 * 24 * 60 * 60, // 30 days
+  httpOnly: false, // Must be false for client-side JS access
+};
 
 // -----------------------------------------------------
-// STORAGE ABSTRACTION (Server Cookies / Client LocalStorage)
+// UNIVERSAL COOKIE UTILITIES
 // -----------------------------------------------------
-class TokenStorage {
-  async get(key: string): Promise<string | null> {
-    if (isServer) {
-      const cookieStore = await cookies();
-      return cookieStore.get(key)?.value || null;
-    } else {
-      return localStorage.getItem(key);
+
+/**
+ * Get cookie value (works in browser and middleware)
+ */
+function getCookieValue(name: string, cookieString?: string): string | null {
+  // For middleware or when cookie string is provided
+  if (cookieString) {
+    const value = `; ${cookieString}`;
+    const parts = value.split(`; ${name}=`);
+    if (parts.length === 2) {
+      return parts.pop()?.split(";").shift() || null;
+    }
+    return null;
+  }
+
+  // For browser
+  if (typeof document !== "undefined") {
+    const value = `; ${document.cookie}`;
+    const parts = value.split(`; ${name}=`);
+    if (parts.length === 2) {
+      return parts.pop()?.split(";").shift() || null;
     }
   }
 
-  async set(key: string, value: string): Promise<void> {
-    if (isServer) {
-      const cookieStore = await cookies();
-      cookieStore.set(key, value, {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === "production",
-        sameSite: "lax",
-        maxAge: 30 * 24 * 60 * 60, // 30 days
-      });
-    } else {
-      localStorage.setItem(key, value);
-    }
+  return null;
+}
+
+/**
+ * Set cookie (browser only - for client components)
+ */
+function setCookieBrowser(name: string, value: string): void {
+  if (typeof document === "undefined") return;
+
+  let cookie = `${name}=${value}`;
+  cookie += `; path=${COOKIE_OPTIONS.path}`;
+  cookie += `; max-age=${COOKIE_OPTIONS.maxAge}`;
+  cookie += `; samesite=${COOKIE_OPTIONS.sameSite}`;
+
+  if (COOKIE_OPTIONS.secure) {
+    cookie += "; secure";
   }
 
-  async remove(key: string): Promise<void> {
-    if (isServer) {
-      const cookieStore = await cookies();
-      cookieStore.delete(key);
-    } else {
-      localStorage.removeItem(key);
-    }
-  }
+  document.cookie = cookie;
+}
 
-  async getAll() {
+/**
+ * Delete cookie (browser only)
+ */
+function deleteCookieBrowser(name: string): void {
+  if (typeof document === "undefined") return;
+  document.cookie = `${name}=; path=/; max-age=0`;
+}
+
+// -----------------------------------------------------
+// TOKEN STORAGE (Browser Cookies)
+// -----------------------------------------------------
+class CookieStorage {
+  getAll(cookieString?: string) {
     return {
-      accessToken: await this.get(TOKEN_KEYS.access),
-      refreshToken: await this.get(TOKEN_KEYS.refresh),
-      expiresAt: Number((await this.get(TOKEN_KEYS.expires)) || "0"),
+      accessToken: getCookieValue(TOKEN_KEYS.access, cookieString),
+      refreshToken: getCookieValue(TOKEN_KEYS.refresh, cookieString),
+      expiresAt: Number(
+        getCookieValue(TOKEN_KEYS.expires, cookieString) || "0",
+      ),
     };
   }
 
-  async setTokens(data: {
+  setTokens(data: {
     access_token: string;
     refresh_token: string;
     expires_at: number;
-  }) {
-    await this.set(TOKEN_KEYS.access, data.access_token);
-    await this.set(TOKEN_KEYS.refresh, data.refresh_token);
-    await this.set(TOKEN_KEYS.expires, String(data.expires_at));
+  }): void {
+    setCookieBrowser(TOKEN_KEYS.access, data.access_token);
+    setCookieBrowser(TOKEN_KEYS.refresh, data.refresh_token);
+    setCookieBrowser(TOKEN_KEYS.expires, String(data.expires_at));
   }
 
-  async clearAll() {
-    await this.remove(TOKEN_KEYS.access);
-    await this.remove(TOKEN_KEYS.refresh);
-    await this.remove(TOKEN_KEYS.expires);
+  clearAll(): void {
+    deleteCookieBrowser(TOKEN_KEYS.access);
+    deleteCookieBrowser(TOKEN_KEYS.refresh);
+    deleteCookieBrowser(TOKEN_KEYS.expires);
   }
 }
 
-const storage = new TokenStorage();
+const storage = new CookieStorage();
 
 // -----------------------------------------------------
-// TOKEN REFRESH (Works in both server and client)
+// TOKEN REFRESH
 // -----------------------------------------------------
 let isRefreshing = false;
 let refreshWaiters: ((t: string | null) => void)[] = [];
@@ -111,7 +134,7 @@ async function refreshAccessToken(): Promise<string | null> {
   isRefreshing = true;
 
   try {
-    const { refreshToken } = await storage.getAll();
+    const { refreshToken } = storage.getAll();
 
     if (!refreshToken) {
       throw new Error("No refresh token available");
@@ -122,7 +145,7 @@ async function refreshAccessToken(): Promise<string | null> {
       refresh_token: refreshToken,
     });
 
-    await storage.setTokens(response);
+    storage.setTokens(response);
     notifyRefreshed(response.access_token);
 
     return response.access_token;
@@ -130,7 +153,7 @@ async function refreshAccessToken(): Promise<string | null> {
     console.warn("Refresh failed, clearing tokens", err);
 
     if (err?.status === 401 || err?.code === "unauthenticated") {
-      await storage.clearAll();
+      storage.clearAll();
     }
 
     notifyRefreshed(null);
@@ -144,19 +167,18 @@ async function refreshAccessToken(): Promise<string | null> {
 // GET AUTH TOKEN (Auto-refresh if needed)
 // -----------------------------------------------------
 async function getAuthToken(): Promise<string | undefined> {
-  const { accessToken, expiresAt } = await storage.getAll();
+  const { accessToken, expiresAt } = storage.getAll();
 
   if (!accessToken) return;
 
   if (accessToken.length < 10) {
-    await storage.clearAll();
+    storage.clearAll();
     return;
   }
 
   const now = Date.now();
   const exp = expiresAt * 1000;
 
-  // Auto-refresh if expired or about to expire
   if (now >= exp - EXPIRY_BUFFER_MS) {
     const token = await refreshAccessToken();
     return token || undefined;
@@ -166,12 +188,54 @@ async function getAuthToken(): Promise<string | undefined> {
 }
 
 // -----------------------------------------------------
-// PUBLIC AUTH API (Universal - Works Everywhere)
+// MIDDLEWARE HELPER (Edge Runtime Compatible)
+// -----------------------------------------------------
+/**
+ * Check authentication from request cookies
+ * Use ONLY in middleware (Edge Runtime)
+ */
+export function isAuthenticatedFromRequest(request: Request): boolean {
+  const cookieHeader = request.headers.get("cookie");
+  if (!cookieHeader) return false;
+
+  const { accessToken, expiresAt } = storage.getAll(cookieHeader);
+
+  if (!accessToken) return false;
+  return Date.now() < expiresAt * 1000;
+}
+
+/**
+ * Get user ID from request cookies (for middleware)
+ * Returns null if not authenticated
+ */
+export function getUserIdFromRequest(request: Request): string | null {
+  if (!isAuthenticatedFromRequest(request)) return null;
+
+  const cookieHeader = request.headers.get("cookie");
+  if (!cookieHeader) return null;
+
+  const { accessToken } = storage.getAll(cookieHeader);
+  if (!accessToken) return null;
+
+  try {
+    // Decode JWT (simple base64 decode of payload)
+    const parts = accessToken.split(".");
+    if (parts.length !== 3) return null;
+
+    const payload = JSON.parse(atob(parts[1]));
+    return payload.user_id || payload.sub || null;
+  } catch {
+    return null;
+  }
+}
+
+// -----------------------------------------------------
+// PUBLIC AUTH API
 // -----------------------------------------------------
 export const useAuth = {
   /**
    * Sign in with email and password
-   * Works in: Server Actions, Route Handlers, Client Components
+   * Sets auth cookies automatically (CLIENT SIDE ONLY)
    */
   async signIn(params: {
     email: string;
@@ -186,26 +250,22 @@ export const useAuth = {
       two_factor_code: params.twoFactorCode || "",
     });
 
-    await storage.setTokens(response);
+    storage.setTokens(response);
     return response;
   },
 
   /**
    * Sign up with name, email and password
-   * Works in: Server Actions, Route Handlers, Client Components
+   * Auto-login and set cookies (CLIENT SIDE ONLY)
    */
   async signUp(params: { name: string; email: string; password: string }) {
     const client = new Client(BASE_URL);
-
     await client.authentication.SignUp(params);
-
-    // Auto-login after signup
     return this.signIn({ email: params.email, password: params.password });
   },
 
   /**
    * Request magic link
-   * Works in: Server Actions, Route Handlers, Client Components
    */
   async requestMagicLink(email: string) {
     const client = new Client(BASE_URL);
@@ -214,44 +274,40 @@ export const useAuth = {
 
   /**
    * Verify magic link token
-   * Works in: Server Actions, Route Handlers, Client Components
+   * Sets auth cookies automatically (CLIENT SIDE ONLY)
    */
   async verifyMagicLink(token: string) {
     const client = new Client(BASE_URL);
     const response = await client.authentication.MagicLinkVerify({ token });
-    await storage.setTokens(response);
+    storage.setTokens(response);
     return response;
   },
 
   /**
-   * Sign out - blacklist tokens on server
-   * Works in: Server Actions, Route Handlers, Client Components
+   * Sign out - blacklist tokens and clear cookies
    */
   async signOut() {
-    const { accessToken, refreshToken } = await storage.getAll();
+    const { accessToken, refreshToken } = storage.getAll();
 
-    if (!accessToken || !refreshToken) {
-      await storage.clearAll();
-      return;
+    if (accessToken && refreshToken) {
+      const client = new Client(BASE_URL);
+
+      try {
+        await client.authentication.SignOut({
+          access_token: accessToken,
+          refresh_token: refreshToken,
+        });
+      } catch (err) {
+        console.warn("SignOut API failed, continuing with cleanup", err);
+      }
     }
 
-    const client = new Client(BASE_URL);
-
-    try {
-      await client.authentication.SignOut({
-        access_token: accessToken,
-        refresh_token: refreshToken,
-      });
-    } catch (err) {
-      console.warn("SignOut API failed, continuing with local cleanup", err);
-    }
-
-    await storage.clearAll();
+    storage.clearAll();
   },
 
   /**
    * Get authenticated client instance
-   * Works in: Server Actions, Route Handlers, Client Components
+   * Automatically includes auth token from cookies
    */
   getClient(): Client {
     return new Client(BASE_URL, {
@@ -261,7 +317,7 @@ export const useAuth = {
 
   /**
    * Get current session information
-   * Works in: Server Components, Client Components, Server Actions
+   * Works in client components and server actions
    */
   async getSession() {
     try {
@@ -270,27 +326,27 @@ export const useAuth = {
       return session;
     } catch (err: any) {
       if (err?.status === 401 || err?.code === "unauthenticated") {
-        await storage.clearAll();
+        storage.clearAll();
       }
       return null;
     }
   },
 
   /**
-   * Check if user is authenticated
-   * Works in: Server Components, Client Components
+   * Check if user is authenticated (client-side)
+   * Reads from cookies
    */
-  async isAuthenticated(): Promise<boolean> {
-    const { accessToken, expiresAt } = await storage.getAll();
+  isAuthenticated(): boolean {
+    if (typeof document === "undefined") return false;
 
+    const { accessToken, expiresAt } = storage.getAll();
     if (!accessToken) return false;
 
     return Date.now() < expiresAt * 1000;
   },
 
   /**
-   * Get current user (shorthand for getSession)
-   * Works in: Server Components, Client Components
+   * Get current user
    */
   async getUser() {
     const session = await this.getSession();
@@ -299,7 +355,6 @@ export const useAuth = {
 
   /**
    * Manually trigger token refresh
-   * Works in: Server Actions, Client Components
    */
   async refreshToken(): Promise<boolean> {
     const token = await refreshAccessToken();
@@ -308,7 +363,6 @@ export const useAuth = {
 
   /**
    * Password reset request
-   * Works in: Server Actions, Route Handlers, Client Components
    */
   async forgetPassword(email: string) {
     const client = new Client(BASE_URL);
@@ -317,7 +371,6 @@ export const useAuth = {
 
   /**
    * Reset password with token
-   * Works in: Server Actions, Route Handlers, Client Components
    */
   async resetPassword(token: string, password: string) {
     const client = new Client(BASE_URL);
@@ -326,7 +379,6 @@ export const useAuth = {
 
   /**
    * Change password for authenticated user
-   * Works in: Server Actions, Client Components
    */
   async changePassword(currentPassword: string, newPassword: string) {
     const client = this.getClient();
@@ -335,9 +387,101 @@ export const useAuth = {
       new_password: newPassword,
     });
   },
+
+  /**
+   * Get raw tokens (for debugging)
+   */
+  getTokens() {
+    return storage.getAll();
+  },
 };
 
-// Type exports for convenience
+// -----------------------------------------------------
+// SERVER ACTION HELPERS (Next.js 15+)
+// -----------------------------------------------------
+
+/**
+ * Set auth cookies in Server Action
+ * Use this in Server Actions after successful authentication
+ *
+ * @example
+ * "use server"
+ * import { setAuthCookies } from "@/lib/auth"
+ *
+ * export async function loginAction(formData: FormData) {
+ *   const response = await client.authentication.SignIn({...})
+ *   await setAuthCookies(response)
+ * }
+ */
+export async function setAuthCookies(data: {
+  access_token: string;
+  refresh_token: string;
+  expires_at: number;
+}) {
+  // Dynamically import cookies only when needed (server-side)
+  const { cookies } = await import("next/headers");
+  const cookieStore = await cookies();
+
+  cookieStore.set(TOKEN_KEYS.access, data.access_token, COOKIE_OPTIONS);
+  cookieStore.set(TOKEN_KEYS.refresh, data.refresh_token, COOKIE_OPTIONS);
+  cookieStore.set(TOKEN_KEYS.expires, String(data.expires_at), COOKIE_OPTIONS);
+}
+
+/**
+ * Clear auth cookies in Server Action
+ * Use this in Server Actions for sign out
+ *
+ * @example
+ * "use server"
+ * import { clearAuthCookies } from "@/lib/auth"
+ *
+ * export async function logoutAction() {
+ *   await clearAuthCookies()
+ * }
+ */
+export async function clearAuthCookies() {
+  const { cookies } = await import("next/headers");
+  const cookieStore = await cookies();
+
+  cookieStore.delete(TOKEN_KEYS.access);
+  cookieStore.delete(TOKEN_KEYS.refresh);
+  cookieStore.delete(TOKEN_KEYS.expires);
+}
+
+/**
+ * Get session from Server Component or Server Action
+ *
+ * @example
+ * import { getServerSession } from "@/lib/auth"
+ *
+ * export default async function Page() {
+ *   const session = await getServerSession()
+ *   if (!session) redirect("/login")
+ *   return <div>Welcome {session.user.Name}</div>
+ * }
+ */
+export async function getServerSession() {
+  try {
+    const { cookies } = await import("next/headers");
+    const cookieStore = await cookies();
+
+    const accessToken = cookieStore.get(TOKEN_KEYS.access)?.value;
+    if (!accessToken) return null;
+
+    const client = new Client(BASE_URL, {
+      auth: () => Promise.resolve(accessToken),
+    });
+
+    return await client.authentication.Me();
+  } catch (err: any) {
+    if (err?.status === 401 || err?.code === "unauthenticated") {
+      await clearAuthCookies();
+    }
+    return null;
+  }
+}
+
+// Type exports
 export type Session = Awaited<ReturnType<typeof useAuth.getSession>>;
 export type User = NonNullable<Session>["user"];
 export type SessionData = NonNullable<Session>["session"];
