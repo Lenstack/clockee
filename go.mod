@@ -4,6 +4,7 @@ go 1.25.0
 
 require (
 	encore.dev v1.48.13
+	github.com/alexedwards/argon2id v1.0.0
 	github.com/go-playground/validator/v10 v10.28.0
 	github.com/golang-jwt/jwt/v5 v5.3.0
 	github.com/google/uuid v1.6.0

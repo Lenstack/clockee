@@ -239,8 +239,8 @@ func SignIn(ctx context.Context, req *dto.SignInRequest) (*dto.SignInResponse, e
 		return nil, errors.New("failed to generate refresh token: " + err.Error())
 	}
 
-	//Encrypt refresh token
-	encryptedRefreshToken, err := shared.HashPassword(refreshToken)
+	// Encrypt refresh token
+	encryptedRefreshToken, err := shared.HashRefreshToken(refreshToken)
 	if err != nil {
 		return nil, errors.New("failed to encrypt refresh token: " + err.Error())
 	}
