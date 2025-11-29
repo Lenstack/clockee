@@ -234,7 +234,7 @@ func SignIn(ctx context.Context, req *dto.SignInRequest) (*dto.SignInResponse, e
 		return nil, errors.New("failed to generate access token: " + err.Error())
 	}
 	// Opaque refresh token
-	refreshToken, err := shared.GenerateRandomToken(32)
+	refreshToken, err := shared.GenerateRandomToken(64)
 	if err != nil {
 		return nil, errors.New("failed to generate refresh token: " + err.Error())
 	}
