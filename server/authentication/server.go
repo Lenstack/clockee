@@ -283,11 +283,6 @@ func SignIn(ctx context.Context, req *dto.SignInRequest) (*dto.SignInResponse, e
 		return nil, err
 	}
 
-	encore.CurrentRequest().Headers.Set("Set-Cookie", fmt.Sprintf(
-		"refresh_token=%s; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=%d",
-		refreshToken, 30*24*60*60,
-	))
-
 	return &dto.SignInResponse{
 		AccessToken:  accessToken,
 		RefreshToken: refreshToken,
