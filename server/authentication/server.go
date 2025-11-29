@@ -245,7 +245,6 @@ func SignIn(ctx context.Context, req *dto.SignInRequest) (*dto.SignInResponse, e
 		return nil, errors.New("failed to encrypt refresh token: " + err.Error())
 	}
 
-	// Store session in cache
 	sessionID := uuid.New().String()
 	session := &entities.Session{
 		Id:                    sessionID,
