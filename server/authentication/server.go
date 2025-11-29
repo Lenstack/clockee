@@ -240,7 +240,7 @@ func SignIn(ctx context.Context, req *dto.SignInRequest) (*dto.SignInResponse, e
 	}
 
 	// Encrypt refresh token
-	encryptedRefreshToken, err := shared.HashRefreshToken(refreshToken)
+	hashedRefreshToken, err := shared.HashRefreshToken(refreshToken)
 	if err != nil {
 		return nil, errors.New("failed to encrypt refresh token: " + err.Error())
 	}
@@ -252,7 +252,7 @@ func SignIn(ctx context.Context, req *dto.SignInRequest) (*dto.SignInResponse, e
 		IpAddress:             &ip,
 		UserAgent:             &ua,
 		AccessToken:           accessToken,
-		RefreshToken:          encryptedRefreshToken,
+		RefreshToken:          hashedRefreshToken,
 		AccessTokenExpiresAt:  shared.Ptr(time.Now().Add(15 * time.Minute)),
 		RefreshTokenExpiresAt: shared.Ptr(time.Now().Add(30 * 24 * time.Hour)),
 		CreatedAt:             shared.Ptr(time.Now()),
