@@ -7,6 +7,5 @@ func HashRefreshToken(token string) (string, error) {
 }
 
 func VerifyRefreshToken(token, hash string) (bool, error) {
-	match, err := argon2id.ComparePasswordAndHash(token, hash)
-	return match, err
+	return argon2id.ComparePasswordAndHash(token, hash)
 }
