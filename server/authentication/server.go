@@ -52,7 +52,10 @@ var (
 )
 
 //encore:authhandler
-func AuthenticationHandler(ctx context.Context, access_token string) (auth.UID, error) {
+func AuthenticationHandler(ctx context.Context) (auth.UID, error) {
+	//Extract access token from request headers
+	access_token := encore.CurrentRequest().Headers.Get("Authorization")
+
 	// Validate the JWT token using the shared package
 	payload, err := shared.ValidateJWT(access_token, secrets.SecretKey)
 	if err != nil {
