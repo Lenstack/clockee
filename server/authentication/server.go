@@ -233,9 +233,16 @@ func SignIn(ctx context.Context, req *dto.SignInRequest) (*dto.SignInResponse, e
 	if err != nil {
 		return nil, errors.New("failed to generate access token: " + err.Error())
 	}
-	refreshToken, err := shared.GenerateJWT(user.Id, secrets.SecretKey, shared.RefreshToken, 30*24*time.Hour)
+	// Opaque refresh token
+	refreshToken, err := shared.GenerateRandomToken(32)
 	if err != nil {
 		return nil, errors.New("failed to generate refresh token: " + err.Error())
+	}
+
+	//Encrypt refresh token
+	encryptedRefreshToken, err := shared.HashPassword(refreshToken)
+	if err != nil {
+		return nil, errors.New("failed to encrypt refresh token: " + err.Error())
 	}
 
 	// Store session in cache
@@ -246,7 +253,7 @@ func SignIn(ctx context.Context, req *dto.SignInRequest) (*dto.SignInResponse, e
 		IpAddress:             &ip,
 		UserAgent:             &ua,
 		AccessToken:           accessToken,
-		RefreshToken:          refreshToken,
+		RefreshToken:          encryptedRefreshToken,
 		AccessTokenExpiresAt:  shared.Ptr(time.Now().Add(15 * time.Minute)),
 		RefreshTokenExpiresAt: shared.Ptr(time.Now().Add(30 * 24 * time.Hour)),
 		CreatedAt:             shared.Ptr(time.Now()),
