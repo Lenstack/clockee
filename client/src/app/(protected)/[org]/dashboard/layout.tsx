@@ -12,9 +12,8 @@ export default async function DashboardLayout({
   params: Promise<{ org: string }>;
 }) {
   const { org } = await params;
-  const auth = await useAuth();
 
-  if (!auth.isAuthenticated) redirect(PUBLIC_ROUTES.SIGN_IN);
+  if (!useAuth.isAuthenticated) redirect(PUBLIC_ROUTES.SIGN_IN);
 
   const navItems = [
     { label: "Dashboard", href: `/${org}/dashboard` },

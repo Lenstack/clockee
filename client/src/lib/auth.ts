@@ -219,6 +219,20 @@ export const useAuth = {
     return !!accessToken && Date.now() < expiresAt * 1000;
   },
 
+  // Utility: check if logged in (server-side)
+  async isAuthenticatedServer(): Promise<boolean> {
+    try {
+      const client = this.getClient();
+      const res = await client.authentication.Me();
+      return !!res;
+    } catch (error: any) {
+      if (error?.status === 401) {
+        clearTokens();
+      }
+      return false;
+    }
+  },
+
   // Password reset flow
   async forgetPassword(email: string) {
     const client = new Client(BASE_URL, {});
