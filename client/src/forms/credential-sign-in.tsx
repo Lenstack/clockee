@@ -10,6 +10,7 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { PRIVATE_ROUTES } from "@/constants/routes";
 import { useAuth } from "@/lib/auth";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
@@ -46,8 +47,7 @@ export const CredentialSignInForm = () => {
       if (response) {
         toast.success("Signed in successfully");
         form.reset();
-        // Optionally redirect or update auth context here
-        router.push("/acme/dashboard");
+        router.push(PRIVATE_ROUTES.ORGS);
       }
     } catch (error: any) {
       console.error("Sign-in error:", error);
