@@ -186,7 +186,7 @@ func WithKeysFromEnv() JWEClientOption {
 }
 
 // GenerateEncryptedJWT generates a signed-then-encrypted JWT (JWS inside JWE).
-func (c *JWEClient) GenerateEncryptedJWT(sub string, tokenType string, customClaims map[string]interface{}) (string, error) {
+func (c *JWEClient) GenerateEncryptedJWT(sub string, tokenType string, customClaims map[string]any) (string, error) {
 	var ttl time.Duration
 	switch tokenType {
 	case "access":
