@@ -2,7 +2,6 @@ package shared
 
 import (
 	"errors"
-	"os"
 	"time"
 
 	"github.com/google/uuid"
@@ -177,11 +176,11 @@ func WithDecryptionPrivateKeyPEM(pem string) JWEClientOption {
 }
 
 // WithKeysFromEnv loads keys from environment variables (example; use Vault/KMS in prod).
-func WithKeysFromEnv() JWEClientOption {
+func WithKeysFromEnv(signing, encryption, decryption string) JWEClientOption {
 	return func(c *JWEClient) {
-		WithSigningPrivateKeyPEM(os.Getenv("SIGNING_PRIV_PEM"))(c)
-		WithEncryptionPublicKeyPEM(os.Getenv("ENCRYPTION_PUB_PEM"))(c)
-		WithDecryptionPrivateKeyPEM(os.Getenv("DECRYPTION_PRIV_PEM"))(c)
+		WithSigningPrivateKeyPEM(signing)(c)
+		WithEncryptionPublicKeyPEM(encryption)(c)
+		WithDecryptionPrivateKeyPEM(decryption)(c)
 	}
 }
 
