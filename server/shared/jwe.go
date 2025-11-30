@@ -275,6 +275,7 @@ func (c *JWEClient) ValidateEncryptedJWT(token string, expectedType string) (jwt
 	// Parse and validate JWT claims
 	parsedToken, err := jwt.Parse(verified,
 		jwt.WithValidate(true),
+		jwt.WithVerify(false),
 		jwt.WithIssuer(c.issuer),
 		jwt.WithAudience(c.audience),
 		jwt.WithAcceptableSkew(c.clockSkew),
