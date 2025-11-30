@@ -11,7 +11,7 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { PRIVATE_ROUTES } from "@/constants/routes";
-import { useAuth } from "@/lib/auth";
+import { auth } from "@/lib/auth";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
@@ -39,7 +39,7 @@ export const CredentialSignInForm = () => {
   });
 
   async function onSubmit(values: z.infer<typeof CredentialsSignInFormSchema>) {
-    const { signIn } = useAuth();
+    const { signIn } = auth;
     try {
       const response = await signIn(values.email, values.password);
 
