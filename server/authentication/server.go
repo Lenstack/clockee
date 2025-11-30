@@ -233,14 +233,9 @@ func SignIn(ctx context.Context, req *dto.SignInRequest) (*dto.SignInResponse, e
 	if err != nil {
 		return nil, errors.New("failed to generate access token: " + err.Error())
 	}
-	// Opaque refresh token
-	refreshToken, err := shared.GenerateRandomToken(64)
-	if err != nil {
-		return nil, errors.New("failed to generate refresh token: " + err.Error())
-	}
 
 	// Encrypt refresh token
-	hashedRefreshToken, err := shared.HashRefreshToken(refreshToken)
+	hashedRefreshToken, err := shared.HashRefreshToken(uuid.NewString())
 	if err != nil {
 		return nil, errors.New("failed to encrypt refresh token: " + err.Error())
 	}
@@ -291,7 +286,7 @@ func SignIn(ctx context.Context, req *dto.SignInRequest) (*dto.SignInResponse, e
 
 	return &dto.SignInResponse{
 		AccessToken:  accessToken,
-		RefreshToken: refreshToken,
+		RefreshToken: hashedRefreshToken,
 		ExpiresAt:    time.Now().Add(15 * time.Minute).Unix(),
 	}, nil
 }
