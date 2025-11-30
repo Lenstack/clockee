@@ -811,11 +811,11 @@ func MagicLinkVerify(ctx context.Context, req *dto.MagicLinkVerifyRequest) (*dto
 		return nil, errors.New("failed to delete verification: " + err.Error())
 	}
 
-	accessToken, err := shared.GenerateJWT(user.Id, secrets.SecretKey, shared.AccessToken, 15*time.Minute)
+	accessToken, err := jweManager.GenerateEncryptedJWT(user.Id, "access", nil)
 	if err != nil {
 		return nil, errors.New("failed to generate access token: " + err.Error())
 	}
-	refreshToken, err := shared.GenerateJWT(user.Id, secrets.SecretKey, shared.RefreshToken, 30*24*time.Hour)
+	refreshToken, err := jweManager.GenerateEncryptedJWT(user.Id, "refresh", nil)
 	if err != nil {
 		return nil, errors.New("failed to generate refresh token: " + err.Error())
 	}
