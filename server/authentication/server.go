@@ -57,24 +57,17 @@ var (
 
 //encore:authhandler
 func AuthenticationHandler(ctx context.Context, access_token string) (auth.UID, error) {
-	// Validate the JWT token using the shared package
-	payload, err := shared.ValidateJWT(access_token, secrets.SecretKey)
-	if err != nil {
-		return "", err
-	}
-
-	// Validate the JWT token type
-	if payload.Type != shared.AccessToken {
-		return "", errors.New("invalid token type")
-	}
-
 	// Check if token is blacklisted
 	if _, err := Blacklist.Get(ctx, access_token); err == nil {
 		return "", errors.New("token is blacklisted")
 	}
-
+	// Validate the JWE token
+	token, err := jweManager.ValidateEncryptedJWT(access_token, "access")
+	if err != nil {
+		return "", err
+	}
 	// Return the UserID as the auth.UID
-	return auth.UID(payload.UserId), nil
+	return auth.UID(token.Subject()), nil
 }
 
 //encore:api public method=POST path=/sign_up
@@ -232,16 +225,13 @@ func SignIn(ctx context.Context, req *dto.SignInRequest) (*dto.SignInResponse, e
 		}
 	}
 
-	// Generate tokens
-	accessToken, err := shared.GenerateJWT(user.Id, secrets.SecretKey, shared.AccessToken, 15*time.Minute)
+	accessToken, err := jweManager.GenerateEncryptedJWT(user.Id, "access", nil)
 	if err != nil {
 		return nil, errors.New("failed to generate access token: " + err.Error())
 	}
-
-	// Encrypt refresh token
-	hashedRefreshToken, err := shared.HashRefreshToken(uuid.NewString())
+	refreshToken, err := jweManager.GenerateEncryptedJWT(user.Id, "refresh", nil)
 	if err != nil {
-		return nil, errors.New("failed to encrypt refresh token: " + err.Error())
+		return nil, errors.New("failed to generate refresh token: " + err.Error())
 	}
 
 	sessionID := uuid.New().String()
@@ -251,7 +241,7 @@ func SignIn(ctx context.Context, req *dto.SignInRequest) (*dto.SignInResponse, e
 		IpAddress:             &ip,
 		UserAgent:             &ua,
 		AccessToken:           accessToken,
-		RefreshToken:          hashedRefreshToken,
+		RefreshToken:          refreshToken,
 		AccessTokenExpiresAt:  shared.Ptr(time.Now().Add(15 * time.Minute)),
 		RefreshTokenExpiresAt: shared.Ptr(time.Now().Add(30 * 24 * time.Hour)),
 		CreatedAt:             shared.Ptr(time.Now()),
@@ -290,7 +280,7 @@ func SignIn(ctx context.Context, req *dto.SignInRequest) (*dto.SignInResponse, e
 
 	return &dto.SignInResponse{
 		AccessToken:  accessToken,
-		RefreshToken: hashedRefreshToken,
+		RefreshToken: refreshToken,
 		ExpiresAt:    time.Now().Add(15 * time.Minute).Unix(),
 	}, nil
 }
