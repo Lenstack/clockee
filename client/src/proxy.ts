@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { PUBLIC_ROUTES } from "@/constants/routes";
-import { auth } from "@/lib/auth";
+import { isAuthenticated } from "@/lib/auth";
 
 const PROTECTED_PREFIXES = [
   "/orgs",
@@ -19,7 +19,7 @@ export function proxy(request: NextRequest) {
       rule instanceof RegExp ? rule.test(pathname) : pathname.startsWith(rule),
     )
   ) {
-    const cookie = auth.isAuthenticated();
+    const cookie = isAuthenticated();
     if (!cookie) {
       const signInUrl = new URL(PUBLIC_ROUTES.SIGN_IN, request.url);
       signInUrl.searchParams.set("redirect", pathname);
