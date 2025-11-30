@@ -43,7 +43,7 @@ export const CredentialSignInForm = () => {
       const response = await signIn(values.email, values.password);
 
       // Assuming your generated client returns a session/token on success
-      if (response.access_token) {
+      if (response) {
         toast.success("Signed in successfully");
         form.reset();
         // Optionally redirect or update auth context here
