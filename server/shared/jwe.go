@@ -222,7 +222,7 @@ func (c *JWEClient) GenerateEncryptedJWT(sub string, tokenType string, customCla
 
 	encHeaders := jwe.NewHeaders()
 	encHeaders.Set(jwk.KeyIDKey, c.encryptionKid)
-	encrypted, err := jwe.Encrypt(signed, jwe.WithKey(c.keyEncAlg, c.encryptionPubKey, jwe.WithProtectedHeaders(encHeaders)), jwe.WithContentEncryption(c.contentEnc))
+	encrypted, err := jwe.Encrypt(signed, jwe.WithKey(c.keyEncAlg, c.encryptionPubKey), jwe.WithProtectedHeaders(encHeaders), jwe.WithContentEncryption(c.contentEnc))
 	if err != nil {
 		return "", err
 	}
