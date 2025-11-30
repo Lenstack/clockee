@@ -453,11 +453,11 @@ func RefreshToken(ctx context.Context, req *dto.RefreshTokenRequest) (*dto.Refre
 		return nil, errors.New("failed to fetch session: " + err.Error())
 	}
 
-	accessToken, err := shared.GenerateJWT(session.UserId, secrets.SecretKey, shared.AccessToken, 15*time.Minute)
+	accessToken, err := jweManager.GenerateEncryptedJWT(session.UserId, "access", nil)
 	if err != nil {
 		return nil, errors.New("failed to generate access token: " + err.Error())
 	}
-	newRefreshToken, err := shared.GenerateJWT(session.UserId, secrets.SecretKey, shared.RefreshToken, 30*24*time.Hour)
+	refreshToken, err := jweManager.GenerateEncryptedJWT(session.UserId, "refresh", nil)
 	if err != nil {
 		return nil, errors.New("failed to generate refresh token: " + err.Error())
 	}
@@ -465,7 +465,7 @@ func RefreshToken(ctx context.Context, req *dto.RefreshTokenRequest) (*dto.Refre
 	_, err = databaseManager.Exec(ctx, `
 		UPDATE sessions SET ip_address = $1, user_agent = $2, access_token = $3, refresh_token = $4, access_token_expires_at = $5, refresh_token_expires_at = $6, updated_at = $7
 		WHERE id = $8`,
-		&ip, &ua, accessToken, newRefreshToken, time.Now().Add(15*time.Minute), time.Now().Add(30*24*time.Hour), time.Now(), session.Id)
+		&ip, &ua, accessToken, refreshToken, time.Now().Add(15*time.Minute), time.Now().Add(30*24*time.Hour), time.Now(), session.Id)
 	if err != nil {
 		return nil, errors.New("failed to update session: " + err.Error())
 	}
@@ -477,7 +477,7 @@ func RefreshToken(ctx context.Context, req *dto.RefreshTokenRequest) (*dto.Refre
 
 	return &dto.RefreshTokenResponse{
 		AccessToken:  accessToken,
-		RefreshToken: newRefreshToken,
+		RefreshToken: refreshToken,
 		ExpiresAt:    time.Now().Add(15 * time.Minute).Unix(),
 	}, nil
 }
