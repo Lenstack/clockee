@@ -11,7 +11,7 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { PRIVATE_ROUTES } from "@/constants/routes";
-import { auth } from "@/lib/auth";
+import { authActions } from "@/lib/auth-config";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
@@ -39,9 +39,8 @@ export const CredentialSignInForm = () => {
   });
 
   async function onSubmit(values: z.infer<typeof CredentialsSignInFormSchema>) {
-    const { signIn } = auth;
     try {
-      const response = await signIn(values.email, values.password);
+      const response = await authActions.signIn(values.email, values.password);
 
       // Assuming your generated client returns a session/token on success
       if (response) {
