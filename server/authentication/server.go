@@ -299,15 +299,20 @@ func SignOut(ctx context.Context, req *dto.SignOutRequest) (*dto.SignOutResponse
 	}
 
 	userIDStr := string(userID)
-
-	// Blacklist tokens
-	err := Blacklist.Set(ctx, req.AccessToken, userIDStr)
-	if err != nil {
-		return nil, errors.New("failed to blacklist access token: " + err.Error())
+	// Blacklist tokens (validate to ensure authenticity before blacklisting)
+	_, err := jweManager.ValidateEncryptedJWT(req.AccessToken, "access")
+	if err == nil {
+		err = Blacklist.Set(ctx, req.AccessToken, userIDStr)
+		if err != nil {
+			return nil, errors.New("failed to blacklist access token: " + err.Error())
+		}
 	}
-	err = Blacklist.Set(ctx, req.RefreshToken, userIDStr)
-	if err != nil {
-		return nil, errors.New("failed to blacklist refresh token: " + err.Error())
+	_, err = jweManager.ValidateEncryptedJWT(req.RefreshToken, "refresh")
+	if err == nil {
+		err = Blacklist.Set(ctx, req.RefreshToken, userIDStr)
+		if err != nil {
+			return nil, errors.New("failed to blacklist refresh token: " + err.Error())
+		}
 	}
 
 	// Delete session from database
