@@ -20,7 +20,7 @@ type RevocationChecker interface {
 
 // IJWEClient defines the interface for JWE operations.
 type IJWEClient interface {
-	GenerateEncryptedJWT(sub string, tokenType string, customClaims map[string]interface{}) (string, error)
+	GenerateEncryptedJWT(sub string, tokenType string, customClaims map[string]any) (string, error)
 	ValidateEncryptedJWT(token string, expectedType string) (jwt.Token, error)
 }
 
