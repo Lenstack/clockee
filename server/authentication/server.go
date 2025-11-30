@@ -27,6 +27,9 @@ var secrets struct {
 	DiscordClientID          string
 	DiscordClientSecret      string
 	DiscordClientRedirectURL string
+	SigningPrivPEM           string
+	EncryptionPubPEM         string
+	DecryptionPrivPEM        string
 }
 
 var (
@@ -38,7 +41,7 @@ var (
 	databaseManager = sqldb.NewDatabase("clockee", sqldb.DatabaseConfig{Migrations: "./migrations"})
 	cacheManager    = cache.NewCluster("cache-sessions", cache.ClusterConfig{EvictionPolicy: cache.AllKeysLRU})
 	oauthManager    = shared.NewOAuthClient(shared.OAuthWithProviders(*googleOAuthProvider, *discordOAuthProvider))
-	jweManager      = shared.NewJWEClient()
+	jweManager      = shared.NewJWEClient(shared.WithKeysFromEnv(secrets.SigningPrivPEM, secrets.EncryptionPubPEM, secrets.DecryptionPrivPEM))
 )
 
 var (
