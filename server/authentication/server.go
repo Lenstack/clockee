@@ -427,19 +427,16 @@ func RefreshToken(ctx context.Context, req *dto.RefreshTokenRequest) (*dto.Refre
 	// Extract user agent and IP address from request headers
 	ua := encore.CurrentRequest().Headers.Get("User-Agent")
 	ip := encore.CurrentRequest().Headers.Get("X-Forwarded-For")
-
-	payload, err := shared.ValidateJWT(req.RefreshToken, secrets.SecretKey)
+	// Check if token is blacklisted
+	if _, err := Blacklist.Get(ctx, req.RefreshToken); err == nil {
+		return nil, errors.New("refresh token is blacklisted")
+	}
+	// Validate the JWE token
+	validatedToken, err := jweManager.ValidateEncryptedJWT(req.RefreshToken, "refresh")
 	if err != nil {
 		return nil, errors.New("invalid refresh token: " + err.Error())
 	}
-	if payload.Type != shared.RefreshToken {
-		return nil, errors.New("invalid token type")
-	}
-
-	if _, err = Blacklist.Get(ctx, req.RefreshToken); err == nil {
-		return nil, errors.New("refresh token is blacklisted")
-	}
-
+	userId := validatedToken.Subject()
 	var session entities.Session
 	err = databaseManager.QueryRow(ctx, `
 		SELECT id, user_id, access_token, refresh_token, access_token_expires_at, refresh_token_expires_at
@@ -452,12 +449,11 @@ func RefreshToken(ctx context.Context, req *dto.RefreshTokenRequest) (*dto.Refre
 		}
 		return nil, errors.New("failed to fetch session: " + err.Error())
 	}
-
-	accessToken, err := jweManager.GenerateEncryptedJWT(session.UserId, "access", nil)
+	accessToken, err := jweManager.GenerateEncryptedJWT(userId, "access", nil)
 	if err != nil {
 		return nil, errors.New("failed to generate access token: " + err.Error())
 	}
-	refreshToken, err := jweManager.GenerateEncryptedJWT(session.UserId, "refresh", nil)
+	refreshToken, err := jweManager.GenerateEncryptedJWT(userId, "refresh", nil)
 	if err != nil {
 		return nil, errors.New("failed to generate refresh token: " + err.Error())
 	}
