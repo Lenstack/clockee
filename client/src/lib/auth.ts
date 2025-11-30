@@ -1,34 +1,48 @@
-// lib/auth.ts - Universal Cookie-Based Auth (Next.js 15 Compatible)
+// lib/auth.ts - Universal Iron Session Auth (Framework Agnostic)
 import Client, { BaseURL } from "@/generated/client";
+import { sealData, unsealData } from "iron-session";
 
 const BASE_URL: BaseURL =
   process.env.NEXT_PUBLIC_ENCORE_API_URL || "http://localhost:4000";
 
-const TOKEN_KEYS = {
-  access: "clk_at",
-  refresh: "clk_rt",
-  expires: "clk_exp",
-} as const;
+// -----------------------------------------------------
+// IRON SESSION CONFIGURATION
+// -----------------------------------------------------
+
+const SESSION_OPTIONS = {
+  password:
+    process.env.SESSION_SECRET ||
+    "complex_password_at_least_32_characters_long_required_for_security",
+  cookieName: "clk_session",
+  cookieOptions: {
+    secure: process.env.NODE_ENV === "production",
+    httpOnly: true, // Secure: not accessible via client JS
+    sameSite: "lax" as const,
+    maxAge: 30 * 24 * 60 * 60, // 30 days in seconds
+    path: "/",
+  },
+  ttl: 30 * 24 * 60 * 60, // 30 days in seconds
+};
+
+// Session data structure
+interface SessionData {
+  accessToken: string;
+  refreshToken: string;
+  expiresAt: number;
+  userId?: string;
+}
 
 const EXPIRY_BUFFER_MS = 2 * 60 * 1000;
-
-const COOKIE_OPTIONS = {
-  path: "/",
-  secure: process.env.NODE_ENV === "production",
-  sameSite: "lax" as const,
-  maxAge: 30 * 24 * 60 * 60, // 30 days
-  httpOnly: false, // Must be false for client-side JS access
-};
 
 // -----------------------------------------------------
 // UNIVERSAL COOKIE UTILITIES
 // -----------------------------------------------------
 
 /**
- * Get cookie value (works in browser and middleware)
+ * Get cookie value (works in browser and server)
  */
 function getCookieValue(name: string, cookieString?: string): string | null {
-  // For middleware or when cookie string is provided
+  // For server or when cookie string is provided
   if (cookieString) {
     const value = `; ${cookieString}`;
     const parts = value.split(`; ${name}=`);
@@ -51,17 +65,17 @@ function getCookieValue(name: string, cookieString?: string): string | null {
 }
 
 /**
- * Set cookie (browser only - for client components)
+ * Set cookie (browser only)
  */
-function setCookieBrowser(name: string, value: string): void {
+function setCookieBrowser(name: string, value: string, maxAge: number): void {
   if (typeof document === "undefined") return;
 
   let cookie = `${name}=${value}`;
-  cookie += `; path=${COOKIE_OPTIONS.path}`;
-  cookie += `; max-age=${COOKIE_OPTIONS.maxAge}`;
-  cookie += `; samesite=${COOKIE_OPTIONS.sameSite}`;
+  cookie += `; path=${SESSION_OPTIONS.cookieOptions.path}`;
+  cookie += `; max-age=${maxAge}`;
+  cookie += `; samesite=${SESSION_OPTIONS.cookieOptions.sameSite}`;
 
-  if (COOKIE_OPTIONS.secure) {
+  if (SESSION_OPTIONS.cookieOptions.secure) {
     cookie += "; secure";
   }
 
@@ -77,41 +91,91 @@ function deleteCookieBrowser(name: string): void {
 }
 
 // -----------------------------------------------------
-// TOKEN STORAGE (Browser Cookies)
+// SESSION STORAGE (Iron Session)
 // -----------------------------------------------------
-class CookieStorage {
-  getAll(cookieString?: string) {
-    return {
-      accessToken: getCookieValue(TOKEN_KEYS.access, cookieString),
-      refreshToken: getCookieValue(TOKEN_KEYS.refresh, cookieString),
-      expiresAt: Number(
-        getCookieValue(TOKEN_KEYS.expires, cookieString) || "0",
-      ),
-    };
-  }
 
-  setTokens(data: {
+class IronSessionStorage {
+  /**
+   * Seal and store session data (client-side)
+   */
+  async setSession(data: {
     access_token: string;
     refresh_token: string;
     expires_at: number;
-  }): void {
-    setCookieBrowser(TOKEN_KEYS.access, data.access_token);
-    setCookieBrowser(TOKEN_KEYS.refresh, data.refresh_token);
-    setCookieBrowser(TOKEN_KEYS.expires, String(data.expires_at));
+  }): Promise<void> {
+    if (typeof document === "undefined") {
+      throw new Error("setSession can only be called client-side");
+    }
+
+    const sessionData: SessionData = {
+      accessToken: data.access_token,
+      refreshToken: data.refresh_token,
+      expiresAt: data.expires_at,
+      userId: this.extractUserId(data.access_token),
+    };
+
+    const sealed = await sealData(sessionData, {
+      password: SESSION_OPTIONS.password,
+      ttl: SESSION_OPTIONS.ttl,
+    });
+
+    setCookieBrowser(
+      SESSION_OPTIONS.cookieName,
+      sealed,
+      SESSION_OPTIONS.cookieOptions.maxAge,
+    );
   }
 
-  clearAll(): void {
-    deleteCookieBrowser(TOKEN_KEYS.access);
-    deleteCookieBrowser(TOKEN_KEYS.refresh);
-    deleteCookieBrowser(TOKEN_KEYS.expires);
+  /**
+   * Unseal and get session data
+   */
+  async getSession(cookieString?: string): Promise<SessionData | null> {
+    const sealed = getCookieValue(SESSION_OPTIONS.cookieName, cookieString);
+    if (!sealed) return null;
+
+    try {
+      const data = await unsealData<SessionData>(sealed, {
+        password: SESSION_OPTIONS.password,
+        ttl: SESSION_OPTIONS.ttl,
+      });
+
+      return data;
+    } catch (err) {
+      console.warn("Failed to unseal session:", err);
+      return null;
+    }
+  }
+
+  /**
+   * Clear session (client-side)
+   */
+  clearSession(): void {
+    if (typeof document === "undefined") return;
+    deleteCookieBrowser(SESSION_OPTIONS.cookieName);
+  }
+
+  /**
+   * Extract user ID from JWT token
+   */
+  private extractUserId(token: string): string | undefined {
+    try {
+      const parts = token.split(".");
+      if (parts.length !== 3) return undefined;
+
+      const payload = JSON.parse(atob(parts[1]));
+      return payload.user_id || payload.sub || undefined;
+    } catch {
+      return undefined;
+    }
   }
 }
 
-const storage = new CookieStorage();
+const storage = new IronSessionStorage();
 
 // -----------------------------------------------------
 // TOKEN REFRESH
 // -----------------------------------------------------
+
 let isRefreshing = false;
 let refreshWaiters: ((t: string | null) => void)[] = [];
 
@@ -126,7 +190,9 @@ function notifyRefreshed(token: string | null) {
   refreshWaiters = [];
 }
 
-async function refreshAccessToken(): Promise<string | null> {
+async function refreshAccessToken(
+  cookieString?: string,
+): Promise<string | null> {
   if (isRefreshing) {
     return waitForRefresh();
   }
@@ -134,26 +200,29 @@ async function refreshAccessToken(): Promise<string | null> {
   isRefreshing = true;
 
   try {
-    const { refreshToken } = storage.getAll();
+    const session = await storage.getSession(cookieString);
 
-    if (!refreshToken) {
+    if (!session?.refreshToken) {
       throw new Error("No refresh token available");
     }
 
     const client = new Client(BASE_URL);
     const response = await client.authentication.RefreshToken({
-      refresh_token: refreshToken,
+      refresh_token: session.refreshToken,
     });
 
-    storage.setTokens(response);
-    notifyRefreshed(response.access_token);
+    // Update session on client-side
+    if (typeof document !== "undefined") {
+      await storage.setSession(response);
+    }
 
+    notifyRefreshed(response.access_token);
     return response.access_token;
   } catch (err: any) {
-    console.warn("Refresh failed, clearing tokens", err);
+    console.warn("Refresh failed, clearing session", err);
 
     if (err?.status === 401 || err?.code === "unauthenticated") {
-      storage.clearAll();
+      storage.clearSession();
     }
 
     notifyRefreshed(null);
@@ -166,76 +235,76 @@ async function refreshAccessToken(): Promise<string | null> {
 // -----------------------------------------------------
 // GET AUTH TOKEN (Auto-refresh if needed)
 // -----------------------------------------------------
-async function getAuthToken(): Promise<string | undefined> {
-  const { accessToken, expiresAt } = storage.getAll();
 
-  if (!accessToken) return;
+async function getAuthToken(
+  cookieString?: string,
+): Promise<string | undefined> {
+  const session = await storage.getSession(cookieString);
 
-  if (accessToken.length < 10) {
-    storage.clearAll();
-    return;
+  if (!session?.accessToken) return undefined;
+
+  if (session.accessToken.length < 10) {
+    storage.clearSession();
+    return undefined;
   }
 
   const now = Date.now();
-  const exp = expiresAt * 1000;
+  const exp = session.expiresAt * 1000;
 
   if (now >= exp - EXPIRY_BUFFER_MS) {
-    const token = await refreshAccessToken();
+    const token = await refreshAccessToken(cookieString);
     return token || undefined;
   }
 
-  return accessToken;
+  return session.accessToken;
 }
 
 // -----------------------------------------------------
 // MIDDLEWARE HELPER (Edge Runtime Compatible)
 // -----------------------------------------------------
+
 /**
  * Check authentication from request cookies
- * Use ONLY in middleware (Edge Runtime)
+ * Use in middleware (Edge Runtime)
  */
-export function isAuthenticatedFromRequest(request: Request): boolean {
+export async function isAuthenticatedFromRequest(
+  request: Request,
+): Promise<boolean> {
   const cookieHeader = request.headers.get("cookie");
   if (!cookieHeader) return false;
 
-  const { accessToken, expiresAt } = storage.getAll(cookieHeader);
+  const session = await storage.getSession(cookieHeader);
+  if (!session?.accessToken) return false;
 
-  if (!accessToken) return false;
-  return Date.now() < expiresAt * 1000;
+  return Date.now() < session.expiresAt * 1000;
 }
 
 /**
  * Get user ID from request cookies (for middleware)
  * Returns null if not authenticated
  */
-export function getUserIdFromRequest(request: Request): string | null {
-  if (!isAuthenticatedFromRequest(request)) return null;
-
+export async function getUserIdFromRequest(
+  request: Request,
+): Promise<string | null> {
   const cookieHeader = request.headers.get("cookie");
   if (!cookieHeader) return null;
 
-  const { accessToken } = storage.getAll(cookieHeader);
-  if (!accessToken) return null;
+  const session = await storage.getSession(cookieHeader);
+  if (!session?.accessToken) return null;
 
-  try {
-    // Decode JWT (simple base64 decode of payload)
-    const parts = accessToken.split(".");
-    if (parts.length !== 3) return null;
+  if (Date.now() >= session.expiresAt * 1000) return null;
 
-    const payload = JSON.parse(atob(parts[1]));
-    return payload.user_id || payload.sub || null;
-  } catch {
-    return null;
-  }
+  return session.userId || null;
 }
 
 // -----------------------------------------------------
 // PUBLIC AUTH API
 // -----------------------------------------------------
+
 export const useAuth = {
   /**
    * Sign in with email and password
-   * Sets auth cookies automatically (CLIENT SIDE ONLY)
+   * Sets auth session automatically (CLIENT SIDE ONLY)
    */
   async signIn(params: {
     email: string;
@@ -250,13 +319,13 @@ export const useAuth = {
       two_factor_code: params.twoFactorCode || "",
     });
 
-    storage.setTokens(response);
+    await storage.setSession(response);
     return response;
   },
 
   /**
    * Sign up with name, email and password
-   * Auto-login and set cookies (CLIENT SIDE ONLY)
+   * Auto-login and set session (CLIENT SIDE ONLY)
    */
   async signUp(params: { name: string; email: string; password: string }) {
     const client = new Client(BASE_URL);
@@ -274,44 +343,44 @@ export const useAuth = {
 
   /**
    * Verify magic link token
-   * Sets auth cookies automatically (CLIENT SIDE ONLY)
+   * Sets auth session automatically (CLIENT SIDE ONLY)
    */
   async verifyMagicLink(token: string) {
     const client = new Client(BASE_URL);
     const response = await client.authentication.MagicLinkVerify({ token });
-    storage.setTokens(response);
+    await storage.setSession(response);
     return response;
   },
 
   /**
-   * Sign out - blacklist tokens and clear cookies
+   * Sign out - blacklist tokens and clear session
    */
   async signOut() {
-    const { accessToken, refreshToken } = storage.getAll();
+    const session = await storage.getSession();
 
-    if (accessToken && refreshToken) {
+    if (session?.accessToken && session?.refreshToken) {
       const client = new Client(BASE_URL);
 
       try {
         await client.authentication.SignOut({
-          access_token: accessToken,
-          refresh_token: refreshToken,
+          access_token: session.accessToken,
+          refresh_token: session.refreshToken,
         });
       } catch (err) {
         console.warn("SignOut API failed, continuing with cleanup", err);
       }
     }
 
-    storage.clearAll();
+    storage.clearSession();
   },
 
   /**
    * Get authenticated client instance
-   * Automatically includes auth token from cookies
+   * Automatically includes auth token from session
    */
-  getClient(): Client {
+  getClient(cookieString?: string): Client {
     return new Client(BASE_URL, {
-      auth: () => getAuthToken(),
+      auth: () => getAuthToken(cookieString),
     });
   },
 
@@ -319,14 +388,14 @@ export const useAuth = {
    * Get current session information
    * Works in client components and server actions
    */
-  async getSession() {
+  async getSession(cookieString?: string) {
     try {
-      const client = this.getClient();
+      const client = this.getClient(cookieString);
       const session = await client.authentication.Me();
       return session;
     } catch (err: any) {
       if (err?.status === 401 || err?.code === "unauthenticated") {
-        storage.clearAll();
+        storage.clearSession();
       }
       return null;
     }
@@ -334,22 +403,22 @@ export const useAuth = {
 
   /**
    * Check if user is authenticated (client-side)
-   * Reads from cookies
+   * Reads from session
    */
-  isAuthenticated(): boolean {
+  async isAuthenticated(): Promise<boolean> {
     if (typeof document === "undefined") return false;
 
-    const { accessToken, expiresAt } = storage.getAll();
-    if (!accessToken) return false;
+    const session = await storage.getSession();
+    if (!session?.accessToken) return false;
 
-    return Date.now() < expiresAt * 1000;
+    return Date.now() < session.expiresAt * 1000;
   },
 
   /**
    * Get current user
    */
-  async getUser() {
-    const session = await this.getSession();
+  async getUser(cookieString?: string) {
+    const session = await this.getSession(cookieString);
     return session?.user || null;
   },
 
@@ -389,69 +458,90 @@ export const useAuth = {
   },
 
   /**
-   * Get raw tokens (for debugging)
+   * Get raw session data (for debugging)
    */
-  getTokens() {
-    return storage.getAll();
+  async getSessionData(cookieString?: string) {
+    return storage.getSession(cookieString);
   },
 };
 
 // -----------------------------------------------------
-// SERVER ACTION HELPERS (Next.js 15+)
+// SERVER ACTION HELPERS (Next.js, SvelteKit, etc.)
 // -----------------------------------------------------
 
 /**
- * Set auth cookies in Server Action
+ * Set auth session in Server Action
  * Use this in Server Actions after successful authentication
  *
- * @example
+ * @example Next.js
  * "use server"
- * import { setAuthCookies } from "@/lib/auth"
+ * import { setAuthSession } from "@/lib/auth"
  *
  * export async function loginAction(formData: FormData) {
  *   const response = await client.authentication.SignIn({...})
- *   await setAuthCookies(response)
+ *   await setAuthSession(response)
  * }
  */
-export async function setAuthCookies(data: {
+export async function setAuthSession(data: {
   access_token: string;
   refresh_token: string;
   expires_at: number;
 }) {
-  // Dynamically import cookies only when needed (server-side)
-  const { cookies } = await import("next/headers");
-  const cookieStore = await cookies();
+  const sessionData: SessionData = {
+    accessToken: data.access_token,
+    refreshToken: data.refresh_token,
+    expiresAt: data.expires_at,
+  };
 
-  cookieStore.set(TOKEN_KEYS.access, data.access_token, COOKIE_OPTIONS);
-  cookieStore.set(TOKEN_KEYS.refresh, data.refresh_token, COOKIE_OPTIONS);
-  cookieStore.set(TOKEN_KEYS.expires, String(data.expires_at), COOKIE_OPTIONS);
+  const sealed = await sealData(sessionData, {
+    password: SESSION_OPTIONS.password,
+    ttl: SESSION_OPTIONS.ttl,
+  });
+
+  // Dynamically import cookies only when needed (server-side)
+  try {
+    const { cookies } = await import("next/headers");
+    const cookieStore = await cookies();
+
+    cookieStore.set(
+      SESSION_OPTIONS.cookieName,
+      sealed,
+      SESSION_OPTIONS.cookieOptions,
+    );
+  } catch {
+    // Fallback: return sealed data for manual cookie setting
+    return sealed;
+  }
 }
 
 /**
- * Clear auth cookies in Server Action
+ * Clear auth session in Server Action
  * Use this in Server Actions for sign out
  *
- * @example
+ * @example Next.js
  * "use server"
- * import { clearAuthCookies } from "@/lib/auth"
+ * import { clearAuthSession } from "@/lib/auth"
  *
  * export async function logoutAction() {
- *   await clearAuthCookies()
+ *   await clearAuthSession()
  * }
  */
-export async function clearAuthCookies() {
-  const { cookies } = await import("next/headers");
-  const cookieStore = await cookies();
+export async function clearAuthSession() {
+  try {
+    const { cookies } = await import("next/headers");
+    const cookieStore = await cookies();
 
-  cookieStore.delete(TOKEN_KEYS.access);
-  cookieStore.delete(TOKEN_KEYS.refresh);
-  cookieStore.delete(TOKEN_KEYS.expires);
+    cookieStore.delete(SESSION_OPTIONS.cookieName);
+  } catch {
+    // Fallback: return null for manual cookie deletion
+    return null;
+  }
 }
 
 /**
  * Get session from Server Component or Server Action
  *
- * @example
+ * @example Next.js
  * import { getServerSession } from "@/lib/auth"
  *
  * export default async function Page() {
@@ -465,18 +555,47 @@ export async function getServerSession() {
     const { cookies } = await import("next/headers");
     const cookieStore = await cookies();
 
-    const accessToken = cookieStore.get(TOKEN_KEYS.access)?.value;
-    if (!accessToken) return null;
+    const sealed = cookieStore.get(SESSION_OPTIONS.cookieName)?.value;
+    if (!sealed) return null;
+
+    const sessionData = await unsealData<SessionData>(sealed, {
+      password: SESSION_OPTIONS.password,
+      ttl: SESSION_OPTIONS.ttl,
+    });
+
+    if (!sessionData?.accessToken) return null;
 
     const client = new Client(BASE_URL, {
-      auth: () => Promise.resolve(accessToken),
+      auth: () => Promise.resolve(sessionData.accessToken),
     });
 
     return await client.authentication.Me();
   } catch (err: any) {
     if (err?.status === 401 || err?.code === "unauthenticated") {
-      await clearAuthCookies();
+      await clearAuthSession();
     }
+    return null;
+  }
+}
+
+/**
+ * Get server session data (without API call)
+ * Useful for getting tokens directly
+ */
+export async function getServerSessionData(): Promise<SessionData | null> {
+  try {
+    const { cookies } = await import("next/headers");
+    const cookieStore = await cookies();
+
+    const sealed = cookieStore.get(SESSION_OPTIONS.cookieName)?.value;
+    if (!sealed) return null;
+
+    return await unsealData<SessionData>(sealed, {
+      password: SESSION_OPTIONS.password,
+      ttl: SESSION_OPTIONS.ttl,
+    });
+  } catch (err) {
+    console.warn("Failed to get server session data:", err);
     return null;
   }
 }
@@ -484,5 +603,5 @@ export async function getServerSession() {
 // Type exports
 export type Session = Awaited<ReturnType<typeof useAuth.getSession>>;
 export type User = NonNullable<Session>["user"];
-export type SessionData = NonNullable<Session>["session"];
+export type SessionDataType = NonNullable<Session>["session"];
 export type Subscription = NonNullable<Session>["subscription"];
