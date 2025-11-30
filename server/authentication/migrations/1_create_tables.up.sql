@@ -97,7 +97,7 @@ CREATE TABLE sessions (
     user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     access_token TEXT NOT NULL UNIQUE,
     refresh_token TEXT NOT NULL UNIQUE,
-    ip_address INET,
+    ip_address TEXT,
     user_agent TEXT,
     impersonated_by UUID REFERENCES users(id) ON DELETE SET NULL,
     active_organization_id UUID,
