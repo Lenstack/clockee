@@ -4,4 +4,4 @@ encore.gen.cue
 .secrets.local.cue
 /encore.gen
 .idea
-.certs
+./certs
