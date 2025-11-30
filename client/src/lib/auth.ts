@@ -1,5 +1,4 @@
 import { getIronSession, IronSession, SessionOptions } from "iron-session";
-import { cookies } from "next/headers";
 import Client from "@/generated/client"; // Your generated Encore client
 
 // ============================================================================
@@ -78,8 +77,8 @@ export class AuthManager {
    * Get the current session (server-side only)
    */
   async getSession(): Promise<IronSession<SessionData>> {
-    const cookieStore = await cookies();
-    return getIronSession<SessionData>(cookieStore, this.sessionOptions);
+    const { cookies } = await import("next/headers");
+    return getIronSession<SessionData>(await cookies(), this.sessionOptions);
   }
 
   /**
