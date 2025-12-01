@@ -33,7 +33,7 @@ type JWTClient struct {
 	signingPubKey     jwk.Key
 	signingKid        string
 	signingAlg        jwa.SignatureAlgorithm
-	revocationChecker RevocationChecker
+	revocationChecker IJWTRevocationChecker
 	clockSkew         time.Duration
 	accessTTL         time.Duration
 	refreshTTL        time.Duration
@@ -92,7 +92,7 @@ func JWTWithRefreshTTL(ttl time.Duration) JWTClientOption {
 	return func(c *JWTClient) { c.refreshTTL = ttl }
 }
 
-func JWTWithRevocationChecker(rc RevocationChecker) JWTClientOption {
+func JWTWithRevocationChecker(rc IJWTRevocationChecker) JWTClientOption {
 	return func(c *JWTClient) { c.revocationChecker = rc }
 }
 

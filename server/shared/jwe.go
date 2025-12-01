@@ -13,7 +13,7 @@ import (
 )
 
 // RevocationChecker is an interface for checking if a token is revoked via jti.
-type RevocationChecker interface {
+type IJWERevocationChecker interface {
 	IsRevoked(jti string) bool
 }
 
@@ -39,7 +39,7 @@ type JWEClient struct {
 	signingAlg        jwa.SignatureAlgorithm
 	keyEncAlg         jwa.KeyEncryptionAlgorithm
 	contentEnc        jwa.ContentEncryptionAlgorithm
-	revocationChecker RevocationChecker
+	revocationChecker IJWERevocationChecker
 	clockSkew         time.Duration
 	accessTTL         time.Duration
 	refreshTTL        time.Duration
@@ -61,28 +61,28 @@ func NewJWEClient(options ...JWEClientOption) *JWEClient {
 	return client
 }
 
-// WithIssuer sets the issuer claim.
-func WithIssuer(iss string) JWEClientOption {
+// JWEWithIssuer sets the issuer claim.
+func JWEWithIssuer(iss string) JWEClientOption {
 	return func(c *JWEClient) { c.issuer = iss }
 }
 
-// WithAudience sets the audience claim.
-func WithAudience(aud string) JWEClientOption {
+// JWEWithAudience sets the audience claim.
+func JWEWithAudience(aud string) JWEClientOption {
 	return func(c *JWEClient) { c.audience = aud }
 }
 
-// WithSigningKid sets the kid for signing keys.
-func WithSigningKid(kid string) JWEClientOption {
+// JWEWithSigningKid sets the kid for signing keys.
+func JWEWithSigningKid(kid string) JWEClientOption {
 	return func(c *JWEClient) { c.signingKid = kid }
 }
 
-// WithEncryptionKid sets the kid for encryption keys.
-func WithEncryptionKid(kid string) JWEClientOption {
+// JWEWithEncryptionKid sets the kid for encryption keys.
+func JWEWithEncryptionKid(kid string) JWEClientOption {
 	return func(c *JWEClient) { c.encryptionKid = kid }
 }
 
-// WithSigningAlg sets the signing algorithm (must be RS256 or ES256).
-func WithSigningAlg(alg jwa.SignatureAlgorithm) JWEClientOption {
+// JWEWithSigningAlg sets the signing algorithm (must be RS256 or ES256).
+func JWEWithSigningAlg(alg jwa.SignatureAlgorithm) JWEClientOption {
 	return func(c *JWEClient) {
 		if alg != jwa.RS256 && alg != jwa.ES256 {
 			panic("invalid signing algorithm; must be RS256 or ES256")
@@ -91,8 +91,8 @@ func WithSigningAlg(alg jwa.SignatureAlgorithm) JWEClientOption {
 	}
 }
 
-// WithKeyEncAlg sets the key encryption algorithm (must be RSA-OAEP-256 or ECDH-ES+A256KW).
-func WithKeyEncAlg(alg jwa.KeyEncryptionAlgorithm) JWEClientOption {
+// JWEWithKeyEncAlg sets the key encryption algorithm (must be RSA-OAEP-256 or ECDH-ES+A256KW).
+func JWEWithKeyEncAlg(alg jwa.KeyEncryptionAlgorithm) JWEClientOption {
 	return func(c *JWEClient) {
 		if alg != jwa.RSA_OAEP_256 && alg != jwa.ECDH_ES_A256KW {
 			panic("invalid key encryption algorithm; must be RSA-OAEP-256 or ECDH-ES+A256KW")
@@ -101,8 +101,8 @@ func WithKeyEncAlg(alg jwa.KeyEncryptionAlgorithm) JWEClientOption {
 	}
 }
 
-// WithContentEnc sets the content encryption (must be A256GCM).
-func WithContentEnc(enc jwa.ContentEncryptionAlgorithm) JWEClientOption {
+// JWEWithContentEnc sets the content encryption (must be A256GCM).
+func JWEWithContentEnc(enc jwa.ContentEncryptionAlgorithm) JWEClientOption {
 	return func(c *JWEClient) {
 		if enc != jwa.A256GCM {
 			panic("invalid content encryption; must be A256GCM")
@@ -111,28 +111,28 @@ func WithContentEnc(enc jwa.ContentEncryptionAlgorithm) JWEClientOption {
 	}
 }
 
-// WithClockSkew sets the acceptable clock skew.
-func WithClockSkew(skew time.Duration) JWEClientOption {
+// JWEWithClockSkew sets the acceptable clock skew.
+func JWEWithClockSkew(skew time.Duration) JWEClientOption {
 	return func(c *JWEClient) { c.clockSkew = skew }
 }
 
-// WithAccessTTL sets the access token TTL.
-func WithAccessTTL(ttl time.Duration) JWEClientOption {
+// JWEWithAccessTTL sets the access token TTL.
+func JWEWithAccessTTL(ttl time.Duration) JWEClientOption {
 	return func(c *JWEClient) { c.accessTTL = ttl }
 }
 
-// WithRefreshTTL sets the refresh token TTL.
-func WithRefreshTTL(ttl time.Duration) JWEClientOption {
+// JWEWithRefreshTTL sets the refresh token TTL.
+func JWEWithRefreshTTL(ttl time.Duration) JWEClientOption {
 	return func(c *JWEClient) { c.refreshTTL = ttl }
 }
 
-// WithRevocationChecker sets the revocation checker.
-func WithRevocationChecker(rc RevocationChecker) JWEClientOption {
+// JWEWithRevocationChecker sets the revocation checker.
+func JWEWithRevocationChecker(rc IJWERevocationChecker) JWEClientOption {
 	return func(c *JWEClient) { c.revocationChecker = rc }
 }
 
-// WithSigningPrivateKeyPEM loads signing private key from PEM string (securely from env/vault in prod).
-func WithSigningPrivateKeyPEM(pem string) JWEClientOption {
+// JWEWithSigningPrivateKeyPEM loads signing private key from PEM string (securely from env/vault in prod).
+func JWEWithSigningPrivateKeyPEM(pem string) JWEClientOption {
 	return func(c *JWEClient) {
 		key, err := jwk.ParseKey([]byte(pem), jwk.WithPEM(true))
 		if err != nil {
@@ -150,8 +150,8 @@ func WithSigningPrivateKeyPEM(pem string) JWEClientOption {
 	}
 }
 
-// WithEncryptionPublicKeyPEM loads encryption public key from PEM string.
-func WithEncryptionPublicKeyPEM(pem string) JWEClientOption {
+// JWEWithEncryptionPublicKeyPEM loads encryption public key from PEM string.
+func JWEWithEncryptionPublicKeyPEM(pem string) JWEClientOption {
 	return func(c *JWEClient) {
 		key, err := jwk.ParseKey([]byte(pem), jwk.WithPEM(true))
 		if err != nil {
@@ -164,8 +164,8 @@ func WithEncryptionPublicKeyPEM(pem string) JWEClientOption {
 	}
 }
 
-// WithDecryptionPrivateKeyPEM loads decryption private key from PEM string.
-func WithDecryptionPrivateKeyPEM(pem string) JWEClientOption {
+// JWEWithDecryptionPrivateKeyPEM loads decryption private key from PEM string.
+func JWEWithDecryptionPrivateKeyPEM(pem string) JWEClientOption {
 	return func(c *JWEClient) {
 		key, err := jwk.ParseKey([]byte(pem), jwk.WithPEM(true))
 		if err != nil {
@@ -175,12 +175,12 @@ func WithDecryptionPrivateKeyPEM(pem string) JWEClientOption {
 	}
 }
 
-// WithKeysFromEnv loads keys from environment variables (example; use Vault/KMS in prod).
-func WithKeysFromEnv(signing, encryption, decryption string) JWEClientOption {
+// JWEWithKeysFromEnv loads keys from environment variables (example; use Vault/KMS in prod).
+func JWEWithKeysFromEnv(signing, encryption, decryption string) JWEClientOption {
 	return func(c *JWEClient) {
-		WithSigningPrivateKeyPEM(signing)(c)
-		WithEncryptionPublicKeyPEM(encryption)(c)
-		WithDecryptionPrivateKeyPEM(decryption)(c)
+		JWEWithSigningPrivateKeyPEM(signing)(c)
+		JWEWithEncryptionPublicKeyPEM(encryption)(c)
+		JWEWithDecryptionPrivateKeyPEM(decryption)(c)
 	}
 }
 
