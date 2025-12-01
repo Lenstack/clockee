@@ -41,7 +41,7 @@ var (
 	databaseManager = sqldb.NewDatabase("clockee", sqldb.DatabaseConfig{Migrations: "./migrations"})
 	cacheManager    = cache.NewCluster("cache-sessions", cache.ClusterConfig{EvictionPolicy: cache.AllKeysLRU})
 	oauthManager    = shared.NewOAuthClient(shared.OAuthWithProviders(*googleOAuthProvider, *discordOAuthProvider))
-	jweManager      = shared.NewJWEClient(shared.WithKeysFromEnv(secrets.SigningPrivPEM, secrets.EncryptionPubPEM, secrets.DecryptionPrivPEM))
+	jweManager      = shared.NewJWEClient(shared.JWEWithKeysFromEnv(secrets.SigningPrivPEM, secrets.EncryptionPubPEM, secrets.DecryptionPrivPEM))
 )
 
 var (
