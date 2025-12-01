@@ -436,7 +436,7 @@ func RefreshToken(ctx context.Context, req *dto.RefreshTokenRequest) (*dto.Refre
 	if err != nil {
 		return nil, errors.New("invalid refresh token: " + err.Error())
 	}
-	
+
 	userId := validatedToken.Subject()
 	var session entities.Session
 	err = databaseManager.QueryRow(ctx, `
@@ -450,6 +450,7 @@ func RefreshToken(ctx context.Context, req *dto.RefreshTokenRequest) (*dto.Refre
 		}
 		return nil, errors.New("failed to fetch session: " + err.Error())
 	}
+
 	accessToken, err := jwtManager.GenerateJWT(userId, "access", nil)
 	if err != nil {
 		return nil, errors.New("failed to generate access token: " + err.Error())
