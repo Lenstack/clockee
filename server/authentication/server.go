@@ -425,15 +425,18 @@ func RefreshToken(ctx context.Context, req *dto.RefreshTokenRequest) (*dto.Refre
 	// Extract user agent and IP address from request headers
 	ua := encore.CurrentRequest().Headers.Get("User-Agent")
 	ip := encore.CurrentRequest().Headers.Get("X-Forwarded-For")
+
 	// Check if token is blacklisted
 	if _, err := Blacklist.Get(ctx, req.RefreshToken); err == nil {
 		return nil, errors.New("refresh token is blacklisted")
 	}
-	// Validate the JWE token
+
+	// Validate the JWT token
 	validatedToken, err := jwtManager.ValidateJWT(req.RefreshToken, "refresh")
 	if err != nil {
 		return nil, errors.New("invalid refresh token: " + err.Error())
 	}
+	
 	userId := validatedToken.Subject()
 	var session entities.Session
 	err = databaseManager.QueryRow(ctx, `
