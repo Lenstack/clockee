@@ -43,9 +43,9 @@ type JWTClient struct {
 func NewJWTClient(options ...JWTClientOption) *JWTClient {
 	client := &JWTClient{
 		signingAlg: jwa.ES256,           // Default: ECDSA P-256 (recommended)
-		clockSkew:  10 * time.Second,    // Generous but safe
-		accessTTL:  15 * time.Minute,    // Short-lived access tokens
-		refreshTTL: 30 * 24 * time.Hour, // Refresh up to 30 days
+		clockSkew:  5 * time.Second,     // Generous but safe
+		accessTTL:  10 * time.Minute,    // Short-lived access tokens
+		refreshTTL: 14 * 24 * time.Hour, // Refresh up to 30 days
 	}
 
 	for _, opt := range options {
@@ -169,6 +169,7 @@ func (c *JWTClient) ValidateJWT(tokenStr string, expectedType string) (jwt.Token
 	// Parse into jwt.Token and validate standard claims
 	parsed, err := jwt.Parse(verified,
 		jwt.WithValidate(true),
+		jwt.WithVerify(false),
 		jwt.WithIssuer(c.issuer),
 		jwt.WithAudience(c.audience),
 		jwt.WithAcceptableSkew(c.clockSkew),
