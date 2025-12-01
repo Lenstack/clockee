@@ -28,8 +28,6 @@ var secrets struct {
 	DiscordClientSecret      string
 	DiscordClientRedirectURL string
 	SigningPrivPEM           string
-	EncryptionPubPEM         string
-	DecryptionPrivPEM        string
 }
 
 var (
@@ -41,7 +39,7 @@ var (
 	databaseManager = sqldb.NewDatabase("clockee", sqldb.DatabaseConfig{Migrations: "./migrations"})
 	cacheManager    = cache.NewCluster("cache-sessions", cache.ClusterConfig{EvictionPolicy: cache.AllKeysLRU})
 	oauthManager    = shared.NewOAuthClient(shared.OAuthWithProviders(*googleOAuthProvider, *discordOAuthProvider))
-	jweManager      = shared.NewJWEClient(shared.JWEWithKeysFromEnv(secrets.SigningPrivPEM, secrets.EncryptionPubPEM, secrets.DecryptionPrivPEM))
+	jwtManager      = shared.NewJWTClient(shared.JWTWithSigningPrivateKeyPEM(secrets.SigningPrivPEM))
 )
 
 var (
@@ -61,8 +59,8 @@ func AuthenticationHandler(ctx context.Context, access_token string) (auth.UID, 
 	if _, err := Blacklist.Get(ctx, access_token); err == nil {
 		return "", errors.New("token is blacklisted")
 	}
-	// Validate the JWE token
-	token, err := jweManager.ValidateEncryptedJWT(access_token, "access")
+	// Validate the JWT token
+	token, err := jwtManager.ValidateJWT(access_token, "access")
 	if err != nil {
 		return "", err
 	}
@@ -225,11 +223,11 @@ func SignIn(ctx context.Context, req *dto.SignInRequest) (*dto.SignInResponse, e
 		}
 	}
 
-	accessToken, err := jweManager.GenerateEncryptedJWT(user.Id, "access", nil)
+	accessToken, err := jwtManager.GenerateJWT(user.Id, "access", nil)
 	if err != nil {
 		return nil, errors.New("failed to generate access token: " + err.Error())
 	}
-	refreshToken, err := jweManager.GenerateEncryptedJWT(user.Id, "refresh", nil)
+	refreshToken, err := jwtManager.GenerateJWT(user.Id, "refresh", nil)
 	if err != nil {
 		return nil, errors.New("failed to generate refresh token: " + err.Error())
 	}
@@ -300,14 +298,14 @@ func SignOut(ctx context.Context, req *dto.SignOutRequest) (*dto.SignOutResponse
 
 	userIDStr := string(userID)
 	// Blacklist tokens (validate to ensure authenticity before blacklisting)
-	_, err := jweManager.ValidateEncryptedJWT(req.AccessToken, "access")
+	_, err := jwtManager.ValidateJWT(req.AccessToken, "access")
 	if err == nil {
 		err = Blacklist.Set(ctx, req.AccessToken, userIDStr)
 		if err != nil {
 			return nil, errors.New("failed to blacklist access token: " + err.Error())
 		}
 	}
-	_, err = jweManager.ValidateEncryptedJWT(req.RefreshToken, "refresh")
+	_, err = jwtManager.ValidateJWT(req.RefreshToken, "refresh")
 	if err == nil {
 		err = Blacklist.Set(ctx, req.RefreshToken, userIDStr)
 		if err != nil {
@@ -432,7 +430,7 @@ func RefreshToken(ctx context.Context, req *dto.RefreshTokenRequest) (*dto.Refre
 		return nil, errors.New("refresh token is blacklisted")
 	}
 	// Validate the JWE token
-	validatedToken, err := jweManager.ValidateEncryptedJWT(req.RefreshToken, "refresh")
+	validatedToken, err := jwtManager.ValidateJWT(req.RefreshToken, "refresh")
 	if err != nil {
 		return nil, errors.New("invalid refresh token: " + err.Error())
 	}
@@ -449,11 +447,11 @@ func RefreshToken(ctx context.Context, req *dto.RefreshTokenRequest) (*dto.Refre
 		}
 		return nil, errors.New("failed to fetch session: " + err.Error())
 	}
-	accessToken, err := jweManager.GenerateEncryptedJWT(userId, "access", nil)
+	accessToken, err := jwtManager.GenerateJWT(userId, "access", nil)
 	if err != nil {
 		return nil, errors.New("failed to generate access token: " + err.Error())
 	}
-	refreshToken, err := jweManager.GenerateEncryptedJWT(userId, "refresh", nil)
+	refreshToken, err := jwtManager.GenerateJWT(userId, "refresh", nil)
 	if err != nil {
 		return nil, errors.New("failed to generate refresh token: " + err.Error())
 	}
@@ -807,11 +805,11 @@ func MagicLinkVerify(ctx context.Context, req *dto.MagicLinkVerifyRequest) (*dto
 		return nil, errors.New("failed to delete verification: " + err.Error())
 	}
 
-	accessToken, err := jweManager.GenerateEncryptedJWT(user.Id, "access", nil)
+	accessToken, err := jwtManager.GenerateJWT(user.Id, "access", nil)
 	if err != nil {
 		return nil, errors.New("failed to generate access token: " + err.Error())
 	}
-	refreshToken, err := jweManager.GenerateEncryptedJWT(user.Id, "refresh", nil)
+	refreshToken, err := jwtManager.GenerateJWT(user.Id, "refresh", nil)
 	if err != nil {
 		return nil, errors.New("failed to generate refresh token: " + err.Error())
 	}
@@ -932,11 +930,11 @@ func SignInSocialCallback(ctx context.Context, provider string, req *dto.SignInS
 		}
 	}
 
-	accessToken, err := jweManager.GenerateEncryptedJWT(user.Id, "access", nil)
+	accessToken, err := jwtManager.GenerateJWT(user.Id, "access", nil)
 	if err != nil {
 		return nil, errors.New("failed to generate access token: " + err.Error())
 	}
-	refreshToken, err := jweManager.GenerateEncryptedJWT(user.Id, "refresh", nil)
+	refreshToken, err := jwtManager.GenerateJWT(user.Id, "refresh", nil)
 	if err != nil {
 		return nil, errors.New("failed to generate refresh token: " + err.Error())
 	}
