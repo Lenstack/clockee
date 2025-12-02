@@ -581,40 +581,66 @@ export async function useAuth(): Promise<Auth> {
  * Use auth in CLIENT components
  * This makes API calls to /api/auth endpoints
  */
-export function useAuthClient(): ClientAuth {
-  if (typeof window === "undefined") {
-    // Durante SSR devolvemos una instancia vacía (nunca se usa)
-    return new ClientAuth();
-  }
+// useAuthClient → Singleton + intervalo dinámico según el access_token
+let refreshIntervalId: NodeJS.Timeout | null = null;
 
-  if (!globalClientAuth) {
-    globalClientAuth = new ClientAuth();
+function startDynamicRefreshInterval() {
+  if (refreshIntervalId) clearTimeout(refreshIntervalId);
 
-    // Solo UNA VEZ iniciamos el auto-refresh inteligente
-    const REFRESH_INTERVAL = 60_000; // 1 minuto
+  const calculateNextCheck = () => {
+    const token = document.cookie
+      .split("; ")
+      .find((row) => row.startsWith("auth_session="))
+      ?.split("=")[1];
 
-    setInterval(async () => {
-      try {
-        // Solo intentamos refrescar si hay sesión activa
-        const response = await fetch("/api/auth/me", {
-          method: "GET",
+    if (!token) return 5 * 60 * 1000;
+
+    try {
+      const payload = JSON.parse(atob(token.split(".")[1]));
+      const exp = payload.exp;
+      if (!exp) return 5 * 60 * 1000;
+
+      const now = Math.floor(Date.now() / 1000);
+      const secondsUntilExpiry = exp - now;
+      if (secondsUntilExpiry <= 120) return 30 * 1000;
+      return Math.max(30 * 1000, secondsUntilExpiry * 1000 - 75 * 1000);
+    } catch {
+      return 5 * 60 * 1000;
+    }
+  };
+
+  const performCheck = async () => {
+    try {
+      const res = await fetch("/api/auth/me", {
+        credentials: "include",
+        cache: "no-store",
+      });
+      if (res.status === 401) {
+        await fetch("/api/auth/refresh", {
+          method: "POST",
           credentials: "include",
         });
-
-        if (response.status === 401) {
-          // Token expirado → intentar refresh
-          await fetch("/api/auth/refresh", {
-            method: "POST",
-            credentials: "include",
-          });
-        }
-        // Si todo OK o refresh funcionó → nada que hacer
-      } catch {
-        // Silencioso
       }
-    }, REFRESH_INTERVAL);
-  }
+    } catch {}
+    const nextIn = calculateNextCheck();
+    refreshIntervalId = setTimeout(performCheck, nextIn);
+  };
 
+  performCheck();
+}
+
+export function useAuthClient(): ClientAuth {
+  if (typeof window === "undefined") return new ClientAuth();
+  if (!globalClientAuth) {
+    globalClientAuth = new ClientAuth();
+    startDynamicRefreshInterval();
+    window.addEventListener("focus", () => {
+      if (refreshIntervalId) {
+        clearTimeout(refreshIntervalId);
+        startDynamicRefreshInterval();
+      }
+    });
+  }
   return globalClientAuth;
 }
 /**
