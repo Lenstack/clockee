@@ -1,12 +1,9 @@
-// lib/auth.ts
 import { getIronSession, IronSession } from "iron-session";
 import { NextRequest, NextResponse } from "next/server";
 import Client, { dto } from "@/generated/client";
-
 // ============================================================================
 // Configuration
 // ============================================================================
-
 const SESSION_CONFIG = {
   password:
     process.env.SESSION_SECRET ||
@@ -20,11 +17,9 @@ const SESSION_CONFIG = {
     path: "/",
   },
 };
-
 // ============================================================================
 // Types
 // ============================================================================
-
 interface SessionData {
   accessToken?: string;
   refreshToken?: string;
@@ -32,23 +27,18 @@ interface SessionData {
   userId?: string;
   organizationId?: string;
 }
-
 type AuthContext = "server" | "client" | "action" | "middleware";
-
 // ============================================================================
 // Core Authentication Class (Server-side)
 // ============================================================================
-
 class Auth {
   private client: Client;
   private context: AuthContext;
   private session?: IronSession<SessionData>;
-
   constructor(context: AuthContext, session?: IronSession<SessionData>) {
     const baseUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000";
     this.context = context;
     this.session = session;
-
     // Initialize client with auth token getter
     this.client = new Client(baseUrl, {
       auth: async () => {
@@ -59,11 +49,9 @@ class Auth {
       },
     });
   }
-
   // ==========================================================================
   // Session Management
   // ==========================================================================
-
   /**
    * Get current session (server/action contexts only)
    */
@@ -71,11 +59,9 @@ class Auth {
     if (!this.session) {
       throw new Error("Session not available in this context");
     }
-
     if (!this.session.accessToken) {
       return null;
     }
-
     return {
       accessToken: this.session.accessToken,
       refreshToken: this.session.refreshToken,
@@ -84,7 +70,6 @@ class Auth {
       organizationId: this.session.organizationId,
     };
   }
-
   /**
    * Check if user is authenticated
    */
@@ -94,7 +79,6 @@ class Auth {
     }
     return !!this.session.accessToken;
   }
-
   /**
    * Save session data
    */
@@ -106,17 +90,20 @@ class Auth {
     if (!this.session) {
       throw new Error("Session not available");
     }
-
     this.session.accessToken = data.access_token;
     this.session.refreshToken = data.refresh_token;
-
     // Use JWT's exp claim instead of expires_at from response
     const tokenExpiry = this.extractTokenExpiry(data.access_token);
-    this.session.expiresAt = tokenExpiry || data.expires_at;
-
+    if (tokenExpiry && Math.abs(tokenExpiry - data.expires_at) > 10) {
+      console.warn("JWT exp and expires_at mismatch!", {
+        jwtExp: tokenExpiry,
+        bodyExp: data.expires_at,
+        diff: tokenExpiry - data.expires_at,
+      });
+    }
+    this.session.expiresAt = tokenExpiry ?? data.expires_at;
     await this.session.save();
   }
-
   /**
    * Extract expiry timestamp from JWT token
    */
@@ -124,24 +111,20 @@ class Auth {
     try {
       const payload = token.split(".")[1];
       if (!payload) return null;
-
       // Proper base64url → base64 conversion
       const base64 = payload
         .replace(/-/g, "+")
         .replace(/_/g, "/")
         .padEnd(payload.length + ((4 - (payload.length % 4)) % 4), "=");
-
       const json = Buffer.from(base64, "base64").toString("utf-8");
       const parsed = JSON.parse(json);
       const exp = parsed.exp;
-
       return typeof exp === "number" && exp > 0 ? exp : null;
     } catch (err) {
       console.error("Failed to parse JWT exp claim", err);
       return null;
     }
   }
-
   /**
    * Clear session data
    */
@@ -149,14 +132,11 @@ class Auth {
     if (!this.session) {
       throw new Error("Session not available");
     }
-
     this.session.destroy();
   }
-
   // ==========================================================================
   // Authentication Methods
   // ==========================================================================
-
   /**
    * Sign up a new user
    */
@@ -164,13 +144,11 @@ class Auth {
     const response = await this.client.authentication.SignUp(params);
     return response;
   }
-
   /**
    * Sign in with email and password
    */
   async signIn(params: dto.SignInRequest): Promise<dto.SignInResponse> {
     const response = await this.client.authentication.SignIn(params);
-
     if (this.session && response.access_token) {
       await this.saveSession({
         access_token: response.access_token,
@@ -178,10 +156,8 @@ class Auth {
         expires_at: response.expires_at,
       });
     }
-
     return response;
   }
-
   /**
    * Sign in with magic link
    */
@@ -190,7 +166,6 @@ class Auth {
   ): Promise<dto.SignInMagicLinkResponse> {
     return await this.client.authentication.SignInMagicLink(params);
   }
-
   /**
    * Verify magic link token
    */
@@ -198,7 +173,6 @@ class Auth {
     params: dto.MagicLinkVerifyRequest,
   ): Promise<dto.MagicLinkVerifyResponse> {
     const response = await this.client.authentication.MagicLinkVerify(params);
-
     if (this.session && response.access_token) {
       await this.saveSession({
         access_token: response.access_token,
@@ -206,10 +180,8 @@ class Auth {
         expires_at: response.expires_at,
       });
     }
-
     return response;
   }
-
   /**
    * Sign in with social provider
    */
@@ -218,7 +190,6 @@ class Auth {
   ): Promise<dto.SignInSocialResponse> {
     return await this.client.authentication.SignInSocial(params);
   }
-
   /**
    * Sign out current user
    */
@@ -233,12 +204,10 @@ class Auth {
         console.error("Error signing out from backend:", error);
       }
     }
-
     if (this.session) {
       await this.clearSession();
     }
   }
-
   /**
    * Refresh access token
    */
@@ -246,18 +215,15 @@ class Auth {
     if (!this.session?.refreshToken) {
       return null;
     }
-
     try {
       const response = await this.client.authentication.RefreshToken({
         refresh_token: this.session.refreshToken,
       });
-
       await this.saveSession({
         access_token: response.access_token,
         refresh_token: response.refresh_token,
         expires_at: response.expires_at,
       });
-
       return response;
     } catch (error) {
       console.error("Token refresh failed:", error);
@@ -265,11 +231,9 @@ class Auth {
       return null;
     }
   }
-
   // ==========================================================================
   // User Methods
   // ==========================================================================
-
   /**
    * Check if token is expired or about to expire (within 5 minutes)
    */
@@ -277,12 +241,10 @@ class Auth {
     if (!this.session?.expiresAt) {
       return false;
     }
-
     // expiresAt is already in seconds (Unix timestamp)
     const now = Math.floor(Date.now() / 1000);
     const expiresIn = this.session.expiresAt - now;
     const REFRESH_THRESHOLD = 5 * 60; // 5 minutes in seconds
-
     if (process.env.NODE_ENV === "development") {
       console.log("Token expiry check:", {
         expiresAt: this.session.expiresAt,
@@ -291,11 +253,9 @@ class Auth {
         willRefresh: expiresIn < REFRESH_THRESHOLD,
       });
     }
-
     // If token expires in less than 5 minutes or is already expired
     return expiresIn < REFRESH_THRESHOLD;
   }
-
   /**
    * Automatically refresh token if needed
    */
@@ -303,12 +263,10 @@ class Auth {
     if (!this.isTokenExpiringSoon()) {
       return true; // Token is still valid
     }
-
     if (!this.session?.refreshToken) {
       console.warn("No refresh token available for auto-refresh");
       return false; // No refresh token available
     }
-
     try {
       console.log("Auto-refreshing token...");
       await this.refreshToken();
@@ -319,7 +277,6 @@ class Auth {
       return false;
     }
   }
-
   /**
    * Get current user information
    */
@@ -327,26 +284,25 @@ class Auth {
     if (!this.session?.accessToken) {
       return null;
     }
-
     // Auto-refresh token if needed
     await this.autoRefreshToken();
-
     try {
       const response = await this.client.authentication.Me();
-
       // Update session with user info
       if (this.session) {
         this.session.userId = response.user.Id;
         this.session.organizationId = response.session.ActiveOrganizationId;
         await this.session.save();
       }
-
       return response;
     } catch (error) {
       console.error("Failed to get user info:", error);
-
       // If unauthorized, try to refresh once more
-      if (error instanceof Error && error.message.includes("401")) {
+      if (
+        error instanceof Error &&
+        (error.message.includes("401") ||
+          error.message.includes('"exp" not satisfied'))
+      ) {
         const refreshed = await this.autoRefreshToken();
         if (refreshed) {
           // Retry the request
@@ -364,11 +320,9 @@ class Auth {
           }
         }
       }
-
       return null;
     }
   }
-
   /**
    * Change password
    */
@@ -377,7 +331,6 @@ class Auth {
   ): Promise<dto.ChangePasswordResponse> {
     return await this.client.authentication.ChangePassword(params);
   }
-
   /**
    * Forget password (request reset)
    */
@@ -386,7 +339,6 @@ class Auth {
   ): Promise<dto.ForgetPasswordResponse> {
     return await this.client.authentication.ForgetPassword(params);
   }
-
   /**
    * Reset password with token
    */
@@ -395,7 +347,6 @@ class Auth {
   ): Promise<dto.ResetPasswordResponse> {
     return await this.client.authentication.ResetPassword(params);
   }
-
   /**
    * Send email verification
    */
@@ -404,7 +355,6 @@ class Auth {
   ): Promise<dto.SendEmailVerificationResponse> {
     return await this.client.authentication.SendEmailVerification(params);
   }
-
   /**
    * Verify email with token
    */
@@ -413,11 +363,9 @@ class Auth {
   ): Promise<dto.VerifyEmailResponse> {
     return await this.client.authentication.VerifyEmail(params);
   }
-
   // ==========================================================================
   // Two-Factor Authentication
   // ==========================================================================
-
   /**
    * Enable two-factor authentication
    */
@@ -426,14 +374,12 @@ class Auth {
   ): Promise<dto.EnableTwoFactorResponse> {
     return await this.client.authentication.EnableTwoFactor(params);
   }
-
   /**
    * Disable two-factor authentication
    */
   async disableTwoFactor(): Promise<dto.DisableTwoFactorResponse> {
     return await this.client.authentication.DisableTwoFactor();
   }
-
   /**
    * Verify two-factor code
    */
@@ -442,25 +388,21 @@ class Auth {
   ): Promise<dto.VerifyTwoFactorResponse> {
     return await this.client.authentication.VerifyTwoFactor(params);
   }
-
   /**
    * Generate backup codes
    */
   async generateBackupCodes(): Promise<dto.GenerateBackupCodesResponse> {
     return await this.client.authentication.GenerateBackupCodes();
   }
-
   // ==========================================================================
   // Organization Management
   // ==========================================================================
-
   /**
    * Get organizations
    */
   async getOrganizations(): Promise<dto.GetOrganizationsResponse> {
     return await this.client.authentication.GetOrganizations();
   }
-
   /**
    * Switch active organization
    */
@@ -469,19 +411,15 @@ class Auth {
   ): Promise<dto.SwitchOrganizationResponse> {
     const response =
       await this.client.authentication.SwitchOrganization(params);
-
     if (this.session) {
       this.session.organizationId = params.organization_id;
       await this.session.save();
     }
-
     return response;
   }
-
   // ==========================================================================
   // Access to underlying client
   // ==========================================================================
-
   /**
    * Get the underlying Encore client for direct API calls
    */
@@ -489,49 +427,19 @@ class Auth {
     return this.client;
   }
 }
+// ============================================================================
+// Client-side Auth Class (SINGLETON + sin interval duplicado)
+// ============================================================================
 
-// ============================================================================
-// Client-side Auth Class (for use in client components)
-// ============================================================================
+let globalClientAuth: ClientAuth | null = null;
 
 class ClientAuth {
-  private baseUrl: string;
+  private baseUrl = "/api/auth";
   private refreshPromise: Promise<any> | null = null;
 
   constructor() {
     this.baseUrl = "/api/auth";
-
-    // Start auto-refresh interval (check every minute)
-    if (typeof window !== "undefined") {
-      this.startAutoRefresh();
-    }
-  }
-
-  /**
-   * Start automatic token refresh checking
-   */
-  private startAutoRefresh() {
-    setInterval(async () => {
-      try {
-        await this.checkAndRefreshToken();
-      } catch (error) {
-        // Silently fail - user will be logged out on next request
-      }
-    }, 60 * 1000); // Check every minute
-  }
-
-  /**
-   * Check if token needs refresh and refresh it
-   */
-  private async checkAndRefreshToken() {
-    try {
-      const user = await this.me();
-      // If me() succeeds, token is valid or was refreshed
-      return true;
-    } catch (error) {
-      // Token might be expired
-      return false;
-    }
+    // NO iniciamos interval aquí → lo hacemos solo una vez en el singleton
   }
 
   private async fetchAPI(endpoint: string, options?: RequestInit) {
@@ -541,7 +449,7 @@ class ClientAuth {
         "Content-Type": "application/json",
         ...options?.headers,
       },
-      credentials: "include", // Important: include cookies
+      credentials: "include",
     });
 
     if (!response.ok) {
@@ -550,7 +458,6 @@ class ClientAuth {
         .catch(() => ({ message: "Request failed" }));
       throw new Error(error.message || "Request failed");
     }
-
     return response.json();
   }
 
@@ -563,7 +470,6 @@ class ClientAuth {
       body: JSON.stringify(params),
     });
   }
-
   /**
    * Sign up a new user
    */
@@ -573,7 +479,6 @@ class ClientAuth {
       body: JSON.stringify(params),
     });
   }
-
   /**
    * Sign out current user
    */
@@ -583,25 +488,15 @@ class ClientAuth {
     });
   }
 
-  /**
-   * Get current user information (with automatic token refresh)
-   */
   async me(): Promise<dto.MeResponse | null> {
     try {
-      return await this.fetchAPI("/me", {
-        method: "GET",
-      });
-    } catch (error) {
-      // If unauthorized, try to refresh
-      if (error instanceof Error && error.message.includes("401")) {
+      return await this.fetchAPI("/me", { method: "GET" });
+    } catch (error: any) {
+      if (error.message.includes("401")) {
         try {
           await this.refreshToken();
-          // Retry after refresh
-          return await this.fetchAPI("/me", {
-            method: "GET",
-          });
-        } catch (refreshError) {
-          console.error("Failed to refresh token:", refreshError);
+          return await this.fetchAPI("/me", { method: "GET" });
+        } catch {
           return null;
         }
       }
@@ -609,20 +504,14 @@ class ClientAuth {
     }
   }
 
-  /**
-   * Refresh access token
-   */
   async refreshToken(): Promise<dto.RefreshTokenResponse | null> {
-    // Prevent multiple simultaneous refresh requests
-    if (this.refreshPromise) {
-      return this.refreshPromise;
-    }
+    if (this.refreshPromise) return this.refreshPromise;
 
-    this.refreshPromise = this.fetchAPI("/refresh", {
-      method: "POST",
-    }).finally(() => {
-      this.refreshPromise = null;
-    });
+    this.refreshPromise = this.fetchAPI("/refresh", { method: "POST" }).finally(
+      () => {
+        this.refreshPromise = null;
+      },
+    );
 
     return this.refreshPromise;
   }
@@ -638,7 +527,6 @@ class ClientAuth {
       body: JSON.stringify(params),
     });
   }
-
   /**
    * Change password
    */
@@ -650,7 +538,6 @@ class ClientAuth {
       body: JSON.stringify(params),
     });
   }
-
   /**
    * Forget password
    */
@@ -662,7 +549,6 @@ class ClientAuth {
       body: JSON.stringify(params),
     });
   }
-
   /**
    * Reset password
    */
@@ -675,11 +561,9 @@ class ClientAuth {
     });
   }
 }
-
 // ============================================================================
 // Public API Functions
 // ============================================================================
-
 /**
  * Use auth in SERVER components, server actions, or API routes ONLY
  * DO NOT use in client components - use useAuthClient() instead
@@ -693,15 +577,46 @@ export async function useAuth(): Promise<Auth> {
   );
   return new Auth("server", session);
 }
-
 /**
  * Use auth in CLIENT components
  * This makes API calls to /api/auth endpoints
  */
 export function useAuthClient(): ClientAuth {
-  return new ClientAuth();
-}
+  if (typeof window === "undefined") {
+    // Durante SSR devolvemos una instancia vacía (nunca se usa)
+    return new ClientAuth();
+  }
 
+  if (!globalClientAuth) {
+    globalClientAuth = new ClientAuth();
+
+    // Solo UNA VEZ iniciamos el auto-refresh inteligente
+    const REFRESH_INTERVAL = 60_000; // 1 minuto
+
+    setInterval(async () => {
+      try {
+        // Solo intentamos refrescar si hay sesión activa
+        const response = await fetch("/api/auth/me", {
+          method: "GET",
+          credentials: "include",
+        });
+
+        if (response.status === 401) {
+          // Token expirado → intentar refresh
+          await fetch("/api/auth/refresh", {
+            method: "POST",
+            credentials: "include",
+          });
+        }
+        // Si todo OK o refresh funcionó → nada que hacer
+      } catch {
+        // Silencioso
+      }
+    }, REFRESH_INTERVAL);
+  }
+
+  return globalClientAuth;
+}
 /**
  * Use auth in middleware
  */
@@ -717,10 +632,8 @@ export async function useAuthMiddleware(request: NextRequest): Promise<{
     SESSION_CONFIG,
   );
   const auth = new Auth("middleware", session);
-
   return { auth, session, response };
 }
-
 /**
  * Auth handler for API routes
  * Usage in app/api/auth/[...all]/route.ts:
@@ -734,7 +647,6 @@ export function useAuthHandler() {
       const url = new URL(request.url);
       const pathSegments = url.pathname.split("/").filter(Boolean);
       const action = pathSegments[pathSegments.length - 1];
-
       // Handle different auth actions
       switch (action) {
         case "signin":
@@ -748,7 +660,6 @@ export function useAuthHandler() {
             );
             const auth = new Auth("server", session);
             const result = await auth.signIn(body);
-
             // Create final response and copy session cookies
             const finalResponse = NextResponse.json(result);
             const cookies = tempResponse.headers.get("set-cookie");
@@ -758,7 +669,6 @@ export function useAuthHandler() {
             return finalResponse;
           }
           break;
-
         case "signup":
           if (request.method === "POST") {
             const body = await request.json();
@@ -770,7 +680,6 @@ export function useAuthHandler() {
             );
             const auth = new Auth("server", session);
             const result = await auth.signUp(body);
-
             const finalResponse = NextResponse.json(result);
             const cookies = tempResponse.headers.get("set-cookie");
             if (cookies) {
@@ -779,7 +688,6 @@ export function useAuthHandler() {
             return finalResponse;
           }
           break;
-
         case "signout":
           if (request.method === "POST") {
             const tempResponse = NextResponse.json({ success: true });
@@ -790,7 +698,6 @@ export function useAuthHandler() {
             );
             const auth = new Auth("server", session);
             await auth.signOut();
-
             const finalResponse = NextResponse.json({ success: true });
             const cookies = tempResponse.headers.get("set-cookie");
             if (cookies) {
@@ -799,7 +706,6 @@ export function useAuthHandler() {
             return finalResponse;
           }
           break;
-
         case "me":
           if (request.method === "GET") {
             const tempResponse = NextResponse.json({ success: true });
@@ -810,7 +716,6 @@ export function useAuthHandler() {
             );
             const auth = new Auth("server", session);
             const result = await auth.me();
-
             const finalResponse = NextResponse.json(result);
             const cookies = tempResponse.headers.get("set-cookie");
             if (cookies) {
@@ -819,7 +724,6 @@ export function useAuthHandler() {
             return finalResponse;
           }
           break;
-
         case "refresh":
           if (request.method === "POST") {
             const tempResponse = NextResponse.json({ success: true });
@@ -830,7 +734,6 @@ export function useAuthHandler() {
             );
             const auth = new Auth("server", session);
             const result = await auth.refreshToken();
-
             const finalResponse = NextResponse.json(result);
             const cookies = tempResponse.headers.get("set-cookie");
             if (cookies) {
@@ -839,7 +742,6 @@ export function useAuthHandler() {
             return finalResponse;
           }
           break;
-
         case "magic-link":
           if (request.method === "POST") {
             const body = await request.json();
@@ -851,7 +753,6 @@ export function useAuthHandler() {
             );
             const auth = new Auth("server", session);
             const result = await auth.signInMagicLink(body);
-
             const finalResponse = NextResponse.json(result);
             const cookies = tempResponse.headers.get("set-cookie");
             if (cookies) {
@@ -860,7 +761,6 @@ export function useAuthHandler() {
             return finalResponse;
           }
           break;
-
         case "change-password":
           if (request.method === "POST") {
             const body = await request.json();
@@ -872,7 +772,6 @@ export function useAuthHandler() {
             );
             const auth = new Auth("server", session);
             const result = await auth.changePassword(body);
-
             const finalResponse = NextResponse.json(result);
             const cookies = tempResponse.headers.get("set-cookie");
             if (cookies) {
@@ -881,7 +780,6 @@ export function useAuthHandler() {
             return finalResponse;
           }
           break;
-
         case "forget-password":
           if (request.method === "POST") {
             const body = await request.json();
@@ -893,7 +791,6 @@ export function useAuthHandler() {
             );
             const auth = new Auth("server", session);
             const result = await auth.forgetPassword(body);
-
             const finalResponse = NextResponse.json(result);
             const cookies = tempResponse.headers.get("set-cookie");
             if (cookies) {
@@ -902,7 +799,6 @@ export function useAuthHandler() {
             return finalResponse;
           }
           break;
-
         case "reset-password":
           if (request.method === "POST") {
             const body = await request.json();
@@ -914,7 +810,6 @@ export function useAuthHandler() {
             );
             const auth = new Auth("server", session);
             const result = await auth.resetPassword(body);
-
             const finalResponse = NextResponse.json(result);
             const cookies = tempResponse.headers.get("set-cookie");
             if (cookies) {
@@ -923,14 +818,12 @@ export function useAuthHandler() {
             return finalResponse;
           }
           break;
-
         default:
           return NextResponse.json(
             { error: "Invalid action" },
             { status: 400 },
           );
       }
-
       return NextResponse.json(
         { error: "Method not allowed" },
         { status: 405 },
@@ -946,13 +839,11 @@ export function useAuthHandler() {
       );
     }
   };
-
   return {
     GET: handler,
     POST: handler,
   };
 }
-
 // Export types for use in application
 export type { SessionData, AuthContext };
 export { Auth, ClientAuth };
