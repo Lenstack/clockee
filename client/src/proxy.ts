@@ -14,7 +14,7 @@ const PROTECTED_PREFIXES = [
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  const { auth } = await useAuthMiddleware(request);
+  const { auth, response } = await useAuthMiddleware(request);
   if (
     PROTECTED_PREFIXES.some((rule) =>
       rule instanceof RegExp ? rule.test(pathname) : pathname.startsWith(rule),
@@ -28,7 +28,7 @@ export async function proxy(request: NextRequest) {
     }
   }
 
-  return NextResponse.next();
+  return response;
 }
 
 export const config = {

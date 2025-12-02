@@ -1,7 +1,7 @@
 // lib/auth.ts
 import { getIronSession, IronSession } from "iron-session";
 import { NextRequest, NextResponse } from "next/server";
-import Client, { dto } from "@/generated/client"; // Your Encore generated client
+import Client, { dto } from "@/generated/client";
 
 // ============================================================================
 // Configuration
@@ -569,14 +569,6 @@ export async function useAuthMiddleware(request: NextRequest): Promise<{
 export function useAuthHandler() {
   const handler = async (request: NextRequest) => {
     try {
-      const response = NextResponse.next();
-      const session = await getIronSession<SessionData>(
-        request,
-        response,
-        SESSION_CONFIG,
-      );
-      const auth = new Auth("server", session);
-
       const url = new URL(request.url);
       const pathSegments = url.pathname.split("/").filter(Boolean);
       const action = pathSegments[pathSegments.length - 1];
@@ -586,72 +578,132 @@ export function useAuthHandler() {
         case "signin":
           if (request.method === "POST") {
             const body = await request.json();
+            const response = NextResponse.json({ success: true });
+            const session = await getIronSession<SessionData>(
+              request,
+              response,
+              SESSION_CONFIG,
+            );
+            const auth = new Auth("server", session);
             const result = await auth.signIn(body);
-            return NextResponse.json(result, { headers: response.headers });
+            return NextResponse.json(result);
           }
           break;
 
         case "signup":
           if (request.method === "POST") {
             const body = await request.json();
+            const response = NextResponse.json({ success: true });
+            const session = await getIronSession<SessionData>(
+              request,
+              response,
+              SESSION_CONFIG,
+            );
+            const auth = new Auth("server", session);
             const result = await auth.signUp(body);
-            return NextResponse.json(result, { headers: response.headers });
+            return NextResponse.json(result);
           }
           break;
 
         case "signout":
           if (request.method === "POST") {
-            await auth.signOut();
-            return NextResponse.json(
-              { success: true },
-              { headers: response.headers },
+            const response = NextResponse.json({ success: true });
+            const session = await getIronSession<SessionData>(
+              request,
+              response,
+              SESSION_CONFIG,
             );
+            const auth = new Auth("server", session);
+            await auth.signOut();
+            return NextResponse.json({ success: true });
           }
           break;
 
         case "me":
           if (request.method === "GET") {
+            const response = NextResponse.json({ success: true });
+            const session = await getIronSession<SessionData>(
+              request,
+              response,
+              SESSION_CONFIG,
+            );
+            const auth = new Auth("server", session);
             const result = await auth.me();
-            return NextResponse.json(result, { headers: response.headers });
+            return NextResponse.json(result);
           }
           break;
 
         case "refresh":
           if (request.method === "POST") {
+            const response = NextResponse.json({ success: true });
+            const session = await getIronSession<SessionData>(
+              request,
+              response,
+              SESSION_CONFIG,
+            );
+            const auth = new Auth("server", session);
             const result = await auth.refreshToken();
-            return NextResponse.json(result, { headers: response.headers });
+            return NextResponse.json(result);
           }
           break;
 
         case "magic-link":
           if (request.method === "POST") {
             const body = await request.json();
+            const response = NextResponse.json({ success: true });
+            const session = await getIronSession<SessionData>(
+              request,
+              response,
+              SESSION_CONFIG,
+            );
+            const auth = new Auth("server", session);
             const result = await auth.signInMagicLink(body);
-            return NextResponse.json(result, { headers: response.headers });
+            return NextResponse.json(result);
           }
           break;
 
         case "change-password":
           if (request.method === "POST") {
             const body = await request.json();
+            const response = NextResponse.json({ success: true });
+            const session = await getIronSession<SessionData>(
+              request,
+              response,
+              SESSION_CONFIG,
+            );
+            const auth = new Auth("server", session);
             const result = await auth.changePassword(body);
-            return NextResponse.json(result, { headers: response.headers });
+            return NextResponse.json(result);
           }
           break;
 
         case "forget-password":
           if (request.method === "POST") {
             const body = await request.json();
+            const response = NextResponse.json({ success: true });
+            const session = await getIronSession<SessionData>(
+              request,
+              response,
+              SESSION_CONFIG,
+            );
+            const auth = new Auth("server", session);
             const result = await auth.forgetPassword(body);
-            return NextResponse.json(result, { headers: response.headers });
+            return NextResponse.json(result);
           }
           break;
 
         case "reset-password":
           if (request.method === "POST") {
             const body = await request.json();
+            const response = NextResponse.json({ success: true });
+            const session = await getIronSession<SessionData>(
+              request,
+              response,
+              SESSION_CONFIG,
+            );
+            const auth = new Auth("server", session);
             const result = await auth.resetPassword(body);
-            return NextResponse.json(result, { headers: response.headers });
+            return NextResponse.json(result);
           }
           break;
 
