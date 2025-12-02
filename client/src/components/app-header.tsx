@@ -1,12 +1,30 @@
+"use client";
 import { Menu, X } from "lucide-react";
 import Link from "next/link";
 import { AppLogo } from "@/components/app-logo";
+import { Button } from "@/components/ui/button";
+import { useAuthClient } from "@/lib/auth";
+import { useRouter } from "next/navigation";
+import { PUBLIC_ROUTES } from "@/constants/routes";
 
 export const AppHeader = ({
   navItems,
 }: {
   navItems: { href: string; label: string }[];
 }) => {
+  const authClient = useAuthClient();
+  const router = useRouter();
+
+  const handleSignOut = async () => {
+    try {
+      await authClient.signOut();
+      router.push(PUBLIC_ROUTES.SIGN_IN);
+    } catch (error) {
+      console.error("Sign out failed:", error);
+      // You could show a toast here
+      alert("Failed to sign out. Please try again.");
+    }
+  };
   return (
     <header>
       <nav className="bg-background/50 fixed z-20 w-full border-b backdrop-blur-3xl">
@@ -62,7 +80,9 @@ export const AppHeader = ({
                     ))}
                 </ul>
               </div>
-              <div className="flex w-full flex-col space-y-3 sm:flex-row sm:gap-3 sm:space-y-0 md:w-fit"></div>
+              <div className="flex w-full flex-col space-y-3 sm:flex-row sm:gap-3 sm:space-y-0 md:w-fit">
+                <Button onClick={handleSignOut}>Sign Out</Button>
+              </div>
             </div>
           </div>
         </div>
