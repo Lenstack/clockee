@@ -109,9 +109,34 @@ class Auth {
 
     this.session.accessToken = data.access_token;
     this.session.refreshToken = data.refresh_token;
-    this.session.expiresAt = data.expires_at;
+
+    // Use JWT's exp claim instead of expires_at from response
+    const tokenExpiry = this.extractTokenExpiry(data.access_token);
+    this.session.expiresAt = tokenExpiry || data.expires_at;
 
     await this.session.save();
+  }
+
+  /**
+   * Extract expiry timestamp from JWT token
+   */
+  private extractTokenExpiry(token: string): number | null {
+    try {
+      const parts = token.split(".");
+      if (parts.length !== 3) {
+        return null;
+      }
+
+      // Decode the payload (second part)
+      const payload = JSON.parse(
+        Buffer.from(parts[1], "base64").toString("utf-8"),
+      );
+
+      return payload.exp || null;
+    } catch (error) {
+      console.error("Failed to extract token expiry:", error);
+      return null;
+    }
   }
 
   /**
@@ -250,10 +275,21 @@ class Auth {
       return false;
     }
 
+    // expiresAt is already in seconds (Unix timestamp)
     const now = Math.floor(Date.now() / 1000);
     const expiresIn = this.session.expiresAt - now;
-    const REFRESH_THRESHOLD = 5 * 60; // 5 minutes
+    const REFRESH_THRESHOLD = 5 * 60; // 5 minutes in seconds
 
+    if (process.env.NODE_ENV === "development") {
+      console.log("Token expiry check:", {
+        expiresAt: this.session.expiresAt,
+        now,
+        expiresIn,
+        willRefresh: expiresIn < REFRESH_THRESHOLD,
+      });
+    }
+
+    // If token expires in less than 5 minutes or is already expired
     return expiresIn < REFRESH_THRESHOLD;
   }
 
@@ -266,11 +302,14 @@ class Auth {
     }
 
     if (!this.session?.refreshToken) {
+      console.warn("No refresh token available for auto-refresh");
       return false; // No refresh token available
     }
 
     try {
+      console.log("Auto-refreshing token...");
       await this.refreshToken();
+      console.log("Token refreshed successfully");
       return true;
     } catch (error) {
       console.error("Auto-refresh failed:", error);
