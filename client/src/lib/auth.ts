@@ -578,132 +578,187 @@ export function useAuthHandler() {
         case "signin":
           if (request.method === "POST") {
             const body = await request.json();
-            const response = NextResponse.json({ success: true });
+            const tempResponse = NextResponse.json({ success: true });
             const session = await getIronSession<SessionData>(
               request,
-              response,
+              tempResponse,
               SESSION_CONFIG,
             );
             const auth = new Auth("server", session);
             const result = await auth.signIn(body);
-            return NextResponse.json(result);
+
+            // Create final response and copy session cookies
+            const finalResponse = NextResponse.json(result);
+            const cookies = tempResponse.headers.get("set-cookie");
+            if (cookies) {
+              finalResponse.headers.set("set-cookie", cookies);
+            }
+            return finalResponse;
           }
           break;
 
         case "signup":
           if (request.method === "POST") {
             const body = await request.json();
-            const response = NextResponse.json({ success: true });
+            const tempResponse = NextResponse.json({ success: true });
             const session = await getIronSession<SessionData>(
               request,
-              response,
+              tempResponse,
               SESSION_CONFIG,
             );
             const auth = new Auth("server", session);
             const result = await auth.signUp(body);
-            return NextResponse.json(result);
+
+            const finalResponse = NextResponse.json(result);
+            const cookies = tempResponse.headers.get("set-cookie");
+            if (cookies) {
+              finalResponse.headers.set("set-cookie", cookies);
+            }
+            return finalResponse;
           }
           break;
 
         case "signout":
           if (request.method === "POST") {
-            const response = NextResponse.json({ success: true });
+            const tempResponse = NextResponse.json({ success: true });
             const session = await getIronSession<SessionData>(
               request,
-              response,
+              tempResponse,
               SESSION_CONFIG,
             );
             const auth = new Auth("server", session);
             await auth.signOut();
-            return NextResponse.json({ success: true });
+
+            const finalResponse = NextResponse.json({ success: true });
+            const cookies = tempResponse.headers.get("set-cookie");
+            if (cookies) {
+              finalResponse.headers.set("set-cookie", cookies);
+            }
+            return finalResponse;
           }
           break;
 
         case "me":
           if (request.method === "GET") {
-            const response = NextResponse.json({ success: true });
+            const tempResponse = NextResponse.json({ success: true });
             const session = await getIronSession<SessionData>(
               request,
-              response,
+              tempResponse,
               SESSION_CONFIG,
             );
             const auth = new Auth("server", session);
             const result = await auth.me();
-            return NextResponse.json(result);
+
+            const finalResponse = NextResponse.json(result);
+            const cookies = tempResponse.headers.get("set-cookie");
+            if (cookies) {
+              finalResponse.headers.set("set-cookie", cookies);
+            }
+            return finalResponse;
           }
           break;
 
         case "refresh":
           if (request.method === "POST") {
-            const response = NextResponse.json({ success: true });
+            const tempResponse = NextResponse.json({ success: true });
             const session = await getIronSession<SessionData>(
               request,
-              response,
+              tempResponse,
               SESSION_CONFIG,
             );
             const auth = new Auth("server", session);
             const result = await auth.refreshToken();
-            return NextResponse.json(result);
+
+            const finalResponse = NextResponse.json(result);
+            const cookies = tempResponse.headers.get("set-cookie");
+            if (cookies) {
+              finalResponse.headers.set("set-cookie", cookies);
+            }
+            return finalResponse;
           }
           break;
 
         case "magic-link":
           if (request.method === "POST") {
             const body = await request.json();
-            const response = NextResponse.json({ success: true });
+            const tempResponse = NextResponse.json({ success: true });
             const session = await getIronSession<SessionData>(
               request,
-              response,
+              tempResponse,
               SESSION_CONFIG,
             );
             const auth = new Auth("server", session);
             const result = await auth.signInMagicLink(body);
-            return NextResponse.json(result);
+
+            const finalResponse = NextResponse.json(result);
+            const cookies = tempResponse.headers.get("set-cookie");
+            if (cookies) {
+              finalResponse.headers.set("set-cookie", cookies);
+            }
+            return finalResponse;
           }
           break;
 
         case "change-password":
           if (request.method === "POST") {
             const body = await request.json();
-            const response = NextResponse.json({ success: true });
+            const tempResponse = NextResponse.json({ success: true });
             const session = await getIronSession<SessionData>(
               request,
-              response,
+              tempResponse,
               SESSION_CONFIG,
             );
             const auth = new Auth("server", session);
             const result = await auth.changePassword(body);
-            return NextResponse.json(result);
+
+            const finalResponse = NextResponse.json(result);
+            const cookies = tempResponse.headers.get("set-cookie");
+            if (cookies) {
+              finalResponse.headers.set("set-cookie", cookies);
+            }
+            return finalResponse;
           }
           break;
 
         case "forget-password":
           if (request.method === "POST") {
             const body = await request.json();
-            const response = NextResponse.json({ success: true });
+            const tempResponse = NextResponse.json({ success: true });
             const session = await getIronSession<SessionData>(
               request,
-              response,
+              tempResponse,
               SESSION_CONFIG,
             );
             const auth = new Auth("server", session);
             const result = await auth.forgetPassword(body);
-            return NextResponse.json(result);
+
+            const finalResponse = NextResponse.json(result);
+            const cookies = tempResponse.headers.get("set-cookie");
+            if (cookies) {
+              finalResponse.headers.set("set-cookie", cookies);
+            }
+            return finalResponse;
           }
           break;
 
         case "reset-password":
           if (request.method === "POST") {
             const body = await request.json();
-            const response = NextResponse.json({ success: true });
+            const tempResponse = NextResponse.json({ success: true });
             const session = await getIronSession<SessionData>(
               request,
-              response,
+              tempResponse,
               SESSION_CONFIG,
             );
             const auth = new Auth("server", session);
             const result = await auth.resetPassword(body);
-            return NextResponse.json(result);
+
+            const finalResponse = NextResponse.json(result);
+            const cookies = tempResponse.headers.get("set-cookie");
+            if (cookies) {
+              finalResponse.headers.set("set-cookie", cookies);
+            }
+            return finalResponse;
           }
           break;
 
