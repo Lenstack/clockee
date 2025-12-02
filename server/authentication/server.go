@@ -416,7 +416,7 @@ func Me(ctx context.Context) (*dto.MeResponse, error) {
 	}, nil
 }
 
-//encore:api auth method=POST path=/refresh_token
+//encore:api public method=POST path=/refresh_token
 func RefreshToken(ctx context.Context, req *dto.RefreshTokenRequest) (*dto.RefreshTokenResponse, error) {
 	if err := shared.ValidateStruct(req); err != nil {
 		return nil, err
