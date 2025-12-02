@@ -243,12 +243,51 @@ class Auth {
   // ==========================================================================
 
   /**
+   * Check if token is expired or about to expire (within 5 minutes)
+   */
+  private isTokenExpiringSoon(): boolean {
+    if (!this.session?.expiresAt) {
+      return false;
+    }
+
+    const now = Math.floor(Date.now() / 1000);
+    const expiresIn = this.session.expiresAt - now;
+    const REFRESH_THRESHOLD = 5 * 60; // 5 minutes
+
+    return expiresIn < REFRESH_THRESHOLD;
+  }
+
+  /**
+   * Automatically refresh token if needed
+   */
+  private async autoRefreshToken(): Promise<boolean> {
+    if (!this.isTokenExpiringSoon()) {
+      return true; // Token is still valid
+    }
+
+    if (!this.session?.refreshToken) {
+      return false; // No refresh token available
+    }
+
+    try {
+      await this.refreshToken();
+      return true;
+    } catch (error) {
+      console.error("Auto-refresh failed:", error);
+      return false;
+    }
+  }
+
+  /**
    * Get current user information
    */
   async me(): Promise<dto.MeResponse | null> {
     if (!this.session?.accessToken) {
       return null;
     }
+
+    // Auto-refresh token if needed
+    await this.autoRefreshToken();
 
     try {
       const response = await this.client.authentication.Me();
@@ -263,6 +302,27 @@ class Auth {
       return response;
     } catch (error) {
       console.error("Failed to get user info:", error);
+
+      // If unauthorized, try to refresh once more
+      if (error instanceof Error && error.message.includes("401")) {
+        const refreshed = await this.autoRefreshToken();
+        if (refreshed) {
+          // Retry the request
+          try {
+            const response = await this.client.authentication.Me();
+            if (this.session) {
+              this.session.userId = response.user.Id;
+              this.session.organizationId =
+                response.session.ActiveOrganizationId;
+              await this.session.save();
+            }
+            return response;
+          } catch (retryError) {
+            console.error("Retry after refresh failed:", retryError);
+          }
+        }
+      }
+
       return null;
     }
   }
@@ -394,9 +454,42 @@ class Auth {
 
 class ClientAuth {
   private baseUrl: string;
+  private refreshPromise: Promise<any> | null = null;
 
   constructor() {
     this.baseUrl = "/api/auth";
+
+    // Start auto-refresh interval (check every minute)
+    if (typeof window !== "undefined") {
+      this.startAutoRefresh();
+    }
+  }
+
+  /**
+   * Start automatic token refresh checking
+   */
+  private startAutoRefresh() {
+    setInterval(async () => {
+      try {
+        await this.checkAndRefreshToken();
+      } catch (error) {
+        // Silently fail - user will be logged out on next request
+      }
+    }, 60 * 1000); // Check every minute
+  }
+
+  /**
+   * Check if token needs refresh and refresh it
+   */
+  private async checkAndRefreshToken() {
+    try {
+      const user = await this.me();
+      // If me() succeeds, token is valid or was refreshed
+      return true;
+    } catch (error) {
+      // Token might be expired
+      return false;
+    }
   }
 
   private async fetchAPI(endpoint: string, options?: RequestInit) {
@@ -406,6 +499,7 @@ class ClientAuth {
         "Content-Type": "application/json",
         ...options?.headers,
       },
+      credentials: "include", // Important: include cookies
     });
 
     if (!response.ok) {
@@ -448,21 +542,47 @@ class ClientAuth {
   }
 
   /**
-   * Get current user information
+   * Get current user information (with automatic token refresh)
    */
   async me(): Promise<dto.MeResponse | null> {
-    return this.fetchAPI("/me", {
-      method: "GET",
-    });
+    try {
+      return await this.fetchAPI("/me", {
+        method: "GET",
+      });
+    } catch (error) {
+      // If unauthorized, try to refresh
+      if (error instanceof Error && error.message.includes("401")) {
+        try {
+          await this.refreshToken();
+          // Retry after refresh
+          return await this.fetchAPI("/me", {
+            method: "GET",
+          });
+        } catch (refreshError) {
+          console.error("Failed to refresh token:", refreshError);
+          return null;
+        }
+      }
+      throw error;
+    }
   }
 
   /**
    * Refresh access token
    */
   async refreshToken(): Promise<dto.RefreshTokenResponse | null> {
-    return this.fetchAPI("/refresh", {
+    // Prevent multiple simultaneous refresh requests
+    if (this.refreshPromise) {
+      return this.refreshPromise;
+    }
+
+    this.refreshPromise = this.fetchAPI("/refresh", {
       method: "POST",
+    }).finally(() => {
+      this.refreshPromise = null;
     });
+
+    return this.refreshPromise;
   }
 
   /**
