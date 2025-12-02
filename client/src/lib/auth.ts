@@ -122,19 +122,22 @@ class Auth {
    */
   private extractTokenExpiry(token: string): number | null {
     try {
-      const parts = token.split(".");
-      if (parts.length !== 3) {
-        return null;
-      }
+      const payload = token.split(".")[1];
+      if (!payload) return null;
 
-      // Decode the payload (second part)
-      const payload = JSON.parse(
-        Buffer.from(parts[1], "base64").toString("utf-8"),
-      );
+      // Proper base64url → base64 conversion
+      const base64 = payload
+        .replace(/-/g, "+")
+        .replace(/_/g, "/")
+        .padEnd(payload.length + ((4 - (payload.length % 4)) % 4), "=");
 
-      return payload.exp || null;
-    } catch (error) {
-      console.error("Failed to extract token expiry:", error);
+      const json = Buffer.from(base64, "base64").toString("utf-8");
+      const parsed = JSON.parse(json);
+      const exp = parsed.exp;
+
+      return typeof exp === "number" && exp > 0 ? exp : null;
+    } catch (err) {
+      console.error("Failed to parse JWT exp claim", err);
       return null;
     }
   }
