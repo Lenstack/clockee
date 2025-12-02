@@ -581,28 +581,33 @@ export async function useAuth(): Promise<Auth> {
  * Use auth in CLIENT components
  * This makes API calls to /api/auth endpoints
  */
-// useAuthClient → Singleton + intervalo dinámico según el access_token
-let refreshIntervalId: NodeJS.Timeout | null = null;
+// useAuthClient → Singleton + refresh inteligente + SIN llamadas al cambiar pestaña
 
-function startDynamicRefreshInterval() {
-  if (refreshIntervalId) clearTimeout(refreshIntervalId);
+let refreshTimeoutId: NodeJS.Timeout | null = null;
+
+function scheduleNextRefresh() {
+  if (refreshTimeoutId) clearTimeout(refreshTimeoutId);
 
   const calculateNextCheck = () => {
-    const token = document.cookie
+    const tokenCookie = document.cookie
       .split("; ")
       .find((row) => row.startsWith("auth_session="))
       ?.split("=")[1];
 
-    if (!token) return 5 * 60 * 1000;
+    if (!tokenCookie) return 5 * 60 * 1000; // 5 min fallback
 
     try {
-      const payload = JSON.parse(atob(token.split(".")[1]));
+      const payload = JSON.parse(atob(tokenCookie.split(".")[1]));
       const exp = payload.exp;
       if (!exp) return 5 * 60 * 1000;
 
       const now = Math.floor(Date.now() / 1000);
       const secondsUntilExpiry = exp - now;
+
+      // Si ya expiró o expira en < 2 min → chequeamos cada 30 segundos
       if (secondsUntilExpiry <= 120) return 30 * 1000;
+
+      // Chequeamos ~75 segundos antes de que expire
       return Math.max(30 * 1000, secondsUntilExpiry * 1000 - 75 * 1000);
     } catch {
       return 5 * 60 * 1000;
@@ -612,35 +617,71 @@ function startDynamicRefreshInterval() {
   const performCheck = async () => {
     try {
       const res = await fetch("/api/auth/me", {
+        method: "GET",
         credentials: "include",
         cache: "no-store",
       });
+
       if (res.status === 401) {
         await fetch("/api/auth/refresh", {
           method: "POST",
           credentials: "include",
         });
       }
-    } catch {}
-    const nextIn = calculateNextCheck();
-    refreshIntervalId = setTimeout(performCheck, nextIn);
+    } catch {
+      // Silencioso
+    } finally {
+      // Re-programamos el próximo chequeo
+      scheduleNextRefresh();
+    }
   };
 
-  performCheck();
+  const delay = calculateNextCheck();
+  refreshTimeoutId = setTimeout(performCheck, delay);
 }
 
 export function useAuthClient(): ClientAuth {
-  if (typeof window === "undefined") return new ClientAuth();
+  if (typeof window === "undefined") {
+    return new ClientAuth();
+  }
+
   if (!globalClientAuth) {
     globalClientAuth = new ClientAuth();
-    startDynamicRefreshInterval();
-    window.addEventListener("focus", () => {
-      if (refreshIntervalId) {
-        clearTimeout(refreshIntervalId);
-        startDynamicRefreshInterval();
+
+    // Primera programación
+    scheduleNextRefresh();
+
+    // Primera lectura de token
+    let lastToken =
+      document.cookie
+        .split("; ")
+        .find((row) => row.startsWith("auth_session="))
+        ?.split("=")[1] || "";
+
+    const checkCookieChange = () => {
+      const currentToken =
+        document.cookie
+          .split("; ")
+          .find((row) => row.startsWith("auth_session="))
+          ?.split("=")[1] || "";
+
+      if (currentToken !== lastToken) {
+        lastToken = currentToken;
+        scheduleNextRefresh(); // Solo si cambió el token
+      }
+    };
+
+    // Detectamos cambios de cookie cada 3 segundos
+    setInterval(checkCookieChange, 3000);
+
+    // También cuando la pestaña se hace visible
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") {
+        checkCookieChange();
       }
     });
   }
+
   return globalClientAuth;
 }
 /**
