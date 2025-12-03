@@ -23,6 +23,14 @@ class Auth {
       },
     });
   }
+
+  async signUp(params: dto.SignUpRequest): Promise<dto.SignUpResponse> {
+    return this.client.authentication.SignUp(params);
+  }
+
+  get apiClient(): Client {
+    return this.client;
+  }
 }
 
 class AuthClient {
