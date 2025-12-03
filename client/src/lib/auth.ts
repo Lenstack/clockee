@@ -5,19 +5,33 @@ import Client, { dto } from "@/generated/client";
 // ============================================================================
 // Configuration
 // ============================================================================
+
+// 1. FORZAR SESSION_SECRET - NO FALLBACK
+if (!process.env.SESSION_SECRET) {
+  throw new Error(
+    "SESSION_SECRET environment variable is required. Generate one with: openssl rand -base64 32",
+  );
+}
+
+if (process.env.SESSION_SECRET.length < 32) {
+  throw new Error("SESSION_SECRET must be at least 32 characters long");
+}
+
 const SESSION_CONFIG = {
-  password:
-    process.env.SESSION_SECRET ||
-    "complex_password_at_least_32_characters_long",
+  password: process.env.SESSION_SECRET,
   cookieName: "auth_session",
   cookieOptions: {
     secure: process.env.NODE_ENV === "production",
     httpOnly: true,
-    sameSite: "lax" as const,
-    maxAge: 60 * 60 * 24 * 7, // 7 days
+    sameSite: "strict" as const, // 2. sameSite strict
+    maxAge: 60 * 60 * 24, // 12. Reducido a 1 día
     path: "/",
   },
 };
+
+// Configuración adicional
+const ME_CACHE_TTL = 10 * 1000; // 9. Reducido a 10 segundos
+const TOKEN_EXPIRY_TOLERANCE = 5 * 1000; // 7. Tolerancia de 5 segundos para mismatch
 
 // ============================================================================
 // Types
@@ -28,17 +42,72 @@ interface SessionData {
   expiresAt?: number;
   userId?: string;
   organizationId?: string;
-  // Cache de /me para evitar llamadas duplicadas
   meCache?: {
     data: dto.MeResponse;
     timestamp: number;
   };
+  // Para regeneración de sesión
+  sessionVersion?: number;
 }
 
 type AuthContext = "server" | "client" | "action" | "middleware";
 
 // ============================================================================
-// Core Authentication Class (Server-side)
+// Validation Helpers
+// ============================================================================
+
+// 10. Validar tipos antes de guardar en sesión
+function isValidUserId(userId: unknown): userId is string {
+  return typeof userId === "string" && userId.length > 0 && userId.length < 256;
+}
+
+function isValidOrganizationId(orgId: unknown): orgId is string {
+  return typeof orgId === "string" && orgId.length > 0 && orgId.length < 256;
+}
+
+// 14. Verificar origen para protección CSRF
+function verifyOrigin(request: NextRequest): boolean {
+  const origin = request.headers.get("origin");
+  const host = request.headers.get("host");
+
+  if (!origin) {
+    // Peticiones same-origin pueden no tener Origin header
+    return true;
+  }
+
+  try {
+    const originUrl = new URL(origin);
+    return originUrl.host === host;
+  } catch {
+    return false;
+  }
+}
+
+// 13. Verificar tamaño del cookie
+function validateCookieSize(session: IronSession<SessionData>): void {
+  const sessionStr = JSON.stringify({
+    accessToken: session.accessToken,
+    refreshToken: session.refreshToken,
+    expiresAt: session.expiresAt,
+    userId: session.userId,
+    organizationId: session.organizationId,
+    sessionVersion: session.sessionVersion,
+  });
+
+  const sizeInBytes = new Blob([sessionStr]).size;
+  const MAX_COOKIE_SIZE = 2048; // 2KB
+
+  if (sizeInBytes > MAX_COOKIE_SIZE) {
+    console.error("Cookie size exceeds 2KB limit:", {
+      size: sizeInBytes,
+      limit: MAX_COOKIE_SIZE,
+    });
+    throw new Error("Session data exceeds maximum cookie size");
+  }
+}
+
+// ============================================================================
+// Core Authentication Class (Server-side ONLY)
 // ============================================================================
 class Auth {
   private client: Client;
@@ -86,44 +155,14 @@ class Auth {
     return !!this.session.accessToken;
   }
 
-  private async saveSession(data: {
-    access_token: string;
-    refresh_token: string;
-    expires_at: number;
-  }) {
-    if (!this.session) {
-      throw new Error("Session not available");
+  // 7. Validar expiraciones con tolerancia mínima
+  private validateTokenExpiry(jwtExp: number, backendExp: number): void {
+    const diff = Math.abs(jwtExp - backendExp);
+    if (diff > TOKEN_EXPIRY_TOLERANCE) {
+      throw new Error(
+        `Token expiry mismatch exceeds tolerance: JWT=${jwtExp}, Backend=${backendExp}, Diff=${diff}s`,
+      );
     }
-
-    console.log("💾 Saving session with new tokens", {
-      oldExpiry: this.session.expiresAt,
-      newExpiry: data.expires_at,
-    });
-
-    this.session.accessToken = data.access_token;
-    this.session.refreshToken = data.refresh_token;
-
-    const tokenExpiry = this.extractTokenExpiry(data.access_token);
-    if (tokenExpiry && Math.abs(tokenExpiry - data.expires_at) > 10) {
-      console.warn("⚠️ JWT exp and expires_at mismatch!", {
-        jwtExp: tokenExpiry,
-        bodyExp: data.expires_at,
-        diff: tokenExpiry - data.expires_at,
-      });
-    }
-    this.session.expiresAt = tokenExpiry ?? data.expires_at;
-
-    // Limpiar cache de /me al renovar tokens
-    this.session.meCache = undefined;
-
-    await this.session.save();
-
-    console.log("✅ Session saved successfully", {
-      expiresAt: this.session.expiresAt,
-      expiresIn:
-        Math.floor((this.session.expiresAt - Date.now() / 1000) / 60) +
-        " minutes",
-    });
   }
 
   private extractTokenExpiry(token: string): number | null {
@@ -143,6 +182,53 @@ class Auth {
       console.error("Failed to parse JWT exp claim", err);
       return null;
     }
+  }
+
+  // 6. Regenerar sesión al guardar nuevos tokens
+  private async saveSession(data: {
+    access_token: string;
+    refresh_token: string;
+    expires_at: number;
+  }) {
+    if (!this.session) {
+      throw new Error("Session not available");
+    }
+
+    console.log("💾 Regenerating session with new tokens");
+
+    // Extraer y validar expiración del JWT
+    const tokenExpiry = this.extractTokenExpiry(data.access_token);
+    if (!tokenExpiry) {
+      throw new Error("Cannot extract expiry from access token");
+    }
+
+    // 7. Validar que las expiraciones coincidan
+    this.validateTokenExpiry(tokenExpiry, data.expires_at);
+
+    // 6. REGENERAR sesión (destruir y crear nueva)
+    await this.session.destroy();
+
+    // Guardar nuevos datos
+    this.session.accessToken = data.access_token;
+    this.session.refreshToken = data.refresh_token;
+    this.session.expiresAt = tokenExpiry;
+    this.session.sessionVersion = (this.session.sessionVersion || 0) + 1;
+
+    // Limpiar cache
+    this.session.meCache = undefined;
+
+    // 13. Validar tamaño antes de guardar
+    validateCookieSize(this.session);
+
+    await this.session.save();
+
+    console.log("✅ Session regenerated successfully", {
+      expiresAt: this.session.expiresAt,
+      version: this.session.sessionVersion,
+      expiresIn:
+        Math.floor((this.session.expiresAt - Date.now() / 1000) / 60) +
+        " minutes",
+    });
   }
 
   private async clearSession() {
@@ -198,12 +284,11 @@ class Auth {
     return await this.client.authentication.SignInSocial(params);
   }
 
+  // Enviar ambos tokens según la interfaz del backend
   async signOut(): Promise<void> {
-    // CRÍTICO: Primero notificar al backend ANTES de destruir la sesión
-    // para que el cliente tenga acceso a los tokens
     if (this.session?.accessToken && this.session?.refreshToken) {
       try {
-        console.log("🔌 Calling backend SignOut with tokens");
+        console.log("🔌 Calling backend SignOut with both tokens");
         await this.client.authentication.SignOut({
           access_token: this.session.accessToken,
           refresh_token: this.session.refreshToken,
@@ -211,19 +296,18 @@ class Auth {
         console.log("✅ Backend SignOut successful");
       } catch (error) {
         console.error("❌ Error signing out from backend:", error);
-        // Continuar con la limpieza local incluso si el backend falla
       }
     } else {
       console.warn("⚠️ No tokens available for backend SignOut");
     }
 
-    // Ahora sí, limpiar la sesión local
     if (this.session) {
       console.log("🧹 Destroying local session");
       await this.clearSession();
     }
   }
 
+  // 5. Refresh solo en servidor
   async refreshToken(): Promise<dto.RefreshTokenResponse | null> {
     if (!this.session?.refreshToken) {
       return null;
@@ -233,14 +317,13 @@ class Auth {
         refresh_token: this.session.refreshToken,
       });
 
-      // CRÍTICO: Guardar los nuevos tokens en la sesión
       await this.saveSession({
         access_token: response.access_token,
         refresh_token: response.refresh_token,
         expires_at: response.expires_at,
       });
 
-      console.log("✅ Tokens refreshed and saved to session");
+      console.log("✅ Tokens refreshed and session regenerated");
 
       return response;
     } catch (error) {
@@ -261,15 +344,6 @@ class Auth {
     const expiresIn = this.session.expiresAt - now;
     const REFRESH_THRESHOLD = 5 * 60; // 5 minutes
 
-    if (process.env.NODE_ENV === "development") {
-      console.log("Token expiry check:", {
-        expiresAt: this.session.expiresAt,
-        now,
-        expiresIn,
-        willRefresh: expiresIn < REFRESH_THRESHOLD,
-      });
-    }
-
     return expiresIn < REFRESH_THRESHOLD;
   }
 
@@ -288,9 +362,7 @@ class Auth {
       const result = await this.refreshToken();
 
       if (result) {
-        console.log("✅ Token auto-refreshed successfully", {
-          newExpiresAt: this.session?.expiresAt,
-        });
+        console.log("✅ Token auto-refreshed successfully");
         return true;
       }
 
@@ -302,39 +374,38 @@ class Auth {
     }
   }
 
-  /**
-   * Get current user information with intelligent caching
-   * Cache válido por 30 segundos
-   */
+  // 9. Cache reducido a 10 segundos
   async me(): Promise<dto.MeResponse | null> {
     if (!this.session?.accessToken) {
       return null;
     }
 
-    // Verificar cache primero (30 segundos de validez)
-    const CACHE_DURATION = 30 * 1000; // 30 segundos
     const now = Date.now();
 
     if (
       this.session.meCache &&
-      now - this.session.meCache.timestamp < CACHE_DURATION
+      now - this.session.meCache.timestamp < ME_CACHE_TTL
     ) {
       console.log("Returning cached /me response");
       return this.session.meCache.data;
     }
 
-    // Auto-refresh token si es necesario
     await this.autoRefreshToken();
 
     try {
       const response = await this.client.authentication.Me();
 
-      // Actualizar sesión con user info
       if (this.session) {
+        // 10. Validar antes de guardar
+        if (!isValidUserId(response.user.Id)) {
+          throw new Error("Invalid user ID format");
+        }
+        if (!isValidOrganizationId(response.session.ActiveOrganizationId)) {
+          throw new Error("Invalid organization ID format");
+        }
+
         this.session.userId = response.user.Id;
         this.session.organizationId = response.session.ActiveOrganizationId;
-
-        // Guardar en cache
         this.session.meCache = {
           data: response,
           timestamp: now,
@@ -347,7 +418,6 @@ class Auth {
     } catch (error) {
       console.error("Failed to get user info:", error);
 
-      // Si no está autorizado, intentar refresh
       if (
         error instanceof Error &&
         (error.message.includes("401") ||
@@ -358,6 +428,15 @@ class Auth {
           try {
             const response = await this.client.authentication.Me();
             if (this.session) {
+              if (!isValidUserId(response.user.Id)) {
+                throw new Error("Invalid user ID format");
+              }
+              if (
+                !isValidOrganizationId(response.session.ActiveOrganizationId)
+              ) {
+                throw new Error("Invalid organization ID format");
+              }
+
               this.session.userId = response.user.Id;
               this.session.organizationId =
                 response.session.ActiveOrganizationId;
@@ -444,24 +523,25 @@ class Auth {
     const response =
       await this.client.authentication.SwitchOrganization(params);
     if (this.session) {
+      // 10. Validar antes de guardar
+      if (!isValidOrganizationId(params.organization_id)) {
+        throw new Error("Invalid organization ID format");
+      }
+
       this.session.organizationId = params.organization_id;
-      // Limpiar cache al cambiar organización
       this.session.meCache = undefined;
       await this.session.save();
     }
     return response;
   }
 
-  // ==========================================================================
-  // Access to underlying client
-  // ==========================================================================
   get apiClient(): Client {
     return this.client;
   }
 }
 
 // ============================================================================
-// Client-side Auth Class con deduplicación de peticiones
+// Client-side Auth Class - SIN acceso a cookies ni scheduling
 // ============================================================================
 let globalClientAuth: ClientAuth | null = null;
 
@@ -496,7 +576,6 @@ class ClientAuth {
   }
 
   async signIn(params: dto.SignInRequest): Promise<dto.SignInResponse> {
-    // Limpiar cache al hacer login
     this.meCache = null;
     this.mePromise = null;
     return this.fetchAPI("/signin", {
@@ -513,7 +592,6 @@ class ClientAuth {
   }
 
   async signOut(): Promise<void> {
-    // Limpiar cache al hacer logout
     this.meCache = null;
     this.mePromise = null;
     await this.fetchAPI("/signout", {
@@ -521,23 +599,15 @@ class ClientAuth {
     });
   }
 
-  /**
-   * Get user info con deduplicación y caching
-   * - Si hay una petición en curso, reutilizarla
-   * - Si hay cache válido (30s), devolverlo
-   * - Solo hacer petición real si es necesario
-   */
+  // 9. Cache reducido a 10 segundos
   async me(): Promise<dto.MeResponse | null> {
-    // Verificar cache (30 segundos)
-    const CACHE_DURATION = 30 * 1000;
     const now = Date.now();
 
-    if (this.meCache && now - this.meCache.timestamp < CACHE_DURATION) {
+    if (this.meCache && now - this.meCache.timestamp < ME_CACHE_TTL) {
       console.log("✅ Returning cached /me");
       return this.meCache.data;
     }
 
-    // Si ya hay una petición en curso, reutilizarla
     if (this.mePromise) {
       console.log("⏳ Reusing in-flight /me request");
       return this.mePromise;
@@ -545,12 +615,10 @@ class ClientAuth {
 
     console.log("🔄 Making new /me request");
 
-    // Crear nueva petición
     this.mePromise = (async () => {
       try {
         const data = await this.fetchAPI("/me", { method: "GET" });
 
-        // Guardar en cache
         this.meCache = {
           data,
           timestamp: Date.now(),
@@ -575,7 +643,6 @@ class ClientAuth {
         }
         throw error;
       } finally {
-        // Limpiar promise al terminar
         this.mePromise = null;
       }
     })();
@@ -594,13 +661,11 @@ class ClientAuth {
     this.refreshPromise = this.fetchAPI("/refresh", { method: "POST" })
       .then((result) => {
         console.log("✅ Client refresh successful");
-        // Limpiar cache de /me al renovar token
         this.meCache = null;
         return result;
       })
       .catch((error) => {
         console.error("❌ Client refresh failed:", error);
-        // Limpiar cache en caso de error
         this.meCache = null;
         throw error;
       })
@@ -647,9 +712,6 @@ class ClientAuth {
     });
   }
 
-  /**
-   * Invalidar cache manualmente (útil después de actualizar perfil)
-   */
   invalidateCache(): void {
     this.meCache = null;
     this.mePromise = null;
@@ -669,78 +731,7 @@ export async function useAuth(): Promise<Auth> {
   return new Auth("server", session);
 }
 
-// Singleton con refresh inteligente
-let refreshTimeoutId: NodeJS.Timeout | null = null;
-
-function scheduleNextRefresh() {
-  if (refreshTimeoutId) clearTimeout(refreshTimeoutId);
-
-  const calculateNextCheck = () => {
-    const tokenCookie = document.cookie
-      .split("; ")
-      .find((row) => row.startsWith("auth_session="))
-      ?.split("=")[1];
-
-    if (!tokenCookie) return 5 * 60 * 1000; // 5 min fallback
-
-    try {
-      const payload = JSON.parse(atob(tokenCookie.split(".")[1]));
-      const exp = payload.exp;
-      if (!exp) return 5 * 60 * 1000;
-
-      const now = Math.floor(Date.now() / 1000);
-      const secondsUntilExpiry = exp - now;
-
-      // Si ya expiró o expira en < 2 min → cada 30 segundos
-      if (secondsUntilExpiry <= 120) return 30 * 1000;
-
-      // Chequear ~75 segundos antes de expirar
-      return Math.max(30 * 1000, secondsUntilExpiry * 1000 - 75 * 1000);
-    } catch {
-      return 5 * 60 * 1000;
-    }
-  };
-
-  const performCheck = async () => {
-    try {
-      // Primero verificar si el token sigue válido
-      const res = await fetch("/api/auth/me", {
-        method: "GET",
-        credentials: "include",
-        cache: "no-store",
-      });
-
-      if (res.status === 401) {
-        console.log("🔄 Token expired in background check, refreshing...");
-        const refreshRes = await fetch("/api/auth/refresh", {
-          method: "POST",
-          credentials: "include",
-        });
-
-        if (refreshRes.ok) {
-          console.log("✅ Background refresh successful");
-          // Invalidar cache para forzar nueva lectura
-          globalClientAuth?.invalidateCache();
-        } else {
-          console.error("❌ Background refresh failed:", refreshRes.status);
-          // Si el refresh falla, limpiar todo
-          globalClientAuth?.invalidateCache();
-        }
-      } else if (res.ok) {
-        console.log("✅ Token still valid");
-      }
-    } catch (err) {
-      console.error("❌ Background refresh check failed:", err);
-    } finally {
-      scheduleNextRefresh();
-    }
-  };
-
-  const delay = calculateNextCheck();
-  console.log(`⏰ Next refresh check in ${Math.round(delay / 1000)}s`);
-  refreshTimeoutId = setTimeout(performCheck, delay);
-}
-
+// 3, 4, 5. Cliente SIN acceso a cookies ni scheduling
 export function useAuthClient(): ClientAuth {
   if (typeof window === "undefined") {
     return new ClientAuth();
@@ -748,45 +739,6 @@ export function useAuthClient(): ClientAuth {
 
   if (!globalClientAuth) {
     globalClientAuth = new ClientAuth();
-
-    // Iniciar programación de refresh
-    scheduleNextRefresh();
-
-    // Monitoreo de cambios de cookie
-    let lastToken =
-      document.cookie
-        .split("; ")
-        .find((row) => row.startsWith("auth_session="))
-        ?.split("=")[1] || "";
-
-    const checkCookieChange = () => {
-      const currentToken =
-        document.cookie
-          .split("; ")
-          .find((row) => row.startsWith("auth_session="))
-          ?.split("=")[1] || "";
-
-      if (currentToken !== lastToken) {
-        console.log("🔄 Session cookie changed, rescheduling refresh");
-        lastToken = currentToken;
-
-        // Invalidar cache al cambiar sesión
-        globalClientAuth?.invalidateCache();
-
-        scheduleNextRefresh();
-      }
-    };
-
-    // Verificar cambios cada 3 segundos
-    setInterval(checkCookieChange, 3000);
-
-    // Verificar al volver a la pestaña
-    document.addEventListener("visibilitychange", () => {
-      if (document.visibilityState === "visible") {
-        console.log("👁️ Tab visible, checking session");
-        checkCookieChange();
-      }
-    });
   }
 
   return globalClientAuth;
@@ -810,11 +762,16 @@ export async function useAuthMiddleware(request: NextRequest): Promise<{
 export function useAuthHandler() {
   const handler = async (request: NextRequest) => {
     try {
+      // 14. Verificar origen en peticiones no-GET
+      if (request.method !== "GET" && !verifyOrigin(request)) {
+        console.error("❌ Origin verification failed");
+        return NextResponse.json({ error: "Invalid origin" }, { status: 403 });
+      }
+
       const url = new URL(request.url);
       const pathSegments = url.pathname.split("/").filter(Boolean);
       const action = pathSegments[pathSegments.length - 1];
 
-      // Helper para manejar sesión
       const handleWithSession = async (
         callback: (auth: Auth) => Promise<any>,
       ) => {
@@ -859,15 +816,12 @@ export function useAuthHandler() {
               SESSION_CONFIG,
             );
 
-            console.log("👋 Signout called", {
-              hasAccessToken: !!session.accessToken,
-              hasRefreshToken: !!session.refreshToken,
-            });
+            console.log("👋 Signout called");
 
             const auth = new Auth("server", session);
             await auth.signOut();
 
-            console.log("✅ Signout completed, session destroyed");
+            console.log("✅ Signout completed");
 
             const finalResponse = NextResponse.json({ success: true });
             const cookies = tempResponse.headers.get("set-cookie");
@@ -894,30 +848,21 @@ export function useAuthHandler() {
             );
             const auth = new Auth("server", session);
 
-            console.log("🔄 Refresh endpoint called", {
-              hasRefreshToken: !!session.refreshToken,
-              currentExpiry: session.expiresAt,
-            });
+            console.log("🔄 Refresh endpoint called");
 
             const result = await auth.refreshToken();
 
             if (result) {
-              console.log(
-                "✅ Refresh successful, new expiry:",
-                session.expiresAt,
-              );
+              console.log("✅ Refresh successful");
             } else {
-              console.error("❌ Refresh failed - clearing session");
+              console.error("❌ Refresh failed");
             }
 
             const finalResponse = NextResponse.json(result);
             const cookies = tempResponse.headers.get("set-cookie");
 
             if (cookies) {
-              console.log("🍪 Setting new session cookie");
               finalResponse.headers.set("set-cookie", cookies);
-            } else {
-              console.warn("⚠️ No session cookie to set!");
             }
 
             return finalResponse;
@@ -981,6 +926,5 @@ export function useAuthHandler() {
   };
 }
 
-// Export types
 export type { SessionData, AuthContext };
 export { Auth, ClientAuth };
