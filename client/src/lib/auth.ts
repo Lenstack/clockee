@@ -28,6 +28,18 @@ class Auth {
     return this.client.authentication.SignUp(params);
   }
 
+  async signIn(params: dto.SignInRequest): Promise<dto.SignInResponse> {
+    return this.client.authentication.SignIn(params);
+  }
+
+  async signOut(params: dto.SignOutRequest): Promise<dto.SignOutResponse> {
+    const response = await this.client.authentication.SignOut(params);
+    if (response.code === 200) {
+      this.session?.destroy();
+    }
+    return response;
+  }
+
   get apiClient(): Client {
     return this.client;
   }
