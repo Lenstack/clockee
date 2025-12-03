@@ -18,8 +18,6 @@ export type SessionData = {
   accessToken?: string;
   refreshToken?: string;
   expiresAt?: number;
-  userId?: string;
-  organizationId?: string;
   sessionVersion?: number;
   meCache?: {
     data: dto.MeResponse;

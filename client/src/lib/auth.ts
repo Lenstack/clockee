@@ -24,6 +24,21 @@ class Auth {
     });
   }
 
+  private async saveSession(data: SessionData) {
+    if (this.session) {
+      this.session.accessToken = data.accessToken;
+      this.session.refreshToken = data.refreshToken;
+      this.session.sessionVersion = data.sessionVersion;
+      await this.session.save();
+    }
+  }
+
+  private clearSession() {
+    if (this.session) {
+      this.session.destroy();
+    }
+  }
+
   async signUp(params: dto.SignUpRequest): Promise<dto.SignUpResponse> {
     return this.client.authentication.SignUp(params);
   }
