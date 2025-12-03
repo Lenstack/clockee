@@ -58,21 +58,21 @@ class AuthClient {
   async signIn(params: dto.SignInRequest): Promise<dto.SignInResponse> {
     this.meCache = null;
     this.mePromise = null;
-    return this.fetchAPI("/signin", {
+    return this.fetchAPI("/sign-in", {
       method: "POST",
       body: JSON.stringify(params),
     });
   }
 
   async signUp(params: dto.SignUpRequest): Promise<dto.SignUpResponse> {
-    return this.fetchAPI("/signup", {
+    return this.fetchAPI("/sign-up", {
       method: "POST",
       body: JSON.stringify(params),
     });
   }
 
   async signOut(): Promise<void> {
-    await this.fetchAPI("/signout", { method: "POST" });
+    await this.fetchAPI("/sign-out", { method: "POST" });
     this.meCache = null;
     this.mePromise = null;
   }
@@ -90,5 +90,46 @@ class AuthClient {
       method: "POST",
       body: JSON.stringify(params),
     });
+  }
+
+  async signInMagicLink(
+    params: dto.SignInMagicLinkRequest,
+  ): Promise<dto.SignInMagicLinkResponse> {
+    return this.fetchAPI("/magic-link", {
+      method: "POST",
+      body: JSON.stringify(params),
+    });
+  }
+
+  async changePassword(
+    params: dto.ChangePasswordRequest,
+  ): Promise<dto.ChangePasswordResponse> {
+    return this.fetchAPI("/change-password", {
+      method: "POST",
+      body: JSON.stringify(params),
+    });
+  }
+
+  async forgetPassword(
+    params: dto.ForgetPasswordRequest,
+  ): Promise<dto.ForgetPasswordResponse> {
+    return this.fetchAPI("/forget-password", {
+      method: "POST",
+      body: JSON.stringify(params),
+    });
+  }
+
+  async resetPassword(
+    params: dto.ResetPasswordRequest,
+  ): Promise<dto.ResetPasswordResponse> {
+    return this.fetchAPI("/reset-password", {
+      method: "POST",
+      body: JSON.stringify(params),
+    });
+  }
+
+  invalidateCache(): void {
+    this.meCache = null;
+    this.mePromise = null;
   }
 }
