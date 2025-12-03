@@ -206,7 +206,7 @@ class Auth {
     this.validateTokenExpiry(tokenExpiry, data.expires_at);
 
     // 6. REGENERAR sesión (destruir y crear nueva)
-    await this.session.destroy();
+    this.session.destroy();
 
     // Guardar nuevos datos
     this.session.accessToken = data.access_token;
