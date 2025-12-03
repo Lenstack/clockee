@@ -40,6 +40,10 @@ class Auth {
     return response;
   }
 
+  async me(): Promise<dto.MeResponse | null> {
+    return this.client.authentication.Me();
+  }
+
   get apiClient(): Client {
     return this.client;
   }
