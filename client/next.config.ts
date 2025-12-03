@@ -17,6 +17,8 @@ const nextConfig: NextConfig = {
     ],
   },
   env: {
+    APP_NAME: process.env.APP_NAME,
+    ENVIRONMENT: process.env.ENVIRONMENT,
     SESSION_SECRET: process.env.SESSION_SECRET,
   },
 };
