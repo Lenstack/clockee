@@ -3,7 +3,6 @@ import { Menu, X } from "lucide-react";
 import Link from "next/link";
 import { AppLogo } from "@/components/app-logo";
 import { Button } from "@/components/ui/button";
-import { useAuthClient } from "@/lib/auth";
 import { useRouter } from "next/navigation";
 import { PUBLIC_ROUTES } from "@/constants/routes";
 
@@ -12,12 +11,10 @@ export const AppHeader = ({
 }: {
   navItems: { href: string; label: string }[];
 }) => {
-  const authClient = useAuthClient();
   const router = useRouter();
 
   const handleSignOut = async () => {
     try {
-      await authClient.signOut();
       router.push(PUBLIC_ROUTES.SIGN_IN);
     } catch (error) {
       console.error("Sign out failed:", error);

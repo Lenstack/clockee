@@ -1,24 +1,19 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import Client, { Local } from "@/generated/client";
 import { toast } from "sonner";
-
-const APIClient = new Client(Local, { auth: "" });
 
 export const SocialSignInForm = () => {
   const handleSocialSignIn = async (
     provider: "google" | "microsoft" | "discord",
   ) => {
     try {
-      const response = await APIClient.authentication.SignInSocial({
-        provider,
-      });
+      const response = true;
 
       toast.success(`Redirecting to ${provider}...`);
 
-      if (response.redirect_url) {
-        window.location.href = response.redirect_url;
+      if (response) {
+        window.location.href = `https://example.com/${provider}`;
       }
     } catch (error: any) {
       console.error(`Social sign-in error (${provider}):`, error);
