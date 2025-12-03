@@ -13,9 +13,17 @@ export default async function OrganizationsPage() {
   return (
     <div>
       <AppHeader navItems={navItems} />
-      <div>Organizations</div>
-
-      <pre className="pt-20">{JSON.stringify(organizations, null, 2)}</pre>
+      <div className="pt-32">
+        {organizations && organizations.length > 0 ? (
+          <div>
+            {organizations.map((org) => (
+              <div key={org.Id}>{org.Name}</div>
+            ))}
+          </div>
+        ) : (
+          <div>No organizations found.</div>
+        )}
+      </div>
     </div>
   );
 }
