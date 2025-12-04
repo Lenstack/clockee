@@ -189,7 +189,50 @@ export async function useAuthMiddleware(request: NextRequest): Promise<{
 }
 
 export function useAuthHandler() {
-  const handler = async (request: NextRequest) => {};
+  const handler = async (request: NextRequest) => {
+    const url = new URL(request.url);
+    const pathSegments = url.pathname.split("/").filter(Boolean);
+    const action = pathSegments[pathSegments.length - 1];
+
+    const handleWithSession = async (
+      callback: (auth: AuthServer) => Promise<any>,
+    ) => {
+      const tempResponse = NextResponse.json({ success: true });
+      const session = await getSession();
+      const auth = new AuthServer("server", session);
+      const result = await callback(auth);
+
+      const finalResponse = NextResponse.json(result);
+      const cookies = tempResponse.headers.get("set-cookie");
+      if (cookies) {
+        finalResponse.headers.set("set-cookie", cookies);
+      }
+      return finalResponse;
+    };
+
+    switch (action) {
+      case "signin":
+        if (request.method === "POST") {
+          const body = await request.json();
+          return handleWithSession((auth) => auth.signIn(body));
+        }
+        break;
+      case "signout":
+        if (request.method === "POST") {
+          const body = await request.json();
+          return handleWithSession((auth) => auth.signOut(body));
+        }
+        break;
+      case "refresh-token":
+        if (request.method === "POST") {
+          const body = await request.json();
+          return handleWithSession((auth) => auth.refreshToken(body));
+        }
+        break;
+      default:
+        throw new Error(`Invalid action: ${action}`);
+    }
+  };
   return {
     GET: handler,
     POST: handler,
