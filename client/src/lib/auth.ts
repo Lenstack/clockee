@@ -1,10 +1,132 @@
 import Client, { dto } from "@/generated/client";
-import { getSession, SessionData } from "@/lib/session";
-import { IronSession } from "iron-session";
+import { getIronSession, IronSession, SessionOptions } from "iron-session";
+import { NextRequest, NextResponse } from "next/server";
+
+export const sessionOptions: SessionOptions = {
+  password: process.env.SESSION_SECRET!,
+  cookieName: process.env.APP_NAME!,
+  cookieOptions: {
+    secure: process.env.ENVIRONMENT === "production",
+    httpOnly: true,
+    sameSite: "strict",
+    maxAge: 60 * 60 * 24, // 24 hours
+    path: "/",
+    domain: process.env.APP_DOMAIN,
+  },
+};
+
+export type SessionData = {
+  accessToken?: string;
+  refreshToken?: string;
+  expiresAt?: number;
+  sessionVersion?: number;
+  meCache?: {
+    data: dto.MeResponse;
+    timestamp: number;
+  };
+};
+
+const ME_CACHE_TTL = 10 * 1000; // 10 seconds
+const TOKEN_EXPIRY_TOLERANCE = 5 * 1000; // 5 seconds
+
+export const getSession = async () => {
+  const { cookies } = await import("next/headers");
+  return getIronSession<SessionData>(await cookies(), sessionOptions);
+};
 
 type AuthContext = "server" | "client" | "action" | "middleware";
 
-class Auth {
+interface AuthInterface {
+  acceptInvitation(
+    organizationId: string,
+    invitationId: string,
+  ): Promise<dto.AcceptInvitationResponse>;
+  cancelInvitation(
+    organizationId: string,
+    invitationId: string,
+  ): Promise<dto.CancelInvitationResponse>;
+  changePassword(
+    params: dto.ChangePasswordRequest,
+  ): Promise<dto.ChangePasswordResponse>;
+  createInvitation(
+    organizationId: string,
+    params: dto.CreateInvitationRequest,
+  ): Promise<dto.CreateInvitationResponse>;
+  createOrganization(
+    params: dto.CreateOrganizationRequest,
+  ): Promise<dto.CreateOrganizationResponse>;
+  deleteMember(
+    organizationId: string,
+    memberId: string,
+  ): Promise<dto.DeleteMemberResponse>;
+  deleteOrganization(
+    organizationId: string,
+  ): Promise<dto.DeleteOrganizationResponse>;
+  deleteSession(sessionId: string): Promise<dto.DeleteSessionResponse>;
+  disableTwoFactor(): Promise<dto.DisableTwoFactorResponse>;
+  enableTwoFactor(
+    params: dto.EnableTwoFactorRequest,
+  ): Promise<dto.EnableTwoFactorResponse>;
+  forgetPassword(
+    params: dto.ForgetPasswordRequest,
+  ): Promise<dto.ForgetPasswordResponse>;
+  generateBackupCodes(): Promise<dto.GenerateBackupCodesResponse>;
+  getInvitations(organizationId: string): Promise<dto.GetInvitationsResponse>;
+  getMembers(organizationId: string): Promise<dto.GetMembersResponse>;
+  getOrganization(organizationId: string): Promise<dto.GetOrganizationResponse>;
+  getOrganizations(): Promise<dto.GetOrganizationsResponse>;
+  getSessions(): Promise<dto.GetSessionsResponse>;
+  magicLinkVerify(
+    params: dto.MagicLinkVerifyRequest,
+  ): Promise<dto.MagicLinkVerifyResponse>;
+  me(): Promise<dto.MeResponse | null>;
+  refreshToken(
+    params: dto.RefreshTokenRequest,
+  ): Promise<dto.RefreshTokenResponse>;
+  rejectInvitation(
+    organizationId: string,
+    invitationId: string,
+  ): Promise<dto.RejectInvitationResponse>;
+  resetPassword(
+    params: dto.ResetPasswordRequest,
+  ): Promise<dto.ResetPasswordResponse>;
+  sendEmailVerification(
+    params: dto.SendEmailVerificationRequest,
+  ): Promise<dto.SendEmailVerificationResponse>;
+  signIn(params: dto.SignInRequest): Promise<dto.SignInResponse>;
+  signInMagicLink(
+    params: dto.SignInMagicLinkRequest,
+  ): Promise<dto.SignInMagicLinkResponse>;
+  signInSocial(
+    params: dto.SignInSocialRequest,
+  ): Promise<dto.SignInSocialResponse>;
+  signInSocialCallback(
+    provider: string,
+    params: dto.SignInSocialCallbackRequest,
+  ): Promise<dto.SignInSocialCallbackResponse>;
+  signOut(params: dto.SignOutRequest): Promise<dto.SignOutResponse>;
+  signUp(params: dto.SignUpRequest): Promise<dto.SignUpResponse>;
+  switchOrganization(
+    params: dto.SwitchOrganizationRequest,
+  ): Promise<dto.SwitchOrganizationResponse>;
+  updateMemberRole(
+    organizationId: string,
+    memberId: string,
+    params: dto.UpdateMemberRoleRequest,
+  ): Promise<dto.UpdateMemberRoleResponse>;
+  updateOrganization(
+    organizationId: string,
+    params: dto.UpdateOrganizationRequest,
+  ): Promise<dto.UpdateOrganizationResponse>;
+  verifyEmail(params: dto.VerifyEmailRequest): Promise<dto.VerifyEmailResponse>;
+  verifyTwoFactor(
+    params: dto.VerifyTwoFactorRequest,
+  ): Promise<dto.VerifyTwoFactorResponse>;
+  isAuthenticated(): Promise<boolean>;
+  apiClient: Client;
+}
+
+class Auth implements AuthInterface {
   private client: Client;
   private context: AuthContext;
   private session?: IronSession<SessionData>;
@@ -13,10 +135,14 @@ class Auth {
     const baseUrl = process.env.API_URL || "http://localhost:4000";
     this.context = context;
     this.session = session;
-
     this.client = new Client(baseUrl, {
       auth: async () => {
         if (this.session) {
+          if (this.isTokenExpired()) {
+            await this.refreshToken({
+              refresh_token: this.session.refreshToken || "",
+            });
+          }
           return this.session.accessToken;
         }
         return undefined;
@@ -24,45 +150,294 @@ class Auth {
     });
   }
 
-  private async saveSession(data: SessionData) {
+  private isTokenExpired(): boolean {
+    if (!this.session?.expiresAt) return true;
+    return Date.now() > this.session.expiresAt - TOKEN_EXPIRY_TOLERANCE;
+  }
+
+  private async saveSession(data: Partial<SessionData>): Promise<void> {
     if (this.session) {
-      this.session.accessToken = data.accessToken;
-      this.session.refreshToken = data.refreshToken;
-      this.session.expiresAt = data.expiresAt;
-      this.session.sessionVersion = data.sessionVersion;
+      Object.assign(this.session, data);
+      this.session.meCache = undefined;
       await this.session.save();
     }
   }
 
   private destroySession() {
     if (this.session) {
+      this.session.meCache = undefined;
       this.session.destroy();
     }
   }
 
-  async signUp(params: dto.SignUpRequest): Promise<dto.SignUpResponse> {
-    return this.client.authentication.SignUp(params);
+  async acceptInvitation(
+    organizationId: string,
+    invitationId: string,
+  ): Promise<dto.AcceptInvitationResponse> {
+    const response = await this.client.authentication.AcceptInvitation(
+      organizationId,
+      invitationId,
+    );
+
+    await this.session?.save();
+    return response;
+  }
+
+  async cancelInvitation(
+    organizationId: string,
+    invitationId: string,
+  ): Promise<dto.CancelInvitationResponse> {
+    return this.client.authentication.CancelInvitation(
+      organizationId,
+      invitationId,
+    );
+  }
+
+  async changePassword(
+    params: dto.ChangePasswordRequest,
+  ): Promise<dto.ChangePasswordResponse> {
+    return this.client.authentication.ChangePassword(params);
+  }
+
+  async createInvitation(
+    organizationId: string,
+    params: dto.CreateInvitationRequest,
+  ): Promise<dto.CreateInvitationResponse> {
+    return this.client.authentication.CreateInvitation(organizationId, params);
+  }
+
+  async createOrganization(
+    params: dto.CreateOrganizationRequest,
+  ): Promise<dto.CreateOrganizationResponse> {
+    return this.client.authentication.CreateOrganization(params);
+  }
+
+  async deleteMember(
+    organizationId: string,
+    memberId: string,
+  ): Promise<dto.DeleteMemberResponse> {
+    return this.client.authentication.DeleteMember(organizationId, memberId);
+  }
+
+  async deleteOrganization(
+    organizationId: string,
+  ): Promise<dto.DeleteOrganizationResponse> {
+    return this.client.authentication.DeleteOrganization(organizationId);
+  }
+
+  async deleteSession(sessionId: string): Promise<dto.DeleteSessionResponse> {
+    return this.client.authentication.DeleteSession(sessionId);
+  }
+
+  async disableTwoFactor(): Promise<dto.DisableTwoFactorResponse> {
+    return this.client.authentication.DisableTwoFactor();
+  }
+
+  async enableTwoFactor(
+    params: dto.EnableTwoFactorRequest,
+  ): Promise<dto.EnableTwoFactorResponse> {
+    return this.client.authentication.EnableTwoFactor(params);
+  }
+
+  async forgetPassword(
+    params: dto.ForgetPasswordRequest,
+  ): Promise<dto.ForgetPasswordResponse> {
+    return this.client.authentication.ForgetPassword(params);
+  }
+
+  async generateBackupCodes(): Promise<dto.GenerateBackupCodesResponse> {
+    return this.client.authentication.GenerateBackupCodes();
+  }
+
+  async getInvitations(
+    organizationId: string,
+  ): Promise<dto.GetInvitationsResponse> {
+    return this.client.authentication.GetInvitations(organizationId);
+  }
+
+  async getMembers(organizationId: string): Promise<dto.GetMembersResponse> {
+    return this.client.authentication.GetMembers(organizationId);
+  }
+
+  async getOrganization(
+    organizationId: string,
+  ): Promise<dto.GetOrganizationResponse> {
+    return this.client.authentication.GetOrganization(organizationId);
+  }
+
+  async getOrganizations(): Promise<dto.GetOrganizationsResponse> {
+    return this.client.authentication.GetOrganizations();
+  }
+
+  async getSessions(): Promise<dto.GetSessionsResponse> {
+    return this.client.authentication.GetSessions();
+  }
+
+  async magicLinkVerify(
+    params: dto.MagicLinkVerifyRequest,
+  ): Promise<dto.MagicLinkVerifyResponse> {
+    const response = this.client.authentication.MagicLinkVerify(params);
+    return response;
+  }
+
+  async me(): Promise<dto.MeResponse | null> {
+    const now = Date.now();
+    if (
+      this.session?.meCache &&
+      now - this.session.meCache.timestamp < ME_CACHE_TTL
+    ) {
+      return this.session.meCache.data;
+    }
+    const response = await this.client.authentication.Me();
+    if (this.session) {
+      this.session.meCache = { data: response, timestamp: now };
+      await this.session.save();
+    }
+    return response;
+  }
+
+  async refreshToken(
+    params: dto.RefreshTokenRequest,
+  ): Promise<dto.RefreshTokenResponse> {
+    const response = await this.client.authentication.RefreshToken(params);
+    if (response.access_token) {
+      await this.saveSession({
+        accessToken: response.access_token,
+        refreshToken: response.refresh_token,
+        expiresAt: response.expires_at,
+      });
+    }
+    return response;
+  }
+
+  async rejectInvitation(
+    organizationId: string,
+    invitationId: string,
+  ): Promise<dto.RejectInvitationResponse> {
+    return this.client.authentication.RejectInvitation(
+      organizationId,
+      invitationId,
+    );
+  }
+
+  async resetPassword(
+    params: dto.ResetPasswordRequest,
+  ): Promise<dto.ResetPasswordResponse> {
+    return this.client.authentication.ResetPassword(params);
+  }
+
+  async sendEmailVerification(
+    params: dto.SendEmailVerificationRequest,
+  ): Promise<dto.SendEmailVerificationResponse> {
+    return this.client.authentication.SendEmailVerification(params);
   }
 
   async signIn(params: dto.SignInRequest): Promise<dto.SignInResponse> {
-    return this.client.authentication.SignIn(params);
+    const response = await this.client.authentication.SignIn(params);
+    if (response.access_token) {
+      await this.saveSession({
+        accessToken: response.access_token,
+        refreshToken: response.refresh_token,
+        expiresAt: response.expires_at,
+      });
+    }
+    return response;
+  }
+
+  async signInMagicLink(
+    params: dto.SignInMagicLinkRequest,
+  ): Promise<dto.SignInMagicLinkResponse> {
+    return this.client.authentication.SignInMagicLink(params);
+  }
+
+  async signInSocial(
+    params: dto.SignInSocialRequest,
+  ): Promise<dto.SignInSocialResponse> {
+    return this.client.authentication.SignInSocial(params);
+  }
+
+  async signInSocialCallback(
+    provider: string,
+    params: dto.SignInSocialCallbackRequest,
+  ): Promise<dto.SignInSocialCallbackResponse> {
+    const response = await this.client.authentication.SignInSocialCallback(
+      provider,
+      params,
+    );
+    if (response.access_token) {
+      await this.saveSession({
+        accessToken: response.access_token,
+        refreshToken: response.refresh_token,
+        expiresAt: response.expires_at,
+      });
+    }
+    return response;
   }
 
   async signOut(params: dto.SignOutRequest): Promise<dto.SignOutResponse> {
     const response = await this.client.authentication.SignOut(params);
     if (response.code === 200) {
-      this.session?.destroy();
+      await this.destroySession();
     }
     return response;
   }
 
-  async me(): Promise<dto.MeResponse | null> {
-    return this.client.authentication.Me();
+  async signUp(params: dto.SignUpRequest): Promise<dto.SignUpResponse> {
+    const response = await this.client.authentication.SignUp(params);
+    // If auto sign in, save if has tokens, but usually not
+    return response;
+  }
+
+  async switchOrganization(
+    params: dto.SwitchOrganizationRequest,
+  ): Promise<dto.SwitchOrganizationResponse> {
+    return this.client.authentication.SwitchOrganization(params);
+  }
+
+  async updateMemberRole(
+    organizationId: string,
+    memberId: string,
+    params: dto.UpdateMemberRoleRequest,
+  ): Promise<dto.UpdateMemberRoleResponse> {
+    return this.client.authentication.UpdateMemberRole(
+      organizationId,
+      memberId,
+      params,
+    );
+  }
+
+  async updateOrganization(
+    organizationId: string,
+    params: dto.UpdateOrganizationRequest,
+  ): Promise<dto.UpdateOrganizationResponse> {
+    return this.client.authentication.UpdateOrganization(
+      organizationId,
+      params,
+    );
+  }
+
+  async verifyEmail(
+    params: dto.VerifyEmailRequest,
+  ): Promise<dto.VerifyEmailResponse> {
+    return this.client.authentication.VerifyEmail(params);
+  }
+
+  async verifyTwoFactor(
+    params: dto.VerifyTwoFactorRequest,
+  ): Promise<dto.VerifyTwoFactorResponse> {
+    return this.client.authentication.VerifyTwoFactor(params);
   }
 
   async isAuthenticated(): Promise<boolean> {
-    if (!this.session) {
-      return false;
+    if (!this.session) return false;
+    if (this.isTokenExpired()) {
+      try {
+        await this.refreshToken({
+          refresh_token: this.session.refreshToken || "",
+        });
+      } catch {
+        return false;
+      }
     }
     return !!this.session.accessToken;
   }
@@ -72,7 +447,7 @@ class Auth {
   }
 }
 
-class AuthClient {
+class AuthClient implements AuthInterface {
   private baseUrl = "/api/auth";
   private refreshPromise: Promise<dto.RefreshTokenResponse> | null = null;
   private mePromise: Promise<dto.MeResponse | null> | null = null;
@@ -82,7 +457,10 @@ class AuthClient {
     this.baseUrl = "/api/auth";
   }
 
-  private async fetchAPI(endpoint: string, options?: RequestInit) {
+  private async fetchAPI(
+    endpoint: string,
+    options?: RequestInit,
+  ): Promise<any> {
     const response = await fetch(`${this.baseUrl}${endpoint}`, {
       ...options,
       headers: {
@@ -91,67 +469,130 @@ class AuthClient {
       },
       credentials: "include",
     });
-
     if (!response.ok) {
-      const error = await response
-        .json()
-        .catch(() => ({ message: "Request failed" }));
-      throw new Error(error.message || "Request failed");
+      if (response.status === 401 && endpoint !== "/refresh_token") {
+        await this.handleRefresh();
+        // Retry
+        const retryResponse = await fetch(`${this.baseUrl}${endpoint}`, {
+          ...options,
+          headers: {
+            "Content-Type": "application/json",
+            ...options?.headers,
+          },
+          credentials: "include",
+        });
+        if (!retryResponse.ok) {
+          const error = await retryResponse
+            .json()
+            .catch(() => ({ message: "Request failed" }));
+          throw new Error(error.message || "Request failed");
+        }
+        return retryResponse.json();
+      } else {
+        const error = await response
+          .json()
+          .catch(() => ({ message: "Request failed" }));
+        throw new Error(error.message || "Request failed");
+      }
     }
-
     return response.json();
   }
 
-  async signIn(params: dto.SignInRequest): Promise<dto.SignInResponse> {
-    this.meCache = null;
-    this.mePromise = null;
-    return this.fetchAPI("/sign-in", {
-      method: "POST",
-      body: JSON.stringify(params),
-    });
+  private async handleRefresh(): Promise<void> {
+    if (this.refreshPromise) return this.refreshPromise.then(() => {});
+    this.refreshPromise = this.refreshToken({ refresh_token: "" })
+      .then((resp) => {
+        this.refreshPromise = null;
+        return resp;
+      })
+      .catch((err) => {
+        this.refreshPromise = null;
+        throw err;
+      });
+    return this.refreshPromise.then(() => {});
   }
 
-  async signUp(params: dto.SignUpRequest): Promise<dto.SignUpResponse> {
-    return this.fetchAPI("/sign-up", {
-      method: "POST",
-      body: JSON.stringify(params),
-    });
+  async acceptInvitation(
+    organizationId: string,
+    invitationId: string,
+  ): Promise<dto.AcceptInvitationResponse> {
+    return this.fetchAPI(
+      `/organizations/${encodeURIComponent(organizationId)}/invitations/${encodeURIComponent(invitationId)}/accept`,
+      { method: "POST" },
+    );
   }
 
-  async signOut(): Promise<void> {
-    await this.fetchAPI("/sign-out", { method: "POST" });
-    this.meCache = null;
-    this.mePromise = null;
-  }
-
-  async me(): Promise<dto.MeResponse | null> {
-    return this.fetchAPI("/me", {
-      method: "GET",
-    });
-  }
-
-  async refresh(
-    params: dto.RefreshTokenRequest,
-  ): Promise<dto.RefreshTokenResponse> {
-    return this.fetchAPI("/refresh", {
-      method: "POST",
-      body: JSON.stringify(params),
-    });
-  }
-
-  async signInMagicLink(
-    params: dto.SignInMagicLinkRequest,
-  ): Promise<dto.SignInMagicLinkResponse> {
-    return this.fetchAPI("/magic-link", {
-      method: "POST",
-      body: JSON.stringify(params),
-    });
+  async cancelInvitation(
+    organizationId: string,
+    invitationId: string,
+  ): Promise<dto.CancelInvitationResponse> {
+    return this.fetchAPI(
+      `/organizations/${encodeURIComponent(organizationId)}/invitations/${encodeURIComponent(invitationId)}/cancel`,
+      { method: "POST" },
+    );
   }
 
   async changePassword(
     params: dto.ChangePasswordRequest,
   ): Promise<dto.ChangePasswordResponse> {
     return this.fetchAPI("/change-password", {
+      method: "POST",
+      body: JSON.stringify(params),
+    });
+  }
+
+  async createInvitation(
+    organizationId: string,
+    params: dto.CreateInvitationRequest,
+  ): Promise<dto.CreateInvitationResponse> {
+    return this.fetchAPI(
+      `/organizations/${encodeURIComponent(organizationId)}/invitations`,
+      { method: "POST", body: JSON.stringify(params) },
+    );
+  }
+
+  async createOrganization(
+    params: dto.CreateOrganizationRequest,
+  ): Promise<dto.CreateOrganizationResponse> {
+    return this.fetchAPI("/organizations", {
+      method: "POST",
+      body: JSON.stringify(params),
+    });
+  }
+
+  async deleteMember(
+    organizationId: string,
+    memberId: string,
+  ): Promise<dto.DeleteMemberResponse> {
+    return this.fetchAPI(
+      `/organizations/${encodeURIComponent(organizationId)}/members/${encodeURIComponent(memberId)}`,
+      { method: "DELETE" },
+    );
+  }
+
+  async deleteOrganization(
+    organizationId: string,
+  ): Promise<dto.DeleteOrganizationResponse> {
+    return this.fetchAPI(
+      `/organizations/${encodeURIComponent(organizationId)}`,
+      { method: "DELETE" },
+    );
+  }
+
+  async deleteSession(sessionId: string): Promise<dto.DeleteSessionResponse> {
+    return this.fetchAPI(`/sessions/${encodeURIComponent(sessionId)}`, {
+      method: "DELETE",
+    });
+  }
+
+  async disableTwoFactor(): Promise<dto.DisableTwoFactorResponse> {
+    return this.fetchAPI("/two-factor/disable", { method: "POST" });
+  }
+
+  async enableTwoFactor(
+    params: dto.EnableTwoFactorRequest,
+  ): Promise<dto.EnableTwoFactorResponse> {
+    return this.fetchAPI("/two-factor/enable", {
       method: "POST",
       body: JSON.stringify(params),
     });
@@ -166,6 +607,90 @@ class AuthClient {
     });
   }
 
+  async generateBackupCodes(): Promise<dto.GenerateBackupCodesResponse> {
+    return this.fetchAPI("/two-factor/backup-codes", { method: "POST" });
+  }
+
+  async getInvitations(
+    organizationId: string,
+  ): Promise<dto.GetInvitationsResponse> {
+    return this.fetchAPI(
+      `/organizations/${encodeURIComponent(organizationId)}/invitations`,
+      { method: "GET" },
+    );
+  }
+
+  async getMembers(organizationId: string): Promise<dto.GetMembersResponse> {
+    return this.fetchAPI(
+      `/organizations/${encodeURIComponent(organizationId)}/members`,
+      { method: "GET" },
+    );
+  }
+
+  async getOrganization(
+    organizationId: string,
+  ): Promise<dto.GetOrganizationResponse> {
+    return this.fetchAPI(
+      `/organizations/${encodeURIComponent(organizationId)}`,
+      { method: "GET" },
+    );
+  }
+
+  async getOrganizations(): Promise<dto.GetOrganizationsResponse> {
+    return this.fetchAPI("/organizations", { method: "GET" });
+  }
+
+  async getSessions(): Promise<dto.GetSessionsResponse> {
+    return this.fetchAPI("/sessions", { method: "GET" });
+  }
+
+  async magicLinkVerify(
+    params: dto.MagicLinkVerifyRequest,
+  ): Promise<dto.MagicLinkVerifyResponse> {
+    return this.fetchAPI("/magic-link/verify", {
+      method: "POST",
+      body: JSON.stringify(params),
+    });
+  }
+
+  async me(): Promise<dto.MeResponse | null> {
+    const now = Date.now();
+    if (this.meCache && now - this.meCache.timestamp < ME_CACHE_TTL) {
+      return this.meCache.data;
+    }
+    if (this.mePromise) return this.mePromise;
+    this.mePromise = this.fetchAPI("/me", { method: "POST" })
+      .then((data) => {
+        this.meCache = { data, timestamp: now };
+        this.mePromise = null;
+        return data;
+      })
+      .catch((err) => {
+        this.mePromise = null;
+        return null;
+      });
+    return this.mePromise;
+  }
+
+  async refreshToken(
+    params: dto.RefreshTokenRequest,
+  ): Promise<dto.RefreshTokenResponse> {
+    return this.fetchAPI("/refresh_token", {
+      method: "POST",
+      body: JSON.stringify(params),
+    });
+  }
+
+  async rejectInvitation(
+    organizationId: string,
+    invitationId: string,
+  ): Promise<dto.RejectInvitationResponse> {
+    return this.fetchAPI(
+      `/organizations/${encodeURIComponent(organizationId)}/invitations/${encodeURIComponent(invitationId)}/reject`,
+      { method: "POST" },
+    );
+  }
+
   async resetPassword(
     params: dto.ResetPasswordRequest,
   ): Promise<dto.ResetPasswordResponse> {
@@ -175,8 +700,231 @@ class AuthClient {
     });
   }
 
+  async sendEmailVerification(
+    params: dto.SendEmailVerificationRequest,
+  ): Promise<dto.SendEmailVerificationResponse> {
+    return this.fetchAPI("/send-email-verification", {
+      method: "POST",
+      body: JSON.stringify(params),
+    });
+  }
+
+  async signIn(params: dto.SignInRequest): Promise<dto.SignInResponse> {
+    const response = await this.fetchAPI("/sign_in", {
+      method: "POST",
+      body: JSON.stringify(params),
+    });
+    this.invalidateCache();
+    return response;
+  }
+
+  async signInMagicLink(
+    params: dto.SignInMagicLinkRequest,
+  ): Promise<dto.SignInMagicLinkResponse> {
+    return this.fetchAPI("/sign_in/magic-link", {
+      method: "POST",
+      body: JSON.stringify(params),
+    });
+  }
+
+  async signInSocial(
+    params: dto.SignInSocialRequest,
+  ): Promise<dto.SignInSocialResponse> {
+    return this.fetchAPI("/sign_in/social", {
+      method: "POST",
+      body: JSON.stringify(params),
+    });
+  }
+
+  async signInSocialCallback(
+    provider: string,
+    params: dto.SignInSocialCallbackRequest,
+  ): Promise<dto.SignInSocialCallbackResponse> {
+    const query = new URLSearchParams({
+      code: params.code || "",
+      error: params.error || "",
+      state: params.state || "",
+    }).toString();
+    return this.fetchAPI(
+      `/sign_in/social/callback/${encodeURIComponent(provider)}?${query}`,
+      { method: "GET" },
+    );
+  }
+
+  async signOut(params: dto.SignOutRequest): Promise<dto.SignOutResponse> {
+    const response = await this.fetchAPI("/sign_out", {
+      method: "POST",
+      body: JSON.stringify(params),
+    });
+    this.invalidateCache();
+    return response;
+  }
+
+  async signUp(params: dto.SignUpRequest): Promise<dto.SignUpResponse> {
+    return this.fetchAPI("/sign_up", {
+      method: "POST",
+      body: JSON.stringify(params),
+    });
+  }
+
+  async switchOrganization(
+    params: dto.SwitchOrganizationRequest,
+  ): Promise<dto.SwitchOrganizationResponse> {
+    return this.fetchAPI("/switch-organization", {
+      method: "POST",
+      body: JSON.stringify(params),
+    });
+  }
+
+  async updateMemberRole(
+    organizationId: string,
+    memberId: string,
+    params: dto.UpdateMemberRoleRequest,
+  ): Promise<dto.UpdateMemberRoleResponse> {
+    return this.fetchAPI(
+      `/organizations/${encodeURIComponent(organizationId)}/members/${encodeURIComponent(memberId)}/role`,
+      { method: "PATCH", body: JSON.stringify(params) },
+    );
+  }
+
+  async updateOrganization(
+    organizationId: string,
+    params: dto.UpdateOrganizationRequest,
+  ): Promise<dto.UpdateOrganizationResponse> {
+    return this.fetchAPI(
+      `/organizations/${encodeURIComponent(organizationId)}`,
+      { method: "PUT", body: JSON.stringify(params) },
+    );
+  }
+
+  async verifyEmail(
+    params: dto.VerifyEmailRequest,
+  ): Promise<dto.VerifyEmailResponse> {
+    return this.fetchAPI("/verify-email", {
+      method: "POST",
+      body: JSON.stringify(params),
+    });
+  }
+
+  async verifyTwoFactor(
+    params: dto.VerifyTwoFactorRequest,
+  ): Promise<dto.VerifyTwoFactorResponse> {
+    return this.fetchAPI("/two-factor/verify", {
+      method: "POST",
+      body: JSON.stringify(params),
+    });
+  }
+
+  async isAuthenticated(): Promise<boolean> {
+    try {
+      const user = await this.me();
+      return !!user;
+    } catch {
+      return false;
+    }
+  }
+
   invalidateCache(): void {
     this.meCache = null;
     this.mePromise = null;
   }
+
+  get apiClient(): Client {
+    throw new Error(
+      "Direct apiClient access not supported on client-side for security reasons.",
+    );
+  }
 }
+
+export function useAuth(
+  context: AuthContext = "client",
+  session?: IronSession<SessionData>,
+): AuthInterface {
+  if (context === "client") {
+    return new AuthClient();
+  } else {
+    if (!session) {
+      throw new Error("Session required for non-client contexts");
+    }
+    return new Auth(context, session);
+  }
+}
+
+export async function authHandler(
+  req: NextRequest,
+  { params }: { params: { all: string[] } },
+) {
+  const path = params.all?.join("/") || "";
+  const method = req.method;
+  const body = ["POST", "PUT", "PATCH", "DELETE"].includes(method)
+    ? await req.text()
+    : null;
+  const session = await getSession();
+  const baseUrl = process.env.API_URL || "http://localhost:4000";
+
+  const headers = new Headers(req.headers);
+  headers.delete("host");
+  headers.delete("connection");
+  if (
+    session.accessToken &&
+    ![
+      "sign_in",
+      "sign_up",
+      "forget-password",
+      "reset-password",
+      "sign_in/magic-link",
+      "magic-link/verify",
+      "sign_in/social",
+      "sign_in/social/callback",
+    ].some((p) => path.startsWith(p))
+  ) {
+    headers.set("Authorization", `Bearer ${session.accessToken}`);
+  }
+
+  try {
+    const response = await fetch(`${baseUrl}/${path}`, {
+      method,
+      body,
+      headers,
+    });
+
+    const cloned = response.clone();
+
+    if (response.ok) {
+      const contentType = response.headers.get("content-type");
+      if (contentType?.includes("application/json")) {
+        const data = await cloned.json();
+        if (data.access_token && data.refresh_token && data.expires_at) {
+          session.accessToken = data.access_token;
+          session.refreshToken = data.refresh_token;
+          session.expiresAt = data.expires_at;
+          session.meCache = undefined;
+          await session.save();
+        }
+      }
+      if (path === "sign_out") {
+        session.destroy();
+      }
+    }
+
+    const newHeaders = new Headers(response.headers);
+    newHeaders.delete("content-encoding"); // To avoid issues with compression
+
+    return new NextResponse(response.body, {
+      status: response.status,
+      statusText: response.statusText,
+      headers: newHeaders,
+    });
+  } catch (err: any) {
+    return NextResponse.json(
+      { message: err.message || "Internal server error" },
+      { status: 500 },
+    );
+  }
+}
+
+export const GET = authHandler;
+export const POST = authHandler;
+export const PUT = authHandler;
+export const DELETE = authHandler;
+export const PATCH = authHandler;
