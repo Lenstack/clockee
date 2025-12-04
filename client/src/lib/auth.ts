@@ -28,6 +28,7 @@ class Auth {
     if (this.session) {
       this.session.accessToken = data.accessToken;
       this.session.refreshToken = data.refreshToken;
+      this.session.expiresAt = data.expiresAt;
       this.session.sessionVersion = data.sessionVersion;
       await this.session.save();
     }
