@@ -70,6 +70,7 @@ class AuthServer implements IAuthServer {
   private context: AuthContext;
   private session?: IronSession<SessionData>;
   private refreshPromise: Promise<dto.RefreshTokenResponse> | null = null;
+  private isRefreshing = false; // Add flag to prevent recursion
 
   constructor(context: AuthContext, session?: IronSession<SessionData>) {
     const baseUrl = process.env.API_URL || "http://localhost:4000";
@@ -98,6 +99,7 @@ class AuthServer implements IAuthServer {
       return this.session.accessToken;
     }
 
+    // If already refreshing, wait for the existing promise
     if (this.refreshPromise) {
       const res = await this.refreshPromise;
       return res.access_token;
@@ -105,7 +107,15 @@ class AuthServer implements IAuthServer {
 
     this.refreshPromise = (async () => {
       try {
-        const response = await this.client.authentication.RefreshToken({
+        this.isRefreshing = true; // Set flag before refresh
+
+        // Create a direct client without auth callback to avoid recursion
+        const directClient = new Client(
+          process.env.API_URL || "http://localhost:4000",
+          {},
+        );
+
+        const response = await directClient.authentication.RefreshToken({
           refresh_token: this.session!.refreshToken!,
         });
 
@@ -123,6 +133,7 @@ class AuthServer implements IAuthServer {
           expires_at: Date.now(),
         } as dto.RefreshTokenResponse;
       } finally {
+        this.isRefreshing = false; // Clear flag
         this.refreshPromise = null;
       }
     })();
