@@ -60,6 +60,13 @@ class Auth {
     return this.client.authentication.Me();
   }
 
+  async isAuthenticated(): Promise<boolean> {
+    if (!this.session) {
+      return false;
+    }
+    return !!this.session.accessToken;
+  }
+
   get apiClient(): Client {
     return this.client;
   }
