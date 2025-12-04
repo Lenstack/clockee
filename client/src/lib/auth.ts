@@ -39,6 +39,15 @@ const ME_CACHE_TTL = 10_000; // 10s
 const TOKEN_TOLERANCE = 5_000; // 5s
 const REFRESH_THRESHOLD = 30_000; // 30s
 
+/**
+ * Converts a timestamp to milliseconds if it's in seconds
+ * Unix timestamps in seconds are < 10000000000
+ * Unix timestamps in milliseconds are >= 10000000000
+ */
+const toMilliseconds = (timestamp: number): number => {
+  return timestamp > 9999999999 ? timestamp : timestamp * 1000;
+};
+
 export const getSession = async () => {
   const { cookies } = await import("next/headers");
   return getIronSession<SessionData>(await cookies(), SESSION_CONFIG);
@@ -93,7 +102,8 @@ class AuthServer implements IAuthServer {
     }
 
     const now = Date.now();
-    const expiresIn = this.session.expiresAt - now;
+    const expiresAtMs = toMilliseconds(this.session.expiresAt);
+    const expiresIn = expiresAtMs - now;
 
     if (expiresIn > REFRESH_THRESHOLD) {
       return this.session.accessToken;
@@ -112,7 +122,6 @@ class AuthServer implements IAuthServer {
         // Create a direct client without auth callback to avoid recursion
         const directClient = new Client(
           process.env.API_URL || "http://localhost:4000",
-          {},
         );
 
         const response = await directClient.authentication.RefreshToken({
@@ -121,7 +130,7 @@ class AuthServer implements IAuthServer {
 
         this.session!.accessToken = response.access_token;
         this.session!.refreshToken = response.refresh_token;
-        this.session!.expiresAt = response.expires_at;
+        this.session!.expiresAt = toMilliseconds(response.expires_at);
         await this.session!.save();
 
         return response;
@@ -151,7 +160,7 @@ class AuthServer implements IAuthServer {
     if (this.session) {
       this.session.accessToken = response.access_token;
       this.session.refreshToken = response.refresh_token;
-      this.session.expiresAt = response.expires_at;
+      this.session.expiresAt = toMilliseconds(response.expires_at);
       await this.session.save();
     }
     return response;
@@ -172,7 +181,7 @@ class AuthServer implements IAuthServer {
     if (this.session) {
       this.session.accessToken = response.access_token;
       this.session.refreshToken = response.refresh_token;
-      this.session.expiresAt = response.expires_at;
+      this.session.expiresAt = toMilliseconds(response.expires_at);
       await this.session.save();
     }
     return response;
