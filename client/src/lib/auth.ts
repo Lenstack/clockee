@@ -88,7 +88,11 @@ class AuthServer implements IAuthServer {
   }
 
   async signOut(request: dto.SignOutRequest): Promise<dto.SignOutResponse> {
-    return await this.client.authentication.SignOut(request);
+    const response = await this.client.authentication.SignOut(request);
+    if (this.session) {
+      this.session.destroy();
+    }
+    return response;
   }
 
   async refreshToken(
