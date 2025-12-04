@@ -1,3 +1,3 @@
-import { authHandler } from "@/lib/auth";
+import { useAuthHandler } from "@/lib/auth";
 
-export const { GET, POST, PUT, DELETE, PATCH } = authHandler();
+export const { GET, POST, PUT, DELETE, PATCH } = useAuthHandler();

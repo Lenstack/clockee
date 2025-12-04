@@ -945,85 +945,14 @@ export function useAuth(
   }
 }
 
-const handler = async (
-  req: NextRequest,
-  { params }: { params: { all: string[] } },
-) => {
-  const path = params.all?.join("/") || "";
-  const method = req.method;
-  const body = ["POST", "PUT", "PATCH", "DELETE"].includes(method)
-    ? await req.text()
-    : null;
-  const session = await getSession();
-  const baseUrl = process.env.API_URL || "http://localhost:4000";
+export function useAuthHandler() {
+  const handler = async (request: NextRequest) => {};
 
-  const publicPaths = [
-    "sign_in",
-    "sign_up",
-    "forget-password",
-    "reset-password",
-    "sign_in/magic-link",
-    "magic-link/verify",
-    "sign_in/social",
-    "sign_in/social/callback",
-    "refresh_token",
-  ];
-
-  const headers = new Headers(req.headers);
-  headers.delete("host");
-  headers.delete("connection");
-  if (session.accessToken && !publicPaths.some((p) => path.startsWith(p))) {
-    headers.set("Authorization", `Bearer ${session.accessToken}`);
-  }
-
-  try {
-    const forwardedUrl = `${baseUrl}/${path}${req.nextUrl.search || ""}`;
-    const response = await fetch(forwardedUrl, {
-      method,
-      body,
-      headers,
-      duplex: "half",
-    } as RequestInit);
-
-    const cloned = response.clone();
-
-    if (response.ok) {
-      const contentType = response.headers.get("content-type");
-      if (contentType?.includes("application/json")) {
-        const data = await cloned.json();
-        if (data.access_token && data.refresh_token && data.expires_at) {
-          session.accessToken = data.access_token;
-          session.refreshToken = data.refresh_token;
-          session.expiresAt = data.expires_at;
-          session.meCache = undefined;
-          await session.save();
-        }
-      }
-      if (path.startsWith("sign_out")) {
-        await session.destroy();
-      }
-    }
-
-    const newHeaders = new Headers(response.headers);
-    newHeaders.delete("content-encoding"); // To avoid issues with compression
-
-    return new NextResponse(response.body, {
-      status: response.status,
-      statusText: response.statusText,
-      headers: newHeaders,
-    });
-  } catch (err: any) {
-    return NextResponse.json(
-      { message: err.message || "Internal server error" },
-      { status: 500 },
-    );
-  }
-};
-
-export const authHandler = () => ({
-  GET: handler,
-  POST: handler,
-  PUT: handler,
-  DELETE: handler,
-  PATCH: handler,
-});
+  return {
+    GET: handler,
+    POST: handler,
+    PUT: handler,
+    DELETE: handler,
+    PATCH: handler,
+  };
+}
