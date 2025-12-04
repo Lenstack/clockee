@@ -952,25 +952,260 @@ export function useAuthHandler() {
       const pathSegments = url.pathname.split("/").filter(Boolean);
       const action = pathSegments[pathSegments.length - 1];
 
+      const session = await getSession();
+      const auth = useAuth("server", session);
+
       switch (action) {
-        case "signin":
+        case "sign_in":
           if (request.method === "POST") {
             const body = await request.json();
+            const response = await auth.signIn(body);
+            return NextResponse.json(response);
           }
           break;
-        case "signout":
+
+        case "sign_out":
           if (request.method === "POST") {
             const body = await request.json();
+            const response = await auth.signOut(body);
+            return NextResponse.json(response);
           }
           break;
-        case "signup":
+
+        case "sign_up":
           if (request.method === "POST") {
             const body = await request.json();
+            const response = await auth.signUp(body);
+            return NextResponse.json(response);
           }
           break;
+
+        case "me":
+          if (request.method === "POST") {
+            const response = await auth.me();
+            return NextResponse.json(response);
+          }
+          break;
+
+        case "refresh_token":
+          if (request.method === "POST") {
+            const body = await request.json();
+            const response = await auth.refreshToken(body);
+            return NextResponse.json(response);
+          }
+          break;
+
+        case "change-password":
+          if (request.method === "POST") {
+            const body = await request.json();
+            const response = await auth.changePassword(body);
+            return NextResponse.json(response);
+          }
+          break;
+
+        case "forget-password":
+          if (request.method === "POST") {
+            const body = await request.json();
+            const response = await auth.forgetPassword(body);
+            return NextResponse.json(response);
+          }
+          break;
+
+        case "reset-password":
+          if (request.method === "POST") {
+            const body = await request.json();
+            const response = await auth.resetPassword(body);
+            return NextResponse.json(response);
+          }
+          break;
+
+        case "verify-email":
+          if (request.method === "POST") {
+            const body = await request.json();
+            const response = await auth.verifyEmail(body);
+            return NextResponse.json(response);
+          }
+          break;
+
+        case "send-email-verification":
+          if (request.method === "POST") {
+            const body = await request.json();
+            const response = await auth.sendEmailVerification(body);
+            return NextResponse.json(response);
+          }
+          break;
+
+        case "organizations":
+          if (request.method === "GET") {
+            const response = await auth.getOrganizations();
+            return NextResponse.json(response);
+          } else if (request.method === "POST") {
+            const body = await request.json();
+            const response = await auth.createOrganization(body);
+            return NextResponse.json(response);
+          }
+          break;
+
+        case "switch-organization":
+          if (request.method === "POST") {
+            const body = await request.json();
+            const response = await auth.switchOrganization(body);
+            return NextResponse.json(response);
+          }
+          break;
+
+        case "sessions":
+          if (request.method === "GET") {
+            const response = await auth.getSessions();
+            return NextResponse.json(response);
+          }
+          break;
+
+        case "magic-link":
+          if (pathSegments[pathSegments.length - 1] === "verify") {
+            if (request.method === "POST") {
+              const body = await request.json();
+              const response = await auth.magicLinkVerify(body);
+              return NextResponse.json(response);
+            }
+          }
+          break;
+
+        case "backup-codes":
+          if (request.method === "POST") {
+            const response = await auth.generateBackupCodes();
+            return NextResponse.json(response);
+          }
+          break;
+
+        case "enable":
+          if (pathSegments.includes("two-factor")) {
+            if (request.method === "POST") {
+              const body = await request.json();
+              const response = await auth.enableTwoFactor(body);
+              return NextResponse.json(response);
+            }
+          }
+          break;
+
+        case "disable":
+          if (pathSegments.includes("two-factor")) {
+            if (request.method === "POST") {
+              const response = await auth.disableTwoFactor();
+              return NextResponse.json(response);
+            }
+          }
+          break;
+
+        case "verify":
+          if (pathSegments.includes("two-factor")) {
+            if (request.method === "POST") {
+              const body = await request.json();
+              const response = await auth.verifyTwoFactor(body);
+              return NextResponse.json(response);
+            }
+          }
+          break;
+
         default:
+          // Handle dynamic routes like /organizations/:id, /sessions/:id, etc.
+          if (
+            pathSegments.includes("organizations") &&
+            pathSegments.length > 2
+          ) {
+            const orgId =
+              pathSegments[pathSegments.indexOf("organizations") + 1];
+
+            if (pathSegments.includes("invitations")) {
+              const invIndex = pathSegments.indexOf("invitations");
+
+              if (pathSegments.length > invIndex + 1) {
+                const invId = pathSegments[invIndex + 1];
+
+                if (
+                  pathSegments.includes("accept") &&
+                  request.method === "POST"
+                ) {
+                  const response = await auth.acceptInvitation(orgId, invId);
+                  return NextResponse.json(response);
+                } else if (
+                  pathSegments.includes("reject") &&
+                  request.method === "POST"
+                ) {
+                  const response = await auth.rejectInvitation(orgId, invId);
+                  return NextResponse.json(response);
+                } else if (
+                  pathSegments.includes("cancel") &&
+                  request.method === "POST"
+                ) {
+                  const response = await auth.cancelInvitation(orgId, invId);
+                  return NextResponse.json(response);
+                }
+              } else {
+                if (request.method === "GET") {
+                  const response = await auth.getInvitations(orgId);
+                  return NextResponse.json(response);
+                } else if (request.method === "POST") {
+                  const body = await request.json();
+                  const response = await auth.createInvitation(orgId, body);
+                  return NextResponse.json(response);
+                }
+              }
+            } else if (pathSegments.includes("members")) {
+              const memIndex = pathSegments.indexOf("members");
+
+              if (pathSegments.length > memIndex + 1) {
+                const memberId = pathSegments[memIndex + 1];
+
+                if (
+                  pathSegments.includes("role") &&
+                  request.method === "PATCH"
+                ) {
+                  const body = await request.json();
+                  const response = await auth.updateMemberRole(
+                    orgId,
+                    memberId,
+                    body,
+                  );
+                  return NextResponse.json(response);
+                } else if (request.method === "DELETE") {
+                  const response = await auth.deleteMember(orgId, memberId);
+                  return NextResponse.json(response);
+                }
+              } else {
+                if (request.method === "GET") {
+                  const response = await auth.getMembers(orgId);
+                  return NextResponse.json(response);
+                }
+              }
+            } else {
+              if (request.method === "GET") {
+                const response = await auth.getOrganization(orgId);
+                return NextResponse.json(response);
+              } else if (request.method === "PUT") {
+                const body = await request.json();
+                const response = await auth.updateOrganization(orgId, body);
+                return NextResponse.json(response);
+              } else if (request.method === "DELETE") {
+                const response = await auth.deleteOrganization(orgId);
+                return NextResponse.json(response);
+              }
+            }
+          } else if (
+            pathSegments.includes("sessions") &&
+            pathSegments.length > 2
+          ) {
+            const sessionId =
+              pathSegments[pathSegments.indexOf("sessions") + 1];
+
+            if (request.method === "DELETE") {
+              const response = await auth.deleteSession(sessionId);
+              return NextResponse.json(response);
+            }
+          }
+
           return NextResponse.json(
-            { error: "Invalid action" },
+            { error: "Invalid action or route" },
             { status: 400 },
           );
       }
