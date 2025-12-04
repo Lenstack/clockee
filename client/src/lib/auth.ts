@@ -279,8 +279,5 @@ export function useAuthHandler() {
   return {
     GET: handler,
     POST: handler,
-    PUT: handler,
-    DELETE: handler,
-    PATCH: handler,
   };
 }
