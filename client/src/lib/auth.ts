@@ -88,8 +88,9 @@ class AuthServer implements IAuthServer {
       !this.session?.accessToken ||
       !this.session?.refreshToken ||
       !this.session.expiresAt
-    )
+    ) {
       return;
+    }
 
     const now = Date.now();
     const expiresIn = this.session.expiresAt - now;
