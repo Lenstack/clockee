@@ -1,6 +1,13 @@
-import Client, { dto } from "@/generated/client";
+// auth.ts (Módulo de Autenticación Central)
+
 import { getIronSession, IronSession, SessionOptions } from "iron-session";
 import { NextRequest, NextResponse } from "next/server";
+
+// ASUMIMOS que estos imports de tu cliente generado son correctos.
+// Reemplaza con tus rutas reales si es necesario.
+import Client, { dto } from "@/generated/client";
+
+// --- 1. Configuración de Entorno y Constantes ---
 
 if (!process.env.SESSION_SECRET) {
   throw new Error(
@@ -17,16 +24,19 @@ export const SESSION_CONFIG: SessionOptions = {
   cookieName: process.env.APP_NAME || "app_session",
   cookieOptions: {
     secure: process.env.ENVIRONMENT === "production",
-    httpOnly: true,
+    httpOnly: true, // 🛡️ Clave para mitigar XSS
     sameSite: "strict",
-    maxAge: 60 * 60 * 24, // 24h
+    maxAge: 60 * 60 * 24, // 24 horas de persistencia de la sesión
     path: "/",
   },
 };
 
+// --- 2. Tipos de Sesión y Constantes de Tiempo ---
+
 export type SessionData = {
   accessToken?: string;
   refreshToken?: string;
+  // expiresAt se guarda en MILISEGUNDOS
   expiresAt?: number;
   sessionVersion?: number;
   meCache?: {
@@ -35,21 +45,18 @@ export type SessionData = {
   };
 };
 
-const ME_CACHE_TTL = 10_000; // 10s
-const TOKEN_TOLERANCE = 5_000; // 5s
-const REFRESH_THRESHOLD = 30_000; // 30s
+// 30 segundos: Iniciar refresh 30s ANTES de que expire el Access Token
+const REFRESH_THRESHOLD = 30_000;
 
-const toMilliseconds = (timestamp: number): number => {
-  return timestamp > 9999999999 ? timestamp : timestamp * 1000;
-};
-
+// Función auxiliar para obtener la sesión de Iron Session
 export const getSession = async () => {
   const { cookies } = await import("next/headers");
   return getIronSession<SessionData>(await cookies(), SESSION_CONFIG);
 };
 
-type AuthContext = "server" | "client" | "action" | "middleware";
+// --- 3. Interfaces y Tipos ---
 
+type AuthContext = "server" | "client" | "action" | "middleware";
 let globalAuthClient: AuthClient | null = null;
 
 interface IAuthServer {
@@ -69,25 +76,39 @@ interface IAuthClient {
   signOut(request: dto.SignOutRequest): Promise<dto.SignOutResponse>;
 }
 
+// Convertimos a milisegundos si es un valor de 10 dígitos (segundos).
+// En esta implementación, ya no se usa toMilliseconds() en ensureValidToken
+// porque guardamos en milisegundos en signIn/refreshToken.
+const toMilliseconds = (timestamp: number): number => {
+  // Si el valor es de 10 dígitos (segundos), lo multiplicamos
+  return timestamp > 9999999999 ? timestamp : timestamp * 1000;
+};
+
+// --- 4. Clase AuthServer (Lógica del Servidor) ---
+
 class AuthServer implements IAuthServer {
   private client: Client;
   private context: AuthContext;
   private session?: IronSession<SessionData>;
+  // Promesa para manejar la concurrencia: evita múltiples llamadas de refresh
   private refreshPromise: Promise<dto.RefreshTokenResponse> | null = null;
-  private isRefreshing = false;
 
   constructor(context: AuthContext, session?: IronSession<SessionData>) {
     const baseUrl = process.env.API_URL || "http://localhost:4000";
     this.context = context;
     this.session = session;
+
     this.client = new Client(baseUrl, {
+      // 🚨 INTEGRACIÓN DEL REFRESH: Se llama antes de cada petición API 🚨
       auth: async () => {
-        return this.session?.accessToken;
+        return this.ensureValidToken();
       },
     });
   }
 
-  /*
+  /**
+   * Verifica la expiración del Access Token y ejecuta el refresh si es necesario.
+   */
   private async ensureValidToken(): Promise<string> {
     if (
       !this.session?.accessToken ||
@@ -98,37 +119,40 @@ class AuthServer implements IAuthServer {
     }
 
     const now = Date.now();
-    const expiresAtMs = toMilliseconds(this.session.expiresAt);
+    // this.session.expiresAt ya está en MILISEGUNDOS, gracias a signIn/refreshToken
+    const expiresAtMs = this.session.expiresAt;
     const expiresIn = expiresAtMs - now;
 
-    // Token is expired or expiring soon - must refresh
+    // Token expirando o expirado (dentro del umbral de 30s)
     if (expiresIn <= REFRESH_THRESHOLD) {
       console.log(
         `🔄 Token expiring in ${Math.floor(expiresIn / 1000)}s - refreshing...`,
       );
 
-      // If already refreshing, wait for the existing promise
+      // Si ya hay un refresh en curso, esperamos esa promesa.
       if (this.refreshPromise) {
         const res = await this.refreshPromise;
         return res.access_token;
       }
 
-      // Start refresh process
+      // Iniciar el proceso de refresh.
       return await this.performTokenRefresh();
     }
 
-    // Token is still valid
+    // El token todavía es válido.
     return this.session.accessToken;
   }
 
+  /**
+   * Ejecuta la llamada al backend para obtener un nuevo par de tokens.
+   */
   private async performTokenRefresh(): Promise<string> {
+    // Inicializa la promesa para que otros hilos esperen
     this.refreshPromise = (async () => {
       try {
-        this.isRefreshing = true;
-
         console.log("🔄 Starting token refresh...");
 
-        // Create a direct client without auth callback to avoid recursion
+        // Crea un cliente directo (sin auth callback) para evitar recursión.
         const directClient = new Client(
           process.env.API_URL || "http://localhost:4000",
           {},
@@ -140,9 +164,10 @@ class AuthServer implements IAuthServer {
 
         console.log("✅ Token refresh successful");
 
+        // 🚨 GUARDADO CRUCIAL: Guardamos la expiración en MILISEGUNDOS 🚨
         this.session!.accessToken = response.access_token;
         this.session!.refreshToken = response.refresh_token;
-        this.session!.expiresAt = toMilliseconds(response.expires_at);
+        this.session!.expiresAt = response.expires_at * 1000; // Multiplicar por 1000
         await this.session!.save();
 
         return response;
@@ -150,13 +175,14 @@ class AuthServer implements IAuthServer {
         console.error("❌ Error refreshing token:", err);
         console.error("🔒 Destroying session - user will need to login again");
         this.session?.destroy();
+
         return {
           access_token: "",
           refresh_token: "",
           expires_at: Date.now(),
         } as dto.RefreshTokenResponse;
       } finally {
-        this.isRefreshing = false;
+        // Limpia la promesa al finalizar
         this.refreshPromise = null;
       }
     })();
@@ -164,18 +190,23 @@ class AuthServer implements IAuthServer {
     const refreshed = await this.refreshPromise;
     return refreshed.access_token;
   }
-  */
 
   async signUp(request: dto.SignUpRequest): Promise<dto.SignUpResponse> {
     return this.client.authentication.SignUp(request);
   }
 
   async signIn(request: dto.SignInRequest): Promise<dto.SignInResponse> {
-    const response = await this.client.authentication.SignIn(request);
+    // Usar un cliente directo para el sign-in inicial
+    const directClient = new Client(
+      process.env.API_URL || "http://localhost:4000",
+      {},
+    );
+    const response = await directClient.authentication.SignIn(request);
+
     if (this.session) {
       this.session.accessToken = response.access_token;
       this.session.refreshToken = response.refresh_token;
-      this.session.expiresAt = toMilliseconds(response.expires_at);
+      this.session.expiresAt = response.expires_at * 1000; // Guardado en milisegundos
       await this.session.save();
     }
     return response;
@@ -183,6 +214,7 @@ class AuthServer implements IAuthServer {
 
   async signOut(request: dto.SignOutRequest): Promise<dto.SignOutResponse> {
     const response = await this.client.authentication.SignOut(request);
+
     if (this.session) {
       this.session.destroy();
     }
@@ -196,7 +228,7 @@ class AuthServer implements IAuthServer {
     if (this.session) {
       this.session.accessToken = response.access_token;
       this.session.refreshToken = response.refresh_token;
-      this.session.expiresAt = toMilliseconds(response.expires_at);
+      this.session.expiresAt = response.expires_at * 1000; // Guardado en milisegundos
       await this.session.save();
     }
     return response;
@@ -206,13 +238,17 @@ class AuthServer implements IAuthServer {
     if (!this.session) {
       return false;
     }
-    return !!this.session.accessToken;
+    // Llamamos a ensureValidToken para forzar un refresh si es necesario
+    const token = await this.ensureValidToken();
+    return !!token;
   }
 
   getClient(): Client {
     return this.client;
   }
 }
+
+// --- 5. Clase AuthClient (Lógica del Cliente/Navegador) ---
 
 class AuthClient implements IAuthClient {
   private baseUrl = "/api/auth";
@@ -224,6 +260,7 @@ class AuthClient implements IAuthClient {
       ...options,
       headers: {
         "Content-Type": "application/json",
+        // La cookie de Iron Session se envía automáticamente (credentials: "include")
         ...options?.headers,
       },
       credentials: "include",
@@ -274,6 +311,8 @@ class AuthClient implements IAuthClient {
   };
 }
 
+// --- 6. Hooks y Helpers de Exportación ---
+
 export async function useAuthServer() {
   const session = await getSession();
   return new AuthServer("server", session);
@@ -306,6 +345,7 @@ export function useAuthHandler() {
   const handler = async (request: NextRequest) => {
     try {
       const url = new URL(request.url);
+      // Extrae la acción: sign-in, sign-out, etc.
       const action = url.pathname.split("/").pop();
 
       const session = await getSession();
@@ -328,6 +368,7 @@ export function useAuthHandler() {
           break;
 
         case "refresh-token":
+          // El refresh automático se maneja internamente por ensureValidToken
           if (request.method === "POST") result = await auth.refreshToken(body);
           break;
 
@@ -342,20 +383,24 @@ export function useAuthHandler() {
           );
       }
 
+      // Guardar la sesión después de cualquier acción de escritura (signIn/signOut/refreshToken)
       await session.save();
 
       return NextResponse.json(result);
     } catch (error) {
+      const message =
+        error instanceof Error ? error.message : "Internal server error";
+      console.error("Auth Handler Error:", message);
       return NextResponse.json(
         {
-          error:
-            error instanceof Error ? error.message : "Internal server error",
+          error: message,
         },
         { status: 500 },
       );
     }
   };
 
+  // Exporta el handler para Next.js Route Handlers
   return {
     GET: handler,
     POST: handler,
