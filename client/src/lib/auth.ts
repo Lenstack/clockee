@@ -167,11 +167,13 @@ const logger = {
 // SERVER-SIDE AUTH IMPLEMENTATION
 // ============================================================================
 
+// Variable de promesa global para deduplicar peticiones concurrentes de refresh
+let globalRefreshPromise: Promise<dto.RefreshTokenResponse> | null = null;
+
 class AuthServer implements IAuthServer {
   private client: Client;
   private context: AuthContext;
   private session?: IronSession<SessionData>;
-  private refreshPromise: Promise<dto.RefreshTokenResponse> | null = null;
 
   constructor(context: AuthContext, session?: IronSession<SessionData>) {
     this.context = context;
@@ -192,12 +194,30 @@ class AuthServer implements IAuthServer {
       const { accessToken, refreshToken, expiresAt } = this.session;
 
       if (!accessToken || !refreshToken || !expiresAt) {
-        logger.debug("Missing required session data");
+        logger.debug("Missing required session data", {
+          hasAccessToken: !!accessToken,
+          hasRefreshToken: !!refreshToken,
+          hasExpiresAt: !!expiresAt,
+        });
         return "";
       }
 
       const now = Date.now();
       const expiresIn = expiresAt - now;
+
+      // Token already expired
+      if (expiresIn <= 0) {
+        logger.warn("Token already expired", {
+          expiredAgo: Math.abs(expiresIn),
+        });
+
+        // Try to refresh if we have a refresh token
+        if (refreshToken) {
+          return await this.performTokenRefresh();
+        }
+
+        return "";
+      }
 
       // Update last activity
       this.session.lastActivity = now;
@@ -215,10 +235,10 @@ class AuthServer implements IAuthServer {
         threshold: Math.floor(REFRESH_THRESHOLD_MS / 1000),
       });
 
-      // Deduplicate concurrent refresh requests
-      if (this.refreshPromise) {
-        logger.debug("Reusing existing refresh promise");
-        const result = await this.refreshPromise;
+      // Deduplicate concurrent refresh requests using global promise
+      if (globalRefreshPromise) {
+        logger.debug("Reusing existing global refresh promise");
+        const result = await globalRefreshPromise;
         return result.access_token;
       }
 
@@ -231,51 +251,56 @@ class AuthServer implements IAuthServer {
   }
 
   private async performTokenRefresh(): Promise<string> {
-    this.refreshPromise = (async () => {
+    // Validate before creating promise
+    if (!this.session?.refreshToken) {
+      logger.warn("Cannot refresh token: no refresh token available");
+      throw new InvalidTokenError();
+    }
+
+    // Asigna la Promesa a la variable global para el bloqueo
+    globalRefreshPromise = (async () => {
       try {
-        if (!this.session?.refreshToken) {
-          throw new InvalidTokenError();
-        }
+        logger.info("Starting global token refresh");
 
-        logger.info("Starting token refresh");
-
+        // Usa un cliente directo para el refresh sin la función 'auth' recursiva
         const directClient = new Client(process.env.API_URL!, {});
 
         const response = await directClient.authentication.RefreshToken({
-          refresh_token: this.session.refreshToken,
+          refresh_token: this.session!.refreshToken!,
         });
 
         logger.info("Token refresh successful");
 
-        // Update session with new tokens
-        this.session.accessToken = response.access_token;
-        this.session.refreshToken = response.refresh_token;
-        this.session.expiresAt = response.expires_at * 1000;
-        this.session.lastActivity = Date.now();
+        // Update session with new tokens and save immediately
+        this.session!.accessToken = response.access_token;
+        this.session!.refreshToken = response.refresh_token;
+        this.session!.expiresAt = response.expires_at * 1000;
+        this.session!.lastActivity = Date.now();
 
         // Increment session version for tracking
-        this.session.sessionVersion = (this.session.sessionVersion || 0) + 1;
+        this.session!.sessionVersion = (this.session!.sessionVersion || 0) + 1;
 
-        await this.session.save();
+        await this.session!.save();
 
         return response;
       } catch (error) {
-        logger.error("Token refresh failed", error);
+        logger.error("Global token refresh failed", error);
 
-        // Clear session on refresh failure
+        // Clear session on refresh failure (Token Rotation/Invalidation)
         if (this.session) {
-          await this.session.destroy();
+          this.session.destroy();
         }
 
         throw new RefreshFailedError(
           error instanceof Error ? error : undefined,
         );
       } finally {
-        this.refreshPromise = null;
+        // Libera la variable global para permitir el siguiente refresh
+        globalRefreshPromise = null;
       }
     })();
 
-    const result = await this.refreshPromise;
+    const result = await globalRefreshPromise;
     return result.access_token;
   }
 
@@ -331,20 +356,43 @@ class AuthServer implements IAuthServer {
         refresh_token: this.session?.refreshToken || "",
       };
 
+      // Call API to invalidate tokens on server
+      // Nota: El cliente interno puede intentar refrescar si el token está caducado, pero el signOut fallará de todas formas si el token es inválido/revocado.
       const response = await this.client.authentication.SignOut(signOutRequest);
 
+      // Clear all session data and destroy cookie
       if (this.session) {
-        await this.session.destroy();
-        logger.info("Session destroyed");
+        // Clear all session properties
+        this.session.accessToken = undefined;
+        this.session.refreshToken = undefined;
+        this.session.expiresAt = undefined;
+        this.session.sessionVersion = undefined;
+        this.session.meCache = undefined;
+        this.session.userId = undefined;
+        this.session.lastActivity = undefined;
+
+        // Destroy the session (clears cookie)
+        this.session.destroy();
+
+        logger.info("Session destroyed and cookie cleared");
       }
 
       return response;
     } catch (error) {
       logger.error("Sign out failed", error);
 
-      // Even if API call fails, destroy local session
+      // Even if API call fails, destroy local session and clear cookie
       if (this.session) {
-        await this.session.destroy();
+        this.session.accessToken = undefined;
+        this.session.refreshToken = undefined;
+        this.session.expiresAt = undefined;
+        this.session.sessionVersion = undefined;
+        this.session.meCache = undefined;
+        this.session.userId = undefined;
+        this.session.lastActivity = undefined;
+
+        this.session.destroy();
+        logger.info("Session destroyed on error");
       }
 
       throw error;
@@ -378,12 +426,17 @@ class AuthServer implements IAuthServer {
 
   async isAuthenticated(): Promise<boolean> {
     try {
-      if (!this.session) {
+      if (!this.session?.accessToken || !this.session?.refreshToken) {
+        logger.debug("Not authenticated: missing tokens");
         return false;
       }
 
       const token = await this.ensureValidToken();
-      return !!token;
+      const isAuth = !!token;
+
+      logger.debug("Authentication check", { isAuthenticated: isAuth });
+
+      return isAuth;
     } catch (error) {
       logger.error("Authentication check failed", error);
       return false;
@@ -573,16 +626,33 @@ class AuthClient implements IAuthClient {
 let globalAuthClient: AuthClient | null = null;
 
 export const getSession = async (): Promise<IronSession<SessionData>> => {
+  // Only import cookies in server context
+  if (typeof window !== "undefined") {
+    throw new Error("getSession can only be called on the server side");
+  }
+
   const { cookies } = await import("next/headers");
   return getIronSession<SessionData>(await cookies(), SESSION_CONFIG);
 };
 
 export async function useAuthServer(): Promise<AuthServer> {
+  if (typeof window !== "undefined") {
+    throw new Error(
+      "useAuthServer can only be called on the server side. Use useAuthClient() for client-side operations.",
+    );
+  }
+
   const session = await getSession();
   return new AuthServer("server", session);
 }
 
 export async function getAuthenticatedClient(): Promise<Client> {
+  if (typeof window !== "undefined") {
+    throw new Error(
+      "getAuthenticatedClient can only be called on the server side",
+    );
+  }
+
   const auth = await useAuthServer();
   return auth.getClient();
 }
@@ -590,16 +660,22 @@ export async function getAuthenticatedClient(): Promise<Client> {
 /**
  * Hook for getting authenticated client with specific service
  * Example: const scheduling = await getServiceClient('scheduling')
+ * @server-only - Must be called in Server Components, API Routes, or Server Actions
  */
 export async function getServiceClient<K extends keyof Client>(
   service: K,
 ): Promise<Client[K]> {
+  if (typeof window !== "undefined") {
+    throw new Error("getServiceClient can only be called on the server side");
+  }
+
   const client = await getAuthenticatedClient();
   return client[service];
 }
 
 /**
  * Middleware helper to protect routes
+ * @server-only - Must be used in middleware.ts
  */
 export async function requireAuth(request: NextRequest): Promise<{
   authenticated: boolean;
@@ -730,8 +806,6 @@ export function useAuthHandler() {
             { status: 400 },
           );
       }
-
-      await session.save();
 
       return NextResponse.json(result);
     } catch (error) {
