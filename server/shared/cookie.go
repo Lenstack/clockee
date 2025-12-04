@@ -69,8 +69,8 @@ func (cm *CookieManager) SetCookies(cs []CookieSecure) ([]string, error) {
 			return nil, err
 		}
 
-		cookie := fmt.Sprintf("%s=%s; Path=%s; Domain=%s; Secure=%t; HttpOnly=%t; SameSite=%v; Expires=%s",
-			c.Name, encoded, c.Path, c.Domain, c.Secure, c.HttpOnly, c.SameSite, c.Expires.Format(time.RFC1123))
+		cookie := fmt.Sprintf("%s=%s; Path=%s; Domain=%s; Secure=%t; HttpOnly=%t; SameSite=%v; Expires=%s Max-Age=%d",
+			c.Name, encoded, c.Path, c.Domain, c.Secure, c.HttpOnly, c.SameSite, c.Expires.Format(time.RFC1123), c.Expires.UTC().Unix())
 
 		cookies = append(cookies, cookie)
 	}
