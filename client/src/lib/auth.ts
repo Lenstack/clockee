@@ -34,7 +34,7 @@ class Auth {
     }
   }
 
-  private clearSession() {
+  private destroySession() {
     if (this.session) {
       this.session.destroy();
     }
