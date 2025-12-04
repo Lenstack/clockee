@@ -135,15 +135,16 @@ class Auth implements AuthInterface {
     const baseUrl = process.env.API_URL || "http://localhost:4000";
     this.context = context;
     this.session = session;
+    const self = this;
     this.client = new Client(baseUrl, {
       auth: async () => {
-        if (this.session) {
-          if (this.isTokenExpired()) {
-            await this.refreshToken({
-              refresh_token: this.session.refreshToken || "",
+        if (self.session) {
+          if (self.isTokenExpired()) {
+            await self.refreshToken({
+              refresh_token: self.session.refreshToken || "",
             });
           }
-          return this.session.accessToken;
+          return self.session.accessToken;
         }
         return undefined;
       },
@@ -338,7 +339,9 @@ class Auth implements AuthInterface {
   async refreshToken(
     params: dto.RefreshTokenRequest,
   ): Promise<dto.RefreshTokenResponse> {
-    const response = await this.client.authentication.RefreshToken(params);
+    const baseUrl = process.env.API_URL || "http://localhost:4000";
+    const tempClient = new Client(baseUrl); // No auth for refresh
+    const response = await tempClient.authentication.RefreshToken(params);
     if (response.access_token) {
       await this.saveSession({
         accessToken: response.access_token,
@@ -521,7 +524,7 @@ class AuthClient implements AuthInterface {
       credentials: "include",
     });
     if (!response.ok) {
-      if (response.status === 401 && endpoint !== "/refresh_token") {
+      if (response.status === 401 && !endpoint.startsWith("/refresh_token")) {
         await this.handleRefresh();
         // Retry
         const retryResponse = await fetch(`${this.baseUrl}${endpoint}`, {
@@ -942,12 +945,6 @@ export function useAuth(
   }
 }
 
-// Uso: La función useAuth se utiliza para obtener una instancia de AuthInterface dependiendo del contexto.
-// En el cliente: const auth = useAuth('client'); auth.signIn({...});
-// En el servidor/acciones/middleware: const session = await getSession(); const auth = useAuth('server', session); await auth.signIn({...});
-// El authHandler actúa como proxy para todas las rutas /api/auth/[...all], manejando autenticación y sesiones automáticamente.
-// Todas las funciones del microservicio authentication están implementadas en las clases Auth y AuthClient, con manejo de caché y refresco de tokens.
-
 const handler = async (
   req: NextRequest,
   { params }: { params: { all: string[] } },
@@ -960,27 +957,28 @@ const handler = async (
   const session = await getSession();
   const baseUrl = process.env.API_URL || "http://localhost:4000";
 
+  const publicPaths = [
+    "sign_in",
+    "sign_up",
+    "forget-password",
+    "reset-password",
+    "sign_in/magic-link",
+    "magic-link/verify",
+    "sign_in/social",
+    "sign_in/social/callback",
+    "refresh_token",
+  ];
+
   const headers = new Headers(req.headers);
   headers.delete("host");
   headers.delete("connection");
-  if (
-    session.accessToken &&
-    ![
-      "sign_in",
-      "sign_up",
-      "forget-password",
-      "reset-password",
-      "sign_in/magic-link",
-      "magic-link/verify",
-      "sign_in/social",
-      "sign_in/social/callback",
-    ].some((p) => path.startsWith(p))
-  ) {
+  if (session.accessToken && !publicPaths.some((p) => path.startsWith(p))) {
     headers.set("Authorization", `Bearer ${session.accessToken}`);
   }
 
   try {
-    const response = await fetch(`${baseUrl}/${path}`, {
+    const forwardedUrl = `${baseUrl}/${path}${req.nextUrl.search || ""}`;
+    const response = await fetch(forwardedUrl, {
       method,
       body,
       headers,
@@ -1001,7 +999,7 @@ const handler = async (
           await session.save();
         }
       }
-      if (path === "sign_out") {
+      if (path.startsWith("sign_out")) {
         await session.destroy();
       }
     }
@@ -1022,12 +1020,10 @@ const handler = async (
   }
 };
 
-const authHandler = () => ({
+export const authHandler = () => ({
   GET: handler,
   POST: handler,
   PUT: handler,
   DELETE: handler,
   PATCH: handler,
 });
-
-export const { GET, POST, PUT, DELETE, PATCH } = authHandler();
