@@ -84,7 +84,12 @@ class AuthServer implements IAuthServer {
   }
 
   private async ensureValidToken() {
-    if (!this.session?.accessToken || !this.session.expiresAt) return;
+    if (
+      !this.session?.accessToken ||
+      !this.session?.refreshToken ||
+      !this.session.expiresAt
+    )
+      return;
 
     const now = Date.now();
     const expiresIn = this.session.expiresAt - now;
@@ -95,33 +100,6 @@ class AuthServer implements IAuthServer {
       await this.refreshPromise;
       return;
     }
-
-    // Ejecutar refresh colapsado
-    this.refreshPromise = (async () => {
-      try {
-        const res = await this.client.authentication.RefreshToken({
-          refresh_token: this.session!.refreshToken!,
-        });
-
-        this.session!.accessToken = res.access_token;
-        this.session!.refreshToken = res.refresh_token;
-        this.session!.expiresAt = res.expires_at;
-        await this.session!.save();
-
-        return res;
-      } catch (err) {
-        this.session?.destroy();
-        return {
-          access_token: "",
-          refresh_token: "",
-          expires_at: 0,
-        } as dto.RefreshTokenResponse;
-      } finally {
-        this.refreshPromise = null;
-      }
-    })();
-
-    await this.refreshPromise;
 
     return this.session?.accessToken;
   }
