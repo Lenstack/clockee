@@ -98,7 +98,14 @@ class AuthServer implements IAuthServer {
   async refreshToken(
     request: dto.RefreshTokenRequest,
   ): Promise<dto.RefreshTokenResponse> {
-    return await this.client.authentication.RefreshToken(request);
+    const response = await this.client.authentication.RefreshToken(request);
+    if (this.session) {
+      this.session.accessToken = response.access_token;
+      this.session.refreshToken = response.refresh_token;
+      this.session.expiresAt = response.expires_at;
+      await this.session.save();
+    }
+    return response;
   }
 
   async isAuthenticated(): Promise<boolean> {
