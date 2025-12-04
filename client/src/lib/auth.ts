@@ -95,14 +95,38 @@ class AuthServer implements IAuthServer {
     const now = Date.now();
     const expiresIn = this.session.expiresAt - now;
 
-    if (expiresIn > REFRESH_THRESHOLD) return;
+    if (expiresIn > REFRESH_THRESHOLD)
+      return {
+        accessToken: this.session.accessToken,
+      };
 
     if (this.refreshPromise) {
-      await this.refreshPromise;
-      return;
+      const res = await this.refreshPromise;
+      return res?.access_token ?? null;
     }
 
-    return this.session?.accessToken;
+    this.refreshPromise = (async () => {
+      try {
+        const response = await this.client.authentication.RefreshToken({
+          refresh_token: this.session!.refreshToken!,
+        });
+
+        this.session!.accessToken = response.access_token;
+        this.session!.refreshToken = response.refresh_token;
+        this.session!.expiresAt = response.expires_at;
+        await this.session!.save();
+
+        return response;
+      } catch (err) {
+        this.session?.destroy();
+        return null;
+      } finally {
+        this.refreshPromise = null;
+      }
+    })();
+
+    const refreshed = await this.refreshPromise;
+    return refreshed?.access_token ?? null;
   }
 
   async signUp(request: dto.SignUpRequest): Promise<dto.SignUpResponse> {
