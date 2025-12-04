@@ -330,6 +330,13 @@ export function useAuthHandler() {
         case "refresh-token":
           if (request.method === "POST") {
             const response = await auth.refreshToken(body);
+            if (!response.access_token) {
+              session.destroy();
+              return NextResponse.json(
+                { error: "Invalid token" },
+                { status: 401 },
+              );
+            }
             session.accessToken = response.access_token;
             session.refreshToken = response.refresh_token;
             session.expiresAt = response.expires_at;
