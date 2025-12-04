@@ -2,6 +2,16 @@ import Client, { dto } from "@/generated/client";
 import { getIronSession, IronSession, SessionOptions } from "iron-session";
 import { NextRequest, NextResponse } from "next/server";
 
+if (!process.env.SESSION_SECRET) {
+  throw new Error(
+    "SESSION_SECRET environment variable is required. Generate one with: openssl rand -base64 32",
+  );
+}
+
+if (process.env.SESSION_SECRET.length < 32) {
+  throw new Error("SESSION_SECRET must be at least 32 characters long");
+}
+
 export const SESSION_CONFIG: SessionOptions = {
   password: process.env.SESSION_SECRET!,
   cookieName: process.env.APP_NAME || "app_session",
