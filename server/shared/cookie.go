@@ -27,13 +27,13 @@ func NewCookieManager(options ...CookieManagerOption) *CookieManager {
 	return manager
 }
 
-func (m *CookieManager) CMWithHashKey(secureCookieHashKey string) CookieManagerOption {
+func (cm *CookieManager) CMWithHashKey(secureCookieHashKey string) CookieManagerOption {
 	return func(manager *CookieManager) {
 		manager.SecureCookieHashKey = secureCookieHashKey
 	}
 }
 
-func (m *CookieManager) CMWithBlockKey(secureCookieBlockKey string) CookieManagerOption {
+func (cm *CookieManager) CMWithBlockKey(secureCookieBlockKey string) CookieManagerOption {
 	return func(manager *CookieManager) {
 		manager.SecureCookieBlockKey = secureCookieBlockKey
 	}
