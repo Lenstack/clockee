@@ -18,24 +18,18 @@ type CookieSecure struct {
 	Value    string
 	Path     string
 	Domain   string
-	MaxAge   int
+	Expires  time.Time
 	Secure   bool
 	HttpOnly bool
-	SameSite string
+	SameSite http.SameSite
 }
 
 type CookieManagerOption func(*CookieManager)
 
 type CookieManager struct {
-	client          *securecookie.SecureCookie
-	hashKey         []byte        // Persistent hash key (min 32 bytes, recommended 64)
-	blockKey        []byte        // Optional encryption key (16/24/32 bytes for AES)
-	maxAge          time.Duration // Default max age if not set in CookieSecure
-	defaultPath     string        // Default path if not set
-	defaultDomain   string        // Default domain if not set
-	defaultSecure   bool          // Default secure flag (true for production)
-	defaultHttpOnly bool          // Default HttpOnly (true for security)
-	defaultSameSite http.SameSite // Default SameSite (Lax for most cases)
+	client   *securecookie.SecureCookie
+	hashKey  []byte // Persistent hash key (min 32 bytes, recommended 64)
+	blockKey []byte // Optional encryption key (16/24/32 bytes for AES)
 }
 
 func NewCookieManager(options ...CookieManagerOption) *CookieManager {
@@ -75,8 +69,8 @@ func (cm *CookieManager) SetCookies(cs []CookieSecure) ([]string, error) {
 			return nil, err
 		}
 
-		cookie := fmt.Sprintf("%s=%s; Path=%s; Domain=%s; Secure=%t; HttpOnly=%t; SameSite=%s; MaxAge=%d",
-			c.Name, encoded, c.Path, c.Domain, c.Secure, c.HttpOnly, c.SameSite, c.MaxAge)
+		cookie := fmt.Sprintf("%s=%s; Path=%s; Domain=%s; Secure=%t; HttpOnly=%t; SameSite=%v; Expires=%s",
+			c.Name, encoded, c.Path, c.Domain, c.Secure, c.HttpOnly, c.SameSite, c.Expires.Format(time.RFC1123))
 
 		cookies = append(cookies, cookie)
 	}
