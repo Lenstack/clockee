@@ -1,20 +1,40 @@
 package shared
 
 import (
+	"net/http"
+	"time"
+
 	"github.com/gorilla/securecookie"
 )
 
 type ICookieManager interface {
-	SetCookie() error
-	GetCookie() error
+	SetCookie(CookieSecure) (string, error)
+	GetCookie(string) (CookieSecure, error)
+}
+
+type CookieSecure struct {
+	Name     string
+	Value    string
+	Path     string
+	Domain   string
+	MaxAge   int
+	Secure   bool
+	HttpOnly bool
+	SameSite string
 }
 
 type CookieManagerOption func(*CookieManager)
 
 type CookieManager struct {
-	client               *securecookie.SecureCookie
-	SecureCookieHashKey  string // e.g., a 64-byte base64-encoded key
-	SecureCookieBlockKey string // e.g., a 32-byte base64-encoded key
+	client          *securecookie.SecureCookie
+	hashKey         []byte        // Persistent hash key (min 32 bytes, recommended 64)
+	blockKey        []byte        // Optional encryption key (16/24/32 bytes for AES)
+	maxAge          time.Duration // Default max age if not set in CookieSecure
+	defaultPath     string        // Default path if not set
+	defaultDomain   string        // Default domain if not set
+	defaultSecure   bool          // Default secure flag (true for production)
+	defaultHttpOnly bool          // Default HttpOnly (true for security)
+	defaultSameSite http.SameSite // Default SameSite (Lax for most cases)
 }
 
 func NewCookieManager(options ...CookieManagerOption) *CookieManager {
@@ -29,12 +49,12 @@ func NewCookieManager(options ...CookieManagerOption) *CookieManager {
 
 func (cm *CookieManager) CMWithHashKey(secureCookieHashKey string) CookieManagerOption {
 	return func(manager *CookieManager) {
-		manager.SecureCookieHashKey = secureCookieHashKey
+		manager.hashKey = []byte(secureCookieHashKey)
 	}
 }
 
 func (cm *CookieManager) CMWithBlockKey(secureCookieBlockKey string) CookieManagerOption {
 	return func(manager *CookieManager) {
-		manager.SecureCookieBlockKey = secureCookieBlockKey
+		manager.blockKey = []byte(secureCookieBlockKey)
 	}
 }
