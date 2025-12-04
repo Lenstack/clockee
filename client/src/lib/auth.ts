@@ -69,7 +69,8 @@ class AuthServer implements IAuthServer {
   private client: Client;
   private context: AuthContext;
   private session?: IronSession<SessionData>;
-  private refreshPromise: Promise<dto.RefreshTokenResponse> | null = null;
+  private refreshPromise: Promise<dto.RefreshTokenResponse | null> | null =
+    null;
 
   constructor(context: AuthContext, session?: IronSession<SessionData>) {
     const baseUrl = process.env.API_URL || "http://localhost:4000";
@@ -94,6 +95,33 @@ class AuthServer implements IAuthServer {
       await this.refreshPromise;
       return;
     }
+
+    // Ejecutar refresh colapsado
+    this.refreshPromise = (async () => {
+      try {
+        const res = await this.client.authentication.RefreshToken({
+          refresh_token: this.session!.refreshToken!,
+        });
+
+        this.session!.accessToken = res.access_token;
+        this.session!.refreshToken = res.refresh_token;
+        this.session!.expiresAt = res.expires_at;
+        await this.session!.save();
+
+        return res;
+      } catch (err) {
+        this.session?.destroy();
+        return {
+          access_token: "",
+          refresh_token: "",
+          expires_at: 0,
+        } as dto.RefreshTokenResponse;
+      } finally {
+        this.refreshPromise = null;
+      }
+    })();
+
+    await this.refreshPromise;
 
     return this.session?.accessToken;
   }
