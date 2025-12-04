@@ -130,6 +130,7 @@ class Auth implements AuthInterface {
   private client: Client;
   private context: AuthContext;
   private session?: IronSession<SessionData>;
+  private refreshPromise: Promise<dto.RefreshTokenResponse> | null = null;
   constructor(context: AuthContext, session?: IronSession<SessionData>) {
     const baseUrl = process.env.API_URL || "http://localhost:4000";
     this.context = context;
@@ -145,9 +146,7 @@ class Auth implements AuthInterface {
         }
         if (self.isTokenExpired()) {
           if (self.session.refreshToken) {
-            await self.refreshToken({
-              refresh_token: self.session.refreshToken,
-            });
+            await self.handleRefresh();
           } else {
             return undefined; // Cannot refresh, treat as unauthenticated
           }
@@ -159,6 +158,21 @@ class Auth implements AuthInterface {
   private isTokenExpired(): boolean {
     if (!this.session?.expiresAt) return true;
     return Date.now() > this.session.expiresAt - TOKEN_EXPIRY_TOLERANCE;
+  }
+  private async handleRefresh(): Promise<void> {
+    if (this.refreshPromise) return this.refreshPromise.then(() => {});
+    this.refreshPromise = this.refreshToken({
+      refresh_token: this.session?.refreshToken || "",
+    })
+      .then((resp) => {
+        this.refreshPromise = null;
+        return resp;
+      })
+      .catch((err) => {
+        this.refreshPromise = null;
+        throw err;
+      });
+    return this.refreshPromise.then(() => {});
   }
   private async saveSession(data: Partial<SessionData>): Promise<void> {
     if (this.session) {
@@ -321,9 +335,13 @@ class Auth implements AuthInterface {
   async refreshToken(
     params: dto.RefreshTokenRequest,
   ): Promise<dto.RefreshTokenResponse> {
+    const effectiveParams: dto.RefreshTokenRequest = {
+      refresh_token: params.refresh_token || this.session?.refreshToken || "",
+    };
     const baseUrl = process.env.API_URL || "http://localhost:4000";
     const tempClient = new Client(baseUrl, {}); // No auth for refresh
-    const response = await tempClient.authentication.RefreshToken(params);
+    const response =
+      await tempClient.authentication.RefreshToken(effectiveParams);
     if (response.access_token) {
       await this.saveSession({
         accessToken: response.access_token,
@@ -454,9 +472,7 @@ class Auth implements AuthInterface {
     if (!this.session.accessToken) return false;
     if (this.isTokenExpired()) {
       try {
-        await this.refreshToken({
-          refresh_token: this.session.refreshToken || "",
-        });
+        await this.handleRefresh();
       } catch {
         return false;
       }
@@ -468,9 +484,10 @@ class Auth implements AuthInterface {
   }
 }
 
+let globalRefreshPromise: Promise<dto.RefreshTokenResponse> | null = null;
+
 class AuthClient implements AuthInterface {
   private baseUrl = "/api/auth";
-  private refreshPromise: Promise<dto.RefreshTokenResponse> | null = null;
   private mePromise: Promise<dto.MeResponse | null> | null = null;
   private meCache: { data: dto.MeResponse; timestamp: number } | null = null;
   constructor() {
@@ -517,17 +534,17 @@ class AuthClient implements AuthInterface {
     return response.json();
   }
   private async handleRefresh(): Promise<void> {
-    if (this.refreshPromise) return this.refreshPromise.then(() => {});
-    this.refreshPromise = this.refreshToken({ refresh_token: "" })
+    if (globalRefreshPromise) return globalRefreshPromise.then(() => {});
+    globalRefreshPromise = this.refreshToken({ refresh_token: "" })
       .then((resp) => {
-        this.refreshPromise = null;
+        globalRefreshPromise = null;
         return resp;
       })
       .catch((err) => {
-        this.refreshPromise = null;
+        globalRefreshPromise = null;
         throw err;
       });
-    return this.refreshPromise.then(() => {});
+    return globalRefreshPromise.then(() => {});
   }
   async acceptInvitation(
     organizationId: string,
