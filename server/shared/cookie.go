@@ -60,50 +60,24 @@ func NewCookieManager(options ...CookieManagerOption) *CookieManager {
 	return manager
 }
 
-func (cm *CookieManager) CMWithHashKey(secureCookieHashKey string) CookieManagerOption {
+func CMWithHashKey(secureCookieHashKey string) CookieManagerOption {
 	return func(manager *CookieManager) {
 		manager.hashKey = []byte(secureCookieHashKey)
 	}
 }
 
-func (cm *CookieManager) CMWithBlockKey(secureCookieBlockKey string) CookieManagerOption {
+func CMWithBlockKey(secureCookieBlockKey string) CookieManagerOption {
 	return func(manager *CookieManager) {
 		manager.blockKey = []byte(secureCookieBlockKey)
 	}
 }
 
-func (cm *CookieManager) CMWithMaxAge(maxAge time.Duration) CookieManagerOption {
-	return func(manager *CookieManager) {
-		manager.maxAge = maxAge
-	}
-}
-
-func (cm *CookieManager) CMWithSameSite(sameSite http.SameSite) CookieManagerOption {
-	return func(manager *CookieManager) {
-		manager.defaultSameSite = sameSite
-	}
-}
-
-func (cm *CookieManager) CMWithHttpOnly(httpOnly bool) CookieManagerOption {
-	return func(manager *CookieManager) {
-		manager.defaultHttpOnly = httpOnly
-	}
-}
-
-func (cm *CookieManager) CMWithDomain(domain string) CookieManagerOption {
-	return func(manager *CookieManager) {
-		manager.defaultDomain = domain
-	}
-}
-
-func (cm *CookieManager) CMWithPath(path string) CookieManagerOption {
-	return func(manager *CookieManager) {
-		manager.defaultPath = path
-	}
-}
-
-func (cm *CookieManager) CMWithSecure(secure bool) CookieManagerOption {
-	return func(manager *CookieManager) {
-		manager.defaultSecure = secure
+func CMWithDefaults(path, domain string, secure, httpOnly bool, sameSite http.SameSite) CookieManagerOption {
+	return func(m *CookieManager) {
+		m.defaultPath = path
+		m.defaultDomain = domain
+		m.defaultSecure = secure
+		m.defaultHttpOnly = httpOnly
+		m.defaultSameSite = sameSite
 	}
 }
