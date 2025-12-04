@@ -167,7 +167,7 @@ class Auth implements AuthInterface {
   private async destroySession(): Promise<void> {
     if (this.session) {
       this.session.meCache = undefined;
-      await this.session.destroy();
+      this.session.destroy();
     }
   }
 
