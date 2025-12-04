@@ -67,7 +67,7 @@ type AuthContext = "server" | "client" | "action" | "middleware";
 interface IAuthServer {
   signUp(request: dto.SignUpRequest): Promise<dto.SignUpResponse>;
   signIn(request: dto.SignInRequest): Promise<dto.SignInResponse>;
-  signOut(request: dto.SignOutRequest): Promise<dto.SignOutResponse>;
+  signOut(request?: dto.SignOutRequest): Promise<dto.SignOutResponse>;
   refreshToken(
     request: dto.RefreshTokenRequest,
   ): Promise<dto.RefreshTokenResponse>;
@@ -79,7 +79,7 @@ interface IAuthServer {
 interface IAuthClient {
   signUp(request: dto.SignUpRequest): Promise<dto.SignUpResponse>;
   signIn(request: dto.SignInRequest): Promise<dto.SignInResponse>;
-  signOut(request: dto.SignOutRequest): Promise<dto.SignOutResponse>;
+  signOut(): Promise<dto.SignOutResponse>;
   me(): Promise<dto.MeResponse>;
   refreshToken(
     request: dto.RefreshTokenRequest,
@@ -217,11 +217,12 @@ class AuthServer implements IAuthServer {
 
       // Deduplicate concurrent refresh requests
       if (this.refreshPromise) {
-        logger.debug("Waiting for existing refresh promise");
+        logger.debug("Reusing existing refresh promise");
         const result = await this.refreshPromise;
         return result.access_token;
       }
 
+      // Start new refresh
       return await this.performTokenRefresh();
     } catch (error) {
       logger.error("Error ensuring valid token", error);
@@ -263,7 +264,7 @@ class AuthServer implements IAuthServer {
 
         // Clear session on refresh failure
         if (this.session) {
-          this.session.destroy();
+          await this.session.destroy();
         }
 
         throw new RefreshFailedError(
@@ -320,14 +321,20 @@ class AuthServer implements IAuthServer {
     }
   }
 
-  async signOut(request: dto.SignOutRequest): Promise<dto.SignOutResponse> {
+  async signOut(request?: dto.SignOutRequest): Promise<dto.SignOutResponse> {
     try {
       logger.info("Sign out attempt");
 
-      const response = await this.client.authentication.SignOut(request);
+      // Use tokens from session if not provided
+      const signOutRequest: dto.SignOutRequest = request || {
+        access_token: this.session?.accessToken || "",
+        refresh_token: this.session?.refreshToken || "",
+      };
+
+      const response = await this.client.authentication.SignOut(signOutRequest);
 
       if (this.session) {
-        this.session.destroy();
+        await this.session.destroy();
         logger.info("Session destroyed");
       }
 
@@ -337,7 +344,7 @@ class AuthServer implements IAuthServer {
 
       // Even if API call fails, destroy local session
       if (this.session) {
-        this.session.destroy();
+        await this.session.destroy();
       }
 
       throw error;
@@ -530,12 +537,10 @@ class AuthClient implements IAuthClient {
     });
   };
 
-  signOut = async (
-    request: dto.SignOutRequest,
-  ): Promise<dto.SignOutResponse> => {
+  signOut = async (): Promise<dto.SignOutResponse> => {
     return this.fetchAPI<dto.SignOutResponse>("/sign-out", {
       method: "POST",
-      body: JSON.stringify(request),
+      body: JSON.stringify({}),
     });
   };
 
@@ -686,7 +691,7 @@ export function useAuthHandler() {
               { status: 405 },
             );
           }
-          result = await auth.signOut(body);
+          result = await auth.signOut();
           break;
 
         case "refresh-token":

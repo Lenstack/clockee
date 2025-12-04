@@ -17,6 +17,7 @@ export const AppHeader = ({
 
   const handleSignOut = async () => {
     try {
+      await auth.signOut();
       router.push(PUBLIC_ROUTES.SIGN_IN);
     } catch (error) {
       console.error("Sign out failed:", error);
