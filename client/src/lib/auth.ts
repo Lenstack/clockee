@@ -121,7 +121,7 @@ class AuthServer implements IAuthServer {
           access_token: "",
           refresh_token: "",
           expires_at: Date.now(),
-        } as dto.RefreshTokenResponse; // fallback seguro
+        } as dto.RefreshTokenResponse;
       } finally {
         this.refreshPromise = null;
       }
