@@ -123,9 +123,7 @@ class AuthServer implements IAuthServer {
 class AuthClient implements IAuthClient {
   private baseUrl = "/api/auth";
 
-  constructor() {
-    this.baseUrl = "/api/auth";
-  }
+  constructor() {}
 
   private async fetchAPI(endpoint: string, options?: RequestInit) {
     const response = await fetch(`${this.baseUrl}${endpoint}`, {
