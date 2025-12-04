@@ -236,6 +236,11 @@ export function useAuthHandler() {
             return handleWithSession((auth) => auth.refreshToken(body));
           }
           break;
+        case "is-authenticated":
+          if (request.method === "GET") {
+            return handleWithSession((auth) => auth.isAuthenticated());
+          }
+          break;
         default:
           return NextResponse.json(
             { error: "Invalid action" },
