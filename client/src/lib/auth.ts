@@ -946,7 +946,50 @@ export function useAuth(
 }
 
 export function useAuthHandler() {
-  const handler = async (request: NextRequest) => {};
+  const handler = async (request: NextRequest) => {
+    try {
+      const url = new URL(request.url);
+      const pathSegments = url.pathname.split("/").filter(Boolean);
+      const action = pathSegments[pathSegments.length - 1];
+
+      switch (action) {
+        case "signin":
+          if (request.method === "POST") {
+            const body = await request.json();
+          }
+          break;
+        case "signout":
+          if (request.method === "POST") {
+            const body = await request.json();
+          }
+          break;
+        case "signup":
+          if (request.method === "POST") {
+            const body = await request.json();
+          }
+          break;
+        default:
+          return NextResponse.json(
+            { error: "Invalid action" },
+            { status: 400 },
+          );
+      }
+
+      return NextResponse.json(
+        { error: "Method not allowed" },
+        { status: 405 },
+      );
+    } catch (error) {
+      console.error("Error occurred:", error);
+      return NextResponse.json(
+        {
+          error:
+            error instanceof Error ? error.message : "Internal server error",
+        },
+        { status: 500 },
+      );
+    }
+  };
 
   return {
     GET: handler,
