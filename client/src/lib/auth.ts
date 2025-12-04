@@ -69,8 +69,7 @@ class AuthServer implements IAuthServer {
   private client: Client;
   private context: AuthContext;
   private session?: IronSession<SessionData>;
-  private refreshPromise: Promise<dto.RefreshTokenResponse | null> | null =
-    null;
+  private refreshPromise: Promise<dto.RefreshTokenResponse> | null = null;
 
   constructor(context: AuthContext, session?: IronSession<SessionData>) {
     const baseUrl = process.env.API_URL || "http://localhost:4000";
@@ -83,26 +82,25 @@ class AuthServer implements IAuthServer {
     });
   }
 
-  private async ensureValidToken() {
+  private async ensureValidToken(): Promise<string> {
     if (
       !this.session?.accessToken ||
       !this.session?.refreshToken ||
       !this.session.expiresAt
     ) {
-      return;
+      return "";
     }
 
     const now = Date.now();
     const expiresIn = this.session.expiresAt - now;
 
-    if (expiresIn > REFRESH_THRESHOLD)
-      return {
-        accessToken: this.session.accessToken,
-      };
+    if (expiresIn > REFRESH_THRESHOLD) {
+      return this.session.accessToken;
+    }
 
     if (this.refreshPromise) {
       const res = await this.refreshPromise;
-      return res?.access_token ?? null;
+      return res.access_token;
     }
 
     this.refreshPromise = (async () => {
@@ -119,14 +117,18 @@ class AuthServer implements IAuthServer {
         return response;
       } catch (err) {
         this.session?.destroy();
-        return null;
+        return {
+          access_token: "",
+          refresh_token: "",
+          expires_at: Date.now(),
+        } as dto.RefreshTokenResponse; // fallback seguro
       } finally {
         this.refreshPromise = null;
       }
     })();
 
     const refreshed = await this.refreshPromise;
-    return refreshed?.access_token ?? null;
+    return refreshed.access_token;
   }
 
   async signUp(request: dto.SignUpRequest): Promise<dto.SignUpResponse> {
