@@ -1,9 +1,12 @@
 import { AppHeader } from "@/components/app-header";
 import { useAuth } from "@/lib/auth";
+import { getSession } from "@/lib/session";
 
 export default async function OrganizationsPage() {
-  const { apiClient } = await useAuth();
-  const { organizations } = await apiClient.authentication.GetOrganizations();
+  const session = await getSession();
+  const auth = useAuth("action", session);
+  const { organizations } =
+    await auth.apiClient.authentication.GetOrganizations();
 
   const navItems = [
     { label: "Organizations", href: "/orgs" },

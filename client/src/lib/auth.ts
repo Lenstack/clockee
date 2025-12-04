@@ -163,10 +163,16 @@ class Auth implements AuthInterface {
     }
   }
 
-  private destroySession() {
+  private async destroySession(): Promise<void> {
     if (this.session) {
       this.session.meCache = undefined;
-      this.session.destroy();
+      await this.session.destroy();
+    }
+  }
+
+  private invalidateMeCache(): void {
+    if (this.session) {
+      this.session.meCache = undefined;
     }
   }
 
@@ -178,7 +184,7 @@ class Auth implements AuthInterface {
       organizationId,
       invitationId,
     );
-
+    this.invalidateMeCache();
     await this.session?.save();
     return response;
   }
@@ -187,56 +193,82 @@ class Auth implements AuthInterface {
     organizationId: string,
     invitationId: string,
   ): Promise<dto.CancelInvitationResponse> {
-    return this.client.authentication.CancelInvitation(
+    const response = await this.client.authentication.CancelInvitation(
       organizationId,
       invitationId,
     );
+    this.invalidateMeCache();
+    return response;
   }
 
   async changePassword(
     params: dto.ChangePasswordRequest,
   ): Promise<dto.ChangePasswordResponse> {
-    return this.client.authentication.ChangePassword(params);
+    const response = await this.client.authentication.ChangePassword(params);
+    this.invalidateMeCache();
+    return response;
   }
 
   async createInvitation(
     organizationId: string,
     params: dto.CreateInvitationRequest,
   ): Promise<dto.CreateInvitationResponse> {
-    return this.client.authentication.CreateInvitation(organizationId, params);
+    const response = await this.client.authentication.CreateInvitation(
+      organizationId,
+      params,
+    );
+    this.invalidateMeCache();
+    return response;
   }
 
   async createOrganization(
     params: dto.CreateOrganizationRequest,
   ): Promise<dto.CreateOrganizationResponse> {
-    return this.client.authentication.CreateOrganization(params);
+    const response =
+      await this.client.authentication.CreateOrganization(params);
+    this.invalidateMeCache();
+    return response;
   }
 
   async deleteMember(
     organizationId: string,
     memberId: string,
   ): Promise<dto.DeleteMemberResponse> {
-    return this.client.authentication.DeleteMember(organizationId, memberId);
+    const response = await this.client.authentication.DeleteMember(
+      organizationId,
+      memberId,
+    );
+    this.invalidateMeCache();
+    return response;
   }
 
   async deleteOrganization(
     organizationId: string,
   ): Promise<dto.DeleteOrganizationResponse> {
-    return this.client.authentication.DeleteOrganization(organizationId);
+    const response =
+      await this.client.authentication.DeleteOrganization(organizationId);
+    this.invalidateMeCache();
+    return response;
   }
 
   async deleteSession(sessionId: string): Promise<dto.DeleteSessionResponse> {
-    return this.client.authentication.DeleteSession(sessionId);
+    const response = await this.client.authentication.DeleteSession(sessionId);
+    this.invalidateMeCache();
+    return response;
   }
 
   async disableTwoFactor(): Promise<dto.DisableTwoFactorResponse> {
-    return this.client.authentication.DisableTwoFactor();
+    const response = await this.client.authentication.DisableTwoFactor();
+    this.invalidateMeCache();
+    return response;
   }
 
   async enableTwoFactor(
     params: dto.EnableTwoFactorRequest,
   ): Promise<dto.EnableTwoFactorResponse> {
-    return this.client.authentication.EnableTwoFactor(params);
+    const response = await this.client.authentication.EnableTwoFactor(params);
+    this.invalidateMeCache();
+    return response;
   }
 
   async forgetPassword(
@@ -276,7 +308,14 @@ class Auth implements AuthInterface {
   async magicLinkVerify(
     params: dto.MagicLinkVerifyRequest,
   ): Promise<dto.MagicLinkVerifyResponse> {
-    const response = this.client.authentication.MagicLinkVerify(params);
+    const response = await this.client.authentication.MagicLinkVerify(params);
+    if (response.access_token) {
+      await this.saveSession({
+        accessToken: response.access_token,
+        refreshToken: response.refresh_token,
+        expiresAt: response.expires_at,
+      });
+    }
     return response;
   }
 
@@ -314,10 +353,12 @@ class Auth implements AuthInterface {
     organizationId: string,
     invitationId: string,
   ): Promise<dto.RejectInvitationResponse> {
-    return this.client.authentication.RejectInvitation(
+    const response = await this.client.authentication.RejectInvitation(
       organizationId,
       invitationId,
     );
+    this.invalidateMeCache();
+    return response;
   }
 
   async resetPassword(
@@ -384,14 +425,16 @@ class Auth implements AuthInterface {
 
   async signUp(params: dto.SignUpRequest): Promise<dto.SignUpResponse> {
     const response = await this.client.authentication.SignUp(params);
-    // If auto sign in, save if has tokens, but usually not
     return response;
   }
 
   async switchOrganization(
     params: dto.SwitchOrganizationRequest,
   ): Promise<dto.SwitchOrganizationResponse> {
-    return this.client.authentication.SwitchOrganization(params);
+    const response =
+      await this.client.authentication.SwitchOrganization(params);
+    this.invalidateMeCache();
+    return response;
   }
 
   async updateMemberRole(
@@ -399,33 +442,41 @@ class Auth implements AuthInterface {
     memberId: string,
     params: dto.UpdateMemberRoleRequest,
   ): Promise<dto.UpdateMemberRoleResponse> {
-    return this.client.authentication.UpdateMemberRole(
+    const response = await this.client.authentication.UpdateMemberRole(
       organizationId,
       memberId,
       params,
     );
+    this.invalidateMeCache();
+    return response;
   }
 
   async updateOrganization(
     organizationId: string,
     params: dto.UpdateOrganizationRequest,
   ): Promise<dto.UpdateOrganizationResponse> {
-    return this.client.authentication.UpdateOrganization(
+    const response = await this.client.authentication.UpdateOrganization(
       organizationId,
       params,
     );
+    this.invalidateMeCache();
+    return response;
   }
 
   async verifyEmail(
     params: dto.VerifyEmailRequest,
   ): Promise<dto.VerifyEmailResponse> {
-    return this.client.authentication.VerifyEmail(params);
+    const response = await this.client.authentication.VerifyEmail(params);
+    this.invalidateMeCache();
+    return response;
   }
 
   async verifyTwoFactor(
     params: dto.VerifyTwoFactorRequest,
   ): Promise<dto.VerifyTwoFactorResponse> {
-    return this.client.authentication.VerifyTwoFactor(params);
+    const response = await this.client.authentication.VerifyTwoFactor(params);
+    this.invalidateMeCache();
+    return response;
   }
 
   async isAuthenticated(): Promise<boolean> {
@@ -516,86 +567,109 @@ class AuthClient implements AuthInterface {
     organizationId: string,
     invitationId: string,
   ): Promise<dto.AcceptInvitationResponse> {
-    return this.fetchAPI(
+    const response = await this.fetchAPI(
       `/organizations/${encodeURIComponent(organizationId)}/invitations/${encodeURIComponent(invitationId)}/accept`,
       { method: "POST" },
     );
+    this.invalidateCache();
+    return response;
   }
 
   async cancelInvitation(
     organizationId: string,
     invitationId: string,
   ): Promise<dto.CancelInvitationResponse> {
-    return this.fetchAPI(
+    const response = await this.fetchAPI(
       `/organizations/${encodeURIComponent(organizationId)}/invitations/${encodeURIComponent(invitationId)}/cancel`,
       { method: "POST" },
     );
+    this.invalidateCache();
+    return response;
   }
 
   async changePassword(
     params: dto.ChangePasswordRequest,
   ): Promise<dto.ChangePasswordResponse> {
-    return this.fetchAPI("/change-password", {
+    const response = await this.fetchAPI("/change-password", {
       method: "POST",
       body: JSON.stringify(params),
     });
+    this.invalidateCache();
+    return response;
   }
 
   async createInvitation(
     organizationId: string,
     params: dto.CreateInvitationRequest,
   ): Promise<dto.CreateInvitationResponse> {
-    return this.fetchAPI(
+    const response = await this.fetchAPI(
       `/organizations/${encodeURIComponent(organizationId)}/invitations`,
       { method: "POST", body: JSON.stringify(params) },
     );
+    this.invalidateCache();
+    return response;
   }
 
   async createOrganization(
     params: dto.CreateOrganizationRequest,
   ): Promise<dto.CreateOrganizationResponse> {
-    return this.fetchAPI("/organizations", {
+    const response = await this.fetchAPI("/organizations", {
       method: "POST",
       body: JSON.stringify(params),
     });
+    this.invalidateCache();
+    return response;
   }
 
   async deleteMember(
     organizationId: string,
     memberId: string,
   ): Promise<dto.DeleteMemberResponse> {
-    return this.fetchAPI(
+    const response = await this.fetchAPI(
       `/organizations/${encodeURIComponent(organizationId)}/members/${encodeURIComponent(memberId)}`,
       { method: "DELETE" },
     );
+    this.invalidateCache();
+    return response;
   }
 
   async deleteOrganization(
     organizationId: string,
   ): Promise<dto.DeleteOrganizationResponse> {
-    return this.fetchAPI(
+    const response = await this.fetchAPI(
       `/organizations/${encodeURIComponent(organizationId)}`,
       { method: "DELETE" },
     );
+    this.invalidateCache();
+    return response;
   }
 
   async deleteSession(sessionId: string): Promise<dto.DeleteSessionResponse> {
-    return this.fetchAPI(`/sessions/${encodeURIComponent(sessionId)}`, {
-      method: "DELETE",
-    });
+    const response = await this.fetchAPI(
+      `/sessions/${encodeURIComponent(sessionId)}`,
+      { method: "DELETE" },
+    );
+    this.invalidateCache();
+    return response;
   }
 
   async disableTwoFactor(): Promise<dto.DisableTwoFactorResponse> {
-    return this.fetchAPI("/two-factor/disable", { method: "POST" });
+    const response = await this.fetchAPI("/two-factor/disable", {
+      method: "POST",
+    });
+    this.invalidateCache();
+    return response;
   }
 
   async enableTwoFactor(
     params: dto.EnableTwoFactorRequest,
   ): Promise<dto.EnableTwoFactorResponse> {
-    return this.fetchAPI("/two-factor/enable", {
+    const response = await this.fetchAPI("/two-factor/enable", {
       method: "POST",
       body: JSON.stringify(params),
     });
+    this.invalidateCache();
+    return response;
   }
 
   async forgetPassword(
@@ -647,10 +721,12 @@ class AuthClient implements AuthInterface {
   async magicLinkVerify(
     params: dto.MagicLinkVerifyRequest,
   ): Promise<dto.MagicLinkVerifyResponse> {
-    return this.fetchAPI("/magic-link/verify", {
+    const response = await this.fetchAPI("/magic-link/verify", {
       method: "POST",
       body: JSON.stringify(params),
     });
+    this.invalidateCache();
+    return response;
   }
 
   async me(): Promise<dto.MeResponse | null> {
@@ -675,20 +751,24 @@ class AuthClient implements AuthInterface {
   async refreshToken(
     params: dto.RefreshTokenRequest,
   ): Promise<dto.RefreshTokenResponse> {
-    return this.fetchAPI("/refresh_token", {
+    const response = await this.fetchAPI("/refresh_token", {
       method: "POST",
       body: JSON.stringify(params),
     });
+    this.invalidateCache();
+    return response;
   }
 
   async rejectInvitation(
     organizationId: string,
     invitationId: string,
   ): Promise<dto.RejectInvitationResponse> {
-    return this.fetchAPI(
+    const response = await this.fetchAPI(
       `/organizations/${encodeURIComponent(organizationId)}/invitations/${encodeURIComponent(invitationId)}/reject`,
       { method: "POST" },
     );
+    this.invalidateCache();
+    return response;
   }
 
   async resetPassword(
@@ -745,10 +825,12 @@ class AuthClient implements AuthInterface {
       error: params.error || "",
       state: params.state || "",
     }).toString();
-    return this.fetchAPI(
+    const response = await this.fetchAPI(
       `/sign_in/social/callback/${encodeURIComponent(provider)}?${query}`,
       { method: "GET" },
     );
+    this.invalidateCache();
+    return response;
   }
 
   async signOut(params: dto.SignOutRequest): Promise<dto.SignOutResponse> {
@@ -770,10 +852,12 @@ class AuthClient implements AuthInterface {
   async switchOrganization(
     params: dto.SwitchOrganizationRequest,
   ): Promise<dto.SwitchOrganizationResponse> {
-    return this.fetchAPI("/switch-organization", {
+    const response = await this.fetchAPI("/switch-organization", {
       method: "POST",
       body: JSON.stringify(params),
     });
+    this.invalidateCache();
+    return response;
   }
 
   async updateMemberRole(
@@ -781,38 +865,46 @@ class AuthClient implements AuthInterface {
     memberId: string,
     params: dto.UpdateMemberRoleRequest,
   ): Promise<dto.UpdateMemberRoleResponse> {
-    return this.fetchAPI(
+    const response = await this.fetchAPI(
       `/organizations/${encodeURIComponent(organizationId)}/members/${encodeURIComponent(memberId)}/role`,
       { method: "PATCH", body: JSON.stringify(params) },
     );
+    this.invalidateCache();
+    return response;
   }
 
   async updateOrganization(
     organizationId: string,
     params: dto.UpdateOrganizationRequest,
   ): Promise<dto.UpdateOrganizationResponse> {
-    return this.fetchAPI(
+    const response = await this.fetchAPI(
       `/organizations/${encodeURIComponent(organizationId)}`,
       { method: "PUT", body: JSON.stringify(params) },
     );
+    this.invalidateCache();
+    return response;
   }
 
   async verifyEmail(
     params: dto.VerifyEmailRequest,
   ): Promise<dto.VerifyEmailResponse> {
-    return this.fetchAPI("/verify-email", {
+    const response = await this.fetchAPI("/verify-email", {
       method: "POST",
       body: JSON.stringify(params),
     });
+    this.invalidateCache();
+    return response;
   }
 
   async verifyTwoFactor(
     params: dto.VerifyTwoFactorRequest,
   ): Promise<dto.VerifyTwoFactorResponse> {
-    return this.fetchAPI("/two-factor/verify", {
+    const response = await this.fetchAPI("/two-factor/verify", {
       method: "POST",
       body: JSON.stringify(params),
     });
+    this.invalidateCache();
+    return response;
   }
 
   async isAuthenticated(): Promise<boolean> {
@@ -850,10 +942,16 @@ export function useAuth(
   }
 }
 
-export async function authHandler(
+// Uso: La función useAuth se utiliza para obtener una instancia de AuthInterface dependiendo del contexto.
+// En el cliente: const auth = useAuth('client'); auth.signIn({...});
+// En el servidor/acciones/middleware: const session = await getSession(); const auth = useAuth('server', session); await auth.signIn({...});
+// El authHandler actúa como proxy para todas las rutas /api/auth/[...all], manejando autenticación y sesiones automáticamente.
+// Todas las funciones del microservicio authentication están implementadas en las clases Auth y AuthClient, con manejo de caché y refresco de tokens.
+
+const handler = async (
   req: NextRequest,
   { params }: { params: { all: string[] } },
-) {
+) => {
   const path = params.all?.join("/") || "";
   const method = req.method;
   const body = ["POST", "PUT", "PATCH", "DELETE"].includes(method)
@@ -886,7 +984,8 @@ export async function authHandler(
       method,
       body,
       headers,
-    });
+      duplex: "half",
+    } as RequestInit);
 
     const cloned = response.clone();
 
@@ -903,7 +1002,7 @@ export async function authHandler(
         }
       }
       if (path === "sign_out") {
-        session.destroy();
+        await session.destroy();
       }
     }
 
@@ -921,10 +1020,14 @@ export async function authHandler(
       { status: 500 },
     );
   }
-}
+};
 
-export const GET = authHandler;
-export const POST = authHandler;
-export const PUT = authHandler;
-export const DELETE = authHandler;
-export const PATCH = authHandler;
+const authHandler = () => ({
+  GET: handler,
+  POST: handler,
+  PUT: handler,
+  DELETE: handler,
+  PATCH: handler,
+});
+
+export const { GET, POST, PUT, DELETE, PATCH } = authHandler();
