@@ -339,7 +339,7 @@ export function useAuthHandler() {
             }
             session.accessToken = response.access_token;
             session.refreshToken = response.refresh_token;
-            session.expiresAt = response.expires_at;
+            session.expiresAt = toMilliseconds(response.expires_at);
             await session.save();
             return NextResponse.json(response);
           }
