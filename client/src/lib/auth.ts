@@ -46,6 +46,7 @@ interface IAuthServer {
     request: dto.RefreshTokenRequest,
   ): Promise<dto.RefreshTokenResponse>;
   isAuthenticated(): Promise<boolean>;
+  getClient(): Client;
 }
 
 interface IAuthClient {
@@ -94,6 +95,10 @@ class AuthServer implements IAuthServer {
       return false;
     }
     return !!this.session.accessToken;
+  }
+
+  getClient(): Client {
+    return this.client;
   }
 }
 
