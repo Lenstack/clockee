@@ -1,6 +1,7 @@
 package shared
 
 import (
+	"fmt"
 	"net/http"
 	"time"
 
@@ -45,7 +46,6 @@ func NewCookieManager(options ...CookieManagerOption) *CookieManager {
 		client:          securecookie.New(hashKey, blockKey),
 		hashKey:         hashKey,
 		blockKey:        blockKey,
-		maxAge:          time.Hour * 24 * 30,
 		defaultPath:     "/",
 		defaultDomain:   "",
 		defaultSecure:   true,
@@ -80,4 +80,13 @@ func CMWithDefaults(path, domain string, secure, httpOnly bool, sameSite http.Sa
 		m.defaultHttpOnly = httpOnly
 		m.defaultSameSite = sameSite
 	}
+}
+
+func (cm *CookieManager) SetCookie(cs CookieSecure) (string, error) {
+	encoded, err := cm.client.Encode(cs.Name, cs.Value)
+	if err != nil {
+		return "", err
+	}
+	return fmt.Sprintf("%s=%s; Path=%s; Domain=%s; Secure=%t; HttpOnly=%t; SameSite=%s Max-Age=%d",
+		cs.Name, encoded, cs.Path, cs.Domain, cs.Secure, cs.HttpOnly, cs.SameSite, cs.MaxAge), nil
 }
