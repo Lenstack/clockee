@@ -328,7 +328,14 @@ export function useAuthHandler() {
           break;
 
         case "refresh-token":
-          if (request.method === "POST") result = await auth.refreshToken(body);
+          if (request.method === "POST") {
+            const response = await auth.refreshToken(body);
+            session.accessToken = response.access_token;
+            session.refreshToken = response.refresh_token;
+            session.expiresAt = response.expires_at;
+            await session.save();
+            return NextResponse.json(response);
+          }
           break;
 
         case "is-authenticated":
