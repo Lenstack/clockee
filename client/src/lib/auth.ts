@@ -147,35 +147,39 @@ class AuthClient implements IAuthClient {
     return response.json();
   }
 
-  async signUp(request: dto.SignUpRequest): Promise<dto.SignUpResponse> {
+  signUp = async (request: dto.SignUpRequest) => {
     return this.fetchAPI("/sign-up", {
       method: "POST",
       body: JSON.stringify(request),
     });
-  }
+  };
 
-  async signIn(request: dto.SignInRequest): Promise<dto.SignInResponse> {
+  signIn = async (request: dto.SignInRequest) => {
     return this.fetchAPI("/sign-in", {
       method: "POST",
       body: JSON.stringify(request),
     });
-  }
+  };
 
-  async signOut(request: dto.SignOutRequest): Promise<dto.SignOutResponse> {
+  signOut = async (request: dto.SignOutRequest) => {
     return this.fetchAPI("/sign-out", {
       method: "POST",
       body: JSON.stringify(request),
     });
-  }
+  };
 
-  async refreshToken(
-    request: dto.RefreshTokenRequest,
-  ): Promise<dto.RefreshTokenResponse> {
+  me = async () => {
+    return this.fetchAPI("/me", {
+      method: "GET",
+    });
+  };
+
+  refreshToken = async (request: dto.RefreshTokenRequest) => {
     return this.fetchAPI("/refresh-token", {
       method: "POST",
       body: JSON.stringify(request),
     });
-  }
+  };
 }
 
 export async function useAuthServer() {
@@ -210,61 +214,45 @@ export function useAuthHandler() {
   const handler = async (request: NextRequest) => {
     try {
       const url = new URL(request.url);
-      const pathSegments = url.pathname.split("/").filter(Boolean);
-      const action = pathSegments[pathSegments.length - 1];
+      const action = url.pathname.split("/").pop();
 
-      const handleWithSession = async (
-        callback: (auth: AuthServer) => Promise<any>,
-      ) => {
-        const tempResponse = NextResponse.json({ success: true });
-        const session = await getSession();
-        const auth = new AuthServer("server", session);
-        const result = await callback(auth);
+      const session = await getSession();
+      const auth = new AuthServer("server", session);
 
-        const finalResponse = NextResponse.json(result);
-        const cookies = tempResponse.headers.get("set-cookie");
-        if (cookies) {
-          finalResponse.headers.set("set-cookie", cookies);
-        }
-        return finalResponse;
-      };
+      const body = request.method !== "GET" ? await request.json() : null;
+      let result;
 
       switch (action) {
         case "sign-up":
-          if (request.method === "POST") {
-            const body = await request.json();
-            return handleWithSession((auth) => auth.signUp(body));
-          }
+          if (request.method === "POST") result = await auth.signUp(body);
           break;
+
         case "sign-in":
-          if (request.method === "POST") {
-            const body = await request.json();
-            return handleWithSession((auth) => auth.signIn(body));
-          }
+          if (request.method === "POST") result = await auth.signIn(body);
           break;
+
         case "sign-out":
-          if (request.method === "POST") {
-            const body = await request.json();
-            return handleWithSession((auth) => auth.signOut(body));
-          }
+          if (request.method === "POST") result = await auth.signOut(body);
           break;
+
         case "refresh-token":
-          if (request.method === "POST") {
-            const body = await request.json();
-            return handleWithSession((auth) => auth.refreshToken(body));
-          }
+          if (request.method === "POST") result = await auth.refreshToken(body);
           break;
+
         case "is-authenticated":
-          if (request.method === "GET") {
-            return handleWithSession((auth) => auth.isAuthenticated());
-          }
+          if (request.method === "GET") result = await auth.isAuthenticated();
           break;
+
         default:
           return NextResponse.json(
             { error: "Invalid action" },
             { status: 400 },
           );
       }
+
+      await session.save();
+
+      return NextResponse.json(result);
     } catch (error) {
       return NextResponse.json(
         {
