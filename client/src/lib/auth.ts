@@ -186,6 +186,10 @@ export async function useAuthServer() {
 }
 
 export function useAuthClient() {
+  if (typeof window === "undefined") {
+    return new AuthClient();
+  }
+
   if (!globalAuthClient) {
     globalAuthClient = new AuthClient();
   }
