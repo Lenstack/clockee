@@ -9,7 +9,7 @@ import (
 )
 
 type ICookieManager interface {
-	SetCookie(CookieSecure) (string, error)
+	SetCookies([]CookieSecure) (string, error)
 	GetCookie(string) (CookieSecure, error)
 }
 
