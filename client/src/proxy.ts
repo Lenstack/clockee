@@ -14,7 +14,7 @@ const PROTECTED_PREFIXES = [
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  const { authServer } = await useAuthMiddleware(request);
+  const { authServer, response } = await useAuthMiddleware(request);
 
   if (
     PROTECTED_PREFIXES.some((rule) =>
@@ -29,7 +29,7 @@ export async function proxy(request: NextRequest) {
     }
   }
 
-  return NextResponse.next();
+  return response;
 }
 
 export const config = {
