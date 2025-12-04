@@ -26,8 +26,8 @@ export type SessionData = {
 };
 
 const ME_CACHE_TTL = 10_000; // 10s
-const TOKEN_TOLERANCE = 5_000;
-const REFRESH_THRESHOLD = 30_000;
+const TOKEN_TOLERANCE = 5_000; // 5s
+const REFRESH_THRESHOLD = 30_000; // 30s
 
 export const getSession = async () => {
   const { cookies } = await import("next/headers");
@@ -77,7 +77,14 @@ class AuthServer implements IAuthServer {
   }
 
   async signIn(request: dto.SignInRequest): Promise<dto.SignInResponse> {
-    return this.client.authentication.SignIn(request);
+    const response = await this.client.authentication.SignIn(request);
+    if (this.session) {
+      this.session.accessToken = response.access_token;
+      this.session.refreshToken = response.refresh_token;
+      this.session.expiresAt = response.expires_at;
+      await this.session.save();
+    }
+    return response;
   }
 
   async signOut(request: dto.SignOutRequest): Promise<dto.SignOutResponse> {
