@@ -43,14 +43,9 @@ func NewCookieManager(options ...CookieManagerOption) *CookieManager {
 	blockKey := securecookie.GenerateRandomKey(32)
 
 	manager := &CookieManager{
-		client:          securecookie.New(hashKey, blockKey),
-		hashKey:         hashKey,
-		blockKey:        blockKey,
-		defaultPath:     "/",
-		defaultDomain:   "",
-		defaultSecure:   true,
-		defaultHttpOnly: true,
-		defaultSameSite: http.SameSiteLaxMode,
+		client:   securecookie.New(hashKey, blockKey),
+		hashKey:  hashKey,
+		blockKey: blockKey,
 	}
 
 	for _, option := range options {
@@ -72,21 +67,18 @@ func CMWithBlockKey(secureCookieBlockKey string) CookieManagerOption {
 	}
 }
 
-func CMWithDefaults(path, domain string, secure, httpOnly bool, sameSite http.SameSite) CookieManagerOption {
-	return func(m *CookieManager) {
-		m.defaultPath = path
-		m.defaultDomain = domain
-		m.defaultSecure = secure
-		m.defaultHttpOnly = httpOnly
-		m.defaultSameSite = sameSite
-	}
-}
+func (cm *CookieManager) SetCookies(cs []CookieSecure) ([]string, error) {
+	var cookies []string
+	for _, c := range cs {
+		encoded, err := cm.client.Encode(c.Name, c.Value)
+		if err != nil {
+			return nil, err
+		}
 
-func (cm *CookieManager) SetCookie(cs CookieSecure) (string, error) {
-	encoded, err := cm.client.Encode(cs.Name, cs.Value)
-	if err != nil {
-		return "", err
+		cookie := fmt.Sprintf("%s=%s; Path=%s; Domain=%s; Secure=%t; HttpOnly=%t; SameSite=%s; MaxAge=%d",
+			c.Name, encoded, c.Path, c.Domain, c.Secure, c.HttpOnly, c.SameSite, c.MaxAge)
+
+		cookies = append(cookies, cookie)
 	}
-	return fmt.Sprintf("%s=%s; Path=%s; Domain=%s; Secure=%t; HttpOnly=%t; SameSite=%s Max-Age=%d",
-		cs.Name, encoded, cs.Path, cs.Domain, cs.Secure, cs.HttpOnly, cs.SameSite, cs.MaxAge), nil
+	return cookies, nil
 }
