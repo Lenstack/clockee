@@ -37,7 +37,7 @@ export type SessionData = {
 
 const ME_CACHE_TTL = 10_000; // 10s
 const TOKEN_TOLERANCE = 5_000; // 5s
-const REFRESH_THRESHOLD = 30_000; // 30s
+const REFRESH_THRESHOLD = 60_000; // 60s - Refresh 1 minute before expiration
 
 /**
  * Converts a timestamp to milliseconds if it's in seconds
@@ -79,7 +79,7 @@ class AuthServer implements IAuthServer {
   private context: AuthContext;
   private session?: IronSession<SessionData>;
   private refreshPromise: Promise<dto.RefreshTokenResponse> | null = null;
-  private isRefreshing = false; // Add flag to prevent recursion
+  private isRefreshing = false;
 
   constructor(context: AuthContext, session?: IronSession<SessionData>) {
     const baseUrl = process.env.API_URL || "http://localhost:4000";
@@ -105,28 +105,44 @@ class AuthServer implements IAuthServer {
     const expiresAtMs = toMilliseconds(this.session.expiresAt);
     const expiresIn = expiresAtMs - now;
 
-    if (expiresIn > REFRESH_THRESHOLD) {
-      return this.session.accessToken;
+    // Token is expired or expiring soon - must refresh
+    if (expiresIn <= REFRESH_THRESHOLD) {
+      console.log(
+        `🔄 Token expiring in ${Math.floor(expiresIn / 1000)}s - refreshing...`,
+      );
+
+      // If already refreshing, wait for the existing promise
+      if (this.refreshPromise) {
+        const res = await this.refreshPromise;
+        return res.access_token;
+      }
+
+      // Start refresh process
+      return await this.performTokenRefresh();
     }
 
-    // If already refreshing, wait for the existing promise
-    if (this.refreshPromise) {
-      const res = await this.refreshPromise;
-      return res.access_token;
-    }
+    // Token is still valid
+    return this.session.accessToken;
+  }
 
+  private async performTokenRefresh(): Promise<string> {
     this.refreshPromise = (async () => {
       try {
-        this.isRefreshing = true; // Set flag before refresh
+        this.isRefreshing = true;
+
+        console.log("🔄 Starting token refresh...");
 
         // Create a direct client without auth callback to avoid recursion
         const directClient = new Client(
           process.env.API_URL || "http://localhost:4000",
+          {},
         );
 
         const response = await directClient.authentication.RefreshToken({
           refresh_token: this.session!.refreshToken!,
         });
+
+        console.log("✅ Token refresh successful");
 
         this.session!.accessToken = response.access_token;
         this.session!.refreshToken = response.refresh_token;
@@ -135,6 +151,8 @@ class AuthServer implements IAuthServer {
 
         return response;
       } catch (err) {
+        console.error("❌ Error refreshing token:", err);
+        console.error("🔒 Destroying session - user will need to login again");
         this.session?.destroy();
         return {
           access_token: "",
@@ -142,7 +160,7 @@ class AuthServer implements IAuthServer {
           expires_at: Date.now(),
         } as dto.RefreshTokenResponse;
       } finally {
-        this.isRefreshing = false; // Clear flag
+        this.isRefreshing = false;
         this.refreshPromise = null;
       }
     })();
