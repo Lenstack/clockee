@@ -38,12 +38,25 @@ type CookieManager struct {
 }
 
 func NewCookieManager(options ...CookieManagerOption) *CookieManager {
+	hashKey := securecookie.GenerateRandomKey(64)
+	blockKey := securecookie.GenerateRandomKey(32)
+
 	manager := &CookieManager{
-		client: securecookie.New(securecookie.GenerateRandomKey(64), securecookie.GenerateRandomKey(32)),
+		client:          securecookie.New(hashKey, blockKey),
+		hashKey:         hashKey,
+		blockKey:        blockKey,
+		maxAge:          time.Hour * 24 * 30,
+		defaultPath:     "/",
+		defaultDomain:   "",
+		defaultSecure:   true,
+		defaultHttpOnly: true,
+		defaultSameSite: http.SameSiteLaxMode,
 	}
+
 	for _, option := range options {
 		option(manager)
 	}
+
 	return manager
 }
 
