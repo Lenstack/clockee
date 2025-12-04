@@ -77,9 +77,13 @@ class AuthServer implements IAuthServer {
     this.session = session;
     this.client = new Client(baseUrl, {
       auth: async () => {
-        return this.session?.accessToken;
+        return await this.ensureValidToken();
       },
     });
+  }
+
+  private async ensureValidToken() {
+    return this.session?.accessToken;
   }
 
   async signUp(request: dto.SignUpRequest): Promise<dto.SignUpResponse> {
