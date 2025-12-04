@@ -340,7 +340,7 @@ class Auth implements AuthInterface {
     params: dto.RefreshTokenRequest,
   ): Promise<dto.RefreshTokenResponse> {
     const baseUrl = process.env.API_URL || "http://localhost:4000";
-    const tempClient = new Client(baseUrl); // No auth for refresh
+    const tempClient = new Client(baseUrl, {}); // No auth for refresh
     const response = await tempClient.authentication.RefreshToken(params);
     if (response.access_token) {
       await this.saveSession({
