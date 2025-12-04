@@ -130,7 +130,6 @@ class Auth implements AuthInterface {
   private client: Client;
   private context: AuthContext;
   private session?: IronSession<SessionData>;
-
   constructor(context: AuthContext, session?: IronSession<SessionData>) {
     const baseUrl = process.env.API_URL || "http://localhost:4000";
     this.context = context;
@@ -138,24 +137,29 @@ class Auth implements AuthInterface {
     const self = this;
     this.client = new Client(baseUrl, {
       auth: async () => {
-        if (self.session) {
-          if (self.isTokenExpired()) {
-            await self.refreshToken({
-              refresh_token: self.session.refreshToken || "",
-            });
-          }
-          return self.session.accessToken;
+        if (!self.session) {
+          return undefined;
         }
-        return undefined;
+        if (!self.session.accessToken) {
+          return undefined;
+        }
+        if (self.isTokenExpired()) {
+          if (self.session.refreshToken) {
+            await self.refreshToken({
+              refresh_token: self.session.refreshToken,
+            });
+          } else {
+            return undefined; // Cannot refresh, treat as unauthenticated
+          }
+        }
+        return self.session.accessToken;
       },
     });
   }
-
   private isTokenExpired(): boolean {
     if (!this.session?.expiresAt) return true;
     return Date.now() > this.session.expiresAt - TOKEN_EXPIRY_TOLERANCE;
   }
-
   private async saveSession(data: Partial<SessionData>): Promise<void> {
     if (this.session) {
       Object.assign(this.session, data);
@@ -163,20 +167,17 @@ class Auth implements AuthInterface {
       await this.session.save();
     }
   }
-
   private async destroySession(): Promise<void> {
     if (this.session) {
       this.session.meCache = undefined;
       this.session.destroy();
     }
   }
-
   private invalidateMeCache(): void {
     if (this.session) {
       this.session.meCache = undefined;
     }
   }
-
   async acceptInvitation(
     organizationId: string,
     invitationId: string,
@@ -189,7 +190,6 @@ class Auth implements AuthInterface {
     await this.session?.save();
     return response;
   }
-
   async cancelInvitation(
     organizationId: string,
     invitationId: string,
@@ -201,7 +201,6 @@ class Auth implements AuthInterface {
     this.invalidateMeCache();
     return response;
   }
-
   async changePassword(
     params: dto.ChangePasswordRequest,
   ): Promise<dto.ChangePasswordResponse> {
@@ -209,7 +208,6 @@ class Auth implements AuthInterface {
     this.invalidateMeCache();
     return response;
   }
-
   async createInvitation(
     organizationId: string,
     params: dto.CreateInvitationRequest,
@@ -221,7 +219,6 @@ class Auth implements AuthInterface {
     this.invalidateMeCache();
     return response;
   }
-
   async createOrganization(
     params: dto.CreateOrganizationRequest,
   ): Promise<dto.CreateOrganizationResponse> {
@@ -230,7 +227,6 @@ class Auth implements AuthInterface {
     this.invalidateMeCache();
     return response;
   }
-
   async deleteMember(
     organizationId: string,
     memberId: string,
@@ -242,7 +238,6 @@ class Auth implements AuthInterface {
     this.invalidateMeCache();
     return response;
   }
-
   async deleteOrganization(
     organizationId: string,
   ): Promise<dto.DeleteOrganizationResponse> {
@@ -251,19 +246,16 @@ class Auth implements AuthInterface {
     this.invalidateMeCache();
     return response;
   }
-
   async deleteSession(sessionId: string): Promise<dto.DeleteSessionResponse> {
     const response = await this.client.authentication.DeleteSession(sessionId);
     this.invalidateMeCache();
     return response;
   }
-
   async disableTwoFactor(): Promise<dto.DisableTwoFactorResponse> {
     const response = await this.client.authentication.DisableTwoFactor();
     this.invalidateMeCache();
     return response;
   }
-
   async enableTwoFactor(
     params: dto.EnableTwoFactorRequest,
   ): Promise<dto.EnableTwoFactorResponse> {
@@ -271,41 +263,33 @@ class Auth implements AuthInterface {
     this.invalidateMeCache();
     return response;
   }
-
   async forgetPassword(
     params: dto.ForgetPasswordRequest,
   ): Promise<dto.ForgetPasswordResponse> {
     return this.client.authentication.ForgetPassword(params);
   }
-
   async generateBackupCodes(): Promise<dto.GenerateBackupCodesResponse> {
     return this.client.authentication.GenerateBackupCodes();
   }
-
   async getInvitations(
     organizationId: string,
   ): Promise<dto.GetInvitationsResponse> {
     return this.client.authentication.GetInvitations(organizationId);
   }
-
   async getMembers(organizationId: string): Promise<dto.GetMembersResponse> {
     return this.client.authentication.GetMembers(organizationId);
   }
-
   async getOrganization(
     organizationId: string,
   ): Promise<dto.GetOrganizationResponse> {
     return this.client.authentication.GetOrganization(organizationId);
   }
-
   async getOrganizations(): Promise<dto.GetOrganizationsResponse> {
     return this.client.authentication.GetOrganizations();
   }
-
   async getSessions(): Promise<dto.GetSessionsResponse> {
     return this.client.authentication.GetSessions();
   }
-
   async magicLinkVerify(
     params: dto.MagicLinkVerifyRequest,
   ): Promise<dto.MagicLinkVerifyResponse> {
@@ -319,7 +303,6 @@ class Auth implements AuthInterface {
     }
     return response;
   }
-
   async me(): Promise<dto.MeResponse | null> {
     const now = Date.now();
     if (
@@ -335,7 +318,6 @@ class Auth implements AuthInterface {
     }
     return response;
   }
-
   async refreshToken(
     params: dto.RefreshTokenRequest,
   ): Promise<dto.RefreshTokenResponse> {
@@ -351,7 +333,6 @@ class Auth implements AuthInterface {
     }
     return response;
   }
-
   async rejectInvitation(
     organizationId: string,
     invitationId: string,
@@ -363,19 +344,16 @@ class Auth implements AuthInterface {
     this.invalidateMeCache();
     return response;
   }
-
   async resetPassword(
     params: dto.ResetPasswordRequest,
   ): Promise<dto.ResetPasswordResponse> {
     return this.client.authentication.ResetPassword(params);
   }
-
   async sendEmailVerification(
     params: dto.SendEmailVerificationRequest,
   ): Promise<dto.SendEmailVerificationResponse> {
     return this.client.authentication.SendEmailVerification(params);
   }
-
   async signIn(params: dto.SignInRequest): Promise<dto.SignInResponse> {
     const response = await this.client.authentication.SignIn(params);
     if (response.access_token) {
@@ -387,19 +365,16 @@ class Auth implements AuthInterface {
     }
     return response;
   }
-
   async signInMagicLink(
     params: dto.SignInMagicLinkRequest,
   ): Promise<dto.SignInMagicLinkResponse> {
     return this.client.authentication.SignInMagicLink(params);
   }
-
   async signInSocial(
     params: dto.SignInSocialRequest,
   ): Promise<dto.SignInSocialResponse> {
     return this.client.authentication.SignInSocial(params);
   }
-
   async signInSocialCallback(
     provider: string,
     params: dto.SignInSocialCallbackRequest,
@@ -417,7 +392,6 @@ class Auth implements AuthInterface {
     }
     return response;
   }
-
   async signOut(params: dto.SignOutRequest): Promise<dto.SignOutResponse> {
     const response = await this.client.authentication.SignOut(params);
     if (response.code === 200) {
@@ -425,12 +399,10 @@ class Auth implements AuthInterface {
     }
     return response;
   }
-
   async signUp(params: dto.SignUpRequest): Promise<dto.SignUpResponse> {
     const response = await this.client.authentication.SignUp(params);
     return response;
   }
-
   async switchOrganization(
     params: dto.SwitchOrganizationRequest,
   ): Promise<dto.SwitchOrganizationResponse> {
@@ -439,7 +411,6 @@ class Auth implements AuthInterface {
     this.invalidateMeCache();
     return response;
   }
-
   async updateMemberRole(
     organizationId: string,
     memberId: string,
@@ -453,7 +424,6 @@ class Auth implements AuthInterface {
     this.invalidateMeCache();
     return response;
   }
-
   async updateOrganization(
     organizationId: string,
     params: dto.UpdateOrganizationRequest,
@@ -465,7 +435,6 @@ class Auth implements AuthInterface {
     this.invalidateMeCache();
     return response;
   }
-
   async verifyEmail(
     params: dto.VerifyEmailRequest,
   ): Promise<dto.VerifyEmailResponse> {
@@ -473,7 +442,6 @@ class Auth implements AuthInterface {
     this.invalidateMeCache();
     return response;
   }
-
   async verifyTwoFactor(
     params: dto.VerifyTwoFactorRequest,
   ): Promise<dto.VerifyTwoFactorResponse> {
@@ -481,9 +449,9 @@ class Auth implements AuthInterface {
     this.invalidateMeCache();
     return response;
   }
-
   async isAuthenticated(): Promise<boolean> {
     if (!this.session) return false;
+    if (!this.session.accessToken) return false;
     if (this.isTokenExpired()) {
       try {
         await this.refreshToken({
@@ -495,7 +463,6 @@ class Auth implements AuthInterface {
     }
     return !!this.session.accessToken;
   }
-
   get apiClient(): Client {
     return this.client;
   }
@@ -506,11 +473,9 @@ class AuthClient implements AuthInterface {
   private refreshPromise: Promise<dto.RefreshTokenResponse> | null = null;
   private mePromise: Promise<dto.MeResponse | null> | null = null;
   private meCache: { data: dto.MeResponse; timestamp: number } | null = null;
-
   constructor() {
     this.baseUrl = "/api/auth";
   }
-
   private async fetchAPI(
     endpoint: string,
     options?: RequestInit,
@@ -551,7 +516,6 @@ class AuthClient implements AuthInterface {
     }
     return response.json();
   }
-
   private async handleRefresh(): Promise<void> {
     if (this.refreshPromise) return this.refreshPromise.then(() => {});
     this.refreshPromise = this.refreshToken({ refresh_token: "" })
@@ -565,7 +529,6 @@ class AuthClient implements AuthInterface {
       });
     return this.refreshPromise.then(() => {});
   }
-
   async acceptInvitation(
     organizationId: string,
     invitationId: string,
@@ -577,7 +540,6 @@ class AuthClient implements AuthInterface {
     this.invalidateCache();
     return response;
   }
-
   async cancelInvitation(
     organizationId: string,
     invitationId: string,
@@ -589,7 +551,6 @@ class AuthClient implements AuthInterface {
     this.invalidateCache();
     return response;
   }
-
   async changePassword(
     params: dto.ChangePasswordRequest,
   ): Promise<dto.ChangePasswordResponse> {
@@ -600,7 +561,6 @@ class AuthClient implements AuthInterface {
     this.invalidateCache();
     return response;
   }
-
   async createInvitation(
     organizationId: string,
     params: dto.CreateInvitationRequest,
@@ -612,7 +572,6 @@ class AuthClient implements AuthInterface {
     this.invalidateCache();
     return response;
   }
-
   async createOrganization(
     params: dto.CreateOrganizationRequest,
   ): Promise<dto.CreateOrganizationResponse> {
@@ -623,7 +582,6 @@ class AuthClient implements AuthInterface {
     this.invalidateCache();
     return response;
   }
-
   async deleteMember(
     organizationId: string,
     memberId: string,
@@ -635,7 +593,6 @@ class AuthClient implements AuthInterface {
     this.invalidateCache();
     return response;
   }
-
   async deleteOrganization(
     organizationId: string,
   ): Promise<dto.DeleteOrganizationResponse> {
@@ -646,7 +603,6 @@ class AuthClient implements AuthInterface {
     this.invalidateCache();
     return response;
   }
-
   async deleteSession(sessionId: string): Promise<dto.DeleteSessionResponse> {
     const response = await this.fetchAPI(
       `/sessions/${encodeURIComponent(sessionId)}`,
@@ -655,7 +611,6 @@ class AuthClient implements AuthInterface {
     this.invalidateCache();
     return response;
   }
-
   async disableTwoFactor(): Promise<dto.DisableTwoFactorResponse> {
     const response = await this.fetchAPI("/two-factor/disable", {
       method: "POST",
@@ -663,7 +618,6 @@ class AuthClient implements AuthInterface {
     this.invalidateCache();
     return response;
   }
-
   async enableTwoFactor(
     params: dto.EnableTwoFactorRequest,
   ): Promise<dto.EnableTwoFactorResponse> {
@@ -674,7 +628,6 @@ class AuthClient implements AuthInterface {
     this.invalidateCache();
     return response;
   }
-
   async forgetPassword(
     params: dto.ForgetPasswordRequest,
   ): Promise<dto.ForgetPasswordResponse> {
@@ -683,11 +636,9 @@ class AuthClient implements AuthInterface {
       body: JSON.stringify(params),
     });
   }
-
   async generateBackupCodes(): Promise<dto.GenerateBackupCodesResponse> {
     return this.fetchAPI("/two-factor/backup-codes", { method: "POST" });
   }
-
   async getInvitations(
     organizationId: string,
   ): Promise<dto.GetInvitationsResponse> {
@@ -696,14 +647,12 @@ class AuthClient implements AuthInterface {
       { method: "GET" },
     );
   }
-
   async getMembers(organizationId: string): Promise<dto.GetMembersResponse> {
     return this.fetchAPI(
       `/organizations/${encodeURIComponent(organizationId)}/members`,
       { method: "GET" },
     );
   }
-
   async getOrganization(
     organizationId: string,
   ): Promise<dto.GetOrganizationResponse> {
@@ -712,15 +661,12 @@ class AuthClient implements AuthInterface {
       { method: "GET" },
     );
   }
-
   async getOrganizations(): Promise<dto.GetOrganizationsResponse> {
     return this.fetchAPI("/organizations", { method: "GET" });
   }
-
   async getSessions(): Promise<dto.GetSessionsResponse> {
     return this.fetchAPI("/sessions", { method: "GET" });
   }
-
   async magicLinkVerify(
     params: dto.MagicLinkVerifyRequest,
   ): Promise<dto.MagicLinkVerifyResponse> {
@@ -731,7 +677,6 @@ class AuthClient implements AuthInterface {
     this.invalidateCache();
     return response;
   }
-
   async me(): Promise<dto.MeResponse | null> {
     const now = Date.now();
     if (this.meCache && now - this.meCache.timestamp < ME_CACHE_TTL) {
@@ -750,7 +695,6 @@ class AuthClient implements AuthInterface {
       });
     return this.mePromise;
   }
-
   async refreshToken(
     params: dto.RefreshTokenRequest,
   ): Promise<dto.RefreshTokenResponse> {
@@ -761,7 +705,6 @@ class AuthClient implements AuthInterface {
     this.invalidateCache();
     return response;
   }
-
   async rejectInvitation(
     organizationId: string,
     invitationId: string,
@@ -773,7 +716,6 @@ class AuthClient implements AuthInterface {
     this.invalidateCache();
     return response;
   }
-
   async resetPassword(
     params: dto.ResetPasswordRequest,
   ): Promise<dto.ResetPasswordResponse> {
@@ -782,7 +724,6 @@ class AuthClient implements AuthInterface {
       body: JSON.stringify(params),
     });
   }
-
   async sendEmailVerification(
     params: dto.SendEmailVerificationRequest,
   ): Promise<dto.SendEmailVerificationResponse> {
@@ -791,7 +732,6 @@ class AuthClient implements AuthInterface {
       body: JSON.stringify(params),
     });
   }
-
   async signIn(params: dto.SignInRequest): Promise<dto.SignInResponse> {
     const response = await this.fetchAPI("/sign_in", {
       method: "POST",
@@ -800,7 +740,6 @@ class AuthClient implements AuthInterface {
     this.invalidateCache();
     return response;
   }
-
   async signInMagicLink(
     params: dto.SignInMagicLinkRequest,
   ): Promise<dto.SignInMagicLinkResponse> {
@@ -809,7 +748,6 @@ class AuthClient implements AuthInterface {
       body: JSON.stringify(params),
     });
   }
-
   async signInSocial(
     params: dto.SignInSocialRequest,
   ): Promise<dto.SignInSocialResponse> {
@@ -818,7 +756,6 @@ class AuthClient implements AuthInterface {
       body: JSON.stringify(params),
     });
   }
-
   async signInSocialCallback(
     provider: string,
     params: dto.SignInSocialCallbackRequest,
@@ -835,7 +772,6 @@ class AuthClient implements AuthInterface {
     this.invalidateCache();
     return response;
   }
-
   async signOut(params: dto.SignOutRequest): Promise<dto.SignOutResponse> {
     const response = await this.fetchAPI("/sign_out", {
       method: "POST",
@@ -844,14 +780,12 @@ class AuthClient implements AuthInterface {
     this.invalidateCache();
     return response;
   }
-
   async signUp(params: dto.SignUpRequest): Promise<dto.SignUpResponse> {
     return this.fetchAPI("/sign_up", {
       method: "POST",
       body: JSON.stringify(params),
     });
   }
-
   async switchOrganization(
     params: dto.SwitchOrganizationRequest,
   ): Promise<dto.SwitchOrganizationResponse> {
@@ -862,7 +796,6 @@ class AuthClient implements AuthInterface {
     this.invalidateCache();
     return response;
   }
-
   async updateMemberRole(
     organizationId: string,
     memberId: string,
@@ -875,7 +808,6 @@ class AuthClient implements AuthInterface {
     this.invalidateCache();
     return response;
   }
-
   async updateOrganization(
     organizationId: string,
     params: dto.UpdateOrganizationRequest,
@@ -887,7 +819,6 @@ class AuthClient implements AuthInterface {
     this.invalidateCache();
     return response;
   }
-
   async verifyEmail(
     params: dto.VerifyEmailRequest,
   ): Promise<dto.VerifyEmailResponse> {
@@ -898,7 +829,6 @@ class AuthClient implements AuthInterface {
     this.invalidateCache();
     return response;
   }
-
   async verifyTwoFactor(
     params: dto.VerifyTwoFactorRequest,
   ): Promise<dto.VerifyTwoFactorResponse> {
@@ -909,7 +839,6 @@ class AuthClient implements AuthInterface {
     this.invalidateCache();
     return response;
   }
-
   async isAuthenticated(): Promise<boolean> {
     try {
       const user = await this.me();
@@ -918,12 +847,10 @@ class AuthClient implements AuthInterface {
       return false;
     }
   }
-
   invalidateCache(): void {
     this.meCache = null;
     this.mePromise = null;
   }
-
   get apiClient(): Client {
     throw new Error(
       "Direct apiClient access not supported on client-side for security reasons.",
@@ -938,9 +865,6 @@ export function useAuth(
   if (context === "client") {
     return new AuthClient();
   } else {
-    if (!session) {
-      throw new Error("Session required for non-client contexts");
-    }
     return new Auth(context, session);
   }
 }
@@ -951,10 +875,8 @@ export function useAuthHandler() {
       const url = new URL(request.url);
       const pathSegments = url.pathname.split("/").filter(Boolean);
       const action = pathSegments[pathSegments.length - 1];
-
       const session = await getSession();
       const auth = useAuth("server", session);
-
       switch (action) {
         case "sign_in":
           if (request.method === "POST") {
@@ -963,7 +885,6 @@ export function useAuthHandler() {
             return NextResponse.json(response);
           }
           break;
-
         case "sign_out":
           if (request.method === "POST") {
             const body = await request.json();
@@ -971,7 +892,6 @@ export function useAuthHandler() {
             return NextResponse.json(response);
           }
           break;
-
         case "sign_up":
           if (request.method === "POST") {
             const body = await request.json();
@@ -979,14 +899,12 @@ export function useAuthHandler() {
             return NextResponse.json(response);
           }
           break;
-
         case "me":
           if (request.method === "POST") {
             const response = await auth.me();
             return NextResponse.json(response);
           }
           break;
-
         case "refresh_token":
           if (request.method === "POST") {
             const body = await request.json();
@@ -994,7 +912,6 @@ export function useAuthHandler() {
             return NextResponse.json(response);
           }
           break;
-
         case "change-password":
           if (request.method === "POST") {
             const body = await request.json();
@@ -1002,7 +919,6 @@ export function useAuthHandler() {
             return NextResponse.json(response);
           }
           break;
-
         case "forget-password":
           if (request.method === "POST") {
             const body = await request.json();
@@ -1010,7 +926,6 @@ export function useAuthHandler() {
             return NextResponse.json(response);
           }
           break;
-
         case "reset-password":
           if (request.method === "POST") {
             const body = await request.json();
@@ -1018,7 +933,6 @@ export function useAuthHandler() {
             return NextResponse.json(response);
           }
           break;
-
         case "verify-email":
           if (request.method === "POST") {
             const body = await request.json();
@@ -1026,7 +940,6 @@ export function useAuthHandler() {
             return NextResponse.json(response);
           }
           break;
-
         case "send-email-verification":
           if (request.method === "POST") {
             const body = await request.json();
@@ -1034,7 +947,6 @@ export function useAuthHandler() {
             return NextResponse.json(response);
           }
           break;
-
         case "organizations":
           if (request.method === "GET") {
             const response = await auth.getOrganizations();
@@ -1045,7 +957,6 @@ export function useAuthHandler() {
             return NextResponse.json(response);
           }
           break;
-
         case "switch-organization":
           if (request.method === "POST") {
             const body = await request.json();
@@ -1053,14 +964,12 @@ export function useAuthHandler() {
             return NextResponse.json(response);
           }
           break;
-
         case "sessions":
           if (request.method === "GET") {
             const response = await auth.getSessions();
             return NextResponse.json(response);
           }
           break;
-
         case "magic-link":
           if (pathSegments[pathSegments.length - 1] === "verify") {
             if (request.method === "POST") {
@@ -1070,14 +979,12 @@ export function useAuthHandler() {
             }
           }
           break;
-
         case "backup-codes":
           if (request.method === "POST") {
             const response = await auth.generateBackupCodes();
             return NextResponse.json(response);
           }
           break;
-
         case "enable":
           if (pathSegments.includes("two-factor")) {
             if (request.method === "POST") {
@@ -1087,7 +994,6 @@ export function useAuthHandler() {
             }
           }
           break;
-
         case "disable":
           if (pathSegments.includes("two-factor")) {
             if (request.method === "POST") {
@@ -1096,7 +1002,6 @@ export function useAuthHandler() {
             }
           }
           break;
-
         case "verify":
           if (pathSegments.includes("two-factor")) {
             if (request.method === "POST") {
@@ -1106,7 +1011,6 @@ export function useAuthHandler() {
             }
           }
           break;
-
         default:
           // Handle dynamic routes like /organizations/:id, /sessions/:id, etc.
           if (
@@ -1115,13 +1019,10 @@ export function useAuthHandler() {
           ) {
             const orgId =
               pathSegments[pathSegments.indexOf("organizations") + 1];
-
             if (pathSegments.includes("invitations")) {
               const invIndex = pathSegments.indexOf("invitations");
-
               if (pathSegments.length > invIndex + 1) {
                 const invId = pathSegments[invIndex + 1];
-
                 if (
                   pathSegments.includes("accept") &&
                   request.method === "POST"
@@ -1153,10 +1054,8 @@ export function useAuthHandler() {
               }
             } else if (pathSegments.includes("members")) {
               const memIndex = pathSegments.indexOf("members");
-
               if (pathSegments.length > memIndex + 1) {
                 const memberId = pathSegments[memIndex + 1];
-
                 if (
                   pathSegments.includes("role") &&
                   request.method === "PATCH"
@@ -1197,19 +1096,16 @@ export function useAuthHandler() {
           ) {
             const sessionId =
               pathSegments[pathSegments.indexOf("sessions") + 1];
-
             if (request.method === "DELETE") {
               const response = await auth.deleteSession(sessionId);
               return NextResponse.json(response);
             }
           }
-
           return NextResponse.json(
             { error: "Invalid action or route" },
             { status: 400 },
           );
       }
-
       return NextResponse.json(
         { error: "Method not allowed" },
         { status: 405 },
@@ -1225,7 +1121,6 @@ export function useAuthHandler() {
       );
     }
   };
-
   return {
     GET: handler,
     POST: handler,
