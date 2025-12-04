@@ -83,6 +83,18 @@ class AuthServer implements IAuthServer {
   }
 
   private async ensureValidToken() {
+    if (!this.session?.accessToken || !this.session.expiresAt) return;
+
+    const now = Date.now();
+    const expiresIn = this.session.expiresAt - now;
+
+    if (expiresIn > REFRESH_THRESHOLD) return;
+
+    if (this.refreshPromise) {
+      await this.refreshPromise;
+      return;
+    }
+
     return this.session?.accessToken;
   }
 
