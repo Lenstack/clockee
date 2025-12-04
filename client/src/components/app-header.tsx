@@ -5,6 +5,7 @@ import { AppLogo } from "@/components/app-logo";
 import { Button } from "@/components/ui/button";
 import { useRouter } from "next/navigation";
 import { PUBLIC_ROUTES } from "@/constants/routes";
+import { useAuthClient } from "@/lib/auth";
 
 export const AppHeader = ({
   navItems,
@@ -12,6 +13,7 @@ export const AppHeader = ({
   navItems: { href: string; label: string }[];
 }) => {
   const router = useRouter();
+  const auth = useAuthClient();
 
   const handleSignOut = async () => {
     try {
