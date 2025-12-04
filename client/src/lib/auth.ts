@@ -37,13 +37,8 @@ export type SessionData = {
 
 const ME_CACHE_TTL = 10_000; // 10s
 const TOKEN_TOLERANCE = 5_000; // 5s
-const REFRESH_THRESHOLD = 60_000; // 60s - Refresh 1 minute before expiration
+const REFRESH_THRESHOLD = 30_000; // 30s
 
-/**
- * Converts a timestamp to milliseconds if it's in seconds
- * Unix timestamps in seconds are < 10000000000
- * Unix timestamps in milliseconds are >= 10000000000
- */
 const toMilliseconds = (timestamp: number): number => {
   return timestamp > 9999999999 ? timestamp : timestamp * 1000;
 };
@@ -87,11 +82,12 @@ class AuthServer implements IAuthServer {
     this.session = session;
     this.client = new Client(baseUrl, {
       auth: async () => {
-        return await this.ensureValidToken();
+        return this.session?.accessToken;
       },
     });
   }
 
+  /*
   private async ensureValidToken(): Promise<string> {
     if (
       !this.session?.accessToken ||
@@ -168,6 +164,7 @@ class AuthServer implements IAuthServer {
     const refreshed = await this.refreshPromise;
     return refreshed.access_token;
   }
+  */
 
   async signUp(request: dto.SignUpRequest): Promise<dto.SignUpResponse> {
     return this.client.authentication.SignUp(request);
