@@ -11,11 +11,7 @@ export default async function DashboardLayout({
 }) {
   const { org } = await params;
 
-  const navItems = [
-    { label: "Dashboard", href: `/${org}/dashboard` },
-    { label: "Settings", href: `/${org}/settings` },
-    { label: "Organizations", href: `/orgs` },
-  ];
+  const navItems = [{ label: "Organizations", href: `/orgs` }];
 
   const asideItems = [
     {
