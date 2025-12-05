@@ -2,13 +2,17 @@
 
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
+import { useAuthClient } from "@/lib/auth";
 
 export const SocialSignInForm = () => {
   const handleSocialSignIn = async (
     provider: "google" | "microsoft" | "discord",
   ) => {
     try {
-      const response = true;
+      const { getClient } = useAuthClient();
+      const response = await getClient().authentication.SignInSocial({
+        provider,
+      });
 
       toast.success(`Redirecting to ${provider}...`);
 
