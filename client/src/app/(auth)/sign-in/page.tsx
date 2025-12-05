@@ -28,7 +28,7 @@ export default function SignInPage() {
           </div>
 
           <div className="space-y-6">
-            <CredentialSignInForm />
+            <MagicLinkSignInForm />
           </div>
         </div>
         <div className="my-6 grid grid-cols-[1fr_auto_1fr] items-center gap-3">
