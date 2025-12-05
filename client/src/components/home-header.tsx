@@ -2,7 +2,7 @@
 import { AppLogo } from "@/components/app-logo";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import { Menu, X } from "lucide-react";
+import { Fingerprint, Menu, X } from "lucide-react";
 import { useState } from "react";
 
 export const HomeHeader = ({
@@ -75,7 +75,8 @@ export const HomeHeader = ({
               <div className="flex w-full flex-col space-y-3 sm:flex-row sm:gap-3 sm:space-y-0 md:w-fit">
                 <Button asChild variant="outline" size="sm">
                   <Link href="/sign-in">
-                    <span>Sign In</span>
+                    <Fingerprint className="h-4 w-4" />
+                    <span>Connect</span>
                   </Link>
                 </Button>
               </div>
