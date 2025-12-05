@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useAuthClient } from "@/lib/auth";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -31,7 +32,10 @@ export const MagicLinkSignInForm = () => {
 
   async function onSubmit(values: z.infer<typeof MagicLinkSignInFormSchema>) {
     try {
-      const response = true;
+      const { getClient } = useAuthClient();
+      const response = await getClient().authentication.SignInMagicLink({
+        email: values.email,
+      });
 
       if (response) {
         toast.warning("Magic link already sent recently");
