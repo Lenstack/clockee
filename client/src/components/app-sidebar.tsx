@@ -8,10 +8,14 @@ interface AppSidebarProps {
 export function AppSidebar({ navigationItems }: AppSidebarProps) {
   return (
     <aside>
-      <nav className="flex flex-col gap-4 pt-32">
+      <nav className="flex flex-col gap-6 text-sm pt-32">
         {navigationItems.map((item, index) => {
           return (
-            <Link href={item.href} key={index}>
+            <Link
+              href={item.href}
+              key={index}
+              className="hover:underline block duration-150"
+            >
               {item.label}
             </Link>
           );
