@@ -783,14 +783,14 @@ export class AuthClient {
     }
   }
 
-  async signUp(request: dto.SignUpRequest): Promise<dto.SignUpResponse> {
+  signUp = async (request: dto.SignUpRequest): Promise<dto.SignUpResponse> => {
     return this.fetchAPI<dto.SignUpResponse>("/sign-up", {
       method: "POST",
       body: JSON.stringify(request),
     });
-  }
+  };
 
-  async signIn(request: dto.SignInRequest): Promise<dto.SignInResponse> {
+  signIn = async (request: dto.SignInRequest): Promise<dto.SignInResponse> => {
     const response = await this.fetchAPI<dto.SignInResponse>("/sign-in", {
       method: "POST",
       body: JSON.stringify(request),
@@ -811,9 +811,9 @@ export class AuthClient {
     }
 
     return response;
-  }
+  };
 
-  async signOut(): Promise<dto.SignOutResponse> {
+  signOut = async (): Promise<dto.SignOutResponse> => {
     const response = await this.fetchAPI<dto.SignOutResponse>("/sign-out", {
       method: "POST",
       body: JSON.stringify({}),
@@ -823,24 +823,24 @@ export class AuthClient {
     sharedState.updateState(null);
 
     return response;
-  }
+  };
 
-  async me(): Promise<dto.MeResponse> {
+  me = async (): Promise<dto.MeResponse> => {
     return this.fetchAPI<dto.MeResponse>("/me", {
       method: "GET",
     });
-  }
+  };
 
-  async refreshToken(
+  refreshToken = async (
     request: dto.RefreshTokenRequest,
-  ): Promise<dto.RefreshTokenResponse> {
+  ): Promise<dto.RefreshTokenResponse> => {
     return this.fetchAPI<dto.RefreshTokenResponse>("/refresh-token", {
       method: "POST",
       body: JSON.stringify(request),
     });
-  }
+  };
 
-  async isAuthenticated(): Promise<boolean> {
+  isAuthenticated = async (): Promise<boolean> => {
     try {
       const result = await this.fetchAPI<{ authenticated: boolean }>(
         "/is-authenticated",
@@ -850,7 +850,7 @@ export class AuthClient {
     } catch {
       return false;
     }
-  }
+  };
 
   getClient(): Client {
     return this.client;
@@ -864,16 +864,16 @@ export class AuthClient {
     return sharedState.subscribe(listener);
   }
 
-  cancelAllRequests(): void {
+  cancelAllRequests = (): void => {
     this.abortControllers.forEach((controller) => controller.abort());
     this.abortControllers.clear();
-  }
+  };
 
-  destroy(): void {
+  destroy = (): void => {
     this.unsubscribe?.();
     this.cancelAllRequests();
     sharedState.stopSync();
-  }
+  };
 }
 
 // ============================================================================
