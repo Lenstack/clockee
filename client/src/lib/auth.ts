@@ -1,10 +1,14 @@
-// lib/auth/state.ts
+// lib/auth/zero-cost-wrapper.ts
+// ============================================================================
+// NEXT.JS AUTH WRAPPER PARA BACKEND ENCORE GO - COSTO $0 - VERSIÓN COMPLETA
+// ============================================================================
+
 import { getIronSession, IronSession, SessionOptions } from "iron-session";
 import { NextRequest, NextResponse } from "next/server";
 import Client, { dto } from "@/generated/client";
 
 // ============================================================================
-// CONFIGURATION & TYPES
+// VALIDACIÓN DE ENTORNO
 // ============================================================================
 
 const validateEnvironment = () => {
@@ -24,16 +28,20 @@ const validateEnvironment = () => {
 
 validateEnvironment();
 
+// ============================================================================
+// CONFIGURACIÓN OPTIMIZADA PARA COSTO $0
+// ============================================================================
+
 const CONFIG = {
-  REFRESH_THRESHOLD_MS: 5 * 60 * 1000,
-  ME_CACHE_TTL_MS: 5 * 60 * 1000,
-  SESSION_MAX_AGE: 24 * 60 * 60,
+  TOKEN_EXPIRY_DAYS: 7,
+  REFRESH_TOKEN_EXPIRY_DAYS: 30,
+  REFRESH_THRESHOLD_MS: 10 * 60 * 1000, // 10 minutos
+  ME_CACHE_TTL_MS: 24 * 60 * 60 * 1000, // 24 horas
+  ENABLE_AUTO_SYNC: false,
+  SYNC_ON_TAB_FOCUS: true,
+  SYNC_ON_ACTION: true,
+  SESSION_MAX_AGE: 30 * 24 * 60 * 60, // 30 días
   API_TIMEOUT_MS: 10_000,
-  // Smart polling configuration
-  SESSION_SYNC_INTERVAL_MIN: 5000, // Start at 5 seconds
-  SESSION_SYNC_INTERVAL_MAX: 30000, // Max 30 seconds
-  SESSION_SYNC_BACKOFF_MULTIPLIER: 1.5,
-  SESSION_SYNC_ACTIVE_ONLY: true, // Only sync when tab is active
 } as const;
 
 export const SESSION_CONFIG: SessionOptions = {
@@ -63,8 +71,152 @@ export type SessionData = {
 
 type AuthContext = "server" | "client" | "action" | "middleware";
 
+type SessionStateSnapshot = {
+  accessToken?: string;
+  refreshToken?: string;
+  expiresAt?: number;
+  sessionVersion?: number;
+  userId?: string;
+  lastActivity?: number;
+  timestamp: number;
+};
+
 // ============================================================================
-// ERRORS
+// SHARED STATE - COORDINACIÓN SIN POLLING
+// ============================================================================
+
+class MinimalSharedState {
+  private refreshPromise: Promise<dto.RefreshTokenResponse> | null = null;
+  private clientInstance: AuthClient | null = null;
+  private currentState: SessionStateSnapshot | null = null;
+  private stateListeners = new Set<
+    (state: SessionStateSnapshot | null) => void
+  >();
+  private manualSyncCallbacks = new Set<() => Promise<void>>();
+
+  getRefreshPromise() {
+    return this.refreshPromise;
+  }
+
+  setRefreshPromise(promise: Promise<dto.RefreshTokenResponse> | null) {
+    this.refreshPromise = promise;
+  }
+
+  getClientInstance() {
+    return this.clientInstance;
+  }
+
+  setClientInstance(client: AuthClient) {
+    this.clientInstance = client;
+  }
+
+  updateState(snapshot: SessionStateSnapshot | null) {
+    const hasChanged =
+      JSON.stringify(this.currentState) !== JSON.stringify(snapshot);
+
+    if (hasChanged) {
+      this.currentState = snapshot;
+      this.notifyListeners();
+      logger.debug("Session state updated", {
+        version: snapshot?.sessionVersion,
+      });
+    }
+  }
+
+  getState(): SessionStateSnapshot | null {
+    return this.currentState;
+  }
+
+  subscribe(listener: (state: SessionStateSnapshot | null) => void) {
+    this.stateListeners.add(listener);
+    return () => this.stateListeners.delete(listener);
+  }
+
+  private notifyListeners() {
+    this.stateListeners.forEach((listener) => {
+      try {
+        listener(this.currentState);
+      } catch (error) {
+        logger.error("Error in state listener", error);
+      }
+    });
+  }
+
+  setupManualSync(syncFn: () => Promise<void>) {
+    if (typeof window === "undefined") return;
+
+    this.manualSyncCallbacks.add(syncFn);
+
+    if (CONFIG.SYNC_ON_TAB_FOCUS) {
+      const handleVisibilityChange = () => {
+        if (!document.hidden) {
+          logger.info("Tab focused - triggering manual sync");
+          syncFn().catch((error) => {
+            logger.error("Manual sync failed", error);
+          });
+        }
+      };
+
+      document.addEventListener("visibilitychange", handleVisibilityChange);
+    }
+
+    logger.info("Manual sync triggers configured (no polling)", {
+      onTabFocus: CONFIG.SYNC_ON_TAB_FOCUS,
+      onAction: CONFIG.SYNC_ON_ACTION,
+    });
+  }
+
+  async triggerManualSync() {
+    if (!CONFIG.SYNC_ON_ACTION) return;
+
+    const promises = Array.from(this.manualSyncCallbacks).map((fn) =>
+      fn().catch((error) => {
+        logger.error("Manual sync callback failed", error);
+      }),
+    );
+
+    await Promise.all(promises);
+  }
+
+  reset() {
+    this.refreshPromise = null;
+    this.clientInstance = null;
+    this.currentState = null;
+    this.stateListeners.clear();
+    this.manualSyncCallbacks.clear();
+  }
+}
+
+const sharedState = new MinimalSharedState();
+
+// ============================================================================
+// LOGGER
+// ============================================================================
+
+const logger = {
+  info: (message: string, meta?: Record<string, unknown>) => {
+    if (process.env.NODE_ENV === "development") {
+      console.log(`ℹ️ [AUTH] ${message}`, meta ? JSON.stringify(meta) : "");
+    }
+  },
+  warn: (message: string, meta?: Record<string, unknown>) => {
+    console.warn(`⚠️ [AUTH] ${message}`, meta ? JSON.stringify(meta) : "");
+  },
+  error: (message: string, error?: unknown) => {
+    console.error(
+      `❌ [AUTH] ${message}`,
+      error instanceof Error ? error.message : error,
+    );
+  },
+  debug: (message: string, meta?: Record<string, unknown>) => {
+    if (process.env.NODE_ENV === "development") {
+      console.debug(`🐛 [AUTH] ${message}`, meta ? JSON.stringify(meta) : "");
+    }
+  },
+};
+
+// ============================================================================
+// ERRORES TIPADOS
 // ============================================================================
 
 export class AuthError extends Error {
@@ -101,204 +253,19 @@ export class RefreshFailedError extends AuthError {
 }
 
 // ============================================================================
-// LOGGER
-// ============================================================================
-
-const logger = {
-  info: (message: string, meta?: Record<string, unknown>) => {
-    console.log(`ℹ️ [AUTH] ${message}`, meta ? JSON.stringify(meta) : "");
-  },
-  warn: (message: string, meta?: Record<string, unknown>) => {
-    console.warn(`⚠️ [AUTH] ${message}`, meta ? JSON.stringify(meta) : "");
-  },
-  error: (message: string, error?: unknown) => {
-    console.error(
-      `❌ [AUTH] ${message}`,
-      error instanceof Error ? error.message : error,
-    );
-  },
-  debug: (message: string, meta?: Record<string, unknown>) => {
-    if (process.env.NODE_ENV === "development") {
-      console.debug(`🐛 [AUTH] ${message}`, meta ? JSON.stringify(meta) : "");
-    }
-  },
-};
-
-// ============================================================================
-// SHARED SESSION STATE (Global Coordination)
-// ============================================================================
-
-type SessionStateSnapshot = {
-  accessToken?: string;
-  refreshToken?: string;
-  expiresAt?: number;
-  sessionVersion?: number;
-  userId?: string;
-  lastActivity?: number;
-  timestamp: number;
-};
-
-class SharedSessionState {
-  private refreshPromise: Promise<dto.RefreshTokenResponse> | null = null;
-  private clientInstance: AuthClient | null = null;
-  private currentState: SessionStateSnapshot | null = null;
-  private stateListeners = new Set<
-    (state: SessionStateSnapshot | null) => void
-  >();
-  private syncInterval: NodeJS.Timeout | null = null;
-  private currentSyncInterval: number = CONFIG.SESSION_SYNC_INTERVAL_MIN;
-  private lastSyncTime: number = 0;
-  private consecutiveUnchanged: number = 0;
-
-  // Refresh promise management
-  getRefreshPromise() {
-    return this.refreshPromise;
-  }
-
-  setRefreshPromise(promise: Promise<dto.RefreshTokenResponse> | null) {
-    this.refreshPromise = promise;
-  }
-
-  // Client instance management
-  getClientInstance() {
-    return this.clientInstance;
-  }
-
-  setClientInstance(client: AuthClient) {
-    this.clientInstance = client;
-  }
-
-  // Session state synchronization
-  updateState(snapshot: SessionStateSnapshot | null) {
-    const hasChanged =
-      JSON.stringify(this.currentState) !== JSON.stringify(snapshot);
-
-    if (hasChanged) {
-      this.currentState = snapshot;
-      this.consecutiveUnchanged = 0;
-      this.currentSyncInterval = CONFIG.SESSION_SYNC_INTERVAL_MIN;
-      this.notifyListeners();
-      logger.debug("Session state updated", {
-        version: snapshot?.sessionVersion,
-      });
-    } else {
-      this.consecutiveUnchanged++;
-
-      // Exponential backoff when nothing changes
-      if (this.consecutiveUnchanged > 2) {
-        this.currentSyncInterval = Math.min(
-          this.currentSyncInterval * CONFIG.SESSION_SYNC_BACKOFF_MULTIPLIER,
-          CONFIG.SESSION_SYNC_INTERVAL_MAX,
-        );
-        logger.debug("Sync interval increased", {
-          interval: this.currentSyncInterval,
-          unchanged: this.consecutiveUnchanged,
-        });
-      }
-    }
-  }
-
-  getState(): SessionStateSnapshot | null {
-    return this.currentState;
-  }
-
-  subscribe(listener: (state: SessionStateSnapshot | null) => void) {
-    this.stateListeners.add(listener);
-    return () => this.stateListeners.delete(listener);
-  }
-
-  private notifyListeners() {
-    this.stateListeners.forEach((listener) => {
-      try {
-        listener(this.currentState);
-      } catch (error) {
-        logger.error("Error in state listener", error);
-      }
-    });
-  }
-
-  // Start periodic state sync on client
-  startSync(syncFn: () => Promise<void>) {
-    if (typeof window === "undefined" || this.syncInterval) return;
-
-    const performSync = async () => {
-      // Skip sync if tab is not active (performance optimization)
-      if (CONFIG.SESSION_SYNC_ACTIVE_ONLY && document.hidden) {
-        logger.debug("Skipping sync - tab not active");
-        return;
-      }
-
-      const now = Date.now();
-      const timeSinceLastSync = now - this.lastSyncTime;
-
-      // Respect minimum interval
-      if (timeSinceLastSync < this.currentSyncInterval) {
-        return;
-      }
-
-      try {
-        this.lastSyncTime = now;
-        await syncFn();
-      } catch (error) {
-        logger.error("Session sync error", error);
-        // Reset interval on error to retry sooner
-        this.currentSyncInterval = CONFIG.SESSION_SYNC_INTERVAL_MIN;
-      }
-    };
-
-    // Initial sync
-    performSync();
-
-    // Set up interval with minimum interval (actual sync respects currentSyncInterval)
-    this.syncInterval = setInterval(
-      performSync,
-      CONFIG.SESSION_SYNC_INTERVAL_MIN,
-    );
-
-    // Reset interval when tab becomes visible
-    if (CONFIG.SESSION_SYNC_ACTIVE_ONLY) {
-      document.addEventListener("visibilitychange", () => {
-        if (!document.hidden) {
-          this.currentSyncInterval = CONFIG.SESSION_SYNC_INTERVAL_MIN;
-          this.consecutiveUnchanged = 0;
-          performSync();
-        }
-      });
-    }
-
-    logger.info("Session sync started", {
-      interval: this.currentSyncInterval,
-      activeOnly: CONFIG.SESSION_SYNC_ACTIVE_ONLY,
-    });
-  }
-
-  stopSync() {
-    if (this.syncInterval) {
-      clearInterval(this.syncInterval);
-      this.syncInterval = null;
-    }
-  }
-
-  reset() {
-    this.refreshPromise = null;
-    this.clientInstance = null;
-    this.currentState = null;
-    this.stateListeners.clear();
-    this.currentSyncInterval = CONFIG.SESSION_SYNC_INTERVAL_MIN;
-    this.consecutiveUnchanged = 0;
-    this.lastSyncTime = 0;
-    this.stopSync();
-  }
-}
-
-const sharedState = new SharedSessionState();
-
-// ============================================================================
-// TOKEN MANAGER (Shared Logic)
+// TOKEN MANAGER
 // ============================================================================
 
 class TokenManager {
   constructor(private session?: IronSession<SessionData>) {}
+
+  hasValidTokens(): boolean {
+    return !!(
+      this.session?.accessToken &&
+      this.session?.refreshToken &&
+      this.session?.expiresAt
+    );
+  }
 
   isTokenExpired(): boolean {
     if (!this.session?.expiresAt) return true;
@@ -309,14 +276,6 @@ class TokenManager {
     if (!this.session?.expiresAt) return false;
     const expiresIn = this.session.expiresAt - Date.now();
     return expiresIn > 0 && expiresIn <= CONFIG.REFRESH_THRESHOLD_MS;
-  }
-
-  hasValidTokens(): boolean {
-    return !!(
-      this.session?.accessToken &&
-      this.session?.refreshToken &&
-      this.session?.expiresAt
-    );
   }
 
   getSessionSnapshot(): SessionStateSnapshot | null {
@@ -336,7 +295,6 @@ class TokenManager {
   syncFromSnapshot(snapshot: SessionStateSnapshot) {
     if (!this.session) return;
 
-    // Only sync if snapshot is newer or has higher version
     const currentVersion = this.session.sessionVersion || 0;
     const snapshotVersion = snapshot.sessionVersion || 0;
 
@@ -355,7 +313,6 @@ class TokenManager {
   }
 
   async ensureValidToken(): Promise<string> {
-    // Check shared state first
     const sharedSnapshot = sharedState.getState();
     if (sharedSnapshot && this.session) {
       this.syncFromSnapshot(sharedSnapshot);
@@ -372,7 +329,9 @@ class TokenManager {
     }
 
     const now = Date.now();
-    this.session!.lastActivity = now;
+    if (this.session) {
+      this.session.lastActivity = now;
+    }
 
     if (!this.needsRefresh()) {
       logger.debug("Token still valid");
@@ -381,13 +340,11 @@ class TokenManager {
 
     logger.info("Token needs refresh");
 
-    // Reuse global refresh promise if exists
     const existingPromise = sharedState.getRefreshPromise();
     if (existingPromise) {
       logger.debug("Reusing existing refresh promise");
       const result = await existingPromise;
 
-      // Sync from shared state after refresh
       const snapshot = sharedState.getState();
       if (snapshot && this.session) {
         this.syncFromSnapshot(snapshot);
@@ -405,7 +362,6 @@ class TokenManager {
       throw new InvalidTokenError();
     }
 
-    // Create and store global refresh promise
     const refreshPromise = this.performRefresh();
     sharedState.setRefreshPromise(refreshPromise);
 
@@ -428,11 +384,9 @@ class TokenManager {
 
       logger.info("Token refresh successful");
 
-      // Update session
       this.updateSessionTokens(response);
       await this.session!.save();
 
-      // Update shared state
       sharedState.updateState(this.getSessionSnapshot());
 
       return response;
@@ -453,13 +407,11 @@ class TokenManager {
     this.session.lastActivity = Date.now();
     this.session.sessionVersion = (this.session.sessionVersion || 0) + 1;
 
-    // Update shared state
     sharedState.updateState(this.getSessionSnapshot());
   }
 
   clearSession() {
     if (!this.session) return;
-
     this.session.accessToken = undefined;
     this.session.refreshToken = undefined;
     this.session.expiresAt = undefined;
@@ -469,7 +421,6 @@ class TokenManager {
     this.session.lastActivity = undefined;
     this.session.destroy();
 
-    // Update shared state
     sharedState.updateState(null);
   }
 
@@ -481,7 +432,6 @@ class TokenManager {
 
   async updateMeCache(data: dto.MeResponse) {
     if (!this.session) return;
-
     this.session.meCache = {
       data,
       timestamp: Date.now(),
@@ -489,7 +439,6 @@ class TokenManager {
     this.session.userId = data.user?.Id;
     await this.session.save();
 
-    // Update shared state
     sharedState.updateState(this.getSessionSnapshot());
   }
 
@@ -499,7 +448,7 @@ class TokenManager {
 }
 
 // ============================================================================
-// AUTH SERVER (Server-side operations)
+// AUTH SERVER
 // ============================================================================
 
 export class AuthServer {
@@ -511,11 +460,11 @@ export class AuthServer {
     private session?: IronSession<SessionData>,
   ) {
     this.tokenManager = new TokenManager(session);
+
     this.client = new Client(process.env.API_URL!, {
       auth: async () => this.tokenManager.ensureValidToken(),
     });
 
-    // Sync session state to shared state
     if (session) {
       const snapshot = this.tokenManager.getSessionSnapshot();
       if (snapshot) {
@@ -621,11 +570,11 @@ export class AuthServer {
       }
 
       if (!forceRefresh && this.tokenManager.isMeCacheValid()) {
-        logger.debug("Returning cached /me data");
+        logger.debug("Returning cached /me data (24h cache)");
         return this.tokenManager.getCachedMe();
       }
 
-      logger.debug("Fetching fresh /me data");
+      logger.debug("Fetching fresh /me from Encore Go");
       const meData = await this.client.authentication.Me();
       await this.tokenManager.updateMeCache(meData);
 
@@ -664,7 +613,7 @@ export class AuthServer {
 }
 
 // ============================================================================
-// AUTH CLIENT (Client-side operations)
+// AUTH CLIENT
 // ============================================================================
 
 export class AuthClient {
@@ -678,7 +627,6 @@ export class AuthClient {
     const apiUrl = process.env.API_URL || "/api";
     this.client = new Client(apiUrl, {
       auth: async () => {
-        // Check shared state first
         const state = sharedState.getState();
         if (state?.accessToken) {
           this.currentAccessToken = state.accessToken;
@@ -687,7 +635,6 @@ export class AuthClient {
       },
     });
 
-    // Subscribe to state changes
     if (typeof window !== "undefined") {
       this.unsubscribe = sharedState.subscribe((state) => {
         if (state?.accessToken) {
@@ -698,8 +645,7 @@ export class AuthClient {
         }
       });
 
-      // Start syncing session state
-      sharedState.startSync(async () => {
+      sharedState.setupManualSync(async () => {
         try {
           const result = await this.fetchAPI<{
             authenticated: boolean;
@@ -710,7 +656,7 @@ export class AuthClient {
             sharedState.updateState(result.state);
           }
         } catch (error) {
-          // Silently fail, this is background sync
+          logger.debug("Background sync failed", { error });
         }
       });
     }
@@ -725,7 +671,6 @@ export class AuthClient {
   }
 
   getAccessToken(): string {
-    // Always check shared state first
     const state = sharedState.getState();
     return state?.accessToken || this.currentAccessToken;
   }
@@ -799,7 +744,6 @@ export class AuthClient {
     if (response.access_token) {
       this.setAccessToken(response.access_token);
 
-      // Update shared state
       sharedState.updateState({
         accessToken: response.access_token,
         refreshToken: response.refresh_token,
@@ -864,6 +808,10 @@ export class AuthClient {
     return sharedState.subscribe(listener);
   }
 
+  async syncSession(): Promise<void> {
+    await sharedState.triggerManualSync();
+  }
+
   cancelAllRequests = (): void => {
     this.abortControllers.forEach((controller) => controller.abort());
     this.abortControllers.clear();
@@ -872,7 +820,6 @@ export class AuthClient {
   destroy = (): void => {
     this.unsubscribe?.();
     this.cancelAllRequests();
-    sharedState.stopSync();
   };
 }
 
@@ -951,7 +898,6 @@ export function useAuthClient(): AuthClient {
     return new AuthClient();
   }
 
-  // Reuse global client instance on browser
   let client = sharedState.getClientInstance();
   if (!client) {
     client = new AuthClient();
@@ -1092,12 +1038,10 @@ export function useAuthHandler() {
   };
 }
 
-// Utility to get current shared state
 export function getSharedAuthState(): SessionStateSnapshot | null {
   return sharedState.getState();
 }
 
-// Utility to subscribe to state changes
 export function subscribeToAuthState(
   listener: (state: SessionStateSnapshot | null) => void,
 ): () => void {
