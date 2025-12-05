@@ -1,3 +1,4 @@
+"use client";
 import { entities } from "@/generated/client";
 import { useAuthClient } from "@/lib/auth";
 import Image from "next/image";
@@ -7,12 +8,12 @@ interface OrgsListProps {
   orgs: entities.Organization[];
 }
 
-export const OrgsList = async ({ orgs }: OrgsListProps) => {
+export const OrgsList = ({ orgs }: OrgsListProps) => {
   const auth = useAuthClient();
 
-  const handleSwitchOrganization = async (organizationId: string) => {
+  const handleSwitchOrganization = (organizationId: string) => {
     /*
-    await client.authentication.SwitchOrganization({
+    client.authentication.SwitchOrganization({
       organization_id: organizationId,
     });
     */
