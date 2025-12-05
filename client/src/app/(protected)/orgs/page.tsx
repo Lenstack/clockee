@@ -19,7 +19,7 @@ export default async function OrganizationsPage() {
   return (
     <div>
       <AppHeader navItems={navItems} />
-      <div className="pt-32 px-4">
+      <div className="pt-32 p-4">
         {organizations && organizations.length > 0 ? (
           <div className="grid border *:p-6 sm:grid-cols-2 lg:grid-cols-3">
             <div className="flex flex-col gap-4 md:not-nth-[3n]:border-r border-b">
