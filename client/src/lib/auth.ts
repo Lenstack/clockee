@@ -84,6 +84,7 @@ interface IAuthClient {
   refreshToken(
     request: dto.RefreshTokenRequest,
   ): Promise<dto.RefreshTokenResponse>;
+  isAuthenticated(): Promise<boolean>;
 }
 
 // ============================================================================
@@ -609,6 +610,12 @@ class AuthClient implements IAuthClient {
     return this.fetchAPI<dto.RefreshTokenResponse>("/refresh-token", {
       method: "POST",
       body: JSON.stringify(request),
+    });
+  };
+
+  isAuthenticated = async (): Promise<boolean> => {
+    return this.fetchAPI("/is-authenticated", {
+      method: "GET",
     });
   };
 
