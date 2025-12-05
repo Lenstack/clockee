@@ -37,8 +37,12 @@ export default async function OrganizationsPage() {
                 className="flex flex-col gap-4 md:not-nth-[3n]:border-r border-b"
               >
                 <Image
-                  className="h-6 w-fit dark:invert"
-                  src={org.Image ? org.Image : "/default-image.png"}
+                  className="h-5 w-fit dark:invert"
+                  src={
+                    org.Image
+                      ? org.Image
+                      : "https://html.tailus.io/blocks/customers/column.svg"
+                  }
                   alt={org.Name}
                   width={120}
                   height={120}
