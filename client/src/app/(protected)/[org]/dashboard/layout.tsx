@@ -51,6 +51,18 @@ export default async function DashboardLayout({
       href: `/${org}/dashboard/agents`,
     },
     {
+      label: "Reviews",
+      href: `/${org}/dashboard/reviews`,
+    },
+    {
+      label: "Staff",
+      href: `/${org}/dashboard/staff`,
+    },
+    {
+      label: "Waitlist",
+      href: `/${org}/dashboard/waitlist`,
+    },
+    {
       label: "Settings",
       href: `/${org}/settings`,
     },
