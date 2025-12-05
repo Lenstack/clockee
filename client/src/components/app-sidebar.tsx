@@ -8,7 +8,7 @@ interface AppSidebarProps {
 export function AppSidebar({ navigationItems }: AppSidebarProps) {
   return (
     <aside>
-      <nav className="flex flex-col gap-1 pt-32">
+      <nav className="flex flex-col gap-4 pt-32">
         {navigationItems.map((item, index) => {
           return (
             <Link href={item.href} key={index}>
