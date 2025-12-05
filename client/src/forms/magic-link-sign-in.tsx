@@ -32,8 +32,8 @@ export const MagicLinkSignInForm = () => {
 
   async function onSubmit(values: z.infer<typeof MagicLinkSignInFormSchema>) {
     try {
-      const { getClient } = useAuthClient();
-      const response = await getClient().authentication.SignInMagicLink({
+      const { signInMagicLink } = useAuthClient();
+      const response = await signInMagicLink({
         email: values.email,
       });
 

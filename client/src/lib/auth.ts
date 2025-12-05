@@ -473,6 +473,463 @@ export class AuthServer {
     }
   }
 
+  async acceptInvitation(
+    organizationId: string,
+    invitationId: string,
+  ): Promise<dto.AcceptInvitationResponse> {
+    try {
+      logger.info("Accept invitation attempt");
+      const response = await this.client.authentication.AcceptInvitation(
+        organizationId,
+        invitationId,
+      );
+      logger.info("Accept invitation successful");
+      return response;
+    } catch (error) {
+      logger.error("Accept invitation failed", error);
+      throw error;
+    }
+  }
+
+  async cancelInvitation(
+    organizationId: string,
+    invitationId: string,
+  ): Promise<dto.CancelInvitationResponse> {
+    try {
+      logger.info("Cancel invitation attempt");
+      const response = await this.client.authentication.CancelInvitation(
+        organizationId,
+        invitationId,
+      );
+      logger.info("Cancel invitation successful");
+      return response;
+    } catch (error) {
+      logger.error("Cancel invitation failed", error);
+      throw error;
+    }
+  }
+
+  async changePassword(
+    request: dto.ChangePasswordRequest,
+  ): Promise<dto.ChangePasswordResponse> {
+    try {
+      logger.info("Change password attempt");
+      const response = await this.client.authentication.ChangePassword(request);
+      logger.info("Change password successful");
+      return response;
+    } catch (error) {
+      logger.error("Change password failed", error);
+      throw error;
+    }
+  }
+
+  async createInvitation(
+    organizationId: string,
+    request: dto.CreateInvitationRequest,
+  ): Promise<dto.CreateInvitationResponse> {
+    try {
+      logger.info("Create invitation attempt");
+      const response = await this.client.authentication.CreateInvitation(
+        organizationId,
+        request,
+      );
+      logger.info("Create invitation successful");
+      return response;
+    } catch (error) {
+      logger.error("Create invitation failed", error);
+      throw error;
+    }
+  }
+
+  async createOrganization(
+    request: dto.CreateOrganizationRequest,
+  ): Promise<dto.CreateOrganizationResponse> {
+    try {
+      logger.info("Create organization attempt");
+      const response =
+        await this.client.authentication.CreateOrganization(request);
+      logger.info("Create organization successful");
+      return response;
+    } catch (error) {
+      logger.error("Create organization failed", error);
+      throw error;
+    }
+  }
+
+  async deleteMember(
+    organizationId: string,
+    memberId: string,
+  ): Promise<dto.DeleteMemberResponse> {
+    try {
+      logger.info("Delete member attempt");
+      const response = await this.client.authentication.DeleteMember(
+        organizationId,
+        memberId,
+      );
+      logger.info("Delete member successful");
+      return response;
+    } catch (error) {
+      logger.error("Delete member failed", error);
+      throw error;
+    }
+  }
+
+  async deleteOrganization(
+    organizationId: string,
+  ): Promise<dto.DeleteOrganizationResponse> {
+    try {
+      logger.info("Delete organization attempt");
+      const response =
+        await this.client.authentication.DeleteOrganization(organizationId);
+      logger.info("Delete organization successful");
+      return response;
+    } catch (error) {
+      logger.error("Delete organization failed", error);
+      throw error;
+    }
+  }
+
+  async deleteSession(sessionId: string): Promise<dto.DeleteSessionResponse> {
+    try {
+      logger.info("Delete session attempt");
+      const response =
+        await this.client.authentication.DeleteSession(sessionId);
+      logger.info("Delete session successful");
+      return response;
+    } catch (error) {
+      logger.error("Delete session failed", error);
+      throw error;
+    }
+  }
+
+  async disableTwoFactor(): Promise<dto.DisableTwoFactorResponse> {
+    try {
+      logger.info("Disable two factor attempt");
+      const response = await this.client.authentication.DisableTwoFactor();
+      logger.info("Disable two factor successful");
+      return response;
+    } catch (error) {
+      logger.error("Disable two factor failed", error);
+      throw error;
+    }
+  }
+
+  async enableTwoFactor(
+    request: dto.EnableTwoFactorRequest,
+  ): Promise<dto.EnableTwoFactorResponse> {
+    try {
+      logger.info("Enable two factor attempt");
+      const response =
+        await this.client.authentication.EnableTwoFactor(request);
+      logger.info("Enable two factor successful");
+      return response;
+    } catch (error) {
+      logger.error("Enable two factor failed", error);
+      throw error;
+    }
+  }
+
+  async forgetPassword(
+    request: dto.ForgetPasswordRequest,
+  ): Promise<dto.ForgetPasswordResponse> {
+    try {
+      logger.info("Forget password attempt");
+      const directClient = new Client(process.env.API_URL!, {});
+      const response =
+        await directClient.authentication.ForgetPassword(request);
+      logger.info("Forget password successful");
+      return response;
+    } catch (error) {
+      logger.error("Forget password failed", error);
+      throw error;
+    }
+  }
+
+  async generateBackupCodes(): Promise<dto.GenerateBackupCodesResponse> {
+    try {
+      logger.info("Generate backup codes attempt");
+      const response = await this.client.authentication.GenerateBackupCodes();
+      logger.info("Generate backup codes successful");
+      return response;
+    } catch (error) {
+      logger.error("Generate backup codes failed", error);
+      throw error;
+    }
+  }
+
+  async getInvitations(
+    organizationId: string,
+  ): Promise<dto.GetInvitationsResponse> {
+    try {
+      logger.info("Get invitations attempt");
+      const response =
+        await this.client.authentication.GetInvitations(organizationId);
+      logger.info("Get invitations successful");
+      return response;
+    } catch (error) {
+      logger.error("Get invitations failed", error);
+      throw error;
+    }
+  }
+
+  async getMembers(organizationId: string): Promise<dto.GetMembersResponse> {
+    try {
+      logger.info("Get members attempt");
+      const response =
+        await this.client.authentication.GetMembers(organizationId);
+      logger.info("Get members successful");
+      return response;
+    } catch (error) {
+      logger.error("Get members failed", error);
+      throw error;
+    }
+  }
+
+  async getOrganization(
+    organizationId: string,
+  ): Promise<dto.GetOrganizationResponse> {
+    try {
+      logger.info("Get organization attempt");
+      const response =
+        await this.client.authentication.GetOrganization(organizationId);
+      logger.info("Get organization successful");
+      return response;
+    } catch (error) {
+      logger.error("Get organization failed", error);
+      throw error;
+    }
+  }
+
+  async getOrganizations(): Promise<dto.GetOrganizationsResponse> {
+    try {
+      logger.info("Get organizations attempt");
+      const response = await this.client.authentication.GetOrganizations();
+      logger.info("Get organizations successful");
+      return response;
+    } catch (error) {
+      logger.error("Get organizations failed", error);
+      throw error;
+    }
+  }
+
+  async getSessions(): Promise<dto.GetSessionsResponse> {
+    try {
+      logger.info("Get sessions attempt");
+      const response = await this.client.authentication.GetSessions();
+      logger.info("Get sessions successful");
+      return response;
+    } catch (error) {
+      logger.error("Get sessions failed", error);
+      throw error;
+    }
+  }
+
+  async magicLinkVerify(
+    request: dto.MagicLinkVerifyRequest,
+  ): Promise<dto.MagicLinkVerifyResponse> {
+    try {
+      logger.info("Magic link verify attempt");
+      const directClient = new Client(process.env.API_URL!, {});
+      const response =
+        await directClient.authentication.MagicLinkVerify(request);
+      logger.info("Magic link verify successful");
+      if (this.session) {
+        this.tokenManager.updateSessionTokens(response);
+        await this.session.save();
+      }
+      return response;
+    } catch (error) {
+      logger.error("Magic link verify failed", error);
+      throw error;
+    }
+  }
+
+  async rejectInvitation(
+    organizationId: string,
+    invitationId: string,
+  ): Promise<dto.RejectInvitationResponse> {
+    try {
+      logger.info("Reject invitation attempt");
+      const response = await this.client.authentication.RejectInvitation(
+        organizationId,
+        invitationId,
+      );
+      logger.info("Reject invitation successful");
+      return response;
+    } catch (error) {
+      logger.error("Reject invitation failed", error);
+      throw error;
+    }
+  }
+
+  async resetPassword(
+    request: dto.ResetPasswordRequest,
+  ): Promise<dto.ResetPasswordResponse> {
+    try {
+      logger.info("Reset password attempt");
+      const directClient = new Client(process.env.API_URL!, {});
+      const response = await directClient.authentication.ResetPassword(request);
+      logger.info("Reset password successful");
+      return response;
+    } catch (error) {
+      logger.error("Reset password failed", error);
+      throw error;
+    }
+  }
+
+  async sendEmailVerification(
+    request: dto.SendEmailVerificationRequest,
+  ): Promise<dto.SendEmailVerificationResponse> {
+    try {
+      logger.info("Send email verification attempt");
+      const directClient = new Client(process.env.API_URL!, {});
+      const response =
+        await directClient.authentication.SendEmailVerification(request);
+      logger.info("Send email verification successful");
+      return response;
+    } catch (error) {
+      logger.error("Send email verification failed", error);
+      throw error;
+    }
+  }
+
+  async signInMagicLink(
+    request: dto.SignInMagicLinkRequest,
+  ): Promise<dto.SignInMagicLinkResponse> {
+    try {
+      logger.info("Sign in magic link attempt");
+      const directClient = new Client(process.env.API_URL!, {});
+      const response =
+        await directClient.authentication.SignInMagicLink(request);
+      logger.info("Sign in magic link successful");
+      return response;
+    } catch (error) {
+      logger.error("Sign in magic link failed", error);
+      throw error;
+    }
+  }
+
+  async signInSocial(
+    request: dto.SignInSocialRequest,
+  ): Promise<dto.SignInSocialResponse> {
+    try {
+      logger.info("Sign in social attempt");
+      const directClient = new Client(process.env.API_URL!, {});
+      const response = await directClient.authentication.SignInSocial(request);
+      logger.info("Sign in social successful");
+      return response;
+    } catch (error) {
+      logger.error("Sign in social failed", error);
+      throw error;
+    }
+  }
+
+  async signInSocialCallback(
+    provider: string,
+    request: dto.SignInSocialCallbackRequest,
+  ): Promise<dto.SignInSocialCallbackResponse> {
+    try {
+      logger.info("Sign in social callback attempt");
+      const directClient = new Client(process.env.API_URL!, {});
+      const response = await directClient.authentication.SignInSocialCallback(
+        provider,
+        request,
+      );
+      logger.info("Sign in social callback successful");
+      if (this.session) {
+        this.tokenManager.updateSessionTokens(response);
+        await this.session.save();
+      }
+      return response;
+    } catch (error) {
+      logger.error("Sign in social callback failed", error);
+      throw error;
+    }
+  }
+
+  async switchOrganization(
+    request: dto.SwitchOrganizationRequest,
+  ): Promise<dto.SwitchOrganizationResponse> {
+    try {
+      logger.info("Switch organization attempt");
+      const response =
+        await this.client.authentication.SwitchOrganization(request);
+      logger.info("Switch organization successful");
+      return response;
+    } catch (error) {
+      logger.error("Switch organization failed", error);
+      throw error;
+    }
+  }
+
+  async updateMemberRole(
+    organizationId: string,
+    memberId: string,
+    request: dto.UpdateMemberRoleRequest,
+  ): Promise<dto.UpdateMemberRoleResponse> {
+    try {
+      logger.info("Update member role attempt");
+      const response = await this.client.authentication.UpdateMemberRole(
+        organizationId,
+        memberId,
+        request,
+      );
+      logger.info("Update member role successful");
+      return response;
+    } catch (error) {
+      logger.error("Update member role failed", error);
+      throw error;
+    }
+  }
+
+  async updateOrganization(
+    organizationId: string,
+    request: dto.UpdateOrganizationRequest,
+  ): Promise<dto.UpdateOrganizationResponse> {
+    try {
+      logger.info("Update organization attempt");
+      const response = await this.client.authentication.UpdateOrganization(
+        organizationId,
+        request,
+      );
+      logger.info("Update organization successful");
+      return response;
+    } catch (error) {
+      logger.error("Update organization failed", error);
+      throw error;
+    }
+  }
+
+  async verifyEmail(
+    request: dto.VerifyEmailRequest,
+  ): Promise<dto.VerifyEmailResponse> {
+    try {
+      logger.info("Verify email attempt");
+      const directClient = new Client(process.env.API_URL!, {});
+      const response = await directClient.authentication.VerifyEmail(request);
+      logger.info("Verify email successful");
+      return response;
+    } catch (error) {
+      logger.error("Verify email failed", error);
+      throw error;
+    }
+  }
+
+  async verifyTwoFactor(
+    request: dto.VerifyTwoFactorRequest,
+  ): Promise<dto.VerifyTwoFactorResponse> {
+    try {
+      logger.info("Verify two factor attempt");
+      const response =
+        await this.client.authentication.VerifyTwoFactor(request);
+      logger.info("Verify two factor successful");
+      return response;
+    } catch (error) {
+      logger.error("Verify two factor failed", error);
+      throw error;
+    }
+  }
+
   async signUp(request: dto.SignUpRequest): Promise<dto.SignUpResponse> {
     try {
       logger.info("Sign up attempt");
@@ -728,6 +1185,296 @@ export class AuthClient {
     }
   }
 
+  acceptInvitation = async (
+    organizationId: string,
+    invitationId: string,
+  ): Promise<dto.AcceptInvitationResponse> => {
+    return this.fetchAPI(
+      `/accept-invitation?organization_id=${encodeURIComponent(organizationId)}&invitation_id=${encodeURIComponent(invitationId)}`,
+      {
+        method: "POST",
+      },
+    );
+  };
+
+  cancelInvitation = async (
+    organizationId: string,
+    invitationId: string,
+  ): Promise<dto.CancelInvitationResponse> => {
+    return this.fetchAPI(
+      `/cancel-invitation?organization_id=${encodeURIComponent(organizationId)}&invitation_id=${encodeURIComponent(invitationId)}`,
+      {
+        method: "POST",
+      },
+    );
+  };
+
+  changePassword = async (
+    request: dto.ChangePasswordRequest,
+  ): Promise<dto.ChangePasswordResponse> => {
+    return this.fetchAPI("/change-password", {
+      method: "POST",
+      body: JSON.stringify(request),
+    });
+  };
+
+  createInvitation = async (
+    organizationId: string,
+    request: dto.CreateInvitationRequest,
+  ): Promise<dto.CreateInvitationResponse> => {
+    return this.fetchAPI(
+      `/create-invitation?organization_id=${encodeURIComponent(organizationId)}`,
+      {
+        method: "POST",
+        body: JSON.stringify(request),
+      },
+    );
+  };
+
+  createOrganization = async (
+    request: dto.CreateOrganizationRequest,
+  ): Promise<dto.CreateOrganizationResponse> => {
+    return this.fetchAPI("/create-organization", {
+      method: "POST",
+      body: JSON.stringify(request),
+    });
+  };
+
+  deleteMember = async (
+    organizationId: string,
+    memberId: string,
+  ): Promise<dto.DeleteMemberResponse> => {
+    return this.fetchAPI(
+      `/delete-member?organization_id=${encodeURIComponent(organizationId)}&member_id=${encodeURIComponent(memberId)}`,
+      {
+        method: "DELETE",
+      },
+    );
+  };
+
+  deleteOrganization = async (
+    organizationId: string,
+  ): Promise<dto.DeleteOrganizationResponse> => {
+    return this.fetchAPI(
+      `/delete-organization?organization_id=${encodeURIComponent(organizationId)}`,
+      {
+        method: "DELETE",
+      },
+    );
+  };
+
+  deleteSession = async (
+    sessionId: string,
+  ): Promise<dto.DeleteSessionResponse> => {
+    return this.fetchAPI(
+      `/delete-session?session_id=${encodeURIComponent(sessionId)}`,
+      {
+        method: "DELETE",
+      },
+    );
+  };
+
+  disableTwoFactor = async (): Promise<dto.DisableTwoFactorResponse> => {
+    return this.fetchAPI("/disable-two-factor", {
+      method: "POST",
+    });
+  };
+
+  enableTwoFactor = async (
+    request: dto.EnableTwoFactorRequest,
+  ): Promise<dto.EnableTwoFactorResponse> => {
+    return this.fetchAPI("/enable-two-factor", {
+      method: "POST",
+      body: JSON.stringify(request),
+    });
+  };
+
+  forgetPassword = async (
+    request: dto.ForgetPasswordRequest,
+  ): Promise<dto.ForgetPasswordResponse> => {
+    return this.fetchAPI("/forget-password", {
+      method: "POST",
+      body: JSON.stringify(request),
+    });
+  };
+
+  generateBackupCodes = async (): Promise<dto.GenerateBackupCodesResponse> => {
+    return this.fetchAPI("/generate-backup-codes", {
+      method: "POST",
+    });
+  };
+
+  getInvitations = async (
+    organizationId: string,
+  ): Promise<dto.GetInvitationsResponse> => {
+    return this.fetchAPI(
+      `/get-invitations?organization_id=${encodeURIComponent(organizationId)}`,
+      {
+        method: "GET",
+      },
+    );
+  };
+
+  getMembers = async (
+    organizationId: string,
+  ): Promise<dto.GetMembersResponse> => {
+    return this.fetchAPI(
+      `/get-members?organization_id=${encodeURIComponent(organizationId)}`,
+      {
+        method: "GET",
+      },
+    );
+  };
+
+  getOrganization = async (
+    organizationId: string,
+  ): Promise<dto.GetOrganizationResponse> => {
+    return this.fetchAPI(
+      `/get-organization?organization_id=${encodeURIComponent(organizationId)}`,
+      {
+        method: "GET",
+      },
+    );
+  };
+
+  getOrganizations = async (): Promise<dto.GetOrganizationsResponse> => {
+    return this.fetchAPI("/get-organizations", {
+      method: "GET",
+    });
+  };
+
+  getSessions = async (): Promise<dto.GetSessionsResponse> => {
+    return this.fetchAPI("/get-sessions", {
+      method: "GET",
+    });
+  };
+
+  magicLinkVerify = async (
+    request: dto.MagicLinkVerifyRequest,
+  ): Promise<dto.MagicLinkVerifyResponse> => {
+    return this.fetchAPI("/magic-link-verify", {
+      method: "POST",
+      body: JSON.stringify(request),
+    });
+  };
+
+  rejectInvitation = async (
+    organizationId: string,
+    invitationId: string,
+  ): Promise<dto.RejectInvitationResponse> => {
+    return this.fetchAPI(
+      `/reject-invitation?organization_id=${encodeURIComponent(organizationId)}&invitation_id=${encodeURIComponent(invitationId)}`,
+      {
+        method: "POST",
+      },
+    );
+  };
+
+  resetPassword = async (
+    request: dto.ResetPasswordRequest,
+  ): Promise<dto.ResetPasswordResponse> => {
+    return this.fetchAPI("/reset-password", {
+      method: "POST",
+      body: JSON.stringify(request),
+    });
+  };
+
+  sendEmailVerification = async (
+    request: dto.SendEmailVerificationRequest,
+  ): Promise<dto.SendEmailVerificationResponse> => {
+    return this.fetchAPI("/send-email-verification", {
+      method: "POST",
+      body: JSON.stringify(request),
+    });
+  };
+
+  signInMagicLink = async (
+    request: dto.SignInMagicLinkRequest,
+  ): Promise<dto.SignInMagicLinkResponse> => {
+    return this.fetchAPI("/sign-in-magic-link", {
+      method: "POST",
+      body: JSON.stringify(request),
+    });
+  };
+
+  signInSocial = async (
+    request: dto.SignInSocialRequest,
+  ): Promise<dto.SignInSocialResponse> => {
+    return this.fetchAPI("/sign-in-social", {
+      method: "POST",
+      body: JSON.stringify(request),
+    });
+  };
+
+  signInSocialCallback = async (
+    provider: string,
+    request: dto.SignInSocialCallbackRequest,
+  ): Promise<dto.SignInSocialCallbackResponse> => {
+    const queryParams = new URLSearchParams({
+      provider: provider,
+      code: request.code || "",
+      state: request.state || "",
+      error: request.error || "",
+    }).toString();
+    return this.fetchAPI(`/sign-in-social-callback?${queryParams}`, {
+      method: "GET",
+    });
+  };
+
+  switchOrganization = async (
+    request: dto.SwitchOrganizationRequest,
+  ): Promise<dto.SwitchOrganizationResponse> => {
+    return this.fetchAPI("/switch-organization", {
+      method: "POST",
+      body: JSON.stringify(request),
+    });
+  };
+
+  updateMemberRole = async (
+    organizationId: string,
+    memberId: string,
+    request: dto.UpdateMemberRoleRequest,
+  ): Promise<dto.UpdateMemberRoleResponse> => {
+    return this.fetchAPI(
+      `/update-member-role?organization_id=${encodeURIComponent(organizationId)}&member_id=${encodeURIComponent(memberId)}`,
+      {
+        method: "PATCH",
+        body: JSON.stringify(request),
+      },
+    );
+  };
+
+  updateOrganization = async (
+    organizationId: string,
+    request: dto.UpdateOrganizationRequest,
+  ): Promise<dto.UpdateOrganizationResponse> => {
+    return this.fetchAPI(
+      `/update-organization?organization_id=${encodeURIComponent(organizationId)}`,
+      {
+        method: "PUT",
+        body: JSON.stringify(request),
+      },
+    );
+  };
+
+  verifyEmail = async (
+    request: dto.VerifyEmailRequest,
+  ): Promise<dto.VerifyEmailResponse> => {
+    return this.fetchAPI("/verify-email", {
+      method: "POST",
+      body: JSON.stringify(request),
+    });
+  };
+
+  verifyTwoFactor = async (
+    request: dto.VerifyTwoFactorRequest,
+  ): Promise<dto.VerifyTwoFactorResponse> => {
+    return this.fetchAPI("/verify-two-factor", {
+      method: "POST",
+      body: JSON.stringify(request),
+    });
+  };
+
   signUp = async (request: dto.SignUpRequest): Promise<dto.SignUpResponse> => {
     return this.fetchAPI<dto.SignUpResponse>("/sign-up", {
       method: "POST",
@@ -930,10 +1677,323 @@ export function useAuthHandler() {
       const session = await getSession();
       const auth = new AuthServer("server", session);
 
-      const body = request.method !== "GET" ? await request.json() : null;
+      const queryMap = Object.fromEntries(url.searchParams.entries());
+      const bodyJson = request.method !== "GET" ? await request.json() : null;
+      const body = bodyJson || {};
+      const params = { ...queryMap, ...body };
       let result: unknown;
 
       switch (action) {
+        case "accept-invitation":
+          if (request.method !== "POST") {
+            return NextResponse.json(
+              { error: "Method not allowed" },
+              { status: 405 },
+            );
+          }
+          result = await auth.acceptInvitation(
+            params.organization_id,
+            params.invitation_id,
+          );
+          break;
+
+        case "cancel-invitation":
+          if (request.method !== "POST") {
+            return NextResponse.json(
+              { error: "Method not allowed" },
+              { status: 405 },
+            );
+          }
+          result = await auth.cancelInvitation(
+            params.organization_id,
+            params.invitation_id,
+          );
+          break;
+
+        case "change-password":
+          if (request.method !== "POST") {
+            return NextResponse.json(
+              { error: "Method not allowed" },
+              { status: 405 },
+            );
+          }
+          result = await auth.changePassword(body);
+          break;
+
+        case "create-invitation":
+          if (request.method !== "POST") {
+            return NextResponse.json(
+              { error: "Method not allowed" },
+              { status: 405 },
+            );
+          }
+          result = await auth.createInvitation(params.organization_id, body);
+          break;
+
+        case "create-organization":
+          if (request.method !== "POST") {
+            return NextResponse.json(
+              { error: "Method not allowed" },
+              { status: 405 },
+            );
+          }
+          result = await auth.createOrganization(body);
+          break;
+
+        case "delete-member":
+          if (request.method !== "DELETE") {
+            return NextResponse.json(
+              { error: "Method not allowed" },
+              { status: 405 },
+            );
+          }
+          result = await auth.deleteMember(
+            params.organization_id,
+            params.member_id,
+          );
+          break;
+
+        case "delete-organization":
+          if (request.method !== "DELETE") {
+            return NextResponse.json(
+              { error: "Method not allowed" },
+              { status: 405 },
+            );
+          }
+          result = await auth.deleteOrganization(params.organization_id);
+          break;
+
+        case "delete-session":
+          if (request.method !== "DELETE") {
+            return NextResponse.json(
+              { error: "Method not allowed" },
+              { status: 405 },
+            );
+          }
+          result = await auth.deleteSession(params.session_id);
+          break;
+
+        case "disable-two-factor":
+          if (request.method !== "POST") {
+            return NextResponse.json(
+              { error: "Method not allowed" },
+              { status: 405 },
+            );
+          }
+          result = await auth.disableTwoFactor();
+          break;
+
+        case "enable-two-factor":
+          if (request.method !== "POST") {
+            return NextResponse.json(
+              { error: "Method not allowed" },
+              { status: 405 },
+            );
+          }
+          result = await auth.enableTwoFactor(body);
+          break;
+
+        case "forget-password":
+          if (request.method !== "POST") {
+            return NextResponse.json(
+              { error: "Method not allowed" },
+              { status: 405 },
+            );
+          }
+          result = await auth.forgetPassword(body);
+          break;
+
+        case "generate-backup-codes":
+          if (request.method !== "POST") {
+            return NextResponse.json(
+              { error: "Method not allowed" },
+              { status: 405 },
+            );
+          }
+          result = await auth.generateBackupCodes();
+          break;
+
+        case "get-invitations":
+          if (request.method !== "GET") {
+            return NextResponse.json(
+              { error: "Method not allowed" },
+              { status: 405 },
+            );
+          }
+          result = await auth.getInvitations(params.organization_id);
+          break;
+
+        case "get-members":
+          if (request.method !== "GET") {
+            return NextResponse.json(
+              { error: "Method not allowed" },
+              { status: 405 },
+            );
+          }
+          result = await auth.getMembers(params.organization_id);
+          break;
+
+        case "get-organization":
+          if (request.method !== "GET") {
+            return NextResponse.json(
+              { error: "Method not allowed" },
+              { status: 405 },
+            );
+          }
+          result = await auth.getOrganization(params.organization_id);
+          break;
+
+        case "get-organizations":
+          if (request.method !== "GET") {
+            return NextResponse.json(
+              { error: "Method not allowed" },
+              { status: 405 },
+            );
+          }
+          result = await auth.getOrganizations();
+          break;
+
+        case "get-sessions":
+          if (request.method !== "GET") {
+            return NextResponse.json(
+              { error: "Method not allowed" },
+              { status: 405 },
+            );
+          }
+          result = await auth.getSessions();
+          break;
+
+        case "magic-link-verify":
+          if (request.method !== "POST") {
+            return NextResponse.json(
+              { error: "Method not allowed" },
+              { status: 405 },
+            );
+          }
+          result = await auth.magicLinkVerify(body);
+          break;
+
+        case "reject-invitation":
+          if (request.method !== "POST") {
+            return NextResponse.json(
+              { error: "Method not allowed" },
+              { status: 405 },
+            );
+          }
+          result = await auth.rejectInvitation(
+            params.organization_id,
+            params.invitation_id,
+          );
+          break;
+
+        case "reset-password":
+          if (request.method !== "POST") {
+            return NextResponse.json(
+              { error: "Method not allowed" },
+              { status: 405 },
+            );
+          }
+          result = await auth.resetPassword(body);
+          break;
+
+        case "send-email-verification":
+          if (request.method !== "POST") {
+            return NextResponse.json(
+              { error: "Method not allowed" },
+              { status: 405 },
+            );
+          }
+          result = await auth.sendEmailVerification(body);
+          break;
+
+        case "sign-in-magic-link":
+          if (request.method !== "POST") {
+            return NextResponse.json(
+              { error: "Method not allowed" },
+              { status: 405 },
+            );
+          }
+          result = await auth.signInMagicLink(body);
+          break;
+
+        case "sign-in-social":
+          if (request.method !== "POST") {
+            return NextResponse.json(
+              { error: "Method not allowed" },
+              { status: 405 },
+            );
+          }
+          result = await auth.signInSocial(body);
+          break;
+
+        case "sign-in-social-callback":
+          if (request.method !== "GET") {
+            return NextResponse.json(
+              { error: "Method not allowed" },
+              { status: 405 },
+            );
+          }
+          result = await auth.signInSocialCallback(params.provider, {
+            code: params.code,
+            state: params.state,
+            error: params.error,
+          });
+          break;
+
+        case "switch-organization":
+          if (request.method !== "POST") {
+            return NextResponse.json(
+              { error: "Method not allowed" },
+              { status: 405 },
+            );
+          }
+          result = await auth.switchOrganization(body);
+          break;
+
+        case "update-member-role":
+          if (request.method !== "PATCH") {
+            return NextResponse.json(
+              { error: "Method not allowed" },
+              { status: 405 },
+            );
+          }
+          result = await auth.updateMemberRole(
+            params.organization_id,
+            params.member_id,
+            body,
+          );
+          break;
+
+        case "update-organization":
+          if (request.method !== "PUT") {
+            return NextResponse.json(
+              { error: "Method not allowed" },
+              { status: 405 },
+            );
+          }
+          result = await auth.updateOrganization(params.organization_id, body);
+          break;
+
+        case "verify-email":
+          if (request.method !== "POST") {
+            return NextResponse.json(
+              { error: "Method not allowed" },
+              { status: 405 },
+            );
+          }
+          result = await auth.verifyEmail(body);
+          break;
+
+        case "verify-two-factor":
+          if (request.method !== "POST") {
+            return NextResponse.json(
+              { error: "Method not allowed" },
+              { status: 405 },
+            );
+          }
+          result = await auth.verifyTwoFactor(body);
+          break;
+
         case "sign-up":
           if (request.method !== "POST") {
             return NextResponse.json(
@@ -1035,6 +2095,9 @@ export function useAuthHandler() {
   return {
     GET: handler,
     POST: handler,
+    DELETE: handler,
+    PATCH: handler,
+    PUT: handler,
   };
 }
 

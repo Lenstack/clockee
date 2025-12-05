@@ -9,15 +9,15 @@ export const SocialSignInForm = () => {
     provider: "google" | "microsoft" | "discord",
   ) => {
     try {
-      const { getClient } = useAuthClient();
-      const response = await getClient().authentication.SignInSocial({
+      const { signInSocial } = useAuthClient();
+      const response = await signInSocial({
         provider,
       });
 
       toast.success(`Redirecting to ${provider}...`);
 
       if (response) {
-        window.location.href = `https://example.com/${provider}`;
+        window.location.href = response.redirect_url;
       }
     } catch (error: any) {
       console.error(`Social sign-in error (${provider}):`, error);
