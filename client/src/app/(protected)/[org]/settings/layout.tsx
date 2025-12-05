@@ -13,6 +13,7 @@ export default async function SettingsLayout({
   const navItems = [
     { label: "Dashboard", href: `/${org}/dashboard` },
     { label: "Settings", href: `/${org}/settings` },
+    { label: "Organizations", href: `/orgs` },
   ];
   return (
     <div>
