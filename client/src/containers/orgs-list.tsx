@@ -11,12 +11,10 @@ interface OrgsListProps {
 export const OrgsList = ({ orgs }: OrgsListProps) => {
   const auth = useAuthClient();
 
-  const handleSwitchOrganization = (organizationId: string) => {
-    /*
-    client.authentication.SwitchOrganization({
+  const handleSwitchOrganization = async (organizationId: string) => {
+    await auth.getClient().authentication.SwitchOrganization({
       organization_id: organizationId,
     });
-    */
   };
 
   return (
