@@ -1,20 +1,22 @@
+// lib/auth/state.ts
 import { getIronSession, IronSession, SessionOptions } from "iron-session";
 import { NextRequest, NextResponse } from "next/server";
 import Client, { dto } from "@/generated/client";
 
+// ============================================================================
+// CONFIGURATION & TYPES
+// ============================================================================
+
 const validateEnvironment = () => {
   const secret = process.env.SESSION_SECRET;
-
   if (!secret) {
     throw new Error(
       "SESSION_SECRET environment variable is required. Generate one with: openssl rand -base64 32",
     );
   }
-
   if (secret.length < 32) {
     throw new Error("SESSION_SECRET must be at least 32 characters long");
   }
-
   if (!process.env.API_URL) {
     throw new Error("API_URL environment variable is required");
   }
@@ -22,10 +24,13 @@ const validateEnvironment = () => {
 
 validateEnvironment();
 
-const REFRESH_THRESHOLD_MS = 5 * 60 * 1000;
-const ME_CACHE_TTL_MS = 5 * 60 * 1000;
-const SESSION_MAX_AGE = 24 * 60 * 60;
-const API_TIMEOUT_MS = 10_000;
+const CONFIG = {
+  REFRESH_THRESHOLD_MS: 5 * 60 * 1000,
+  ME_CACHE_TTL_MS: 5 * 60 * 1000,
+  SESSION_MAX_AGE: 24 * 60 * 60,
+  API_TIMEOUT_MS: 10_000,
+  SESSION_SYNC_INTERVAL: 1000, // Check session state every second
+} as const;
 
 export const SESSION_CONFIG: SessionOptions = {
   password: process.env.SESSION_SECRET!,
@@ -34,7 +39,7 @@ export const SESSION_CONFIG: SessionOptions = {
     secure: process.env.ENVIRONMENT === "production",
     httpOnly: true,
     sameSite: "strict" as const,
-    maxAge: SESSION_MAX_AGE,
+    maxAge: CONFIG.SESSION_MAX_AGE,
     path: "/",
   },
 };
@@ -54,31 +59,11 @@ export type SessionData = {
 
 type AuthContext = "server" | "client" | "action" | "middleware";
 
-interface IAuthServer {
-  signUp(request: dto.SignUpRequest): Promise<dto.SignUpResponse>;
-  signIn(request: dto.SignInRequest): Promise<dto.SignInResponse>;
-  signOut(request?: dto.SignOutRequest): Promise<dto.SignOutResponse>;
-  refreshToken(
-    request: dto.RefreshTokenRequest,
-  ): Promise<dto.RefreshTokenResponse>;
-  isAuthenticated(): Promise<boolean>;
-  getClient(): Client;
-  getMe(forceRefresh?: boolean): Promise<dto.MeResponse | null>;
-}
+// ============================================================================
+// ERRORS
+// ============================================================================
 
-interface IAuthClient {
-  signUp(request: dto.SignUpRequest): Promise<dto.SignUpResponse>;
-  signIn(request: dto.SignInRequest): Promise<dto.SignInResponse>;
-  signOut(): Promise<dto.SignOutResponse>;
-  me(): Promise<dto.MeResponse>;
-  refreshToken(
-    request: dto.RefreshTokenRequest,
-  ): Promise<dto.RefreshTokenResponse>;
-  isAuthenticated(): Promise<boolean>;
-  getClient(): Client;
-}
-
-class AuthError extends Error {
+export class AuthError extends Error {
   constructor(
     message: string,
     public readonly code: string,
@@ -89,19 +74,19 @@ class AuthError extends Error {
   }
 }
 
-class TokenExpiredError extends AuthError {
+export class TokenExpiredError extends AuthError {
   constructor() {
     super("Token has expired", "TOKEN_EXPIRED", 401);
   }
 }
 
-class InvalidTokenError extends AuthError {
+export class InvalidTokenError extends AuthError {
   constructor() {
     super("Invalid token", "INVALID_TOKEN", 401);
   }
 }
 
-class RefreshFailedError extends AuthError {
+export class RefreshFailedError extends AuthError {
   constructor(originalError?: Error) {
     super(
       `Token refresh failed: ${originalError?.message || "Unknown error"}`,
@@ -111,20 +96,9 @@ class RefreshFailedError extends AuthError {
   }
 }
 
-const sanitizeError = (error: unknown): { message: string; code: string } => {
-  if (error instanceof AuthError) {
-    return { message: error.message, code: error.code };
-  }
-
-  if (error instanceof Error) {
-    if (process.env.ENVIRONMENT === "production") {
-      return { message: "An error occurred", code: "INTERNAL_ERROR" };
-    }
-    return { message: error.message, code: "UNKNOWN_ERROR" };
-  }
-
-  return { message: "An unexpected error occurred", code: "UNKNOWN_ERROR" };
-};
+// ============================================================================
+// LOGGER
+// ============================================================================
 
 const logger = {
   info: (message: string, meta?: Record<string, unknown>) => {
@@ -146,135 +120,339 @@ const logger = {
   },
 };
 
-let globalRefreshPromise: Promise<dto.RefreshTokenResponse> | null = null;
+// ============================================================================
+// SHARED SESSION STATE (Global Coordination)
+// ============================================================================
 
-class AuthServer implements IAuthServer {
-  private client: Client;
-  private context: AuthContext;
-  private session?: IronSession<SessionData>;
+type SessionStateSnapshot = {
+  accessToken?: string;
+  refreshToken?: string;
+  expiresAt?: number;
+  sessionVersion?: number;
+  userId?: string;
+  lastActivity?: number;
+  timestamp: number;
+};
 
-  constructor(context: AuthContext, session?: IronSession<SessionData>) {
-    this.context = context;
-    this.session = session;
+class SharedSessionState {
+  private refreshPromise: Promise<dto.RefreshTokenResponse> | null = null;
+  private clientInstance: AuthClient | null = null;
+  private currentState: SessionStateSnapshot | null = null;
+  private stateListeners = new Set<
+    (state: SessionStateSnapshot | null) => void
+  >();
+  private syncInterval: NodeJS.Timeout | null = null;
 
-    this.client = new Client(process.env.API_URL!, {
-      auth: async () => this.ensureValidToken(),
+  // Refresh promise management
+  getRefreshPromise() {
+    return this.refreshPromise;
+  }
+
+  setRefreshPromise(promise: Promise<dto.RefreshTokenResponse> | null) {
+    this.refreshPromise = promise;
+  }
+
+  // Client instance management
+  getClientInstance() {
+    return this.clientInstance;
+  }
+
+  setClientInstance(client: AuthClient) {
+    this.clientInstance = client;
+  }
+
+  // Session state synchronization
+  updateState(snapshot: SessionStateSnapshot | null) {
+    this.currentState = snapshot;
+    this.notifyListeners();
+  }
+
+  getState(): SessionStateSnapshot | null {
+    return this.currentState;
+  }
+
+  subscribe(listener: (state: SessionStateSnapshot | null) => void) {
+    this.stateListeners.add(listener);
+    return () => this.stateListeners.delete(listener);
+  }
+
+  private notifyListeners() {
+    this.stateListeners.forEach((listener) => {
+      try {
+        listener(this.currentState);
+      } catch (error) {
+        logger.error("Error in state listener", error);
+      }
     });
   }
 
-  private async ensureValidToken(): Promise<string> {
-    try {
-      if (!this.session) {
-        logger.debug("No session available");
-        return "";
+  // Start periodic state sync on client
+  startSync(syncFn: () => Promise<void>) {
+    if (typeof window === "undefined" || this.syncInterval) return;
+
+    this.syncInterval = setInterval(async () => {
+      try {
+        await syncFn();
+      } catch (error) {
+        logger.error("Session sync error", error);
       }
+    }, CONFIG.SESSION_SYNC_INTERVAL);
+  }
 
-      const { accessToken, refreshToken, expiresAt } = this.session;
-
-      if (!accessToken || !refreshToken || !expiresAt) {
-        logger.debug("Missing required session data", {
-          hasAccessToken: !!accessToken,
-          hasRefreshToken: !!refreshToken,
-          hasExpiresAt: !!expiresAt,
-        });
-        return "";
-      }
-
-      const now = Date.now();
-      const expiresIn = expiresAt - now;
-
-      if (expiresIn <= 0) {
-        logger.warn("Token already expired", {
-          expiredAgo: Math.abs(expiresIn),
-        });
-
-        if (refreshToken) {
-          return await this.performTokenRefresh();
-        }
-
-        return "";
-      }
-
-      this.session.lastActivity = now;
-
-      if (expiresIn > REFRESH_THRESHOLD_MS) {
-        logger.debug("Token still valid", {
-          expiresIn: Math.floor(expiresIn / 1000),
-        });
-        return accessToken;
-      }
-
-      logger.info("Token needs refresh", {
-        expiresIn: Math.floor(expiresIn / 1000),
-        threshold: Math.floor(REFRESH_THRESHOLD_MS / 1000),
-      });
-
-      if (globalRefreshPromise) {
-        logger.debug("Reusing existing global refresh promise");
-        const result = await globalRefreshPromise;
-        return result.access_token;
-      }
-
-      return await this.performTokenRefresh();
-    } catch (error) {
-      logger.error("Error ensuring valid token", error);
-      return "";
+  stopSync() {
+    if (this.syncInterval) {
+      clearInterval(this.syncInterval);
+      this.syncInterval = null;
     }
   }
 
-  private async performTokenRefresh(): Promise<string> {
+  reset() {
+    this.refreshPromise = null;
+    this.clientInstance = null;
+    this.currentState = null;
+    this.stateListeners.clear();
+    this.stopSync();
+  }
+}
+
+const sharedState = new SharedSessionState();
+
+// ============================================================================
+// TOKEN MANAGER (Shared Logic)
+// ============================================================================
+
+class TokenManager {
+  constructor(private session?: IronSession<SessionData>) {}
+
+  isTokenExpired(): boolean {
+    if (!this.session?.expiresAt) return true;
+    return this.session.expiresAt <= Date.now();
+  }
+
+  needsRefresh(): boolean {
+    if (!this.session?.expiresAt) return false;
+    const expiresIn = this.session.expiresAt - Date.now();
+    return expiresIn > 0 && expiresIn <= CONFIG.REFRESH_THRESHOLD_MS;
+  }
+
+  hasValidTokens(): boolean {
+    return !!(
+      this.session?.accessToken &&
+      this.session?.refreshToken &&
+      this.session?.expiresAt
+    );
+  }
+
+  getSessionSnapshot(): SessionStateSnapshot | null {
+    if (!this.session) return null;
+
+    return {
+      accessToken: this.session.accessToken,
+      refreshToken: this.session.refreshToken,
+      expiresAt: this.session.expiresAt,
+      sessionVersion: this.session.sessionVersion,
+      userId: this.session.userId,
+      lastActivity: this.session.lastActivity,
+      timestamp: Date.now(),
+    };
+  }
+
+  syncFromSnapshot(snapshot: SessionStateSnapshot) {
+    if (!this.session) return;
+
+    // Only sync if snapshot is newer or has higher version
+    const currentVersion = this.session.sessionVersion || 0;
+    const snapshotVersion = snapshot.sessionVersion || 0;
+
+    if (snapshotVersion >= currentVersion) {
+      this.session.accessToken = snapshot.accessToken;
+      this.session.refreshToken = snapshot.refreshToken;
+      this.session.expiresAt = snapshot.expiresAt;
+      this.session.sessionVersion = snapshot.sessionVersion;
+      this.session.userId = snapshot.userId;
+      this.session.lastActivity = snapshot.lastActivity;
+
+      logger.debug("Session synced from shared state", {
+        version: snapshot.sessionVersion,
+      });
+    }
+  }
+
+  async ensureValidToken(): Promise<string> {
+    // Check shared state first
+    const sharedSnapshot = sharedState.getState();
+    if (sharedSnapshot && this.session) {
+      this.syncFromSnapshot(sharedSnapshot);
+    }
+
+    if (!this.hasValidTokens()) {
+      logger.debug("Missing required session data");
+      return "";
+    }
+
+    if (this.isTokenExpired()) {
+      logger.warn("Token already expired");
+      return await this.refresh();
+    }
+
+    const now = Date.now();
+    this.session!.lastActivity = now;
+
+    if (!this.needsRefresh()) {
+      logger.debug("Token still valid");
+      return this.session!.accessToken!;
+    }
+
+    logger.info("Token needs refresh");
+
+    // Reuse global refresh promise if exists
+    const existingPromise = sharedState.getRefreshPromise();
+    if (existingPromise) {
+      logger.debug("Reusing existing refresh promise");
+      const result = await existingPromise;
+
+      // Sync from shared state after refresh
+      const snapshot = sharedState.getState();
+      if (snapshot && this.session) {
+        this.syncFromSnapshot(snapshot);
+      }
+
+      return result.access_token;
+    }
+
+    return await this.refresh();
+  }
+
+  private async refresh(): Promise<string> {
     if (!this.session?.refreshToken) {
-      logger.warn("Cannot refresh token: no refresh token available");
+      logger.warn("Cannot refresh: no refresh token");
       throw new InvalidTokenError();
     }
 
-    globalRefreshPromise = (async () => {
-      try {
-        logger.info("Starting global token refresh");
+    // Create and store global refresh promise
+    const refreshPromise = this.performRefresh();
+    sharedState.setRefreshPromise(refreshPromise);
 
-        const directClient = new Client(process.env.API_URL!, {});
+    try {
+      const result = await refreshPromise;
+      return result.access_token;
+    } finally {
+      sharedState.setRefreshPromise(null);
+    }
+  }
 
-        const response = await directClient.authentication.RefreshToken({
-          refresh_token: this.session!.refreshToken!,
-        });
+  private async performRefresh(): Promise<dto.RefreshTokenResponse> {
+    try {
+      logger.info("Starting token refresh");
 
-        logger.info("Token refresh successful");
+      const directClient = new Client(process.env.API_URL!, {});
+      const response = await directClient.authentication.RefreshToken({
+        refresh_token: this.session!.refreshToken!,
+      });
 
-        this.session!.accessToken = response.access_token;
-        this.session!.refreshToken = response.refresh_token;
-        this.session!.expiresAt = response.expires_at * 1000;
-        this.session!.lastActivity = Date.now();
-        this.session!.sessionVersion = (this.session!.sessionVersion || 0) + 1;
+      logger.info("Token refresh successful");
 
-        await this.session!.save();
+      // Update session
+      this.updateSessionTokens(response);
+      await this.session!.save();
 
-        return response;
-      } catch (error) {
-        logger.error("Global token refresh failed", error);
+      // Update shared state
+      sharedState.updateState(this.getSessionSnapshot());
 
-        if (this.session) {
-          this.session.destroy();
-        }
+      return response;
+    } catch (error) {
+      logger.error("Token refresh failed", error);
+      this.clearSession();
+      sharedState.updateState(null);
+      throw new RefreshFailedError(error instanceof Error ? error : undefined);
+    }
+  }
 
-        throw new RefreshFailedError(
-          error instanceof Error ? error : undefined,
-        );
-      } finally {
-        globalRefreshPromise = null;
+  updateSessionTokens(response: dto.RefreshTokenResponse | dto.SignInResponse) {
+    if (!this.session) return;
+
+    this.session.accessToken = response.access_token;
+    this.session.refreshToken = response.refresh_token;
+    this.session.expiresAt = response.expires_at * 1000;
+    this.session.lastActivity = Date.now();
+    this.session.sessionVersion = (this.session.sessionVersion || 0) + 1;
+
+    // Update shared state
+    sharedState.updateState(this.getSessionSnapshot());
+  }
+
+  clearSession() {
+    if (!this.session) return;
+
+    this.session.accessToken = undefined;
+    this.session.refreshToken = undefined;
+    this.session.expiresAt = undefined;
+    this.session.sessionVersion = undefined;
+    this.session.meCache = undefined;
+    this.session.userId = undefined;
+    this.session.lastActivity = undefined;
+    this.session.destroy();
+
+    // Update shared state
+    sharedState.updateState(null);
+  }
+
+  isMeCacheValid(): boolean {
+    if (!this.session?.meCache) return false;
+    const cacheAge = Date.now() - this.session.meCache.timestamp;
+    return cacheAge < CONFIG.ME_CACHE_TTL_MS;
+  }
+
+  async updateMeCache(data: dto.MeResponse) {
+    if (!this.session) return;
+
+    this.session.meCache = {
+      data,
+      timestamp: Date.now(),
+    };
+    this.session.userId = data.user?.Id;
+    await this.session.save();
+
+    // Update shared state
+    sharedState.updateState(this.getSessionSnapshot());
+  }
+
+  getCachedMe(): dto.MeResponse | null {
+    return this.session?.meCache?.data || null;
+  }
+}
+
+// ============================================================================
+// AUTH SERVER (Server-side operations)
+// ============================================================================
+
+export class AuthServer {
+  private client: Client;
+  private tokenManager: TokenManager;
+
+  constructor(
+    private context: AuthContext,
+    private session?: IronSession<SessionData>,
+  ) {
+    this.tokenManager = new TokenManager(session);
+    this.client = new Client(process.env.API_URL!, {
+      auth: async () => this.tokenManager.ensureValidToken(),
+    });
+
+    // Sync session state to shared state
+    if (session) {
+      const snapshot = this.tokenManager.getSessionSnapshot();
+      if (snapshot) {
+        sharedState.updateState(snapshot);
       }
-    })();
-
-    const result = await globalRefreshPromise;
-    return result.access_token;
+    }
   }
 
   async signUp(request: dto.SignUpRequest): Promise<dto.SignUpResponse> {
     try {
       logger.info("Sign up attempt");
-
       const directClient = new Client(process.env.API_URL!, {});
       const response = await directClient.authentication.SignUp(request);
-
       logger.info("Sign up successful");
       return response;
     } catch (error) {
@@ -286,19 +464,12 @@ class AuthServer implements IAuthServer {
   async signIn(request: dto.SignInRequest): Promise<dto.SignInResponse> {
     try {
       logger.info("Sign in attempt");
-
       const directClient = new Client(process.env.API_URL!, {});
       const response = await directClient.authentication.SignIn(request);
 
       if (this.session) {
-        this.session.accessToken = response.access_token;
-        this.session.refreshToken = response.refresh_token;
-        this.session.expiresAt = response.expires_at * 1000;
-        this.session.lastActivity = Date.now();
-        this.session.sessionVersion = 1;
-
+        this.tokenManager.updateSessionTokens(response);
         await this.session.save();
-
         logger.info("Sign in successful, session created");
       }
 
@@ -319,38 +490,13 @@ class AuthServer implements IAuthServer {
       };
 
       const response = await this.client.authentication.SignOut(signOutRequest);
-
-      if (this.session) {
-        this.session.accessToken = undefined;
-        this.session.refreshToken = undefined;
-        this.session.expiresAt = undefined;
-        this.session.sessionVersion = undefined;
-        this.session.meCache = undefined;
-        this.session.userId = undefined;
-        this.session.lastActivity = undefined;
-
-        this.session.destroy();
-
-        logger.info("Session destroyed and cookie cleared");
-      }
+      this.tokenManager.clearSession();
+      logger.info("Session destroyed");
 
       return response;
     } catch (error) {
       logger.error("Sign out failed", error);
-
-      if (this.session) {
-        this.session.accessToken = undefined;
-        this.session.refreshToken = undefined;
-        this.session.expiresAt = undefined;
-        this.session.sessionVersion = undefined;
-        this.session.meCache = undefined;
-        this.session.userId = undefined;
-        this.session.lastActivity = undefined;
-
-        this.session.destroy();
-        logger.info("Session destroyed on error");
-      }
-
+      this.tokenManager.clearSession();
       throw error;
     }
   }
@@ -360,16 +506,10 @@ class AuthServer implements IAuthServer {
   ): Promise<dto.RefreshTokenResponse> {
     try {
       logger.info("Manual token refresh");
-
       const response = await this.client.authentication.RefreshToken(request);
 
       if (this.session) {
-        this.session.accessToken = response.access_token;
-        this.session.refreshToken = response.refresh_token;
-        this.session.expiresAt = response.expires_at * 1000;
-        this.session.lastActivity = Date.now();
-        this.session.sessionVersion = (this.session.sessionVersion || 0) + 1;
-
+        this.tokenManager.updateSessionTokens(response);
         await this.session.save();
       }
 
@@ -382,14 +522,13 @@ class AuthServer implements IAuthServer {
 
   async isAuthenticated(): Promise<boolean> {
     try {
-      if (!this.session?.accessToken || !this.session?.refreshToken) {
+      if (!this.tokenManager.hasValidTokens()) {
         logger.debug("Not authenticated: missing tokens");
         return false;
       }
 
-      const token = await this.ensureValidToken();
+      const token = await this.tokenManager.ensureValidToken();
       const isAuth = !!token;
-
       logger.debug("Authentication check", { isAuthenticated: isAuth });
 
       return isAuth;
@@ -405,27 +544,14 @@ class AuthServer implements IAuthServer {
         return null;
       }
 
-      if (!forceRefresh && this.session?.meCache) {
-        const cacheAge = Date.now() - this.session.meCache.timestamp;
-
-        if (cacheAge < ME_CACHE_TTL_MS) {
-          logger.debug("Returning cached /me data", { cacheAge });
-          return this.session.meCache.data;
-        }
+      if (!forceRefresh && this.tokenManager.isMeCacheValid()) {
+        logger.debug("Returning cached /me data");
+        return this.tokenManager.getCachedMe();
       }
 
       logger.debug("Fetching fresh /me data");
-
       const meData = await this.client.authentication.Me();
-
-      if (this.session) {
-        this.session.meCache = {
-          data: meData,
-          timestamp: Date.now(),
-        };
-        this.session.userId = meData.user?.Id;
-        await this.session.save();
-      }
+      await this.tokenManager.updateMeCache(meData);
 
       return meData;
     } catch (error) {
@@ -439,16 +565,13 @@ class AuthServer implements IAuthServer {
   }
 
   isSessionValid(): boolean {
-    if (!this.session?.accessToken || !this.session?.expiresAt) {
-      return false;
-    }
-    return this.session.expiresAt > Date.now();
+    return (
+      this.tokenManager.hasValidTokens() && !this.tokenManager.isTokenExpired()
+    );
   }
 
   getTimeUntilExpiry(): number {
-    if (!this.session?.expiresAt) {
-      return 0;
-    }
+    if (!this.session?.expiresAt) return 0;
     return Math.max(0, this.session.expiresAt - Date.now());
   }
 
@@ -458,19 +581,63 @@ class AuthServer implements IAuthServer {
       await this.session.save();
     }
   }
+
+  getSessionSnapshot(): SessionStateSnapshot | null {
+    return this.tokenManager.getSessionSnapshot();
+  }
 }
 
-class AuthClient implements IAuthClient {
+// ============================================================================
+// AUTH CLIENT (Client-side operations)
+// ============================================================================
+
+export class AuthClient {
   private readonly baseUrl = "/api/auth";
   private abortControllers = new Map<string, AbortController>();
   private client: Client;
   private currentAccessToken: string = "";
+  private unsubscribe?: () => void;
 
   constructor() {
     const apiUrl = process.env.API_URL || "/api";
     this.client = new Client(apiUrl, {
-      auth: async () => this.currentAccessToken,
+      auth: async () => {
+        // Check shared state first
+        const state = sharedState.getState();
+        if (state?.accessToken) {
+          this.currentAccessToken = state.accessToken;
+        }
+        return this.currentAccessToken;
+      },
     });
+
+    // Subscribe to state changes
+    if (typeof window !== "undefined") {
+      this.unsubscribe = sharedState.subscribe((state) => {
+        if (state?.accessToken) {
+          this.currentAccessToken = state.accessToken;
+          logger.debug("Client access token synced from shared state");
+        } else {
+          this.currentAccessToken = "";
+        }
+      });
+
+      // Start syncing session state
+      sharedState.startSync(async () => {
+        try {
+          const result = await this.fetchAPI<{
+            authenticated: boolean;
+            state?: SessionStateSnapshot;
+          }>("/session-state", { method: "GET" });
+
+          if (result.state) {
+            sharedState.updateState(result.state);
+          }
+        } catch (error) {
+          // Silently fail, this is background sync
+        }
+      });
+    }
   }
 
   setAccessToken(token: string): void {
@@ -482,7 +649,9 @@ class AuthClient implements IAuthClient {
   }
 
   getAccessToken(): string {
-    return this.currentAccessToken;
+    // Always check shared state first
+    const state = sharedState.getState();
+    return state?.accessToken || this.currentAccessToken;
   }
 
   private async fetchAPI<T>(
@@ -494,7 +663,10 @@ class AuthClient implements IAuthClient {
 
     this.abortControllers.set(requestId, controller);
 
-    const timeoutId = setTimeout(() => controller.abort(), API_TIMEOUT_MS);
+    const timeoutId = setTimeout(
+      () => controller.abort(),
+      CONFIG.API_TIMEOUT_MS,
+    );
 
     try {
       const response = await fetch(`${this.baseUrl}${endpoint}`, {
@@ -535,14 +707,14 @@ class AuthClient implements IAuthClient {
     }
   }
 
-  signUp = async (request: dto.SignUpRequest): Promise<dto.SignUpResponse> => {
+  async signUp(request: dto.SignUpRequest): Promise<dto.SignUpResponse> {
     return this.fetchAPI<dto.SignUpResponse>("/sign-up", {
       method: "POST",
       body: JSON.stringify(request),
     });
-  };
+  }
 
-  signIn = async (request: dto.SignInRequest): Promise<dto.SignInResponse> => {
+  async signIn(request: dto.SignInRequest): Promise<dto.SignInResponse> {
     const response = await this.fetchAPI<dto.SignInResponse>("/sign-in", {
       method: "POST",
       body: JSON.stringify(request),
@@ -550,62 +722,87 @@ class AuthClient implements IAuthClient {
 
     if (response.access_token) {
       this.setAccessToken(response.access_token);
+
+      // Update shared state
+      sharedState.updateState({
+        accessToken: response.access_token,
+        refreshToken: response.refresh_token,
+        expiresAt: response.expires_at * 1000,
+        sessionVersion: 1,
+        lastActivity: Date.now(),
+        timestamp: Date.now(),
+      });
     }
 
     return response;
-  };
+  }
 
-  signOut = async (): Promise<dto.SignOutResponse> => {
+  async signOut(): Promise<dto.SignOutResponse> {
     const response = await this.fetchAPI<dto.SignOutResponse>("/sign-out", {
       method: "POST",
       body: JSON.stringify({}),
     });
 
     this.clearAccessToken();
+    sharedState.updateState(null);
 
     return response;
-  };
+  }
 
-  me = async (): Promise<dto.MeResponse> => {
+  async me(): Promise<dto.MeResponse> {
     return this.fetchAPI<dto.MeResponse>("/me", {
       method: "GET",
     });
-  };
+  }
 
-  refreshToken = async (
+  async refreshToken(
     request: dto.RefreshTokenRequest,
-  ): Promise<dto.RefreshTokenResponse> => {
+  ): Promise<dto.RefreshTokenResponse> {
     return this.fetchAPI<dto.RefreshTokenResponse>("/refresh-token", {
       method: "POST",
       body: JSON.stringify(request),
     });
-  };
+  }
 
-  isAuthenticated = async (): Promise<boolean> => {
+  async isAuthenticated(): Promise<boolean> {
     try {
       const result = await this.fetchAPI<{ authenticated: boolean }>(
         "/is-authenticated",
-        {
-          method: "GET",
-        },
+        { method: "GET" },
       );
       return result.authenticated;
     } catch {
       return false;
     }
-  };
+  }
 
   getClient(): Client {
     return this.client;
   }
 
-  cancelAllRequests = () => {
+  getSessionState(): SessionStateSnapshot | null {
+    return sharedState.getState();
+  }
+
+  subscribeToState(listener: (state: SessionStateSnapshot | null) => void) {
+    return sharedState.subscribe(listener);
+  }
+
+  cancelAllRequests(): void {
     this.abortControllers.forEach((controller) => controller.abort());
     this.abortControllers.clear();
-  };
+  }
+
+  destroy(): void {
+    this.unsubscribe?.();
+    this.cancelAllRequests();
+    sharedState.stopSync();
+  }
 }
 
-let globalAuthClient: AuthClient | null = null;
+// ============================================================================
+// PUBLIC API
+// ============================================================================
 
 export const getSession = async (): Promise<IronSession<SessionData>> => {
   if (typeof window !== "undefined") {
@@ -678,11 +875,14 @@ export function useAuthClient(): AuthClient {
     return new AuthClient();
   }
 
-  if (!globalAuthClient) {
-    globalAuthClient = new AuthClient();
+  // Reuse global client instance on browser
+  let client = sharedState.getClientInstance();
+  if (!client) {
+    client = new AuthClient();
+    sharedState.setClientInstance(client);
   }
 
-  return globalAuthClient;
+  return client;
 }
 
 export async function useAuthMiddleware(request: NextRequest): Promise<{
@@ -772,6 +972,19 @@ export function useAuthHandler() {
           result = await auth.getMe();
           break;
 
+        case "session-state":
+          if (request.method !== "GET") {
+            return NextResponse.json(
+              { error: "Method not allowed" },
+              { status: 405 },
+            );
+          }
+          result = {
+            authenticated: await auth.isAuthenticated(),
+            state: auth.getSessionSnapshot(),
+          };
+          break;
+
         default:
           return NextResponse.json(
             { error: "Invalid action", code: "INVALID_ACTION" },
@@ -781,7 +994,11 @@ export function useAuthHandler() {
 
       return NextResponse.json(result);
     } catch (error) {
-      const sanitized = sanitizeError(error);
+      const sanitized =
+        error instanceof AuthError
+          ? { message: error.message, code: error.code }
+          : { message: "An error occurred", code: "INTERNAL_ERROR" };
+
       const statusCode = error instanceof AuthError ? error.statusCode : 500;
 
       logger.error("Auth handler error", error);
@@ -799,5 +1016,14 @@ export function useAuthHandler() {
   };
 }
 
-export { AuthError, TokenExpiredError, InvalidTokenError, RefreshFailedError };
-export type { IAuthServer, IAuthClient, AuthContext };
+// Utility to get current shared state
+export function getSharedAuthState(): SessionStateSnapshot | null {
+  return sharedState.getState();
+}
+
+// Utility to subscribe to state changes
+export function subscribeToAuthState(
+  listener: (state: SessionStateSnapshot | null) => void,
+): () => void {
+  return sharedState.subscribe(listener);
+}
