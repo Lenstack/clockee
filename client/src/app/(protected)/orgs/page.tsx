@@ -14,7 +14,6 @@ export default async function OrganizationsPage() {
   const navItems = [
     { label: "Organizations", href: "/orgs" },
     { label: "Account", href: "/account" },
-    { label: "Settings", href: "/settings" },
   ];
 
   return (
