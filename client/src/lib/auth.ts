@@ -29,7 +29,11 @@ const CONFIG = {
   ME_CACHE_TTL_MS: 5 * 60 * 1000,
   SESSION_MAX_AGE: 24 * 60 * 60,
   API_TIMEOUT_MS: 10_000,
-  SESSION_SYNC_INTERVAL: 1000, // Check session state every second
+  // Smart polling configuration
+  SESSION_SYNC_INTERVAL_MIN: 5000, // Start at 5 seconds
+  SESSION_SYNC_INTERVAL_MAX: 30000, // Max 30 seconds
+  SESSION_SYNC_BACKOFF_MULTIPLIER: 1.5,
+  SESSION_SYNC_ACTIVE_ONLY: true, // Only sync when tab is active
 } as const;
 
 export const SESSION_CONFIG: SessionOptions = {
@@ -142,6 +146,9 @@ class SharedSessionState {
     (state: SessionStateSnapshot | null) => void
   >();
   private syncInterval: NodeJS.Timeout | null = null;
+  private currentSyncInterval: number = CONFIG.SESSION_SYNC_INTERVAL_MIN;
+  private lastSyncTime: number = 0;
+  private consecutiveUnchanged: number = 0;
 
   // Refresh promise management
   getRefreshPromise() {
@@ -163,8 +170,32 @@ class SharedSessionState {
 
   // Session state synchronization
   updateState(snapshot: SessionStateSnapshot | null) {
-    this.currentState = snapshot;
-    this.notifyListeners();
+    const hasChanged =
+      JSON.stringify(this.currentState) !== JSON.stringify(snapshot);
+
+    if (hasChanged) {
+      this.currentState = snapshot;
+      this.consecutiveUnchanged = 0;
+      this.currentSyncInterval = CONFIG.SESSION_SYNC_INTERVAL_MIN;
+      this.notifyListeners();
+      logger.debug("Session state updated", {
+        version: snapshot?.sessionVersion,
+      });
+    } else {
+      this.consecutiveUnchanged++;
+
+      // Exponential backoff when nothing changes
+      if (this.consecutiveUnchanged > 2) {
+        this.currentSyncInterval = Math.min(
+          this.currentSyncInterval * CONFIG.SESSION_SYNC_BACKOFF_MULTIPLIER,
+          CONFIG.SESSION_SYNC_INTERVAL_MAX,
+        );
+        logger.debug("Sync interval increased", {
+          interval: this.currentSyncInterval,
+          unchanged: this.consecutiveUnchanged,
+        });
+      }
+    }
   }
 
   getState(): SessionStateSnapshot | null {
@@ -190,13 +221,55 @@ class SharedSessionState {
   startSync(syncFn: () => Promise<void>) {
     if (typeof window === "undefined" || this.syncInterval) return;
 
-    this.syncInterval = setInterval(async () => {
+    const performSync = async () => {
+      // Skip sync if tab is not active (performance optimization)
+      if (CONFIG.SESSION_SYNC_ACTIVE_ONLY && document.hidden) {
+        logger.debug("Skipping sync - tab not active");
+        return;
+      }
+
+      const now = Date.now();
+      const timeSinceLastSync = now - this.lastSyncTime;
+
+      // Respect minimum interval
+      if (timeSinceLastSync < this.currentSyncInterval) {
+        return;
+      }
+
       try {
+        this.lastSyncTime = now;
         await syncFn();
       } catch (error) {
         logger.error("Session sync error", error);
+        // Reset interval on error to retry sooner
+        this.currentSyncInterval = CONFIG.SESSION_SYNC_INTERVAL_MIN;
       }
-    }, CONFIG.SESSION_SYNC_INTERVAL);
+    };
+
+    // Initial sync
+    performSync();
+
+    // Set up interval with minimum interval (actual sync respects currentSyncInterval)
+    this.syncInterval = setInterval(
+      performSync,
+      CONFIG.SESSION_SYNC_INTERVAL_MIN,
+    );
+
+    // Reset interval when tab becomes visible
+    if (CONFIG.SESSION_SYNC_ACTIVE_ONLY) {
+      document.addEventListener("visibilitychange", () => {
+        if (!document.hidden) {
+          this.currentSyncInterval = CONFIG.SESSION_SYNC_INTERVAL_MIN;
+          this.consecutiveUnchanged = 0;
+          performSync();
+        }
+      });
+    }
+
+    logger.info("Session sync started", {
+      interval: this.currentSyncInterval,
+      activeOnly: CONFIG.SESSION_SYNC_ACTIVE_ONLY,
+    });
   }
 
   stopSync() {
@@ -211,6 +284,9 @@ class SharedSessionState {
     this.clientInstance = null;
     this.currentState = null;
     this.stateListeners.clear();
+    this.currentSyncInterval = CONFIG.SESSION_SYNC_INTERVAL_MIN;
+    this.consecutiveUnchanged = 0;
+    this.lastSyncTime = 0;
     this.stopSync();
   }
 }
