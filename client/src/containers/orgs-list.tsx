@@ -1,4 +1,5 @@
 import { entities } from "@/generated/client";
+import { useAuthClient } from "@/lib/auth";
 import Image from "next/image";
 import Link from "next/link";
 
@@ -6,7 +7,17 @@ interface OrgsListProps {
   orgs: entities.Organization[];
 }
 
-export const OrgsList = ({ orgs }: OrgsListProps) => {
+export const OrgsList = async ({ orgs }: OrgsListProps) => {
+  const auth = useAuthClient();
+
+  const handleSwitchOrganization = async (organizationId: string) => {
+    /*
+    await client.authentication.SwitchOrganization({
+      organization_id: organizationId,
+    });
+    */
+  };
+
   return (
     <>
       {orgs.map((org) => (
@@ -31,6 +42,7 @@ export const OrgsList = ({ orgs }: OrgsListProps) => {
             <Link
               className="text-sm hover:underline"
               href={`/${org.Slug}/dashboard`}
+              onClick={() => handleSwitchOrganization(org.Id)}
             >
               Go to Dashboard
             </Link>
