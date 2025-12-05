@@ -23,8 +23,6 @@ export const AppDropdown = ({}: {}) => {
       router.push(PUBLIC_ROUTES.SIGN_IN);
     } catch (error) {
       console.error("Sign out failed:", error);
-      // You could show a toast here
-      alert("Failed to sign out. Please try again.");
     }
   };
   return (
@@ -39,10 +37,10 @@ export const AppDropdown = ({}: {}) => {
         <DropdownMenuLabel>My profile</DropdownMenuLabel>
         <DropdownMenuSeparator />
         <DropdownMenuItem>
-          <Link href="/account">Account Settings</Link>
+          <Link href="/account">Settings</Link>
         </DropdownMenuItem>
         <DropdownMenuItem>
-          <Link href="/orgs">Manage Organizations</Link>
+          <Link href="/orgs">Organizations</Link>
         </DropdownMenuItem>
         <DropdownMenuItem onClick={handleSignOut}>Sign Out</DropdownMenuItem>
       </DropdownMenuContent>
