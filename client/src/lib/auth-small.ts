@@ -110,6 +110,15 @@ export class Auth {
     return new Auth(session);
   }
 
+  async isAuthenticated(): Promise<boolean> {
+    try {
+      await this.tokenManager.getValidToken();
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   // Métodos de login
   async signIn(params: dto.SignInRequest) {
     const client = new Client(process.env.API_URL!, {});
