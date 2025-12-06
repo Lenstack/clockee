@@ -1,0 +1,94 @@
+"use server";
+
+import { Auth } from "@/lib/auth-small";
+import { dto } from "@/generated/client";
+import { redirect } from "next/navigation";
+
+export async function signInAction(params: dto.SignInRequest) {
+  try {
+    const auth = await Auth.getAuth();
+    const result = await auth.signIn(params);
+    return { success: true, data: result };
+  } catch (error) {
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : "Sign in failed",
+    };
+  }
+}
+
+export async function verifyMagicLinkAction(token: string) {
+  try {
+    const auth = await Auth.getAuth();
+    const result = await auth.verifyMagicLink(token);
+    return { success: true, data: result };
+  } catch (error) {
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : "Verification failed",
+    };
+  }
+}
+
+export async function signOutAction() {
+  try {
+    const auth = await Auth.getAuth();
+    await auth.signOut();
+    return { success: true };
+  } catch (error) {
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : "Sign out failed",
+    };
+  }
+}
+
+export async function getUserAction() {
+  try {
+    const auth = await Auth.getAuth();
+    const user = await auth.getUser();
+    return { success: true, data: user };
+  } catch (error) {
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : "Failed to get user",
+    };
+  }
+}
+
+export async function checkAuthAction() {
+  try {
+    const auth = await Auth.getAuth();
+    const isAuthenticated = await auth.isAuthenticated();
+    return { success: true, isAuthenticated };
+  } catch (error) {
+    return { success: false, isAuthenticated: false };
+  }
+}
+
+export async function requireAuthAction(redirectTo = "/sign-in") {
+  const auth = await Auth.getAuth();
+  if (!(await auth.isAuthenticated())) {
+    redirect(redirectTo);
+  }
+}
+
+export async function switchOrganizationAction(
+  params: dto.SwitchOrganizationRequest,
+) {
+  try {
+    const auth = await Auth.getAuth();
+    await auth.authentication.SwitchOrganization({
+      organization_id: params.organization_id,
+    });
+    return { success: true, error: null };
+  } catch (error) {
+    return {
+      success: false,
+      error:
+        error instanceof Error
+          ? error.message
+          : "Failed to switch organization",
+    };
+  }
+}
