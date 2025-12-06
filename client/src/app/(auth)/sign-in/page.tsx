@@ -1,5 +1,5 @@
 import { PUBLIC_ROUTES } from "@/constants/routes";
-import { MagicLinkSignInForm } from "@/forms/magic-link-sign-in";
+import { CredentialSignInForm } from "@/forms/credential-sign-in";
 import { SocialSignInForm } from "@/forms/social-sign-in";
 import Image from "next/image";
 import Link from "next/link";
@@ -27,7 +27,7 @@ export default function SignInPage() {
           </div>
 
           <div className="space-y-6">
-            <MagicLinkSignInForm />
+            <CredentialSignInForm />
           </div>
         </div>
         <div className="my-6 grid grid-cols-[1fr_auto_1fr] items-center gap-3">
