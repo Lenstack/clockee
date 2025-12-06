@@ -1,8 +1,16 @@
 import { AppHeader } from "@/components/app-header";
 import { Button } from "@/components/ui/button";
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
 import { OrgsList } from "@/containers/orgs-list";
 import { useAuthServer } from "@/lib/auth";
-import { Plus } from "lucide-react";
+import { Pen, Plus } from "lucide-react";
 import Link from "next/link";
 
 export default async function OrganizationsPage() {
@@ -34,7 +42,28 @@ export default async function OrganizationsPage() {
             <OrgsList orgs={organizations} />
           </div>
         ) : (
-          <div>No organizations found.</div>
+          <Empty>
+            <EmptyHeader>
+              <EmptyMedia variant="icon">
+                <Pen />
+              </EmptyMedia>
+              <EmptyTitle>No Organizations Yet</EmptyTitle>
+              <EmptyDescription>
+                You haven&apos;t created any organizations yet. Get started by
+                creating your first organization.
+              </EmptyDescription>
+            </EmptyHeader>
+            <EmptyContent>
+              <div className="flex gap-2">
+                <Link className="text-sm hover:underline" href={`/orgs/create`}>
+                  <Button>
+                    <Plus className="h-4 w-4" />
+                    Create Organization
+                  </Button>
+                </Link>
+              </div>
+            </EmptyContent>
+          </Empty>
         )}
       </div>
     </div>
