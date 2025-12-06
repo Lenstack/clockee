@@ -1,5 +1,4 @@
 import { PUBLIC_ROUTES } from "@/constants/routes";
-import { CredentialSignInForm } from "@/forms/credential-sign-in";
 import { MagicLinkSignInForm } from "@/forms/magic-link-sign-in";
 import { SocialSignInForm } from "@/forms/social-sign-in";
 import Image from "next/image";
