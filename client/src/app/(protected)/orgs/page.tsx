@@ -19,14 +19,9 @@ export default async function OrganizationsPage() {
     .getClient()
     .authentication.GetOrganizations();
 
-  const navItems = [
-    { label: "Organizations", href: "/orgs" },
-    { label: "Account", href: "/account" },
-  ];
-
   return (
     <div>
-      <AppHeader navItems={navItems} />
+      <AppHeader />
       <div className="pt-32 p-4">
         {organizations && organizations.length > 0 ? (
           <div className="grid border *:p-6 sm:grid-cols-2 lg:grid-cols-3">
