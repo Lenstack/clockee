@@ -12,9 +12,10 @@ export const OrgsList = ({ orgs }: OrgsListProps) => {
   const auth = useAuthClient();
 
   const handleSwitchOrganization = async (organizationId: string) => {
-    await auth.getClient().authentication.SwitchOrganization({
+    const response = await auth.getClient().authentication.SwitchOrganization({
       organization_id: organizationId,
     });
+    console.log(response);
   };
 
   return (
