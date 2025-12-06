@@ -12,7 +12,7 @@ export default function CallbackPage() {
   const { signInSocialCallback } = useAuthClient();
 
   useEffect(() => {
-    const provider = searchParams.get("provider") || "google";
+    const provider = searchParams.get("provider") || "google" || "discord";
     const code = searchParams.get("code");
     const state = searchParams.get("state");
     const error = searchParams.get("error");
