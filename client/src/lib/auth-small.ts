@@ -1,6 +1,5 @@
 import { getIronSession, IronSession } from "iron-session";
 import Client, { dto } from "@/generated/client";
-import { redirect } from "next/navigation";
 
 const SESSION_PASSWORD = process.env.SESSION_SECRET!;
 if (!SESSION_PASSWORD || SESSION_PASSWORD.length < 32) {
@@ -138,6 +137,7 @@ export class Auth {
 
   async requireAuth(redirectTo = "/sign-in") {
     if (!(await this.isAuthenticated())) {
+      const { redirect } = await import("next/navigation");
       redirect(redirectTo);
     }
   }
