@@ -1352,10 +1352,28 @@ export class AuthClient {
   magicLinkVerify = async (
     request: dto.MagicLinkVerifyRequest,
   ): Promise<dto.MagicLinkVerifyResponse> => {
-    return this.fetchAPI("/magic-link-verify", {
-      method: "POST",
-      body: JSON.stringify(request),
-    });
+    const response = await this.fetchAPI<dto.MagicLinkVerifyResponse>(
+      "/magic-link-verify",
+      {
+        method: "POST",
+        body: JSON.stringify(request),
+      },
+    );
+
+    if (response.access_token) {
+      this.setAccessToken(response.access_token);
+
+      sharedState.updateState({
+        accessToken: response.access_token,
+        refreshToken: response.refresh_token,
+        expiresAt: response.expires_at * 1000,
+        sessionVersion: 1,
+        lastActivity: Date.now(),
+        timestamp: Date.now(),
+      });
+    }
+
+    return response;
   };
 
   rejectInvitation = async (
@@ -1416,9 +1434,27 @@ export class AuthClient {
       state: request.state || "",
       error: request.error || "",
     }).toString();
-    return this.fetchAPI(`/sign-in-social-callback?${queryParams}`, {
-      method: "GET",
-    });
+    const response = await this.fetchAPI<dto.SignInSocialCallbackResponse>(
+      `/sign-in-social-callback?${queryParams}`,
+      {
+        method: "GET",
+      },
+    );
+
+    if (response.access_token) {
+      this.setAccessToken(response.access_token);
+
+      sharedState.updateState({
+        accessToken: response.access_token,
+        refreshToken: response.refresh_token,
+        expiresAt: response.expires_at * 1000,
+        sessionVersion: 1,
+        lastActivity: Date.now(),
+        timestamp: Date.now(),
+      });
+    }
+
+    return response;
   };
 
   switchOrganization = async (
