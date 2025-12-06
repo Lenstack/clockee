@@ -11,7 +11,7 @@ interface AppSidebarProps {
 export function AppSidebar({ navigationItems }: AppSidebarProps) {
   const [open, setOpen] = useState(true);
   return (
-    <aside className="md:my-24 space-y-8">
+    <aside className="py-32 w-full border-b bg-background/50 p-4 md:w-64 md:border-r">
       <Button variant="ghost" size="icon-sm" onClick={() => setOpen(!open)}>
         {open ? (
           <ToggleLeft className="w-6 h-6" />
