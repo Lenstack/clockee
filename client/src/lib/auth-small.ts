@@ -1,4 +1,3 @@
-// lib/auth.ts
 import { getIronSession, IronSession } from "iron-session";
 import Client, { dto } from "@/generated/client";
 import { redirect } from "next/navigation";
@@ -25,25 +24,19 @@ type SessionData = {
   expiresAt?: number;
 };
 
-// TokenManager ahora recibe y guarda la sesión completa
 class TokenManager {
   constructor(private session: IronSession<SessionData>) {}
 
   private async refresh(): Promise<string> {
     if (!this.session.refreshToken) throw new Error("No refresh token");
-
     const client = new Client(process.env.API_URL!, {});
     const res = await client.authentication.RefreshToken({
       refresh_token: this.session.refreshToken,
     });
-
     this.session.accessToken = res.access_token;
     this.session.refreshToken = res.refresh_token;
     this.session.expiresAt = res.expires_at * 1000;
-
-    // Guardamos la sesión aquí mismo
     await this.session.save();
-
     return res.access_token;
   }
 
@@ -51,16 +44,12 @@ class TokenManager {
     if (!this.session.accessToken || !this.session.expiresAt) {
       throw new Error("No session");
     }
-
     if (this.session.expiresAt <= Date.now()) {
       return await this.refresh();
     }
-
-    // Refresh en background si queda menos de 10 minutos
     if (this.session.expiresAt - Date.now() < 10 * 60 * 1000) {
       this.refresh().catch(() => {});
     }
-
     return this.session.accessToken;
   }
 
@@ -73,7 +62,6 @@ class TokenManager {
     this.session.accessToken = response.access_token;
     this.session.refreshToken = response.refresh_token;
     this.session.expiresAt = response.expires_at * 1000;
-    // No guardamos aquí — lo hace el método que llama (signIn, verifyMagicLink, etc.)
   }
 
   async destroy() {
@@ -83,13 +71,11 @@ class TokenManager {
     this.session.destroy();
   }
 
-  // Exponer la sesión solo si es necesario (opcional)
   get rawSession() {
     return this.session;
   }
 }
 
-// Auth class — versión final corregida
 export class Auth {
   private client: Client;
   private tokenManager: TokenManager;
@@ -101,7 +87,7 @@ export class Auth {
     });
   }
 
-  static async create(): Promise<Auth> {
+  static async getAuth(): Promise<Auth> {
     const { cookies } = await import("next/headers");
     const session = await getIronSession<SessionData>(
       await cookies(),
@@ -119,12 +105,11 @@ export class Auth {
     }
   }
 
-  // Métodos de login
   async signIn(params: dto.SignInRequest) {
     const client = new Client(process.env.API_URL!, {});
     const res = await client.authentication.SignIn(params);
     this.tokenManager.updateFromLogin(res);
-    await this.tokenManager.rawSession.save(); // Aquí sí guardamos
+    await this.tokenManager.rawSession.save();
     return res;
   }
 
@@ -152,14 +137,11 @@ export class Auth {
   }
 
   async requireAuth(redirectTo = "/sign-in") {
-    try {
-      await this.tokenManager.getValidToken();
-    } catch {
+    if (!(await this.isAuthenticated())) {
       redirect(redirectTo);
     }
   }
 
-  // Acceso directo a todos los servicios
   get agents() {
     return this.client.agents;
   }
