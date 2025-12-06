@@ -1,15 +1,6 @@
-// lib/auth/zero-cost-wrapper.ts
-// ============================================================================
-// NEXT.JS AUTH WRAPPER PARA BACKEND ENCORE GO - COSTO $0 - VERSIÓN COMPLETA
-// ============================================================================
-
 import { getIronSession, IronSession, SessionOptions } from "iron-session";
 import { NextRequest, NextResponse } from "next/server";
 import Client, { dto } from "@/generated/client";
-
-// ============================================================================
-// VALIDACIÓN DE ENTORNO
-// ============================================================================
 
 const validateEnvironment = () => {
   const secret = process.env.SESSION_SECRET;
@@ -28,19 +19,15 @@ const validateEnvironment = () => {
 
 validateEnvironment();
 
-// ============================================================================
-// CONFIGURACIÓN OPTIMIZADA PARA COSTO $0
-// ============================================================================
-
 const CONFIG = {
   TOKEN_EXPIRY_DAYS: 7,
   REFRESH_TOKEN_EXPIRY_DAYS: 30,
-  REFRESH_THRESHOLD_MS: 10 * 60 * 1000, // 10 minutos
-  ME_CACHE_TTL_MS: 24 * 60 * 60 * 1000, // 24 horas
-  ENABLE_AUTO_SYNC: false,
+  REFRESH_THRESHOLD_MS: 10 * 60 * 1000,
+  ME_CACHE_TTL_MS: 24 * 60 * 60 * 1000,
+  ENABLE_AUTO_SYNC: true,
   SYNC_ON_TAB_FOCUS: true,
   SYNC_ON_ACTION: true,
-  SESSION_MAX_AGE: 30 * 24 * 60 * 60, // 30 días
+  SESSION_MAX_AGE: 30 * 24 * 60 * 60,
   API_TIMEOUT_MS: 10_000,
 } as const;
 
@@ -48,9 +35,9 @@ export const SESSION_CONFIG: SessionOptions = {
   password: process.env.SESSION_SECRET!,
   cookieName: process.env.APP_NAME || "app_session",
   cookieOptions: {
-    secure: process.env.ENVIRONMENT === "production",
+    secure: process.env.NODE_ENV === "production",
     httpOnly: true,
-    sameSite: "strict" as const,
+    sameSite: "lax" as const,
     maxAge: CONFIG.SESSION_MAX_AGE,
     path: "/",
   },
@@ -81,10 +68,6 @@ type SessionStateSnapshot = {
   timestamp: number;
 };
 
-// ============================================================================
-// SHARED STATE - COORDINACIÓN SIN POLLING
-// ============================================================================
-
 class MinimalSharedState {
   private refreshPromise: Promise<dto.RefreshTokenResponse> | null = null;
   private clientInstance: AuthClient | null = null;
@@ -93,6 +76,7 @@ class MinimalSharedState {
     (state: SessionStateSnapshot | null) => void
   >();
   private manualSyncCallbacks = new Set<() => Promise<void>>();
+  private syncInterval: NodeJS.Timeout | null = null;
 
   getRefreshPromise() {
     return this.refreshPromise;
@@ -113,7 +97,6 @@ class MinimalSharedState {
   updateState(snapshot: SessionStateSnapshot | null) {
     const hasChanged =
       JSON.stringify(this.currentState) !== JSON.stringify(snapshot);
-
     if (hasChanged) {
       this.currentState = snapshot;
       this.notifyListeners();
@@ -156,25 +139,30 @@ class MinimalSharedState {
           });
         }
       };
-
       document.addEventListener("visibilitychange", handleVisibilityChange);
     }
 
-    logger.info("Manual sync triggers configured (no polling)", {
+    if (CONFIG.ENABLE_AUTO_SYNC) {
+      logger.info("Running initial sync on page load");
+      syncFn().catch((error) => {
+        logger.error("Initial sync failed", error);
+      });
+    }
+
+    logger.info("Manual sync triggers configured", {
       onTabFocus: CONFIG.SYNC_ON_TAB_FOCUS,
       onAction: CONFIG.SYNC_ON_ACTION,
+      autoSync: CONFIG.ENABLE_AUTO_SYNC,
     });
   }
 
   async triggerManualSync() {
     if (!CONFIG.SYNC_ON_ACTION) return;
-
     const promises = Array.from(this.manualSyncCallbacks).map((fn) =>
       fn().catch((error) => {
         logger.error("Manual sync callback failed", error);
       }),
     );
-
     await Promise.all(promises);
   }
 
@@ -184,14 +172,14 @@ class MinimalSharedState {
     this.currentState = null;
     this.stateListeners.clear();
     this.manualSyncCallbacks.clear();
+    if (this.syncInterval) {
+      clearInterval(this.syncInterval);
+      this.syncInterval = null;
+    }
   }
 }
 
 const sharedState = new MinimalSharedState();
-
-// ============================================================================
-// LOGGER
-// ============================================================================
 
 const logger = {
   info: (message: string, meta?: Record<string, unknown>) => {
@@ -214,10 +202,6 @@ const logger = {
     }
   },
 };
-
-// ============================================================================
-// ERRORES TIPADOS
-// ============================================================================
 
 export class AuthError extends Error {
   constructor(
@@ -252,10 +236,6 @@ export class RefreshFailedError extends AuthError {
   }
 }
 
-// ============================================================================
-// TOKEN MANAGER
-// ============================================================================
-
 class TokenManager {
   constructor(private session?: IronSession<SessionData>) {}
 
@@ -280,7 +260,6 @@ class TokenManager {
 
   getSessionSnapshot(): SessionStateSnapshot | null {
     if (!this.session) return null;
-
     return {
       accessToken: this.session.accessToken,
       refreshToken: this.session.refreshToken,
@@ -294,10 +273,8 @@ class TokenManager {
 
   syncFromSnapshot(snapshot: SessionStateSnapshot) {
     if (!this.session) return;
-
     const currentVersion = this.session.sessionVersion || 0;
     const snapshotVersion = snapshot.sessionVersion || 0;
-
     if (snapshotVersion >= currentVersion) {
       this.session.accessToken = snapshot.accessToken;
       this.session.refreshToken = snapshot.refreshToken;
@@ -305,7 +282,6 @@ class TokenManager {
       this.session.sessionVersion = snapshot.sessionVersion;
       this.session.userId = snapshot.userId;
       this.session.lastActivity = snapshot.lastActivity;
-
       logger.debug("Session synced from shared state", {
         version: snapshot.sessionVersion,
       });
@@ -317,42 +293,33 @@ class TokenManager {
     if (sharedSnapshot && this.session) {
       this.syncFromSnapshot(sharedSnapshot);
     }
-
     if (!this.hasValidTokens()) {
       logger.debug("Missing required session data");
       return "";
     }
-
     if (this.isTokenExpired()) {
       logger.warn("Token already expired");
       return await this.refresh();
     }
-
     const now = Date.now();
     if (this.session) {
       this.session.lastActivity = now;
     }
-
     if (!this.needsRefresh()) {
       logger.debug("Token still valid");
       return this.session!.accessToken!;
     }
-
     logger.info("Token needs refresh");
-
     const existingPromise = sharedState.getRefreshPromise();
     if (existingPromise) {
       logger.debug("Reusing existing refresh promise");
       const result = await existingPromise;
-
       const snapshot = sharedState.getState();
       if (snapshot && this.session) {
         this.syncFromSnapshot(snapshot);
       }
-
       return result.access_token;
     }
-
     return await this.refresh();
   }
 
@@ -361,10 +328,8 @@ class TokenManager {
       logger.warn("Cannot refresh: no refresh token");
       throw new InvalidTokenError();
     }
-
     const refreshPromise = this.performRefresh();
     sharedState.setRefreshPromise(refreshPromise);
-
     try {
       const result = await refreshPromise;
       return result.access_token;
@@ -376,19 +341,14 @@ class TokenManager {
   private async performRefresh(): Promise<dto.RefreshTokenResponse> {
     try {
       logger.info("Starting token refresh");
-
       const directClient = new Client(process.env.API_URL!, {});
       const response = await directClient.authentication.RefreshToken({
         refresh_token: this.session!.refreshToken!,
       });
-
       logger.info("Token refresh successful");
-
       this.updateSessionTokens(response);
       await this.session!.save();
-
       sharedState.updateState(this.getSessionSnapshot());
-
       return response;
     } catch (error) {
       logger.error("Token refresh failed", error);
@@ -400,13 +360,11 @@ class TokenManager {
 
   updateSessionTokens(response: dto.RefreshTokenResponse | dto.SignInResponse) {
     if (!this.session) return;
-
     this.session.accessToken = response.access_token;
     this.session.refreshToken = response.refresh_token;
     this.session.expiresAt = response.expires_at * 1000;
     this.session.lastActivity = Date.now();
     this.session.sessionVersion = (this.session.sessionVersion || 0) + 1;
-
     sharedState.updateState(this.getSessionSnapshot());
   }
 
@@ -420,7 +378,6 @@ class TokenManager {
     this.session.userId = undefined;
     this.session.lastActivity = undefined;
     this.session.destroy();
-
     sharedState.updateState(null);
   }
 
@@ -432,13 +389,9 @@ class TokenManager {
 
   async updateMeCache(data: dto.MeResponse) {
     if (!this.session) return;
-    this.session.meCache = {
-      data,
-      timestamp: Date.now(),
-    };
+    this.session.meCache = { data, timestamp: Date.now() };
     this.session.userId = data.user?.Id;
     await this.session.save();
-
     sharedState.updateState(this.getSessionSnapshot());
   }
 
@@ -446,10 +399,6 @@ class TokenManager {
     return this.session?.meCache?.data || null;
   }
 }
-
-// ============================================================================
-// AUTH SERVER
-// ============================================================================
 
 export class AuthServer {
   private client: Client;
@@ -460,11 +409,9 @@ export class AuthServer {
     private session?: IronSession<SessionData>,
   ) {
     this.tokenManager = new TokenManager(session);
-
     this.client = new Client(process.env.API_URL!, {
       auth: async () => this.tokenManager.ensureValidToken(),
     });
-
     if (session) {
       const snapshot = this.tokenManager.getSessionSnapshot();
       if (snapshot) {
@@ -948,13 +895,11 @@ export class AuthServer {
       logger.info("Sign in attempt");
       const directClient = new Client(process.env.API_URL!, {});
       const response = await directClient.authentication.SignIn(request);
-
       if (this.session) {
         this.tokenManager.updateSessionTokens(response);
         await this.session.save();
         logger.info("Sign in successful, session created");
       }
-
       return response;
     } catch (error) {
       logger.error("Sign in failed", error);
@@ -965,16 +910,13 @@ export class AuthServer {
   async signOut(request?: dto.SignOutRequest): Promise<dto.SignOutResponse> {
     try {
       logger.info("Sign out attempt");
-
       const signOutRequest: dto.SignOutRequest = request || {
         access_token: this.session?.accessToken || "",
         refresh_token: this.session?.refreshToken || "",
       };
-
       const response = await this.client.authentication.SignOut(signOutRequest);
       this.tokenManager.clearSession();
       logger.info("Session destroyed");
-
       return response;
     } catch (error) {
       logger.error("Sign out failed", error);
@@ -989,12 +931,10 @@ export class AuthServer {
     try {
       logger.info("Manual token refresh");
       const response = await this.client.authentication.RefreshToken(request);
-
       if (this.session) {
         this.tokenManager.updateSessionTokens(response);
         await this.session.save();
       }
-
       return response;
     } catch (error) {
       logger.error("Manual token refresh failed", error);
@@ -1008,11 +948,9 @@ export class AuthServer {
         logger.debug("Not authenticated: missing tokens");
         return false;
       }
-
       const token = await this.tokenManager.ensureValidToken();
       const isAuth = !!token;
       logger.debug("Authentication check", { isAuthenticated: isAuth });
-
       return isAuth;
     } catch (error) {
       logger.error("Authentication check failed", error);
@@ -1025,16 +963,13 @@ export class AuthServer {
       if (!(await this.isAuthenticated())) {
         return null;
       }
-
       if (!forceRefresh && this.tokenManager.isMeCacheValid()) {
         logger.debug("Returning cached /me data (24h cache)");
         return this.tokenManager.getCachedMe();
       }
-
       logger.debug("Fetching fresh /me from Encore Go");
       const meData = await this.client.authentication.Me();
       await this.tokenManager.updateMeCache(meData);
-
       return meData;
     } catch (error) {
       logger.error("Failed to get user data", error);
@@ -1069,21 +1004,20 @@ export class AuthServer {
   }
 }
 
-// ============================================================================
-// AUTH CLIENT
-// ============================================================================
-
 export class AuthClient {
   private readonly baseUrl = "/api/auth";
   private abortControllers = new Map<string, AbortController>();
   private client: Client;
   private currentAccessToken: string = "";
   private unsubscribe?: () => void;
+  private initialSyncPromise: Promise<void> | null = null;
+  private syncAttempted = false;
 
   constructor() {
     const apiUrl = process.env.API_URL || "/api";
     this.client = new Client(apiUrl, {
       auth: async () => {
+        await this.ensureInitialSync();
         const state = sharedState.getState();
         if (state?.accessToken) {
           this.currentAccessToken = state.accessToken;
@@ -1093,6 +1027,8 @@ export class AuthClient {
     });
 
     if (typeof window !== "undefined") {
+      this.initialSyncPromise = this.syncInitialState();
+
       this.unsubscribe = sharedState.subscribe((state) => {
         if (state?.accessToken) {
           this.currentAccessToken = state.accessToken;
@@ -1108,14 +1044,50 @@ export class AuthClient {
             authenticated: boolean;
             state?: SessionStateSnapshot;
           }>("/session-state", { method: "GET" });
-
           if (result.state) {
             sharedState.updateState(result.state);
+          } else {
+            sharedState.updateState(null);
           }
         } catch (error) {
           logger.debug("Background sync failed", { error });
         }
       });
+    }
+  }
+
+  private async syncInitialState(): Promise<void> {
+    if (this.syncAttempted) return;
+    this.syncAttempted = true;
+
+    try {
+      logger.info("Syncing initial session state from server");
+      const result = await this.fetchAPI<{
+        authenticated: boolean;
+        state?: SessionStateSnapshot;
+      }>("/session-state", { method: "GET" });
+
+      if (result.authenticated && result.state) {
+        sharedState.updateState(result.state);
+        this.currentAccessToken = result.state.accessToken || "";
+        logger.info("Initial session state synced successfully", {
+          version: result.state.sessionVersion,
+        });
+      } else {
+        logger.debug("No active session found on server");
+        sharedState.updateState(null);
+      }
+    } catch (error) {
+      logger.error("Failed to sync initial session state", error);
+      sharedState.updateState(null);
+    } finally {
+      this.initialSyncPromise = null;
+    }
+  }
+
+  private async ensureInitialSync(): Promise<void> {
+    if (this.initialSyncPromise) {
+      await this.initialSyncPromise;
     }
   }
 
@@ -1138,9 +1110,7 @@ export class AuthClient {
   ): Promise<T> {
     const requestId = `${endpoint}-${Date.now()}`;
     const controller = new AbortController();
-
     this.abortControllers.set(requestId, controller);
-
     const timeoutId = setTimeout(
       () => controller.abort(),
       CONFIG.API_TIMEOUT_MS,
@@ -1160,10 +1130,10 @@ export class AuthClient {
       clearTimeout(timeoutId);
 
       if (!response.ok) {
-        const error = await response
-          .json()
-          .catch(() => ({ message: "Request failed", code: "UNKNOWN_ERROR" }));
-
+        const error = await response.json().catch(() => ({
+          message: "Request failed",
+          code: "UNKNOWN_ERROR",
+        }));
         throw new AuthError(
           error.message || "Request failed",
           error.code || "API_ERROR",
@@ -1174,11 +1144,9 @@ export class AuthClient {
       return response.json();
     } catch (error) {
       clearTimeout(timeoutId);
-
       if (error instanceof Error && error.name === "AbortError") {
         throw new AuthError("Request timeout", "TIMEOUT", 408);
       }
-
       throw error;
     } finally {
       this.abortControllers.delete(requestId);
@@ -1191,9 +1159,7 @@ export class AuthClient {
   ): Promise<dto.AcceptInvitationResponse> => {
     return this.fetchAPI(
       `/accept-invitation?organization_id=${encodeURIComponent(organizationId)}&invitation_id=${encodeURIComponent(invitationId)}`,
-      {
-        method: "POST",
-      },
+      { method: "POST" },
     );
   };
 
@@ -1203,9 +1169,7 @@ export class AuthClient {
   ): Promise<dto.CancelInvitationResponse> => {
     return this.fetchAPI(
       `/cancel-invitation?organization_id=${encodeURIComponent(organizationId)}&invitation_id=${encodeURIComponent(invitationId)}`,
-      {
-        method: "POST",
-      },
+      { method: "POST" },
     );
   };
 
@@ -1224,10 +1188,7 @@ export class AuthClient {
   ): Promise<dto.CreateInvitationResponse> => {
     return this.fetchAPI(
       `/create-invitation?organization_id=${encodeURIComponent(organizationId)}`,
-      {
-        method: "POST",
-        body: JSON.stringify(request),
-      },
+      { method: "POST", body: JSON.stringify(request) },
     );
   };
 
@@ -1246,9 +1207,7 @@ export class AuthClient {
   ): Promise<dto.DeleteMemberResponse> => {
     return this.fetchAPI(
       `/delete-member?organization_id=${encodeURIComponent(organizationId)}&member_id=${encodeURIComponent(memberId)}`,
-      {
-        method: "DELETE",
-      },
+      { method: "DELETE" },
     );
   };
 
@@ -1257,9 +1216,7 @@ export class AuthClient {
   ): Promise<dto.DeleteOrganizationResponse> => {
     return this.fetchAPI(
       `/delete-organization?organization_id=${encodeURIComponent(organizationId)}`,
-      {
-        method: "DELETE",
-      },
+      { method: "DELETE" },
     );
   };
 
@@ -1268,16 +1225,12 @@ export class AuthClient {
   ): Promise<dto.DeleteSessionResponse> => {
     return this.fetchAPI(
       `/delete-session?session_id=${encodeURIComponent(sessionId)}`,
-      {
-        method: "DELETE",
-      },
+      { method: "DELETE" },
     );
   };
 
   disableTwoFactor = async (): Promise<dto.DisableTwoFactorResponse> => {
-    return this.fetchAPI("/disable-two-factor", {
-      method: "POST",
-    });
+    return this.fetchAPI("/disable-two-factor", { method: "POST" });
   };
 
   enableTwoFactor = async (
@@ -1299,9 +1252,7 @@ export class AuthClient {
   };
 
   generateBackupCodes = async (): Promise<dto.GenerateBackupCodesResponse> => {
-    return this.fetchAPI("/generate-backup-codes", {
-      method: "POST",
-    });
+    return this.fetchAPI("/generate-backup-codes", { method: "POST" });
   };
 
   getInvitations = async (
@@ -1309,9 +1260,7 @@ export class AuthClient {
   ): Promise<dto.GetInvitationsResponse> => {
     return this.fetchAPI(
       `/get-invitations?organization_id=${encodeURIComponent(organizationId)}`,
-      {
-        method: "GET",
-      },
+      { method: "GET" },
     );
   };
 
@@ -1320,9 +1269,7 @@ export class AuthClient {
   ): Promise<dto.GetMembersResponse> => {
     return this.fetchAPI(
       `/get-members?organization_id=${encodeURIComponent(organizationId)}`,
-      {
-        method: "GET",
-      },
+      { method: "GET" },
     );
   };
 
@@ -1331,22 +1278,16 @@ export class AuthClient {
   ): Promise<dto.GetOrganizationResponse> => {
     return this.fetchAPI(
       `/get-organization?organization_id=${encodeURIComponent(organizationId)}`,
-      {
-        method: "GET",
-      },
+      { method: "GET" },
     );
   };
 
   getOrganizations = async (): Promise<dto.GetOrganizationsResponse> => {
-    return this.fetchAPI("/get-organizations", {
-      method: "GET",
-    });
+    return this.fetchAPI("/get-organizations", { method: "GET" });
   };
 
   getSessions = async (): Promise<dto.GetSessionsResponse> => {
-    return this.fetchAPI("/get-sessions", {
-      method: "GET",
-    });
+    return this.fetchAPI("/get-sessions", { method: "GET" });
   };
 
   magicLinkVerify = async (
@@ -1354,15 +1295,10 @@ export class AuthClient {
   ): Promise<dto.MagicLinkVerifyResponse> => {
     const response = await this.fetchAPI<dto.MagicLinkVerifyResponse>(
       "/magic-link-verify",
-      {
-        method: "POST",
-        body: JSON.stringify(request),
-      },
+      { method: "POST", body: JSON.stringify(request) },
     );
-
     if (response.access_token) {
       this.setAccessToken(response.access_token);
-
       sharedState.updateState({
         accessToken: response.access_token,
         refreshToken: response.refresh_token,
@@ -1372,7 +1308,6 @@ export class AuthClient {
         timestamp: Date.now(),
       });
     }
-
     return response;
   };
 
@@ -1382,9 +1317,7 @@ export class AuthClient {
   ): Promise<dto.RejectInvitationResponse> => {
     return this.fetchAPI(
       `/reject-invitation?organization_id=${encodeURIComponent(organizationId)}&invitation_id=${encodeURIComponent(invitationId)}`,
-      {
-        method: "POST",
-      },
+      { method: "POST" },
     );
   };
 
@@ -1436,14 +1369,10 @@ export class AuthClient {
     }).toString();
     const response = await this.fetchAPI<dto.SignInSocialCallbackResponse>(
       `/sign-in-social-callback?${queryParams}`,
-      {
-        method: "GET",
-      },
+      { method: "GET" },
     );
-
     if (response.access_token) {
       this.setAccessToken(response.access_token);
-
       sharedState.updateState({
         accessToken: response.access_token,
         refreshToken: response.refresh_token,
@@ -1453,7 +1382,6 @@ export class AuthClient {
         timestamp: Date.now(),
       });
     }
-
     return response;
   };
 
@@ -1473,10 +1401,7 @@ export class AuthClient {
   ): Promise<dto.UpdateMemberRoleResponse> => {
     return this.fetchAPI(
       `/update-member-role?organization_id=${encodeURIComponent(organizationId)}&member_id=${encodeURIComponent(memberId)}`,
-      {
-        method: "PATCH",
-        body: JSON.stringify(request),
-      },
+      { method: "PATCH", body: JSON.stringify(request) },
     );
   };
 
@@ -1486,10 +1411,7 @@ export class AuthClient {
   ): Promise<dto.UpdateOrganizationResponse> => {
     return this.fetchAPI(
       `/update-organization?organization_id=${encodeURIComponent(organizationId)}`,
-      {
-        method: "PUT",
-        body: JSON.stringify(request),
-      },
+      { method: "PUT", body: JSON.stringify(request) },
     );
   };
 
@@ -1523,10 +1445,8 @@ export class AuthClient {
       method: "POST",
       body: JSON.stringify(request),
     });
-
     if (response.access_token) {
       this.setAccessToken(response.access_token);
-
       sharedState.updateState({
         accessToken: response.access_token,
         refreshToken: response.refresh_token,
@@ -1536,7 +1456,6 @@ export class AuthClient {
         timestamp: Date.now(),
       });
     }
-
     return response;
   };
 
@@ -1545,17 +1464,13 @@ export class AuthClient {
       method: "POST",
       body: JSON.stringify({}),
     });
-
     this.clearAccessToken();
     sharedState.updateState(null);
-
     return response;
   };
 
   me = async (): Promise<dto.MeResponse> => {
-    return this.fetchAPI<dto.MeResponse>("/me", {
-      method: "GET",
-    });
+    return this.fetchAPI<dto.MeResponse>("/me", { method: "GET" });
   };
 
   refreshToken = async (
@@ -1606,15 +1521,10 @@ export class AuthClient {
   };
 }
 
-// ============================================================================
-// PUBLIC API
-// ============================================================================
-
 export const getSession = async (): Promise<IronSession<SessionData>> => {
   if (typeof window !== "undefined") {
     throw new Error("getSession can only be called on the server side");
   }
-
   const { cookies } = await import("next/headers");
   return getIronSession<SessionData>(await cookies(), SESSION_CONFIG);
 };
@@ -1625,7 +1535,6 @@ export async function useAuthServer(): Promise<AuthServer> {
       "useAuthServer can only be called on the server side. Use useAuthClient() for client-side operations.",
     );
   }
-
   const session = await getSession();
   return new AuthServer("server", session);
 }
@@ -1636,7 +1545,6 @@ export async function getAuthenticatedClient(): Promise<Client> {
       "getAuthenticatedClient can only be called on the server side",
     );
   }
-
   const auth = await useAuthServer();
   return auth.getClient();
 }
@@ -1647,7 +1555,6 @@ export async function getServiceClient<K extends keyof Client>(
   if (typeof window !== "undefined") {
     throw new Error("getServiceClient can only be called on the server side");
   }
-
   const client = await getAuthenticatedClient();
   return client[service];
 }
@@ -1659,7 +1566,6 @@ export async function requireAuth(request: NextRequest): Promise<{
 }> {
   const session = await getSession();
   const auth = new AuthServer("middleware", session);
-
   const authenticated = await auth.isAuthenticated();
 
   if (!authenticated) {
@@ -1667,7 +1573,10 @@ export async function requireAuth(request: NextRequest): Promise<{
       authenticated: false,
       session,
       response: NextResponse.json(
-        { error: "Unauthorized", code: "UNAUTHORIZED" },
+        {
+          error: "Unauthorized",
+          code: "UNAUTHORIZED",
+        },
         { status: 401 },
       ),
     };
@@ -1680,13 +1589,11 @@ export function useAuthClient(): AuthClient {
   if (typeof window === "undefined") {
     return new AuthClient();
   }
-
   let client = sharedState.getClientInstance();
   if (!client) {
     client = new AuthClient();
     sharedState.setClientInstance(client);
   }
-
   return client;
 }
 
@@ -1698,7 +1605,6 @@ export async function useAuthMiddleware(request: NextRequest): Promise<{
   const response = NextResponse.next();
   const session = await getSession();
   const authServer = new AuthServer("middleware", session);
-
   return { authServer, session, response };
 }
 
@@ -1707,405 +1613,338 @@ export function useAuthHandler() {
     try {
       const url = new URL(request.url);
       const action = url.pathname.split("/").pop();
-
       logger.debug(`API request: ${action}`, { method: request.method });
 
       const session = await getSession();
       const auth = new AuthServer("server", session);
-
       const queryMap = Object.fromEntries(url.searchParams.entries());
-      const bodyJson = request.method !== "GET" ? await request.json() : null;
+      const bodyJson =
+        request.method !== "GET"
+          ? await request.json().catch(() => null)
+          : null;
       const body = bodyJson || {};
       const params = { ...queryMap, ...body };
+
       let result: unknown;
 
       switch (action) {
         case "accept-invitation":
-          if (request.method !== "POST") {
+          if (request.method !== "POST")
             return NextResponse.json(
               { error: "Method not allowed" },
               { status: 405 },
             );
-          }
           result = await auth.acceptInvitation(
             params.organization_id,
             params.invitation_id,
           );
           break;
-
         case "cancel-invitation":
-          if (request.method !== "POST") {
+          if (request.method !== "POST")
             return NextResponse.json(
               { error: "Method not allowed" },
               { status: 405 },
             );
-          }
           result = await auth.cancelInvitation(
             params.organization_id,
             params.invitation_id,
           );
           break;
-
         case "change-password":
-          if (request.method !== "POST") {
+          if (request.method !== "POST")
             return NextResponse.json(
               { error: "Method not allowed" },
               { status: 405 },
             );
-          }
           result = await auth.changePassword(body);
           break;
-
         case "create-invitation":
-          if (request.method !== "POST") {
+          if (request.method !== "POST")
             return NextResponse.json(
               { error: "Method not allowed" },
               { status: 405 },
             );
-          }
           result = await auth.createInvitation(params.organization_id, body);
           break;
-
         case "create-organization":
-          if (request.method !== "POST") {
+          if (request.method !== "POST")
             return NextResponse.json(
               { error: "Method not allowed" },
               { status: 405 },
             );
-          }
           result = await auth.createOrganization(body);
           break;
-
         case "delete-member":
-          if (request.method !== "DELETE") {
+          if (request.method !== "DELETE")
             return NextResponse.json(
               { error: "Method not allowed" },
               { status: 405 },
             );
-          }
           result = await auth.deleteMember(
             params.organization_id,
             params.member_id,
           );
           break;
-
         case "delete-organization":
-          if (request.method !== "DELETE") {
+          if (request.method !== "DELETE")
             return NextResponse.json(
               { error: "Method not allowed" },
               { status: 405 },
             );
-          }
           result = await auth.deleteOrganization(params.organization_id);
           break;
-
         case "delete-session":
-          if (request.method !== "DELETE") {
+          if (request.method !== "DELETE")
             return NextResponse.json(
               { error: "Method not allowed" },
               { status: 405 },
             );
-          }
           result = await auth.deleteSession(params.session_id);
           break;
-
         case "disable-two-factor":
-          if (request.method !== "POST") {
+          if (request.method !== "POST")
             return NextResponse.json(
               { error: "Method not allowed" },
               { status: 405 },
             );
-          }
           result = await auth.disableTwoFactor();
           break;
-
         case "enable-two-factor":
-          if (request.method !== "POST") {
+          if (request.method !== "POST")
             return NextResponse.json(
               { error: "Method not allowed" },
               { status: 405 },
             );
-          }
           result = await auth.enableTwoFactor(body);
           break;
-
         case "forget-password":
-          if (request.method !== "POST") {
+          if (request.method !== "POST")
             return NextResponse.json(
               { error: "Method not allowed" },
               { status: 405 },
             );
-          }
           result = await auth.forgetPassword(body);
           break;
-
         case "generate-backup-codes":
-          if (request.method !== "POST") {
+          if (request.method !== "POST")
             return NextResponse.json(
               { error: "Method not allowed" },
               { status: 405 },
             );
-          }
           result = await auth.generateBackupCodes();
           break;
-
         case "get-invitations":
-          if (request.method !== "GET") {
+          if (request.method !== "GET")
             return NextResponse.json(
               { error: "Method not allowed" },
               { status: 405 },
             );
-          }
           result = await auth.getInvitations(params.organization_id);
           break;
-
         case "get-members":
-          if (request.method !== "GET") {
+          if (request.method !== "GET")
             return NextResponse.json(
               { error: "Method not allowed" },
               { status: 405 },
             );
-          }
           result = await auth.getMembers(params.organization_id);
           break;
-
         case "get-organization":
-          if (request.method !== "GET") {
+          if (request.method !== "GET")
             return NextResponse.json(
               { error: "Method not allowed" },
               { status: 405 },
             );
-          }
           result = await auth.getOrganization(params.organization_id);
           break;
-
         case "get-organizations":
-          if (request.method !== "GET") {
+          if (request.method !== "GET")
             return NextResponse.json(
               { error: "Method not allowed" },
               { status: 405 },
             );
-          }
           result = await auth.getOrganizations();
           break;
-
         case "get-sessions":
-          if (request.method !== "GET") {
+          if (request.method !== "GET")
             return NextResponse.json(
               { error: "Method not allowed" },
               { status: 405 },
             );
-          }
           result = await auth.getSessions();
           break;
-
         case "magic-link-verify":
-          if (request.method !== "POST") {
+          if (request.method !== "POST")
             return NextResponse.json(
               { error: "Method not allowed" },
               { status: 405 },
             );
-          }
           result = await auth.magicLinkVerify(body);
           break;
-
         case "reject-invitation":
-          if (request.method !== "POST") {
+          if (request.method !== "POST")
             return NextResponse.json(
               { error: "Method not allowed" },
               { status: 405 },
             );
-          }
           result = await auth.rejectInvitation(
             params.organization_id,
             params.invitation_id,
           );
           break;
-
         case "reset-password":
-          if (request.method !== "POST") {
+          if (request.method !== "POST")
             return NextResponse.json(
               { error: "Method not allowed" },
               { status: 405 },
             );
-          }
           result = await auth.resetPassword(body);
           break;
-
         case "send-email-verification":
-          if (request.method !== "POST") {
+          if (request.method !== "POST")
             return NextResponse.json(
               { error: "Method not allowed" },
               { status: 405 },
             );
-          }
           result = await auth.sendEmailVerification(body);
           break;
-
         case "sign-in-magic-link":
-          if (request.method !== "POST") {
+          if (request.method !== "POST")
             return NextResponse.json(
               { error: "Method not allowed" },
               { status: 405 },
             );
-          }
           result = await auth.signInMagicLink(body);
           break;
-
         case "sign-in-social":
-          if (request.method !== "POST") {
+          if (request.method !== "POST")
             return NextResponse.json(
               { error: "Method not allowed" },
               { status: 405 },
             );
-          }
           result = await auth.signInSocial(body);
           break;
-
         case "sign-in-social-callback":
-          if (request.method !== "GET") {
+          if (request.method !== "GET")
             return NextResponse.json(
               { error: "Method not allowed" },
               { status: 405 },
             );
-          }
           result = await auth.signInSocialCallback(params.provider, {
             code: params.code,
             state: params.state,
             error: params.error,
           });
           break;
-
         case "switch-organization":
-          if (request.method !== "POST") {
+          if (request.method !== "POST")
             return NextResponse.json(
               { error: "Method not allowed" },
               { status: 405 },
             );
-          }
           result = await auth.switchOrganization(body);
           break;
-
         case "update-member-role":
-          if (request.method !== "PATCH") {
+          if (request.method !== "PATCH")
             return NextResponse.json(
               { error: "Method not allowed" },
               { status: 405 },
             );
-          }
           result = await auth.updateMemberRole(
             params.organization_id,
             params.member_id,
             body,
           );
           break;
-
         case "update-organization":
-          if (request.method !== "PUT") {
+          if (request.method !== "PUT")
             return NextResponse.json(
               { error: "Method not allowed" },
               { status: 405 },
             );
-          }
           result = await auth.updateOrganization(params.organization_id, body);
           break;
-
         case "verify-email":
-          if (request.method !== "POST") {
+          if (request.method !== "POST")
             return NextResponse.json(
               { error: "Method not allowed" },
               { status: 405 },
             );
-          }
           result = await auth.verifyEmail(body);
           break;
-
         case "verify-two-factor":
-          if (request.method !== "POST") {
+          if (request.method !== "POST")
             return NextResponse.json(
               { error: "Method not allowed" },
               { status: 405 },
             );
-          }
           result = await auth.verifyTwoFactor(body);
           break;
-
         case "sign-up":
-          if (request.method !== "POST") {
+          if (request.method !== "POST")
             return NextResponse.json(
               { error: "Method not allowed" },
               { status: 405 },
             );
-          }
           result = await auth.signUp(body);
           break;
-
         case "sign-in":
-          if (request.method !== "POST") {
+          if (request.method !== "POST")
             return NextResponse.json(
               { error: "Method not allowed" },
               { status: 405 },
             );
-          }
           result = await auth.signIn(body);
           break;
-
         case "sign-out":
-          if (request.method !== "POST") {
+          if (request.method !== "POST")
             return NextResponse.json(
               { error: "Method not allowed" },
               { status: 405 },
             );
-          }
           result = await auth.signOut();
           break;
-
         case "refresh-token":
-          if (request.method !== "POST") {
+          if (request.method !== "POST")
             return NextResponse.json(
               { error: "Method not allowed" },
               { status: 405 },
             );
-          }
           result = await auth.refreshToken(body);
           break;
-
         case "is-authenticated":
-          if (request.method !== "GET") {
+          if (request.method !== "GET")
             return NextResponse.json(
               { error: "Method not allowed" },
               { status: 405 },
             );
-          }
           result = { authenticated: await auth.isAuthenticated() };
           break;
-
         case "me":
-          if (request.method !== "GET") {
+          if (request.method !== "GET")
             return NextResponse.json(
               { error: "Method not allowed" },
               { status: 405 },
             );
-          }
           result = await auth.getMe();
           break;
-
         case "session-state":
-          if (request.method !== "GET") {
+          if (request.method !== "GET")
             return NextResponse.json(
               { error: "Method not allowed" },
               { status: 405 },
             );
-          }
           result = {
             authenticated: await auth.isAuthenticated(),
             state: auth.getSessionSnapshot(),
           };
           break;
-
         default:
           return NextResponse.json(
-            { error: "Invalid action", code: "INVALID_ACTION" },
+            {
+              error: "Invalid action",
+              code: "INVALID_ACTION",
+            },
             { status: 400 },
           );
       }
@@ -2116,13 +1955,13 @@ export function useAuthHandler() {
         error instanceof AuthError
           ? { message: error.message, code: error.code }
           : { message: "An error occurred", code: "INTERNAL_ERROR" };
-
       const statusCode = error instanceof AuthError ? error.statusCode : 500;
-
       logger.error("Auth handler error", error);
-
       return NextResponse.json(
-        { error: sanitized.message, code: sanitized.code },
+        {
+          error: sanitized.message,
+          code: sanitized.code,
+        },
         { status: statusCode },
       );
     }
