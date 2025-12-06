@@ -33,8 +33,9 @@ export default async function OrganizationsPage() {
             <div className="flex flex-col gap-4 md:not-nth-[3n]:border-r border-b">
               <div className="flex items-center justify-center h-full gap-2">
                 <Link className="text-sm hover:underline" href={`/orgs/create`}>
-                  <Button variant="ghost">
+                  <Button>
                     <Plus className="h-4 w-4" />
+                    Create Organization
                   </Button>
                 </Link>
               </div>
