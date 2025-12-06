@@ -1,6 +1,5 @@
 // lib/auth.ts
 import { getIronSession, IronSession } from "iron-session";
-import { cookies } from "next/headers";
 import Client, { dto } from "@/generated/client";
 import { redirect } from "next/navigation";
 
@@ -103,6 +102,7 @@ export class Auth {
   }
 
   static async create(): Promise<Auth> {
+    const { cookies } = await import("next/headers");
     const session = await getIronSession<SessionData>(
       await cookies(),
       sessionOptions,
