@@ -17,6 +17,21 @@ export async function signInAction(params: dto.SignInRequest) {
   }
 }
 
+export async function signInMagicLinkAction(
+  params: dto.SignInMagicLinkRequest,
+) {
+  try {
+    const auth = await Auth.create();
+    const result = await auth.signInMagicLink(params);
+    return { success: true, data: result };
+  } catch (error) {
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : "Sign in failed",
+    };
+  }
+}
+
 export async function signInSocialAction(params: dto.SignInSocialRequest) {
   try {
     const auth = await Auth.create();
