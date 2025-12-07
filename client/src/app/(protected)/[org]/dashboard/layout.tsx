@@ -13,7 +13,7 @@ export default async function DashboardLayout({
 
   const navItems = [{ label: "Organizations", href: `/orgs` }];
 
-  const asideItems = [
+  const sidebarItems = [
     {
       label: "Dashboard",
       href: `/${org}/dashboard`,
@@ -71,7 +71,7 @@ export default async function DashboardLayout({
     <div className="h-screen flex flex-col">
       <AppHeader navItems={navItems} />
       <div className="flex flex-1 flex-col md:flex-row">
-        <AppSidebar navigationItems={asideItems} />
+        <AppSidebar sidebarItems={sidebarItems} />
         <main>{children}</main>
       </div>
     </div>
