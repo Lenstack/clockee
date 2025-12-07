@@ -1,23 +1,22 @@
 "use client";
 
+import { signInSocialAction } from "@/actions/auth-actions";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
-import { useAuthClient } from "@/lib/auth";
 
 export const SocialSignInForm = () => {
   const handleSocialSignIn = async (
     provider: "google" | "microsoft" | "discord",
   ) => {
     try {
-      const { signInSocial } = useAuthClient();
-      const response = await signInSocial({
+      const response = await signInSocialAction({
         provider,
       });
 
       toast.success(`Redirecting to ${provider}...`);
 
       if (response) {
-        window.location.href = response.redirect_url;
+        window.location.href = response.data?.redirect_url || "";
       }
     } catch (error: any) {
       console.error(`Social sign-in error (${provider}):`, error);

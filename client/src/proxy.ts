@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { PUBLIC_ROUTES } from "@/constants/routes";
-import { useAuthMiddleware } from "@/lib/auth";
+import { isAuthenticatedAction } from "@/actions/auth-actions";
 
 const PROTECTED_PREFIXES = [
   "/orgs",
@@ -14,14 +14,13 @@ const PROTECTED_PREFIXES = [
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  const { authServer, response } = await useAuthMiddleware(request);
+  const isAuthenticated = await isAuthenticatedAction();
 
   if (
     PROTECTED_PREFIXES.some((rule) =>
       rule instanceof RegExp ? rule.test(pathname) : pathname.startsWith(rule),
     )
   ) {
-    const isAuthenticated = await authServer.isAuthenticated();
     if (!isAuthenticated) {
       const signInUrl = new URL(PUBLIC_ROUTES.SIGN_IN, request.url);
       signInUrl.searchParams.set("redirect", pathname);
@@ -29,7 +28,7 @@ export async function proxy(request: NextRequest) {
     }
   }
 
-  return response;
+  return NextResponse.next();
 }
 
 export const config = {

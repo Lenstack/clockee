@@ -17,6 +17,19 @@ export async function signInAction(params: dto.SignInRequest) {
   }
 }
 
+export async function signInSocialAction(params: dto.SignInSocialRequest) {
+  try {
+    const auth = await Auth.create();
+    const result = await auth.signInSocial(params);
+    return { success: true, data: result };
+  } catch (error) {
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : "Sign in failed",
+    };
+  }
+}
+
 export async function verifyMagicLinkAction(token: string) {
   try {
     const auth = await Auth.create();
@@ -70,6 +83,15 @@ export async function requireAuthAction(redirectTo = "/sign-in") {
   const auth = await Auth.create();
   if (!(await auth.isAuthenticated())) {
     redirect(redirectTo);
+  }
+}
+
+export async function isAuthenticatedAction() {
+  try {
+    const auth = await Auth.create();
+    return await auth.isAuthenticated();
+  } catch (error) {
+    return false;
   }
 }
 

@@ -336,6 +336,14 @@ export class Auth {
     return response;
   }
 
+  async signInSocial(
+    params: dto.SignInSocialRequest,
+  ): Promise<dto.SignInSocialResponse> {
+    const client = new Client(API_URL, {});
+    const response = await client.authentication.SignInSocial(params);
+    return response;
+  }
+
   async signInSocialCallback(
     provider: string,
     request: dto.SignInSocialCallbackRequest,

@@ -9,15 +9,13 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty";
 import { OrgsList } from "@/containers/orgs-list";
-import { useAuthServer } from "@/lib/auth";
+import { Auth } from "@/lib/auth-small";
 import { Pen, Plus } from "lucide-react";
 import Link from "next/link";
 
 export default async function OrganizationsPage() {
-  const auth = await useAuthServer();
-  const { organizations } = await auth
-    .getClient()
-    .authentication.GetOrganizations();
+  const auth = await Auth.create();
+  const { organizations } = await auth.authentication.GetOrganizations();
 
   return (
     <div>

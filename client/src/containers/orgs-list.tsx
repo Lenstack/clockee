@@ -1,6 +1,6 @@
 "use client";
+import { switchOrganizationAction } from "@/actions/auth-actions";
 import { entities } from "@/generated/client";
-import { useAuthClient } from "@/lib/auth";
 import Image from "next/image";
 import Link from "next/link";
 
@@ -9,10 +9,8 @@ interface OrgsListProps {
 }
 
 export const OrgsList = ({ orgs }: OrgsListProps) => {
-  const auth = useAuthClient();
-
   const handleSwitchOrganization = async (organizationId: string) => {
-    const response = await auth.getClient().authentication.SwitchOrganization({
+    const response = await switchOrganizationAction({
       organization_id: organizationId,
     });
     console.log(response);

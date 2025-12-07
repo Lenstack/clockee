@@ -1,5 +1,6 @@
 "use client";
 
+import { signInAction } from "@/actions/auth-actions";
 import { Button } from "@/components/ui/button";
 import {
   Form,
@@ -11,7 +12,6 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { PRIVATE_ROUTES } from "@/constants/routes";
-import { useAuthClient } from "@/lib/auth";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
@@ -40,8 +40,7 @@ export const CredentialSignInForm = () => {
 
   async function onSubmit(values: z.infer<typeof CredentialsSignInFormSchema>) {
     try {
-      const { signIn } = useAuthClient();
-      const response = await signIn({
+      const response = await signInAction({
         email: values.email,
         password: values.password,
         two_factor_code: "",
