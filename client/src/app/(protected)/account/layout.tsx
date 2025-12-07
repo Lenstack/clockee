@@ -18,6 +18,10 @@ export default async function AccountLayout({
       label: "Account",
       href: `/account`,
     },
+    {
+      label: "Profile",
+      href: `/account/profile`,
+    },
   ];
   return (
     <div className="h-screen flex flex-col">
