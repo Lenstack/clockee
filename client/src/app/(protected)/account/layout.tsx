@@ -13,7 +13,7 @@ export default async function AccountLayout({
 
   const navItems = [{ label: "Organizations", href: `/orgs` }];
 
-  const asideItems = [
+  const sidebarItems = [
     {
       label: "Account",
       href: `/account`,
@@ -27,7 +27,7 @@ export default async function AccountLayout({
     <div className="h-screen flex flex-col">
       <AppHeader navItems={navItems} />
       <div className="flex flex-1 flex-col md:flex-row">
-        <AppSidebar navigationItems={asideItems} />
+        <AppSidebar sidebarItems={sidebarItems} />
         <main>{children}</main>
       </div>
     </div>
