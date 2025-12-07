@@ -110,12 +110,36 @@ export async function isAuthenticatedAction() {
   }
 }
 
+export async function createOrganizationAction(
+  params: dto.CreateOrganizationRequest,
+) {
+  try {
+    const auth = await Auth.create();
+    const result = await auth.createOrganization(params);
+
+    return {
+      success: true,
+      data: result,
+      error: null,
+    };
+  } catch (error) {
+    return {
+      success: false,
+      data: null,
+      error:
+        error instanceof Error
+          ? error.message
+          : "Failed to create organization",
+    };
+  }
+}
+
 export async function switchOrganizationAction(
   params: dto.SwitchOrganizationRequest,
 ) {
   try {
     const auth = await Auth.create();
-    await auth.authentication.SwitchOrganization({
+    await auth.switchOrganization({
       organization_id: params.organization_id,
     });
     return { success: true, error: null };

@@ -1,5 +1,6 @@
 import { AppHeader } from "@/components/app-header";
 import { AppSidebar } from "@/components/app-sidebar";
+import { CreateOrganizationForm } from "@/forms/create-organization";
 
 export default function CreateOrganizationPage() {
   const sidebarItems = [{ label: "Organizations", href: `/orgs` }];
@@ -8,8 +9,8 @@ export default function CreateOrganizationPage() {
       <AppHeader />
       <div className="flex flex-1 flex-col md:flex-row">
         <AppSidebar sidebarItems={sidebarItems} />
-        <main className="flex-1 p-4">
-          <h1>Create Organization Page</h1>
+        <main className="flex-1 p-4 pt-32">
+          <CreateOrganizationForm />
         </main>
       </div>
     </div>
