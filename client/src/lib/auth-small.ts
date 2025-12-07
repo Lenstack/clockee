@@ -30,6 +30,7 @@ const SESSION_OPTIONS = {
 const CONFIG = {
   REFRESH_THRESHOLD_MS: 10 * 60 * 1000, // Refresh when 10min left
   ME_CACHE_TTL_MS: 24 * 60 * 60 * 1000, // Cache user data for 24h
+  BACKGROUND_CHECK_INTERVAL_MS: 60 * 1000, // Check every minute for refresh
 } as const;
 
 // ============================================================================
@@ -66,6 +67,8 @@ class SharedState {
   private refreshPromise: Promise<dto.RefreshTokenResponse> | null = null;
   private currentState: SessionSnapshot | null = null;
   private listeners = new Set<(state: SessionSnapshot | null) => void>();
+  private backgroundInterval: NodeJS.Timeout | null = null;
+  private refreshCallback: (() => Promise<void>) | null = null;
 
   private constructor() {}
 
@@ -100,10 +103,48 @@ class SharedState {
     return () => this.listeners.delete(fn);
   }
 
+  setRefreshCallback(callback: () => Promise<void>) {
+    this.refreshCallback = callback;
+  }
+
+  startBackgroundRefresh() {
+    if (typeof window === "undefined") return;
+    if (this.backgroundInterval) return;
+
+    this.backgroundInterval = setInterval(async () => {
+      const state = this.getState();
+      if (!state?.expiresAt) return;
+
+      const timeLeft = state.expiresAt - Date.now();
+
+      // If token needs refresh and we have a callback
+      if (
+        timeLeft > 0 &&
+        timeLeft <= CONFIG.REFRESH_THRESHOLD_MS &&
+        this.refreshCallback
+      ) {
+        try {
+          await this.refreshCallback();
+        } catch (error) {
+          console.error("[Auth] Background refresh failed:", error);
+        }
+      }
+    }, CONFIG.BACKGROUND_CHECK_INTERVAL_MS);
+  }
+
+  stopBackgroundRefresh() {
+    if (this.backgroundInterval) {
+      clearInterval(this.backgroundInterval);
+      this.backgroundInterval = null;
+    }
+  }
+
   reset() {
+    this.stopBackgroundRefresh();
     this.refreshPromise = null;
     this.currentState = null;
     this.listeners.clear();
+    this.refreshCallback = null;
   }
 }
 
