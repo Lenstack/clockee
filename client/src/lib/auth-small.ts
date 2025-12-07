@@ -1,18 +1,22 @@
 import { getIronSession, IronSession } from "iron-session";
 import Client, { dto } from "@/generated/client";
 
-// Validation
-const SESSION_PASSWORD = process.env.SESSION_SECRET!;
-if (!SESSION_PASSWORD || SESSION_PASSWORD.length < 32) {
+// ============================================================================
+// Configuration & Validation
+// ============================================================================
+
+const SESSION_SECRET = process.env.SESSION_SECRET!;
+const API_URL = process.env.API_URL!;
+
+if (!SESSION_SECRET || SESSION_SECRET.length < 32) {
   throw new Error("SESSION_SECRET must be at least 32 characters");
 }
-if (!process.env.API_URL) {
-  throw new Error("API_URL environment variable is required");
+if (!API_URL) {
+  throw new Error("API_URL is required");
 }
 
-// Configuration
-const sessionOptions = {
-  password: SESSION_PASSWORD,
+const SESSION_OPTIONS = {
+  password: SESSION_SECRET,
   cookieName: process.env.APP_NAME || "app_session",
   cookieOptions: {
     secure: process.env.NODE_ENV === "production",
@@ -24,24 +28,24 @@ const sessionOptions = {
 } as const;
 
 const CONFIG = {
-  REFRESH_THRESHOLD_MS: 10 * 60 * 1000,
-  ME_CACHE_TTL_MS: 24 * 60 * 60 * 1000,
-  SYNC_ON_TAB_FOCUS: true,
-  ENABLE_AUTO_SYNC: true,
+  REFRESH_THRESHOLD_MS: 10 * 60 * 1000, // Refresh when 10min left
+  ME_CACHE_TTL_MS: 24 * 60 * 60 * 1000, // Cache user data for 24h
 } as const;
 
+// ============================================================================
 // Types
+// ============================================================================
+
 type SessionData = {
   accessToken?: string;
   refreshToken?: string;
   expiresAt?: number;
   sessionVersion?: number;
+  userId?: string;
   meCache?: {
     data: dto.MeResponse;
     timestamp: number;
   };
-  userId?: string;
-  lastActivity?: number;
 };
 
 type SessionSnapshot = {
@@ -50,16 +54,27 @@ type SessionSnapshot = {
   expiresAt?: number;
   sessionVersion?: number;
   userId?: string;
-  lastActivity?: number;
   timestamp: number;
 };
 
-// Shared state for client-side synchronization
+// ============================================================================
+// Shared State (for client-side sync across tabs/windows)
+// ============================================================================
+
 class SharedState {
+  private static instance: SharedState;
   private refreshPromise: Promise<dto.RefreshTokenResponse> | null = null;
   private currentState: SessionSnapshot | null = null;
-  private stateListeners = new Set<(state: SessionSnapshot | null) => void>();
-  private syncCallbacks = new Set<() => Promise<void>>();
+  private listeners = new Set<(state: SessionSnapshot | null) => void>();
+
+  private constructor() {}
+
+  static getInstance(): SharedState {
+    if (!SharedState.instance) {
+      SharedState.instance = new SharedState();
+    }
+    return SharedState.instance;
+  }
 
   getRefreshPromise() {
     return this.refreshPromise;
@@ -70,74 +85,36 @@ class SharedState {
   }
 
   updateState(snapshot: SessionSnapshot | null) {
-    const hasChanged =
-      JSON.stringify(this.currentState) !== JSON.stringify(snapshot);
-    if (hasChanged) {
+    if (JSON.stringify(this.currentState) !== JSON.stringify(snapshot)) {
       this.currentState = snapshot;
-      this.notifyListeners();
+      this.listeners.forEach((fn) => fn(snapshot));
     }
   }
 
-  getState(): SessionSnapshot | null {
+  getState() {
     return this.currentState;
   }
 
-  subscribe(listener: (state: SessionSnapshot | null) => void) {
-    this.stateListeners.add(listener);
-    return () => this.stateListeners.delete(listener);
-  }
-
-  private notifyListeners() {
-    this.stateListeners.forEach((listener) => {
-      try {
-        listener(this.currentState);
-      } catch (error) {
-        console.error("State listener error:", error);
-      }
-    });
-  }
-
-  setupAutoSync(syncFn: () => Promise<void>) {
-    if (typeof window === "undefined") return;
-
-    this.syncCallbacks.add(syncFn);
-
-    if (CONFIG.SYNC_ON_TAB_FOCUS) {
-      const handleVisibilityChange = () => {
-        if (!document.hidden) {
-          syncFn().catch(() => {});
-        }
-      };
-      document.addEventListener("visibilitychange", handleVisibilityChange);
-    }
-
-    if (CONFIG.ENABLE_AUTO_SYNC) {
-      syncFn().catch(() => {});
-    }
-  }
-
-  async triggerSync() {
-    const promises = Array.from(this.syncCallbacks).map((fn) =>
-      fn().catch(() => {}),
-    );
-    await Promise.all(promises);
+  subscribe(fn: (state: SessionSnapshot | null) => void) {
+    this.listeners.add(fn);
+    return () => this.listeners.delete(fn);
   }
 
   reset() {
     this.refreshPromise = null;
     this.currentState = null;
-    this.stateListeners.clear();
-    this.syncCallbacks.clear();
+    this.listeners.clear();
   }
 }
 
-const sharedState = new SharedState();
+// ============================================================================
+// Token Manager (handles token lifecycle)
+// ============================================================================
 
-// Token Manager
 class TokenManager {
   constructor(private session: IronSession<SessionData>) {}
 
-  private hasValidTokens(): boolean {
+  private hasTokens(): boolean {
     return !!(
       this.session.accessToken &&
       this.session.refreshToken &&
@@ -145,107 +122,97 @@ class TokenManager {
     );
   }
 
-  private isTokenExpired(): boolean {
-    if (!this.session.expiresAt) return true;
-    return this.session.expiresAt <= Date.now();
+  private isExpired(): boolean {
+    return !this.session.expiresAt || this.session.expiresAt <= Date.now();
   }
 
   private needsRefresh(): boolean {
     if (!this.session.expiresAt) return false;
-    const expiresIn = this.session.expiresAt - Date.now();
-    return expiresIn > 0 && expiresIn <= CONFIG.REFRESH_THRESHOLD_MS;
+    const timeLeft = this.session.expiresAt - Date.now();
+    return timeLeft > 0 && timeLeft <= CONFIG.REFRESH_THRESHOLD_MS;
   }
 
   getSnapshot(): SessionSnapshot | null {
-    if (!this.session) return null;
+    if (!this.hasTokens()) return null;
     return {
       accessToken: this.session.accessToken,
       refreshToken: this.session.refreshToken,
       expiresAt: this.session.expiresAt,
       sessionVersion: this.session.sessionVersion,
       userId: this.session.userId,
-      lastActivity: this.session.lastActivity,
       timestamp: Date.now(),
     };
   }
 
-  syncFromSnapshot(snapshot: SessionSnapshot) {
-    if (!this.session) return;
-    const currentVersion = this.session.sessionVersion || 0;
-    const snapshotVersion = snapshot.sessionVersion || 0;
-    if (snapshotVersion >= currentVersion) {
-      this.session.accessToken = snapshot.accessToken;
-      this.session.refreshToken = snapshot.refreshToken;
-      this.session.expiresAt = snapshot.expiresAt;
-      this.session.sessionVersion = snapshot.sessionVersion;
-      this.session.userId = snapshot.userId;
-      this.session.lastActivity = snapshot.lastActivity;
-    }
-  }
-
   private async performRefresh(): Promise<dto.RefreshTokenResponse> {
-    const client = new Client(process.env.API_URL!, {});
+    const client = new Client(API_URL, {});
     const response = await client.authentication.RefreshToken({
       refresh_token: this.session.refreshToken!,
     });
 
+    // Update session
     this.session.accessToken = response.access_token;
     this.session.refreshToken = response.refresh_token;
     this.session.expiresAt = response.expires_at * 1000;
-    this.session.lastActivity = Date.now();
     this.session.sessionVersion = (this.session.sessionVersion || 0) + 1;
     await this.session.save();
 
-    sharedState.updateState(this.getSnapshot());
+    // Update shared state
+    SharedState.getInstance().updateState(this.getSnapshot());
     return response;
   }
 
   async getValidToken(): Promise<string> {
     // Sync from shared state first
-    const sharedSnapshot = sharedState.getState();
-    if (sharedSnapshot && this.session) {
-      this.syncFromSnapshot(sharedSnapshot);
+    const shared = SharedState.getInstance().getState();
+    if (shared) {
+      const currentVersion = this.session.sessionVersion || 0;
+      if ((shared.sessionVersion || 0) > currentVersion) {
+        this.session.accessToken = shared.accessToken;
+        this.session.refreshToken = shared.refreshToken;
+        this.session.expiresAt = shared.expiresAt;
+        this.session.sessionVersion = shared.sessionVersion;
+      }
     }
 
-    if (!this.hasValidTokens()) {
-      throw new Error("No session");
+    if (!this.hasTokens()) {
+      throw new Error("Not authenticated");
     }
 
-    if (this.isTokenExpired()) {
-      const existingPromise = sharedState.getRefreshPromise();
-      if (existingPromise) {
-        const result = await existingPromise;
-        const snapshot = sharedState.getState();
-        if (snapshot && this.session) {
-          this.syncFromSnapshot(snapshot);
-        }
+    // Token expired - must refresh
+    if (this.isExpired()) {
+      const existing = SharedState.getInstance().getRefreshPromise();
+      if (existing) {
+        const result = await existing;
         return result.access_token;
       }
-      const refreshPromise = this.performRefresh();
-      sharedState.setRefreshPromise(refreshPromise);
+
+      const promise = this.performRefresh();
+      SharedState.getInstance().setRefreshPromise(promise);
       try {
-        const result = await refreshPromise;
+        const result = await promise;
         return result.access_token;
       } finally {
-        sharedState.setRefreshPromise(null);
+        SharedState.getInstance().setRefreshPromise(null);
       }
     }
 
-    this.session.lastActivity = Date.now();
-
+    // Token expiring soon - refresh in background
     if (this.needsRefresh()) {
-      const existingPromise = sharedState.getRefreshPromise();
-      if (!existingPromise) {
-        const refreshPromise = this.performRefresh();
-        sharedState.setRefreshPromise(refreshPromise);
-        refreshPromise.finally(() => sharedState.setRefreshPromise(null));
+      const existing = SharedState.getInstance().getRefreshPromise();
+      if (!existing) {
+        const promise = this.performRefresh();
+        SharedState.getInstance().setRefreshPromise(promise);
+        promise.finally(() =>
+          SharedState.getInstance().setRefreshPromise(null),
+        );
       }
     }
 
     return this.session.accessToken!;
   }
 
-  updateFromLogin(
+  saveTokens(
     response:
       | dto.SignInResponse
       | dto.MagicLinkVerifyResponse
@@ -255,9 +222,8 @@ class TokenManager {
     this.session.accessToken = response.access_token;
     this.session.refreshToken = response.refresh_token;
     this.session.expiresAt = response.expires_at * 1000;
-    this.session.lastActivity = Date.now();
     this.session.sessionVersion = (this.session.sessionVersion || 0) + 1;
-    sharedState.updateState(this.getSnapshot());
+    SharedState.getInstance().updateState(this.getSnapshot());
   }
 
   async destroy() {
@@ -267,60 +233,66 @@ class TokenManager {
     this.session.sessionVersion = undefined;
     this.session.meCache = undefined;
     this.session.userId = undefined;
-    this.session.lastActivity = undefined;
     this.session.destroy();
-    sharedState.updateState(null);
-    sharedState.reset();
+    SharedState.getInstance().updateState(null);
   }
 
+  // User cache methods
   isMeCacheValid(): boolean {
     if (!this.session.meCache) return false;
-    const cacheAge = Date.now() - this.session.meCache.timestamp;
-    return cacheAge < CONFIG.ME_CACHE_TTL_MS;
+    return Date.now() - this.session.meCache.timestamp < CONFIG.ME_CACHE_TTL_MS;
   }
 
   async updateMeCache(data: dto.MeResponse) {
     this.session.meCache = { data, timestamp: Date.now() };
     this.session.userId = data.user?.Id;
     await this.session.save();
-    sharedState.updateState(this.getSnapshot());
   }
 
-  getCachedMe(): dto.MeResponse | null {
+  getCachedMe() {
     return this.session.meCache?.data || null;
   }
 
-  get rawSession() {
+  async clearMeCache() {
+    this.session.meCache = undefined;
+    await this.session.save();
+  }
+
+  getSession() {
     return this.session;
   }
 }
 
-// Main Auth Class (Server-side)
+// ============================================================================
+// Main Auth Class (Server-side only)
+// ============================================================================
+
 export class Auth {
   private client: Client;
   private tokenManager: TokenManager;
 
   private constructor(session: IronSession<SessionData>) {
     this.tokenManager = new TokenManager(session);
-    this.client = new Client(process.env.API_URL!, {
+    this.client = new Client(API_URL, {
       auth: () => this.tokenManager.getValidToken(),
     });
-    if (session) {
-      const snapshot = this.tokenManager.getSnapshot();
-      if (snapshot) {
-        sharedState.updateState(snapshot);
-      }
-    }
   }
 
-  static async getAuth(): Promise<Auth> {
+  /**
+   * Main entry point - call this to get Auth instance
+   */
+  static async create(): Promise<Auth> {
     const { cookies } = await import("next/headers");
     const session = await getIronSession<SessionData>(
       await cookies(),
-      sessionOptions,
+      SESSION_OPTIONS,
     );
     return new Auth(session);
   }
+
+  // ============================================================================
+  // Authentication Methods
+  // ============================================================================
 
   async isAuthenticated(): Promise<boolean> {
     try {
@@ -332,69 +304,77 @@ export class Auth {
   }
 
   async signIn(params: dto.SignInRequest) {
-    const client = new Client(process.env.API_URL!, {});
-    const res = await client.authentication.SignIn(params);
-    this.tokenManager.updateFromLogin(res);
-    await this.tokenManager.rawSession.save();
-    return res;
+    const client = new Client(API_URL, {});
+    const response = await client.authentication.SignIn(params);
+    this.tokenManager.saveTokens(response);
+    await this.tokenManager.getSession().save();
+    return response;
   }
 
   async signUp(params: dto.SignUpRequest) {
-    const client = new Client(process.env.API_URL!, {});
-    const res = await client.authentication.SignUp(params);
-    return res;
-  }
-
-  async verifyMagicLink(token: string) {
-    const client = new Client(process.env.API_URL!, {});
-    const res = await client.authentication.MagicLinkVerify({ token });
-    this.tokenManager.updateFromLogin(res);
-    await this.tokenManager.rawSession.save();
-    return res;
-  }
-
-  async signInSocialCallback(
-    provider: string,
-    request: dto.SignInSocialCallbackRequest,
-  ) {
-    const client = new Client(process.env.API_URL!, {});
-    const res = await client.authentication.SignInSocialCallback(
-      provider,
-      request,
-    );
-    this.tokenManager.updateFromLogin(res);
-    await this.tokenManager.rawSession.save();
-    return res;
+    const client = new Client(API_URL, {});
+    return await client.authentication.SignUp(params);
   }
 
   async signOut() {
     try {
+      const session = this.tokenManager.getSession();
       await this.client.authentication.SignOut({
-        access_token: this.tokenManager.rawSession.accessToken || "",
-        refresh_token: this.tokenManager.rawSession.refreshToken || "",
+        access_token: session.accessToken || "",
+        refresh_token: session.refreshToken || "",
       });
     } finally {
       await this.tokenManager.destroy();
     }
   }
 
+  async verifyMagicLink(token: string) {
+    const client = new Client(API_URL, {});
+    const response = await client.authentication.MagicLinkVerify({ token });
+    this.tokenManager.saveTokens(response);
+    await this.tokenManager.getSession().save();
+    return response;
+  }
+
+  async signInSocialCallback(
+    provider: string,
+    request: dto.SignInSocialCallbackRequest,
+  ) {
+    const client = new Client(API_URL, {});
+    const response = await client.authentication.SignInSocialCallback(
+      provider,
+      request,
+    );
+    this.tokenManager.saveTokens(response);
+    await this.tokenManager.getSession().save();
+    return response;
+  }
+
+  // ============================================================================
+  // User Methods
+  // ============================================================================
+
   async getUser(forceRefresh = false) {
+    if (!(await this.isAuthenticated())) {
+      return null;
+    }
+
     if (!forceRefresh && this.tokenManager.isMeCacheValid()) {
       return this.tokenManager.getCachedMe();
     }
+
     const userData = await this.client.authentication.Me();
     await this.tokenManager.updateMeCache(userData);
     return userData;
   }
 
   async clearUserCache() {
-    this.tokenManager.rawSession.meCache = undefined;
-    await this.tokenManager.rawSession.save();
+    await this.tokenManager.clearMeCache();
   }
 
-  getSessionSnapshot(): SessionSnapshot | null {
-    return this.tokenManager.getSnapshot();
-  }
+  // ============================================================================
+  // Direct Client Access
+  // ============================================================================
 
   get agents() {
     return this.client.agents;

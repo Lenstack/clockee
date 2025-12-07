@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 
 export async function signInAction(params: dto.SignInRequest) {
   try {
-    const auth = await Auth.getAuth();
+    const auth = await Auth.create();
     const result = await auth.signIn(params);
     return { success: true, data: result };
   } catch (error) {
@@ -19,7 +19,7 @@ export async function signInAction(params: dto.SignInRequest) {
 
 export async function verifyMagicLinkAction(token: string) {
   try {
-    const auth = await Auth.getAuth();
+    const auth = await Auth.create();
     const result = await auth.verifyMagicLink(token);
     return { success: true, data: result };
   } catch (error) {
@@ -32,7 +32,7 @@ export async function verifyMagicLinkAction(token: string) {
 
 export async function signOutAction() {
   try {
-    const auth = await Auth.getAuth();
+    const auth = await Auth.create();
     await auth.signOut();
     return { success: true };
   } catch (error) {
@@ -45,7 +45,7 @@ export async function signOutAction() {
 
 export async function getUserAction() {
   try {
-    const auth = await Auth.getAuth();
+    const auth = await Auth.create();
     const user = await auth.getUser();
     return { success: true, data: user };
   } catch (error) {
@@ -58,7 +58,7 @@ export async function getUserAction() {
 
 export async function checkAuthAction() {
   try {
-    const auth = await Auth.getAuth();
+    const auth = await Auth.create();
     const isAuthenticated = await auth.isAuthenticated();
     return { success: true, isAuthenticated };
   } catch (error) {
@@ -67,7 +67,7 @@ export async function checkAuthAction() {
 }
 
 export async function requireAuthAction(redirectTo = "/sign-in") {
-  const auth = await Auth.getAuth();
+  const auth = await Auth.create();
   if (!(await auth.isAuthenticated())) {
     redirect(redirectTo);
   }
@@ -77,7 +77,7 @@ export async function switchOrganizationAction(
   params: dto.SwitchOrganizationRequest,
 ) {
   try {
-    const auth = await Auth.getAuth();
+    const auth = await Auth.create();
     await auth.authentication.SwitchOrganization({
       organization_id: params.organization_id,
     });
