@@ -15,6 +15,10 @@ export default async function DashboardLayout({
 
   const sidebarItems = [
     {
+      label: "Organizations",
+      href: `/orgs`,
+    },
+    {
       label: "Dashboard",
       href: `/${org}/dashboard`,
     },
