@@ -46,6 +46,7 @@ type SessionData = {
   expiresAt?: number;
   userId?: string;
   lastActivity?: number;
+  sessionVersion?: number; // For multi-tab sync
   meCache?: { data: dto.MeResponse; timestamp: number };
 };
 
@@ -60,6 +61,7 @@ type AuthResponse =
 
 class GlobalRefreshManager {
   private static instance: GlobalRefreshManager;
+  // Promesa pendiente del refresh token. Null si no hay refresh en curso.
   private promise: Promise<dto.RefreshTokenResponse> | null = null;
 
   static getInstance(): GlobalRefreshManager {
@@ -94,16 +96,19 @@ class TokenManager {
   }
 
   private isExpired(): boolean {
+    // El token de acceso ha expirado
     return !this.session.expiresAt || this.session.expiresAt <= Date.now();
   }
 
   private needsRefresh(): boolean {
+    // El token está dentro del umbral de refresco proactivo
     if (!this.session.expiresAt) return false;
     const timeLeft = this.session.expiresAt - Date.now();
     return timeLeft > 0 && timeLeft <= CONFIG.REFRESH_THRESHOLD_MS;
   }
 
   private isInactive(): boolean {
+    // La sesión ha superado el tiempo máximo de inactividad (2 horas)
     if (!this.session.lastActivity) return false;
     return (
       Date.now() - this.session.lastActivity > CONFIG.INACTIVITY_TIMEOUT_MS
@@ -145,17 +150,20 @@ class TokenManager {
 
         // Update session with new tokens
         this.session.accessToken = response.access_token;
-        this.session.refreshToken = response.refresh_token;
+        this.session.refreshToken = response.refresh_token; // <--- Rotación
         this.session.expiresAt = response.expires_at * 1000;
         this.session.lastActivity = Date.now();
+        this.session.sessionVersion = (this.session.sessionVersion || 0) + 1;
         await this.session.save();
 
-        console.log("[Auth] Token refreshed successfully");
+        console.log(
+          `[Auth] Token refreshed successfully (v${this.session.sessionVersion})`,
+        );
         return response;
       } catch (error) {
         lastError = error as Error;
 
-        // Check if this is an authentication error (invalid/expired token)
+        // Check if this is an authentication error (invalid/expired refresh token)
         if (this.isAuthError(error)) {
           console.log("[Auth] Refresh token invalid - cleaning up session");
           await this.destroy();
@@ -177,53 +185,64 @@ class TokenManager {
     throw lastError || new Error("Refresh failed after all retries");
   }
 
+  /**
+   * Obtiene un token de acceso válido, realizando un refresh si es necesario (proactivo o lazy).
+   * Implementa bloqueo de peticiones concurrentes (deduplicación).
+   * @returns El Access Token válido.
+   */
   async getValidToken(): Promise<string> {
     if (!this.hasTokens()) {
       throw new Error("Not authenticated");
     }
 
-    // Check inactivity FIRST
+    // 1. Check Hard Inactivity (Seguridad: Si pasó más de 2h inactivo, fuera)
     if (this.isInactive()) {
       console.log("[Auth] Session inactive for 2h - destroying");
       await this.destroy();
       throw new Error("Session expired due to inactivity");
     }
 
-    // Token expired - can't refresh
-    if (this.isExpired()) {
-      console.log("[Auth] Token expired - destroying session");
-      await this.destroy();
-      throw new Error("Session expired");
-    }
-
-    // Update last activity
+    // Actualizamos la actividad
     this.session.lastActivity = Date.now();
 
-    // Token needs refresh (proactive refresh)
-    if (this.needsRefresh()) {
+    // 2. LAZY REFRESH / PROACTIVE REFRESH
+    if (this.needsRefresh() || this.isExpired()) {
       const manager = GlobalRefreshManager.getInstance();
-      const existingPromise = manager.getPromise();
+      let promise = manager.getPromise();
+      const isExpired = this.isExpired();
 
-      if (existingPromise) {
-        // Wait for ongoing refresh
-        try {
-          await existingPromise;
-          return this.session.accessToken!;
-        } catch (error) {
-          throw new Error("Session expired - please log in again");
+      let isInitiator = false; // Bandera para saber si esta petición inició el refresh
+
+      if (!promise) {
+        // Ningún refresh en curso. Creamos uno y lo bloqueamos inmediatamente.
+        promise = this.performRefresh();
+        manager.setPromise(promise);
+        isInitiator = true;
+
+        if (isExpired) {
+          console.log("[Auth] Token expired - attempting lazy refresh...");
+        } else {
+          console.log(
+            "[Auth] Token approaching expiry - attempting proactive refresh...",
+          );
         }
+      } else {
+        // Hay un refresh en curso. Esperaremos la promesa existente.
+        console.log("[Auth] Waiting for existing refresh promise...");
       }
 
-      // Start new refresh
-      const promise = this.performRefresh();
-      manager.setPromise(promise);
-
       try {
+        // Esperamos la resolución (del refresh propio o del que ya estaba en curso)
         await promise;
       } catch (error) {
+        // Si el refresh falló (ya sea el nuestro o el que estábamos esperando),
+        // el performRefresh ya ha manejado la destrucción.
         throw new Error("Session expired - please log in again");
       } finally {
-        manager.setPromise(null);
+        // SOLO la petición que inició la promesa debe limpiarla al finalizar.
+        if (isInitiator) {
+          manager.setPromise(null);
+        }
       }
     }
 
@@ -235,6 +254,8 @@ class TokenManager {
     this.session.refreshToken = response.refresh_token;
     this.session.expiresAt = response.expires_at * 1000;
     this.session.lastActivity = Date.now();
+    this.session.sessionVersion = (this.session.sessionVersion || 0) + 1;
+    console.log(`[Auth] Session saved (v${this.session.sessionVersion})`);
   }
 
   async destroy(): Promise<void> {
@@ -245,13 +266,12 @@ class TokenManager {
     this.session.meCache = undefined;
     this.session.userId = undefined;
     this.session.lastActivity = undefined;
+    this.session.sessionVersion = undefined;
 
     // Destroy session cookie (only works in Route Handlers/Server Actions)
     try {
       this.session.destroy();
     } catch (error) {
-      // Can't modify cookies in Server Components - that's fine
-      // Session is already invalid with cleared data
       console.log(
         "[Auth] Session data cleared (cookie not modified - Server Component context)",
       );
@@ -281,6 +301,10 @@ class TokenManager {
   getSession(): IronSession<SessionData> {
     return this.session;
   }
+
+  getSessionVersion(): number {
+    return this.session.sessionVersion || 0;
+  }
 }
 
 // ============================================================================
@@ -304,7 +328,6 @@ export class Auth {
 
   /**
    * Create Auth instance
-   * All features work automatically with zero setup
    */
   static async create(): Promise<Auth> {
     const { cookies } = await import("next/headers");
@@ -325,14 +348,15 @@ export class Auth {
           return await target.apply(thisArg, args);
         } catch (error: any) {
           // If we get a 401, the token might have just expired
-          // Try to refresh and retry the request once
           if (
             error?.status === 401 ||
             (error?.message && error.message.includes("401"))
           ) {
             console.log("[Auth] 401 error intercepted, refreshing token...");
             try {
+              // This calls the synchronized getValidToken to refresh
               await this.tokenManager.getValidToken();
+              // Retry the original request
               return await target.apply(thisArg, args);
             } catch (refreshError) {
               console.error("[Auth] Retry after refresh failed:", refreshError);
@@ -379,13 +403,11 @@ export class Auth {
   }
 
   async signIn(params: dto.SignInRequest): Promise<dto.SignInResponse> {
-    // Clean any existing session first
     await this.tokenManager.destroy();
 
     const client = new Client(API_URL, {});
     const response = await client.authentication.SignIn(params);
 
-    // Save new tokens to clean session
     this.tokenManager.saveTokens(response);
     await this.tokenManager.getSession().save();
 
@@ -415,13 +437,11 @@ export class Auth {
   }
 
   async verifyMagicLink(token: string): Promise<dto.MagicLinkVerifyResponse> {
-    // Clean any existing session first
     await this.tokenManager.destroy();
 
     const client = new Client(API_URL, {});
     const response = await client.authentication.MagicLinkVerify({ token });
 
-    // Save new tokens to clean session
     this.tokenManager.saveTokens(response);
     await this.tokenManager.getSession().save();
 
@@ -440,7 +460,6 @@ export class Auth {
     provider: string,
     request: dto.SignInSocialCallbackRequest,
   ): Promise<dto.SignInSocialCallbackResponse> {
-    // Clean any existing session first
     await this.tokenManager.destroy();
 
     const client = new Client(API_URL, {});
@@ -451,7 +470,6 @@ export class Auth {
         request,
       );
 
-      // Save new tokens to clean session
       this.tokenManager.saveTokens(response);
       await this.tokenManager.getSession().save();
 
@@ -688,7 +706,6 @@ export class Auth {
       await this.tokenManager.updateMeCache(userData);
       return userData;
     } catch (error) {
-      // If we get a 401, the session is invalid
       if (error && typeof error === "object" && "status" in error) {
         if ((error as any).status === 401) {
           await this.tokenManager.destroy();
@@ -700,6 +717,39 @@ export class Auth {
 
   async clearUserCache(): Promise<void> {
     await this.tokenManager.clearMeCache();
+  }
+
+  // ============================================================================
+  // Utilities
+  // ============================================================================
+
+  /**
+   * Get current session version (useful for multi-tab sync detection)
+   */
+  getSessionVersion(): number {
+    return this.tokenManager.getSessionVersion();
+  }
+
+  /**
+   * Get time until token expires (in milliseconds)
+   */
+  getTimeUntilExpiry(): number {
+    const session = this.tokenManager.getSession();
+    if (!session.expiresAt) return 0;
+    return Math.max(0, session.expiresAt - Date.now());
+  }
+
+  /**
+   * Check if session is valid (has tokens and not expired)
+   */
+  isSessionValid(): boolean {
+    const session = this.tokenManager.getSession();
+    return !!(
+      session.accessToken &&
+      session.refreshToken &&
+      session.expiresAt &&
+      session.expiresAt > Date.now()
+    );
   }
 
   // ============================================================================
@@ -746,134 +796,3 @@ export class Auth {
     return this.client.usage;
   }
 }
-
-// ============================================================================
-// Usage Examples
-// ============================================================================
-
-/*
-
-// ========================================
-// ZERO SETUP - JUST USE IT
-// ========================================
-
-import { Auth } from "@/lib/auth";
-
-const auth = await Auth.create();
-
-// ========================================
-// 1. AUTHENTICATION
-// ========================================
-
-// Sign In
-await auth.signIn({
-  email: "user@example.com",
-  password: "password"
-});
-
-// Sign Up
-await auth.signUp({
-  email: "user@example.com",
-  password: "password",
-  name: "John Doe"
-});
-
-// Sign Out
-await auth.signOut();
-
-// Magic Link
-await auth.signInMagicLink({ email: "user@example.com" });
-await auth.verifyMagicLink(token);
-
-// Social Auth
-const socialUrl = await auth.signInSocial({ provider: "google" });
-await auth.signInSocialCallback("google", { code, state });
-
-// ========================================
-// 2. PASSWORD MANAGEMENT
-// ========================================
-
-await auth.changePassword({ old_password: "old", new_password: "new" });
-await auth.forgetPassword({ email: "user@example.com" });
-await auth.resetPassword({ token: "reset_token", new_password: "new" });
-
-// ========================================
-// 3. EMAIL VERIFICATION
-// ========================================
-
-await auth.sendEmailVerification({ email: "user@example.com" });
-await auth.verifyEmail({ token: "verification_token" });
-
-// ========================================
-// 4. TWO-FACTOR AUTHENTICATION
-// ========================================
-
-await auth.enableTwoFactor({ totp_code: "123456" });
-await auth.disableTwoFactor();
-await auth.verifyTwoFactor({ totp_code: "123456" });
-const backupCodes = await auth.generateBackupCodes();
-
-// ========================================
-// 5. SESSION MANAGEMENT
-// ========================================
-
-const sessions = await auth.getSessions();
-await auth.deleteSession(sessionId);
-
-// ========================================
-// 6. ORGANIZATIONS
-// ========================================
-
-await auth.createOrganization({ name: "My Company" });
-const orgs = await auth.getOrganizations();
-const org = await auth.getOrganization(orgId);
-await auth.updateOrganization(orgId, { name: "New Name" });
-await auth.deleteOrganization(orgId);
-await auth.switchOrganization({ organization_id: orgId });
-
-// ========================================
-// 7. MEMBERS & INVITATIONS
-// ========================================
-
-const members = await auth.getMembers(orgId);
-await auth.updateMemberRole(orgId, memberId, { role: "admin" });
-await auth.deleteMember(orgId, memberId);
-
-await auth.createInvitation(orgId, { email: "user@example.com", role: "member" });
-const invitations = await auth.getInvitations(orgId);
-await auth.acceptInvitation(orgId, invitationId);
-
-// ========================================
-// 8. USER
-// ========================================
-
-const user = await auth.getUser(); // Cached 24h
-const freshUser = await auth.getUser(true); // Force refresh
-await auth.clearUserCache();
-const isAuth = await auth.isAuthenticated();
-
-// ========================================
-// 9. DIRECT SERVICE ACCESS
-// ========================================
-
-const appointments = await auth.scheduling.ListAppointments();
-const invoices = await auth.invoicing.GetInvoices();
-const messages = await auth.messaging.GetMessages();
-
-// ========================================
-// AUTOMATIC FEATURES
-// ========================================
-
-✅ Auto token refresh (2min before expiry)
-✅ Inactivity detection (2h timeout)
-✅ Retry on errors (2x with exponential backoff)
-✅ Deduplication (single refresh at a time)
-✅ User cache (24h to reduce API calls)
-✅ Invalid token detection (401/403/404)
-✅ Automatic 401 retry with token refresh
-✅ Graceful session destruction
-✅ Works everywhere (Server Components, API Routes, Server Actions)
-✅ Zero client-side setup
-✅ Zero edge functions cost
-
-*/
