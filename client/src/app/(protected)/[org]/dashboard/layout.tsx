@@ -76,7 +76,7 @@ export default async function DashboardLayout({
       <AppHeader navItems={navItems} />
       <div className="flex flex-1 flex-col md:flex-row">
         <AppSidebar sidebarItems={sidebarItems} />
-        <main>{children}</main>
+        <main className="w-full">{children}</main>
       </div>
     </div>
   );
