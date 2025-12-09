@@ -5,8 +5,10 @@ import { AppDropdown } from "@/components/app-dropdown";
 
 export const AppHeader = ({
   navItems,
+  user,
 }: {
   navItems?: { href: string; label: string }[];
+  user?: { name: string; email: string; image: string };
 }) => {
   return (
     <header>

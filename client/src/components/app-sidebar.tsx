@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ReactNode, useState } from "react";
 import { usePathname } from "next/navigation";
 import { Button } from "@/components/ui/button";
-import { ToggleLeft, ToggleRight, Menu, X } from "lucide-react";
+import { ToggleLeft, ToggleRight } from "lucide-react";
 
 interface AppSidebarProps {
   sidebarItems: { label: string; href: string; icon?: ReactNode }[];
@@ -13,7 +13,6 @@ export function AppSidebar({ sidebarItems }: AppSidebarProps) {
   const [open, setOpen] = useState(true);
   const pathname = usePathname();
 
-  // Helper function to handle partial path matching (e.g., '/{orgSlug}/settings' and '/{orgSlug}/settings/profile')
   const isLinkActive = (href: string) => {
     if (href === "/") return pathname === href;
     return pathname.endsWith(href);
