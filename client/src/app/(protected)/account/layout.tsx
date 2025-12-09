@@ -15,12 +15,20 @@ export default async function AccountLayout({
 
   const sidebarItems = [
     {
-      label: "Account",
+      label: "Organizations",
+      href: `/orgs`,
+    },
+    {
+      label: "General",
       href: `/account`,
     },
     {
       label: "Profile",
       href: `/account/profile`,
+    },
+    {
+      label: "Security",
+      href: `/account/security`,
     },
   ];
   return (
