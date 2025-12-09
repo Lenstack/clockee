@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { ReactNode, useState } from "react";
+import { usePathname } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { ToggleLeft, ToggleRight, Menu, X } from "lucide-react";
 
@@ -10,6 +11,13 @@ interface AppSidebarProps {
 
 export function AppSidebar({ sidebarItems }: AppSidebarProps) {
   const [open, setOpen] = useState(true);
+  const pathname = usePathname();
+
+  // Helper function to handle partial path matching (e.g., '/{orgSlug}/settings' and '/{orgSlug}/settings/profile')
+  const isLinkActive = (href: string) => {
+    if (href === "/") return pathname === href;
+    return pathname.endsWith(href);
+  };
 
   return (
     <aside
@@ -24,18 +32,6 @@ export function AppSidebar({ sidebarItems }: AppSidebarProps) {
         ${open ? "md:w-1/6" : "md:w-18"}
       `}
     >
-      <div className="flex items-center justify-between p-4 md:hidden">
-        <span className="font-bold text-sm">Menu</span>
-        <Button
-          variant="ghost"
-          size="icon"
-          onClick={() => setOpen(!open)}
-          title="Toggle Mobile Menu"
-        >
-          {open ? <X /> : <Menu />}
-        </Button>
-      </div>
-
       <Button
         onClick={() => setOpen(!open)}
         className="absolute -right-3 top-32 z-50 hidden h-6 w-6 rounded-full border shadow-sm md:flex"
@@ -59,31 +55,41 @@ export function AppSidebar({ sidebarItems }: AppSidebarProps) {
           md:block md:pt-32
         `}
       >
-        {sidebarItems.map((item, index) => (
-          <Link
-            href={item.href}
-            key={index}
-            className={`
-              flex items-center gap-2 hover:bg-muted rounded-md p-2 transition-colors duration-150
-              ${!open ? "md:justify-center" : ""}
-            `}
-            title={item.label}
-          >
-            {item.icon ? (
-              <span className="shrink-0">{item.icon}</span>
-            ) : (
-              <div className="h-4 w-4 shrink-0 rounded-full bg-primary/20" />
-            )}
-            <span
+        {sidebarItems.map((item, index) => {
+          const isActive = isLinkActive(item.href);
+
+          return (
+            <Link
+              href={item.href}
+              key={index}
               className={`
-                 whitespace-nowrap transition-all duration-300
-                 ${open ? "opacity-100 w-auto" : "md:opacity-0 md:w-0 md:hidden"}
+                flex items-center gap-2 rounded-md p-2 transition-colors duration-150
+                ${!open ? "md:justify-center" : ""}
+                ${
+                  isActive
+                    ? "bg-muted" // Active styling
+                    : "hover:bg-muted/60" // Inactive styling
+                }
               `}
+              title={item.label}
             >
-              {item.label}
-            </span>
-          </Link>
-        ))}
+              {item.icon ? (
+                <span className="shrink-0">{item.icon}</span>
+              ) : (
+                <div className={`h-4 w-4 shrink-0 rounded-full border`} />
+              )}
+
+              <span
+                className={`
+
+                  ${open ? "opacity-100 w-auto" : "md:opacity-0 md:w-0 md:hidden"}
+                `}
+              >
+                {item.label}
+              </span>
+            </Link>
+          );
+        })}
       </nav>
     </aside>
   );
