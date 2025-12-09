@@ -1,5 +1,21 @@
 import { AppHeader } from "@/components/app-header";
 import { AppSidebar } from "@/components/app-sidebar";
+import {
+  Blocks,
+  Bot,
+  Building,
+  Calendar,
+  ChartArea,
+  Cog,
+  HandCoins,
+  HandPlatter,
+  Library,
+  List,
+  Map,
+  MessageSquare,
+  Star,
+  Users,
+} from "lucide-react";
 import { ReactNode } from "react";
 
 export default async function DashboardLayout({
@@ -17,58 +33,73 @@ export default async function DashboardLayout({
     {
       label: "Organizations",
       href: `/orgs`,
+      icon: <Building className="w-5 h-5" />,
     },
     {
       label: "Dashboard",
       href: `/${org}/dashboard`,
+      icon: <ChartArea className="w-5 h-5" />,
     },
     {
       label: "Calendar",
       href: `/${org}/dashboard/calendar`,
+      icon: <Calendar className="w-5 h-5" />,
     },
+
     {
       label: "Conversations",
       href: `/${org}/dashboard/conversations`,
+      icon: <MessageSquare className="w-5 h-5" />,
     },
     {
       label: "Payments",
       href: `/${org}/dashboard/payments`,
+      icon: <HandCoins className="w-5 h-5" />,
     },
     {
       label: "Services",
       href: `/${org}/dashboard/services`,
+      icon: <HandPlatter className="w-5 h-5" />,
     },
     {
       label: "Resources",
       href: `/${org}/dashboard/resources`,
+      icon: <Blocks className="w-5 h-5" />,
     },
     {
       label: "Locations",
       href: `/${org}/dashboard/locations`,
+      icon: <Map className="w-5 h-5" />,
     },
     {
       label: "Contacts",
       href: `/${org}/dashboard/contacts`,
+      icon: <Library className="w-5 h-5" />,
     },
     {
       label: "Agents",
       href: `/${org}/dashboard/agents`,
+      icon: <Bot className="w-5 h-5" />,
     },
     {
       label: "Reviews",
       href: `/${org}/dashboard/reviews`,
+      icon: <Star className="w-5 h-5" />,
     },
     {
       label: "Staff",
       href: `/${org}/dashboard/staff`,
+      icon: <Users className="w-5 h-5" />,
     },
     {
       label: "Waitlist",
       href: `/${org}/dashboard/waitlist`,
+      icon: <List className="w-5 h-5" />,
     },
     {
       label: "Settings",
       href: `/${org}/settings`,
+      icon: <Cog className="w-5 h-5" />,
     },
   ];
   return (
