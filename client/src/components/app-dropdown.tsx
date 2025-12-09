@@ -37,7 +37,7 @@ export const AppDropdown = ({}: {}) => {
         <DropdownMenuLabel>My profile</DropdownMenuLabel>
         <DropdownMenuSeparator />
         <DropdownMenuItem>
-          <Link href="/account">Settings</Link>
+          <Link href="/account">Account</Link>
         </DropdownMenuItem>
         <DropdownMenuItem>
           <Link href="/orgs">Organizations</Link>
