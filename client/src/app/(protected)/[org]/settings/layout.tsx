@@ -2,10 +2,10 @@ import { AppHeader } from "@/components/app-header";
 import { AppSidebar } from "@/components/app-sidebar";
 import {
   Bell,
+  ChartArea,
   CreditCard,
   Globe,
   Key,
-  Library,
   Plug,
   Settings,
   Users,
@@ -25,7 +25,7 @@ export default async function SettingsLayout({
     {
       label: "Dashboard",
       href: `/${org}/dashboard`,
-      icon: <Library className="w-5 h-5" />,
+      icon: <ChartArea className="w-5 h-5" />,
     },
     {
       label: "General",
