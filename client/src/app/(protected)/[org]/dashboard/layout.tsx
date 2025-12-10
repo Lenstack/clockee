@@ -6,6 +6,7 @@ import {
   Building,
   Calendar,
   ChartArea,
+  Clock,
   Cog,
   HandCoins,
   HandPlatter,
@@ -41,11 +42,10 @@ export default async function DashboardLayout({
       icon: <ChartArea className="w-5 h-5" />,
     },
     {
-      label: "Calendar",
-      href: `/${org}/dashboard/calendar`,
-      icon: <Calendar className="w-5 h-5" />,
+      label: "Scheduling",
+      href: `/${org}/dashboard/scheduling`,
+      icon: <Clock className="w-5 h-5" />,
     },
-
     {
       label: "Conversations",
       href: `/${org}/dashboard/conversations`,
