@@ -2,6 +2,7 @@ import { AppHeader } from "@/components/app-header";
 import { AppSidebar } from "@/components/app-sidebar";
 import {
   Bell,
+  Brush,
   ChartArea,
   CreditCard,
   Globe,
@@ -31,6 +32,11 @@ export default async function SettingsLayout({
       label: "General",
       href: `/${org}/settings`,
       icon: <Settings className="w-5 h-5" />,
+    },
+    {
+      label: "Branding",
+      href: `/${org}/branding`,
+      icon: <Brush className="w-5 h-5" />,
     },
     {
       label: "Billing",
