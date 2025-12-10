@@ -1,4 +1,4 @@
-import { Menu, X } from "lucide-react";
+import { Menu, User, X } from "lucide-react";
 import Link from "next/link";
 import { AppLogo } from "@/components/app-logo";
 import { AppDropdown } from "@/components/app-dropdown";
@@ -10,6 +10,10 @@ export const AppHeader = ({
   navItems?: { href: string; label: string }[];
   user?: { name: string; email: string; image: string };
 }) => {
+  const userDropdownItems = [
+    { label: "Account", href: "/account", icon: <User className="w-4 h-4" /> },
+  ];
+
   return (
     <header>
       <nav className="bg-background/50 fixed z-20 w-full border-b backdrop-blur-3xl">
@@ -50,7 +54,7 @@ export const AppHeader = ({
                 </ul>
               </div>
               <div className="flex w-full flex-col space-y-3 sm:flex-row sm:gap-3 sm:space-y-0 md:w-fit">
-                <AppDropdown />
+                <AppDropdown user={user} dropdownItems={userDropdownItems} />
               </div>
             </div>
           </div>

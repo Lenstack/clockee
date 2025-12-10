@@ -12,8 +12,15 @@ import { PUBLIC_ROUTES } from "@/constants/routes";
 import { useAuthClient } from "@/lib/auth";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { ReactNode } from "react";
 
-export const AppDropdown = ({}: {}) => {
+export const AppDropdown = ({
+  dropdownItems = [],
+  user,
+}: {
+  dropdownItems?: { label: string; href: string; icon?: ReactNode }[];
+  user?: { name: string; email: string; image: string };
+}) => {
   const router = useRouter();
   const auth = useAuthClient();
 
@@ -34,14 +41,14 @@ export const AppDropdown = ({}: {}) => {
         </Avatar>
       </DropdownMenuTrigger>
       <DropdownMenuContent className="w-56 mr-4 mt-4">
-        <DropdownMenuLabel>My profile</DropdownMenuLabel>
+        <DropdownMenuLabel>{user?.email || "User"}</DropdownMenuLabel>
         <DropdownMenuSeparator />
-        <DropdownMenuItem>
-          <Link href="/account">Account</Link>
-        </DropdownMenuItem>
-        <DropdownMenuItem>
-          <Link href="/orgs">Organizations</Link>
-        </DropdownMenuItem>
+        {dropdownItems.map((item) => (
+          <DropdownMenuItem key={item.href}>
+            {item.icon && <span>{item.icon}</span>}
+            <Link href={item.href}>{item.label}</Link>
+          </DropdownMenuItem>
+        ))}
         <DropdownMenuItem onClick={handleSignOut}>Sign Out</DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
