@@ -7,8 +7,10 @@ import { useState } from "react";
 
 export const HomeHeader = ({
   navItems,
+  isAuthenticated = false,
 }: {
   navItems: { href: string; label: string }[];
+  isAuthenticated?: boolean;
 }) => {
   const [menuState, setMenuState] = useState(false);
 
@@ -73,12 +75,21 @@ export const HomeHeader = ({
                 </ul>
               </div>
               <div className="flex w-full flex-col space-y-3 sm:flex-row sm:gap-3 sm:space-y-0 md:w-fit">
-                <Button asChild variant="outline" size="sm">
-                  <Link href="/sign-in">
-                    <Fingerprint className="h-4 w-4" />
-                    <span>Connect</span>
-                  </Link>
-                </Button>
+                {isAuthenticated ? (
+                  <Button asChild variant="outline" size="sm">
+                    <Link href="/orgs">
+                      <X className="h-4 w-4" />
+                      <span>Dashboard</span>
+                    </Link>
+                  </Button>
+                ) : (
+                  <Button asChild variant="outline" size="sm">
+                    <Link href="/sign-in">
+                      <Fingerprint className="h-4 w-4" />
+                      <span>Connect</span>
+                    </Link>
+                  </Button>
+                )}
               </div>
             </div>
           </div>
