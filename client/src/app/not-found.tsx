@@ -1,3 +1,5 @@
+"use client";
+import { Button } from "@/components/ui/button";
 import {
   Empty,
   EmptyContent,
@@ -12,8 +14,10 @@ import {
 } from "@/components/ui/input-group";
 import { Kbd } from "@/components/ui/kbd";
 import { SearchIcon } from "lucide-react";
+import { useRouter } from "next/navigation";
 
 export default function CustomNotFound() {
+  const router = useRouter();
   return (
     <div className="flex items-center justify-center min-h-screen">
       <Empty>
@@ -37,6 +41,9 @@ export default function CustomNotFound() {
           <EmptyDescription>
             Need help? <a href="#">Contact support</a>
           </EmptyDescription>
+          <Button className="mt-4" onClick={() => router.back()}>
+            Regresar
+          </Button>
         </EmptyContent>
       </Empty>
     </div>
