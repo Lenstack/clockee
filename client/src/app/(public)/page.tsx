@@ -7,8 +7,11 @@ import { HomeFeatures } from "@/components/home-features";
 import { HomePricing } from "@/components/home-pricing";
 import { HomeHeader } from "@/components/home-header";
 import { HomeLogoCloud } from "@/components/home-logo-cloud";
+import { isAuthenticatedAction } from "@/actions/auth-actions";
 
-export default function HomePage() {
+export default async function HomePage() {
+  const isAuthenticated = await isAuthenticatedAction();
+
   const navItemsHeader = [
     { label: "Use cases", href: "#" },
     { label: "Solution", href: "#" },
@@ -46,7 +49,7 @@ export default function HomePage() {
   return (
     <div className="min-h-screen w-full">
       <AppBanner />
-      <HomeHeader navItems={navItemsHeader} />
+      <HomeHeader navItems={navItemsHeader} isAuthenticated={isAuthenticated} />
       <main className="mx-auto max-w-7xl py-36">
         <HomeHero />
         <HomeLogoCloud />
