@@ -1,4 +1,5 @@
 import { Button } from "@/components/ui/button";
+import { ButtonGroup } from "@/components/ui/button-group";
 import {
   Empty,
   EmptyContent,
@@ -7,14 +8,26 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
-import { MessageCircle } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { MessageCircle, Plus, Search } from "lucide-react";
 
 export default function ConversationsPage() {
   return (
     <div className="h-full flex flex-col md:flex-row">
       {/* Left panel — 20% on md+ */}
-      <div className="py-32 border-b md:border-b-0 md:border-r bg-background/50 p-4 md:basis-1/5">
-        <h1>Conversations List</h1>
+      <div className="py-24 border-b md:border-b-0 md:border-r bg-background/50 md:basis-1/5">
+        <div className="p-4 border-b">
+          <ButtonGroup className="w-full">
+            <Input placeholder="Search..." />
+            <Button variant="outline" aria-label="Search">
+              <Search className="w-4 h-4" />
+            </Button>
+            <Button variant="outline" aria-label="Create Conversation">
+              <Plus className="w-4 h-4" />
+            </Button>
+          </ButtonGroup>
+        </div>
+        <div className="p-4">Conversations List</div>
       </div>
 
       {/* Right panel — 80% on md+ */}
