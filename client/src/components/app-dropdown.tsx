@@ -10,6 +10,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { PUBLIC_ROUTES } from "@/constants/routes";
 import { useAuthClient } from "@/lib/auth";
+import { LogOut } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ReactNode } from "react";
@@ -49,7 +50,10 @@ export const AppDropdown = ({
             <Link href={item.href}>{item.label}</Link>
           </DropdownMenuItem>
         ))}
-        <DropdownMenuItem onClick={handleSignOut}>Sign Out</DropdownMenuItem>
+        <DropdownMenuItem onClick={handleSignOut} variant="destructive">
+          <LogOut className="h-4 w-4" />
+          Sign Out
+        </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   );
