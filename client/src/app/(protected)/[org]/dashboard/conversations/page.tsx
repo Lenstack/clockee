@@ -18,7 +18,7 @@ export default function ConversationsPage() {
       <div className="py-24 border-b md:border-b-0 md:border-r bg-background/50 md:basis-1/5">
         <div className="p-4 border-b">
           <ButtonGroup className="w-full">
-            <Input placeholder="Search..." />
+            <Input placeholder="Search Conversations..." />
             <Button variant="outline" aria-label="Search">
               <Search className="w-4 h-4" />
             </Button>
@@ -27,7 +27,20 @@ export default function ConversationsPage() {
             </Button>
           </ButtonGroup>
         </div>
-        <div className="p-4">Conversations List</div>
+        <div className="flex flex-col">
+          <div className="p-4 border-b">Title</div>
+          <div className="p-4 border-b">Title</div>
+          <div className="p-4 border-b">Title</div>
+          <div className="p-4 border-b">Title</div>
+          <div className="p-4 border-b">Title</div>
+          <div className="p-4 border-b">Title</div>
+          <div className="p-4 border-b">Title</div>
+          <div className="p-4 border-b">Title</div>
+          <div className="p-4 border-b">Title</div>
+          <div className="p-4 border-b">Title</div>
+          <div className="p-4 border-b">Title</div>
+          <div className="p-4 border-b">Title</div>
+        </div>
       </div>
 
       {/* Right panel — 80% on md+ */}
