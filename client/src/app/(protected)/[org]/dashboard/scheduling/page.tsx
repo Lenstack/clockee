@@ -13,7 +13,7 @@ import {
   InputGroupAddon,
   InputGroupInput,
 } from "@/components/ui/input-group";
-import { ChevronDownIcon, Search } from "lucide-react";
+import { ChevronDownIcon, Plus, Search } from "lucide-react";
 
 export default function SchedulingPage() {
   return (
@@ -29,7 +29,10 @@ export default function SchedulingPage() {
           </InputGroupAddon>
         </InputGroup>
         <ButtonGroup>
-          <Button variant="outline">Create Schedule</Button>
+          <Button variant="outline">
+            <Plus className="w-4 h-4" />
+            Create Schedule
+          </Button>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="outline" className="pl-2">
