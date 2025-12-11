@@ -13,7 +13,17 @@ import {
   InputGroupAddon,
   InputGroupInput,
 } from "@/components/ui/input-group";
-import { ChevronDownIcon, Plus, Search } from "lucide-react";
+import {
+  CalendarPlus,
+  ChevronDownIcon,
+  ListChecks,
+  NetworkIcon,
+  Plus,
+  RefreshCw,
+  Search,
+  User,
+  Users,
+} from "lucide-react";
 
 export default function SchedulingPage() {
   return (
@@ -41,18 +51,42 @@ export default function SchedulingPage() {
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="[--radius:1rem]">
               <DropdownMenuGroup>
-                <DropdownMenuItem>One on One</DropdownMenuItem>
-                <DropdownMenuItem>Group</DropdownMenuItem>
-                <DropdownMenuItem>Round Robin</DropdownMenuItem>
-                <DropdownMenuItem>Collective</DropdownMenuItem>
-                <DropdownMenuItem>One off meeting</DropdownMenuItem>
-                <DropdownMenuItem>Meeting poll</DropdownMenuItem>
+                <DropdownMenuItem>
+                  <User className="h-4 w-4" />
+                  One on One
+                </DropdownMenuItem>
+
+                <DropdownMenuItem>
+                  <Users className="h-4 w-4" />
+                  Group
+                </DropdownMenuItem>
+
+                <DropdownMenuItem>
+                  <RefreshCw className="h-4 w-4" />
+                  Round Robin
+                </DropdownMenuItem>
+
+                <DropdownMenuItem>
+                  <NetworkIcon className="h-4 w-4" />
+                  Collective
+                </DropdownMenuItem>
+
+                <DropdownMenuItem>
+                  <CalendarPlus className="h-4 w-4" />
+                  One off meeting
+                </DropdownMenuItem>
+
+                <DropdownMenuItem>
+                  <ListChecks className="h-4 w-4" />
+                  Meeting poll
+                </DropdownMenuItem>
               </DropdownMenuGroup>
               <DropdownMenuSeparator />
             </DropdownMenuContent>
           </DropdownMenu>
         </ButtonGroup>
       </div>
+      <div></div>
     </div>
   );
 }
