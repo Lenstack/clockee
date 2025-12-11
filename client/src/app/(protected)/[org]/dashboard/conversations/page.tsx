@@ -44,6 +44,7 @@ export default function ConversationsPage() {
           </EmptyHeader>
           <EmptyContent>
             <Button variant="outline" size="sm">
+              <Plus className="w-4 h-4" />
               Create Conversation
             </Button>
           </EmptyContent>
