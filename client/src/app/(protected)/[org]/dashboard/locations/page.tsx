@@ -13,7 +13,7 @@ import {
   InputGroupAddon,
   InputGroupInput,
 } from "@/components/ui/input-group";
-import { ChevronDown, Plus, Search, ShoppingBasket } from "lucide-react";
+import { Map, Plus, Search } from "lucide-react";
 
 export default function LocationsPage() {
   return (
@@ -26,21 +26,18 @@ export default function LocationsPage() {
           </InputGroupAddon>
         </InputGroup>
         <ButtonGroup>
-          <Button variant="outline">
-            <Plus className="w-4 h-4" />
-            Create location
-          </Button>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="outline" className="pl-2">
-                <ChevronDown />
+                <Plus className="w-4 h-4" />
+                Create location
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="[--radius:1rem]">
               <DropdownMenuGroup>
                 <DropdownMenuItem>
-                  <ShoppingBasket className="h-4 w-4" />
-                  Create location
+                  <Map className="h-4 w-4" />
+                  Location
                 </DropdownMenuItem>
               </DropdownMenuGroup>
               <DropdownMenuSeparator />
