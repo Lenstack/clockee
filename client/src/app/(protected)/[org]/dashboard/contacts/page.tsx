@@ -13,7 +13,13 @@ import {
   InputGroupAddon,
   InputGroupInput,
 } from "@/components/ui/input-group";
-import { ChevronDown, Plus, Search, User } from "lucide-react";
+import {
+  CloudDownload,
+  CloudUpload,
+  Contact,
+  Plus,
+  Search,
+} from "lucide-react";
 
 export default function ContactsPage() {
   return (
@@ -26,21 +32,26 @@ export default function ContactsPage() {
           </InputGroupAddon>
         </InputGroup>
         <ButtonGroup>
-          <Button variant="outline">
-            <Plus className="w-4 h-4" />
-            Create contact
-          </Button>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="outline" className="pl-2">
-                <ChevronDown />
+                <Plus className="w-4 h-4" />
+                Create contact
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="[--radius:1rem]">
               <DropdownMenuGroup>
                 <DropdownMenuItem>
-                  <User className="h-4 w-4" />
-                  Create contact
+                  <Contact className="h-4 w-4" />
+                  New
+                </DropdownMenuItem>
+                <DropdownMenuItem>
+                  <CloudUpload className="h-4 w-4" />
+                  Import
+                </DropdownMenuItem>
+                <DropdownMenuItem>
+                  <CloudDownload className="h-4 w-4" />
+                  Export
                 </DropdownMenuItem>
               </DropdownMenuGroup>
               <DropdownMenuSeparator />
