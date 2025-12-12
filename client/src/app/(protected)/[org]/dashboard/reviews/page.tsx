@@ -13,7 +13,7 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
-import { ChevronDown, Plus, Search, User } from "lucide-react";
+import { Plus, Search, User } from "lucide-react";
 
 export default function ReviewsPage() {
   return (
@@ -26,21 +26,22 @@ export default function ReviewsPage() {
           </InputGroupAddon>
         </InputGroup>
         <ButtonGroup>
-          <Button variant="outline">
-            <Plus className="w-4 h-4" />
-            Create review
-          </Button>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="outline" className="pl-2">
-                <ChevronDown />
+                <Plus className="w-4 h-4" />
+                Create review
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="[--radius:1rem]">
               <DropdownMenuGroup>
                 <DropdownMenuItem>
                   <User className="h-4 w-4" />
-                  Create review
+                  By Link
+                </DropdownMenuItem>
+                <DropdownMenuItem>
+                  <User className="h-4 w-4" />
+                  By Chat
                 </DropdownMenuItem>
               </DropdownMenuGroup>
               <DropdownMenuSeparator />
