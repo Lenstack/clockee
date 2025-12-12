@@ -20,7 +20,7 @@ import {
 export default function CalendarPage() {
   return (
     <div className="p-4 space-y-8">
-      <div className="flex justify-between items-center gap-4">
+      <div className="flex justify-end items-center gap-4">
         <ButtonGroup>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
