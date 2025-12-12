@@ -35,9 +35,8 @@ export const MagicLinkSignInForm = () => {
       const response = await signInMagicLinkAction({
         email: values.email,
       });
-
-      if (response) {
-        toast.warning("Magic link already sent recently");
+      if (response.error) {
+        toast.error(response.error);
         form.reset();
         return;
       }

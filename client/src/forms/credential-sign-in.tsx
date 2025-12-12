@@ -49,11 +49,10 @@ export const CredentialSignInForm = () => {
         toast.error(response.error);
       }
       // Assuming your generated client returns a session/token on success
-      if (response.data) {
-        toast.success("Signed in successfully");
-        form.reset();
-        router.push(PRIVATE_ROUTES.ORGS);
-      }
+
+      toast.success("Signed in successfully");
+      form.reset();
+      router.push(PRIVATE_ROUTES.ORGS);
     } catch (error: any) {
       console.error("Sign-in error:", error);
 
