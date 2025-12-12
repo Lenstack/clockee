@@ -13,7 +13,7 @@ import {
   InputGroupAddon,
   InputGroupInput,
 } from "@/components/ui/input-group";
-import { ChevronDown, Gift, Hand, Plus, Repeat, Search } from "lucide-react";
+import { Gift, Hand, Plus, Repeat, Search } from "lucide-react";
 
 export default function ServicesPage() {
   return (
@@ -26,14 +26,11 @@ export default function ServicesPage() {
           </InputGroupAddon>
         </InputGroup>
         <ButtonGroup>
-          <Button variant="outline">
-            <Plus className="w-4 h-4" />
-            Create Service
-          </Button>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="outline" className="pl-2">
-                <ChevronDown />
+                <Plus className="w-4 h-4" />
+                Create Service
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="[--radius:1rem]">
