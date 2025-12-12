@@ -13,7 +13,7 @@ import {
   InputGroupAddon,
   InputGroupInput,
 } from "@/components/ui/input-group";
-import { Gift, Hand, Plus, Repeat, Search } from "lucide-react";
+import { CalendarSync, Hand, Plus, Repeat, Search } from "lucide-react";
 
 export default function ServicesPage() {
   return (
@@ -44,7 +44,7 @@ export default function ServicesPage() {
                   Recurring
                 </DropdownMenuItem>
                 <DropdownMenuItem>
-                  <Gift className="h-4 w-4" />
+                  <CalendarSync className="h-4 w-4" />
                   Subscription
                 </DropdownMenuItem>
               </DropdownMenuGroup>
