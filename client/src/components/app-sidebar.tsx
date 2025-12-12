@@ -1,4 +1,5 @@
 "use client";
+
 import Link from "next/link";
 import { ReactNode, useState } from "react";
 import { usePathname } from "next/navigation";
@@ -21,57 +22,46 @@ export function AppSidebar({ sidebarItems }: AppSidebarProps) {
   return (
     <aside
       className={`
-        bg-background/50 border-r transition-all duration-300 ease-in-out relative md:h-screen md:border-r md:border-b-0 md:flex-col
-        ${open ? "md:w-1/6" : "md:w-18"}
+        fixed pt-16 top-0 left-0 z-40 h-full bg-background/80 backdrop-blur-lg border-r transition-all duration-300
+        ${open ? "w-64" : "w-18"}
       `}
     >
       <Button
         onClick={() => setOpen(!open)}
-        className="absolute -right-3 top-32 z-50 hidden h-6 w-6 rounded-full border shadow-sm md:flex"
+        className="absolute -right-3 top-20 z-50 hidden h-6 w-6 rounded-full border shadow-sm md:flex items-center justify-center"
         size="icon"
         variant="secondary"
         title={open ? "Collapse Sidebar" : "Expand Sidebar"}
       >
-        <span className="text-xs">
-          {open ? <ToggleRight size={14} /> : <ToggleLeft size={14} />}
-        </span>
+        {open ? <ToggleRight size={14} /> : <ToggleLeft size={14} />}
       </Button>
-
-      <nav
-        className={`
-          flex flex-col gap-4 overflow-hidden transition-all duration-300
-          ${open ? "h-auto opacity-100 p-4 pt-0" : "h-0 opacity-0 p-0 md:h-auto md:opacity-100 md:p-4"}
-          md:block md:pt-32
-        `}
-      >
+      {/* Navigation */}
+      <nav className="p-4 pt-8 flex flex-col gap-2">
         {sidebarItems.map((item, index) => {
           const isActive = isLinkActive(item.href);
-
           return (
             <Link
-              href={item.href}
               key={index}
+              href={item.href}
               className={`
-                flex items-center gap-2 rounded-md p-2 transition-colors duration-150
-                ${!open ? "md:justify-center" : ""}
-                ${
-                  isActive
-                    ? "bg-secondary" // Active styling
-                    : "hover:bg-secondary" // Inactive styling
-                }
+                flex items-center rounded-lg px-3 py-2 transition-colors
+                ${isActive ? "bg-secondary text-primary" : "hover:bg-secondary"}
+                ${open ? "gap-3 justify-start" : "gap-0 justify-center"}
               `}
-              title={item.label}
+              title={!open ? item.label : undefined}
             >
               {item.icon ? (
-                <span className="shrink-0">{item.icon}</span>
+                <span className="shrink-0 flex items-center justify-center">
+                  {item.icon}
+                </span>
               ) : (
-                <div className={`h-4 w-4 shrink-0 rounded-full border`} />
+                <div className="h-5 w-5 rounded-full border flex items-center justify-center" />
               )}
 
               <span
                 className={`
-
-                  ${open ? "opacity-100 w-auto" : "md:opacity-0 md:w-0 md:hidden"}
+                  transition-all duration-300
+                  ${open ? "opacity-100 w-auto" : "opacity-0 w-0 overflow-hidden"}
                 `}
               >
                 {item.label}
