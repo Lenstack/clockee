@@ -27,7 +27,7 @@ import {
 
 export default function SchedulingPage() {
   return (
-    <div className="pt-32 p-8 space-y-8">
+    <div className="p-4 space-y-8">
       <div className="flex justify-between items-center gap-4">
         <h1 className="text-xl font-bold">Scheduling</h1>
       </div>

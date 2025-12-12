@@ -15,7 +15,7 @@ export default function ConversationsPage() {
   return (
     <div className="h-full flex flex-col md:flex-row">
       {/* Left panel — 20% on md+ */}
-      <div className="py-24 border-b md:border-b-0 md:border-r bg-background/50 md:basis-1/5">
+      <div className="border-b md:border-b-0 md:border-r bg-background/50 md:basis-1/5">
         <div className="p-4 border-b">
           <ButtonGroup className="w-full">
             <Input placeholder="Search Conversations..." />
