@@ -13,7 +13,7 @@ import {
   InputGroupAddon,
   InputGroupInput,
 } from "@/components/ui/input-group";
-import { Bot, ChevronDown, Plus, Search } from "lucide-react";
+import { Copy, Plus, Search } from "lucide-react";
 
 export default function AgentsPage() {
   return (
@@ -26,21 +26,18 @@ export default function AgentsPage() {
           </InputGroupAddon>
         </InputGroup>
         <ButtonGroup>
-          <Button variant="outline">
-            <Plus className="w-4 h-4" />
-            Create ai agent
-          </Button>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="outline" className="pl-2">
-                <ChevronDown />
+              <Button variant="outline">
+                <Plus className="w-4 h-4" />
+                Create agent
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="[--radius:1rem]">
               <DropdownMenuGroup>
                 <DropdownMenuItem>
-                  <Bot className="h-4 w-4" />
-                  Create ai agent
+                  <Copy className="h-4 w-4" />
+                  By Template
                 </DropdownMenuItem>
               </DropdownMenuGroup>
               <DropdownMenuSeparator />
