@@ -13,15 +13,7 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
-import {
-  Banknote,
-  ChevronDown,
-  CreditCard,
-  Nfc,
-  Plus,
-  Search,
-  User,
-} from "lucide-react";
+import { Banknote, CreditCard, Nfc, Plus, Search } from "lucide-react";
 
 export default function PaymentsPage() {
   return (
@@ -34,14 +26,11 @@ export default function PaymentsPage() {
           </InputGroupAddon>
         </InputGroup>
         <ButtonGroup>
-          <Button variant="outline">
-            <Plus className="w-4 h-4" />
-            Create payment
-          </Button>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="outline" className="pl-2">
-                <ChevronDown />
+                <Plus className="w-4 h-4" />
+                Create payment
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="[--radius:1rem]">
