@@ -13,7 +13,7 @@ import {
   InputGroupAddon,
   InputGroupInput,
 } from "@/components/ui/input-group";
-import { ChevronDown, Plus, Search, ShoppingBasket, User } from "lucide-react";
+import { ChevronDown, Plus, Search, User } from "lucide-react";
 
 export default function ContactsPage() {
   return (
