@@ -9,11 +9,12 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
+  Calendar,
   Calendar1,
-  CalendarCheck,
   CalendarDays,
-  ChevronDown,
   List,
+  User,
+  Users,
 } from "lucide-react";
 
 export default function CalendarPage() {
@@ -21,14 +22,29 @@ export default function CalendarPage() {
     <div className="p-4 space-y-8">
       <div className="flex justify-between items-center gap-4">
         <ButtonGroup>
-          <Button variant="outline">
-            <CalendarCheck className="w-4 h-4" />
-            Calendar view
-          </Button>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="outline" className="pl-2">
-                <ChevronDown />
+                <Users />
+                Staff
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="[--radius:1rem]">
+              <DropdownMenuGroup>
+                <DropdownMenuItem>
+                  <User className="h-4 w-4" />
+                  Admin
+                </DropdownMenuItem>
+              </DropdownMenuGroup>
+              <DropdownMenuSeparator />
+            </DropdownMenuContent>
+          </DropdownMenu>
+
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" className="pl-2">
+                <Calendar />
+                Views
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="[--radius:1rem]">
