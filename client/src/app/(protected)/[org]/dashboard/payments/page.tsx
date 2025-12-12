@@ -13,7 +13,7 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
-import { Banknote, CreditCard, Nfc, Plus, Search } from "lucide-react";
+import { Banknote, CreditCard, Landmark, Plus, Search } from "lucide-react";
 
 export default function PaymentsPage() {
   return (
@@ -44,7 +44,7 @@ export default function PaymentsPage() {
                   Cash
                 </DropdownMenuItem>
                 <DropdownMenuItem>
-                  <Nfc className="h-4 w-4" />
+                  <Landmark className="h-4 w-4" />
                   Payment Link
                 </DropdownMenuItem>
               </DropdownMenuGroup>
