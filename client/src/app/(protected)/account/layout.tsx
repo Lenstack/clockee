@@ -12,8 +12,6 @@ export default async function AccountLayout({
 }) {
   const { org } = await params;
 
-  const navItems = [{ label: "Organizations", href: `/orgs` }];
-
   const sidebarItems = [
     {
       label: "Organizations",
