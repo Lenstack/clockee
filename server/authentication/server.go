@@ -163,11 +163,11 @@ func SignIn(ctx context.Context, req *dto.SignInRequest) (*dto.SignInResponse, e
 	var user entities.User
 	var account entities.Account
 	err := databaseManager.QueryRow(ctx, `
-		SELECT u.id, u.name, u.email, u.email_verified, a.password, u.two_factor_enabled
+		SELECT u.id, u.name, u.email, u.email_verified, a.password, u.two_factor_enabled, u.banned
 		FROM users u
 		JOIN accounts a ON u.id = a.user_id
 		WHERE u.email = $1 AND a.provider = 'email'`,
-		req.Email).Scan(&user.Id, &user.Name, &user.Email, &user.EmailVerified, &account.Password, &user.TwoFactorEnabled)
+		req.Email).Scan(&user.Id, &user.Name, &user.Email, &user.EmailVerified, &account.Password, &user.TwoFactorEnabled, &user.Banned)
 	if err != nil {
 		if err == sqldb.ErrNoRows {
 			return nil, errors.New("invalid email or password")
