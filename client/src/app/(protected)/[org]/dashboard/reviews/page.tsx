@@ -13,7 +13,7 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
-import { Plus, Search, User } from "lucide-react";
+import { Link2, MessageCircle, Plus, Search } from "lucide-react";
 
 export default function ReviewsPage() {
   return (
@@ -36,11 +36,11 @@ export default function ReviewsPage() {
             <DropdownMenuContent align="end" className="[--radius:1rem]">
               <DropdownMenuGroup>
                 <DropdownMenuItem>
-                  <User className="h-4 w-4" />
+                  <Link2 className="h-4 w-4" />
                   By Link
                 </DropdownMenuItem>
                 <DropdownMenuItem>
-                  <User className="h-4 w-4" />
+                  <MessageCircle className="h-4 w-4" />
                   By Chat
                 </DropdownMenuItem>
               </DropdownMenuGroup>
