@@ -10,10 +10,10 @@ import {
   Cog,
   HandCoins,
   HandPlatter,
-  Library,
   List,
   Map,
   MessageSquare,
+  Shirt,
   Star,
   Users,
 } from "lucide-react";
@@ -77,7 +77,7 @@ export default async function DashboardLayout({
     {
       label: "Contacts",
       href: `/${org}/dashboard/contacts`,
-      icon: <Library className="w-5 h-5" />,
+      icon: <Users className="w-5 h-5" />,
     },
     {
       label: "Agents",
@@ -92,7 +92,7 @@ export default async function DashboardLayout({
     {
       label: "Staff",
       href: `/${org}/dashboard/staff`,
-      icon: <Users className="w-5 h-5" />,
+      icon: <Shirt className="w-5 h-5" />,
     },
     {
       label: "Waitlist",

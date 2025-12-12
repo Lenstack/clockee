@@ -30,7 +30,7 @@ export default function SchedulingPage() {
     <div className="p-4 space-y-8">
       <div className="flex justify-between items-center gap-4">
         <InputGroup>
-          <InputGroupInput placeholder="Search..." />
+          <InputGroupInput placeholder="Search schedule..." />
           <InputGroupAddon>
             <Search />
           </InputGroupAddon>
