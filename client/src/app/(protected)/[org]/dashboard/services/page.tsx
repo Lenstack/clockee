@@ -19,9 +19,6 @@ export default function ServicesPage() {
   return (
     <div className="p-4 space-y-8">
       <div className="flex justify-between items-center gap-4">
-        <h1 className="text-xl font-bold">Services</h1>
-      </div>
-      <div className="flex justify-between items-center gap-4">
         <InputGroup>
           <InputGroupInput placeholder="Search service..." />
           <InputGroupAddon>
