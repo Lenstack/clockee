@@ -13,7 +13,7 @@ import {
   InputGroupAddon,
   InputGroupInput,
 } from "@/components/ui/input-group";
-import { Plus, Search, User } from "lucide-react";
+import { ListCheck, Plus, Search } from "lucide-react";
 
 export default function WaitlistPage() {
   return (
@@ -36,7 +36,7 @@ export default function WaitlistPage() {
             <DropdownMenuContent align="end" className="[--radius:1rem]">
               <DropdownMenuGroup>
                 <DropdownMenuItem>
-                  <User className="h-4 w-4" />
+                  <ListCheck className="h-4 w-4" />
                   New
                 </DropdownMenuItem>
               </DropdownMenuGroup>
