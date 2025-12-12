@@ -13,7 +13,7 @@ import {
   InputGroupAddon,
   InputGroupInput,
 } from "@/components/ui/input-group";
-import { Plus, Search, User } from "lucide-react";
+import { Contact, Plus, Search, UserCheck } from "lucide-react";
 
 export default function StaffPage() {
   return (
@@ -36,11 +36,11 @@ export default function StaffPage() {
             <DropdownMenuContent align="end" className="[--radius:1rem]">
               <DropdownMenuGroup>
                 <DropdownMenuItem>
-                  <User className="h-4 w-4" />
+                  <Contact className="h-4 w-4" />
                   Temporal
                 </DropdownMenuItem>
                 <DropdownMenuItem>
-                  <User className="h-4 w-4" />
+                  <UserCheck className="h-4 w-4" />
                   Member
                 </DropdownMenuItem>
               </DropdownMenuGroup>
