@@ -45,9 +45,11 @@ export const CredentialSignInForm = () => {
         password: values.password,
         two_factor_code: "",
       });
-
+      if (response.error) {
+        toast.error(response.error);
+      }
       // Assuming your generated client returns a session/token on success
-      if (response) {
+      if (response.data) {
         toast.success("Signed in successfully");
         form.reset();
         router.push(PRIVATE_ROUTES.ORGS);
