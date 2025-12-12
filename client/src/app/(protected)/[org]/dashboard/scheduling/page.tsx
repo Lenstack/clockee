@@ -15,7 +15,6 @@ import {
 } from "@/components/ui/input-group";
 import {
   CalendarPlus,
-  ChevronDownIcon,
   ListChecks,
   NetworkIcon,
   Plus,
@@ -36,14 +35,11 @@ export default function SchedulingPage() {
           </InputGroupAddon>
         </InputGroup>
         <ButtonGroup>
-          <Button variant="outline">
-            <Plus className="w-4 h-4" />
-            Create Schedule
-          </Button>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="outline" className="pl-2">
-                <ChevronDownIcon />
+                <Plus className="w-4 h-4" />
+                Create Schedule
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="[--radius:1rem]">
