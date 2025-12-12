@@ -6,6 +6,12 @@ import { usePathname } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { ToggleLeft, ToggleRight } from "lucide-react";
 
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+
 interface AppSidebarProps {
   sidebarItems: { label: string; href: string; icon?: ReactNode }[];
 }
@@ -35,11 +41,12 @@ export function AppSidebar({ sidebarItems }: AppSidebarProps) {
       >
         {open ? <ToggleRight size={14} /> : <ToggleLeft size={14} />}
       </Button>
+
       {/* Navigation */}
       <nav className="p-4 pt-8 flex flex-col gap-2">
         {sidebarItems.map((item, index) => {
           const isActive = isLinkActive(item.href);
-          return (
+          const link = (
             <Link
               key={index}
               href={item.href}
@@ -48,7 +55,6 @@ export function AppSidebar({ sidebarItems }: AppSidebarProps) {
                 ${isActive ? "bg-secondary text-primary" : "hover:bg-secondary"}
                 ${open ? "gap-3 justify-start" : "gap-0 justify-center"}
               `}
-              title={!open ? item.label : undefined}
             >
               {item.icon ? (
                 <span className="shrink-0 flex items-center justify-center">
@@ -67,6 +73,18 @@ export function AppSidebar({ sidebarItems }: AppSidebarProps) {
                 {item.label}
               </span>
             </Link>
+          );
+
+          // When sidebar is closed → wrap with tooltip
+          return open ? (
+            link
+          ) : (
+            <Tooltip key={index}>
+              <TooltipTrigger asChild>{link}</TooltipTrigger>
+              <TooltipContent side="right">
+                <p>{item.label}</p>
+              </TooltipContent>
+            </Tooltip>
           );
         })}
       </nav>
