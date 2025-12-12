@@ -13,7 +13,7 @@ import {
   InputGroupAddon,
   InputGroupInput,
 } from "@/components/ui/input-group";
-import { ChevronDown, Plus, Search, User } from "lucide-react";
+import { Plus, Search, User } from "lucide-react";
 
 export default function StaffPage() {
   return (
@@ -26,21 +26,22 @@ export default function StaffPage() {
           </InputGroupAddon>
         </InputGroup>
         <ButtonGroup>
-          <Button variant="outline">
-            <Plus className="w-4 h-4" />
-            Add Staff
-          </Button>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="outline" className="pl-2">
-                <ChevronDown />
+                <Plus className="w-4 h-4" />
+                Add Staff
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="[--radius:1rem]">
               <DropdownMenuGroup>
                 <DropdownMenuItem>
                   <User className="h-4 w-4" />
-                  Add Staff Member
+                  Temporal
+                </DropdownMenuItem>
+                <DropdownMenuItem>
+                  <User className="h-4 w-4" />
+                  Member
                 </DropdownMenuItem>
               </DropdownMenuGroup>
               <DropdownMenuSeparator />
