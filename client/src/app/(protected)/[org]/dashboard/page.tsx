@@ -24,7 +24,7 @@ export default async function Dashboard({
             <DropdownMenuTrigger asChild>
               <Button variant="outline" className="pl-2">
                 <Calendar />
-                Choose range
+                Choose Range
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="[--radius:1rem]">
