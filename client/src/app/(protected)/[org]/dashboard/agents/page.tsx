@@ -13,7 +13,7 @@ import {
   InputGroupAddon,
   InputGroupInput,
 } from "@/components/ui/input-group";
-import { Copy, Plus, Search } from "lucide-react";
+import { Bot, Copy, Plus, Search } from "lucide-react";
 
 export default function AgentsPage() {
   return (
@@ -36,8 +36,12 @@ export default function AgentsPage() {
             <DropdownMenuContent align="end" className="[--radius:1rem]">
               <DropdownMenuGroup>
                 <DropdownMenuItem>
+                  <Bot className="h-4 w-4" />
+                  New
+                </DropdownMenuItem>
+                <DropdownMenuItem>
                   <Copy className="h-4 w-4" />
-                  By Template
+                  From Template
                 </DropdownMenuItem>
               </DropdownMenuGroup>
               <DropdownMenuSeparator />

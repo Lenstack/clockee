@@ -37,7 +37,7 @@ export default function LocationsPage() {
               <DropdownMenuGroup>
                 <DropdownMenuItem>
                   <Map className="h-4 w-4" />
-                  Location
+                  New
                 </DropdownMenuItem>
               </DropdownMenuGroup>
               <DropdownMenuSeparator />
