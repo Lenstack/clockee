@@ -71,11 +71,13 @@ export default async function SettingsLayout({
   ];
 
   return (
-    <div className="h-screen flex flex-col">
+    <div className="min-h-screen">
       <AppHeader />
-      <div className="flex flex-1 flex-col md:flex-row">
+      <div className="relative flex min-h-screen">
         <AppSidebar sidebarItems={sidebarItems} />
-        <main>{children}</main>
+        <main className="flex-1 pt-16 transition-all duration-300 pl-18 md:pl-18 lg:pl-18">
+          {children}
+        </main>
       </div>
     </div>
   );
