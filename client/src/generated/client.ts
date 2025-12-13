@@ -1156,12 +1156,52 @@ export namespace dto {
         message: string
     }
 
+    export interface MeOrganization {
+        id: string
+        name: string
+        slug: string
+        image: string
+        timezone: string
+        locale: string
+        "onboarding_completed": boolean
+        "stripe_connect_status": string
+    }
+
     export interface MeResponse {
         code: number
         message: string
-        user: entities.User
-        session: entities.Session
-        subscription: entities.Subscription
+        session: MeSession
+    }
+
+    export interface MeSession {
+        user: MeUser
+        organization: MeOrganization
+        subscription: MeSubscription
+    }
+
+    export interface MeSubscription {
+        "plan_name": string
+        status: string
+        "current_period_start": string
+        "current_period_end": string
+        seats: number
+        "trial_end": string
+        "cancel_at_period_end": boolean
+    }
+
+    export interface MeUser {
+        id: string
+        name: string
+        email: string
+        "email_verified": boolean
+        image: string
+        role: string
+        permissions: string[]
+        "two_factor_enabled": boolean
+        timezone: string
+        locale: string
+        "last_login_at": string
+        "created_at": string
     }
 
     export interface RefreshTokenRequest {
@@ -1561,27 +1601,6 @@ export namespace entities {
         TrialEnd: string
         Seats: number
         Metadata: JSONValue
-        CreatedAt: string
-        UpdatedAt: string
-        DeletedAt: string
-    }
-
-    export interface User {
-        Id: string
-        Name: string
-        Email: string
-        EmailVerified: boolean
-        Image: string
-        Role: string
-        Banned: boolean
-        BanReason: string
-        BanExpires: string
-        TwoFactorEnabled: boolean
-        StripeCustomerId: string
-        Timezone: string
-        Locale: string
-        LastLoginAt: string
-        LoginCount: number
         CreatedAt: string
         UpdatedAt: string
         DeletedAt: string

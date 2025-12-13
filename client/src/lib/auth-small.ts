@@ -282,7 +282,7 @@ class TokenManager {
 
   async updateMeCache(data: dto.MeResponse): Promise<void> {
     this.session.meCache = { data, timestamp: Date.now() };
-    this.session.userId = data.user?.Id;
+    this.session.userId = data.session.user?.id;
     await this.session.save();
   }
 
