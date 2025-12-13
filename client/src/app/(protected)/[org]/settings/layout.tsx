@@ -3,7 +3,7 @@ import { AppSidebar } from "@/components/app-sidebar";
 import {
   Bell,
   Brush,
-  ChartArea,
+  ChartPie,
   CreditCard,
   Globe,
   Key,
@@ -26,7 +26,7 @@ export default async function SettingsLayout({
     {
       label: "Dashboard",
       href: `/${org}/dashboard`,
-      icon: <ChartArea className="w-5 h-5" />,
+      icon: <ChartPie className="w-5 h-5" />,
     },
     {
       label: "General",
