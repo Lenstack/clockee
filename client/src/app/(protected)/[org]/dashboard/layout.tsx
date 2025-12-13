@@ -5,7 +5,7 @@ import {
   Bot,
   Building,
   Calendar,
-  ChartArea,
+  ChartPie,
   Clock,
   Cog,
   HandCoins,
@@ -37,7 +37,7 @@ export default async function DashboardLayout({
     {
       label: "Dashboard",
       href: `/${org}/dashboard`,
-      icon: <ChartArea className="w-5 h-5" />,
+      icon: <ChartPie className="w-5 h-5" />,
     },
     {
       label: "Calendar",

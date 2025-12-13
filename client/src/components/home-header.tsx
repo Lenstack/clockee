@@ -2,7 +2,7 @@
 import { AppLogo } from "@/components/app-logo";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import { ChartArea, Fingerprint, Menu, X } from "lucide-react";
+import { ChartPie, Fingerprint, Menu, X } from "lucide-react";
 import { useState } from "react";
 
 export const HomeHeader = ({
@@ -78,7 +78,7 @@ export const HomeHeader = ({
                 {isAuthenticated ? (
                   <Button asChild variant="outline" size="sm">
                     <Link href="/orgs">
-                      <ChartArea className="h-4 w-4" />
+                      <ChartPie className="h-4 w-4" />
                       <span>Dashboard</span>
                     </Link>
                   </Button>
