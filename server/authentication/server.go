@@ -408,11 +408,31 @@ func Me(ctx context.Context) (*dto.MeResponse, error) {
 	}
 
 	return &dto.MeResponse{
-		Code:         200,
-		Message:      "user data retrieved successfully",
-		User:         &user,
-		Session:      &session,
-		Subscription: subscription,
+		Code:    200,
+		Message: "user data retrieved successfully",
+		Session: &dto.MeSession{
+			User: &dto.MeUser{
+				Id:               user.Id,
+				Name:             user.Name,
+				Email:            user.Email,
+				EmailVerified:    user.EmailVerified,
+				Role:             user.Role,
+				TwoFactorEnabled: user.TwoFactorEnabled,
+				Timezone:         user.Timezone,
+				Locale:           user.Locale,
+				CreatedAt:        user.CreatedAt,
+			},
+			Organization: &dto.MeOrganization{},
+			Subscription: &dto.MeSubscription{
+				PlanName:           subscription.PlanId,
+				Status:             subscription.Status,
+				CurrentPeriodStart: subscription.PeriodStart,
+				CurrentPeriodEnd:   subscription.PeriodEnd,
+				Seats:              subscription.Seats,
+				TrialEnd:           subscription.TrialEnd,
+				CancelAtPeriodEnd:  subscription.CancelAtPeriodEnd,
+			},
+		},
 	}, nil
 }
 
