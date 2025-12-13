@@ -343,25 +343,22 @@ func Me(ctx context.Context) (*dto.MeResponse, error) {
 	var user entities.User
 	var session entities.Session
 	err = tx.QueryRow(ctx, `
-        SELECT
-            u.id, u.name, u.email, u.email_verified, u.image, u.role,
-            u.banned, u.ban_reason, u.ban_expires, u.two_factor_enabled,
-            u.stripe_customer_id, u.created_at, u.updated_at,
-            s.id, s.user_id, s.access_token, s.refresh_token, s.ip_address,
-            s.user_agent, s.impersonated_by, s.active_organization_id,
-            s.access_token_expires_at, s.refresh_token_expires_at, s.created_at, s.updated_at
-        FROM users u
-        LEFT JOIN sessions s ON u.id = s.user_id
-        WHERE u.id = $1
-        ORDER BY s.created_at DESC
-        LIMIT 1`, userIDStr).Scan(
-		&user.Id, &user.Name, &user.Email, &user.EmailVerified, &user.Image, &user.Role,
-		&user.Banned, &user.BanReason, &user.BanExpires, &user.TwoFactorEnabled,
-		&user.StripeCustomerId, &user.CreatedAt, &user.UpdatedAt,
-		&session.Id, &session.UserId, &session.AccessToken, &session.RefreshToken,
-		&session.IpAddress, &session.UserAgent, &session.ImpersonatedBy,
-		&session.ActiveOrganizationId, &session.AccessTokenExpiresAt,
-		&session.RefreshTokenExpiresAt, &session.CreatedAt, &session.UpdatedAt,
+		SELECT
+			u.id, u.name, u.email, u.email_verified, u.image, u.role, u.banned, u.ban_reason, u.ban_expires,
+			u.two_factor_enabled, u.stripe_customer_id, u.timezone, u.locale, u.last_login_at,
+			u.created_at, u.updated_at,
+			s.id, s.user_id, s.access_token, s.refresh_token, s.ip_address, s.user_agent, s.impersonated_by,
+			s.active_organization_id, s.access_token_expires_at, s.refresh_token_expires_at, s.created_at, s.updated_at
+		FROM users u
+		LEFT JOIN sessions s ON u.id = s.user_id
+		WHERE u.id = $1
+		ORDER BY s.created_at DESC LIMIT 1
+	`, userIDStr).Scan(
+		&user.Id, &user.Name, &user.Email, &user.EmailVerified, &user.Image, &user.Role, &user.Banned, &user.BanReason, &user.BanExpires,
+		&user.TwoFactorEnabled, &user.StripeCustomerId, &user.Timezone, &user.Locale, &user.LastLoginAt,
+		&user.CreatedAt, &user.UpdatedAt,
+		&session.Id, &session.UserId, &session.AccessToken, &session.RefreshToken, &session.IpAddress, &session.UserAgent, &session.ImpersonatedBy,
+		&session.ActiveOrganizationId, &session.AccessTokenExpiresAt, &session.RefreshTokenExpiresAt, &session.CreatedAt, &session.UpdatedAt,
 	)
 	if err != nil {
 		if err == sqldb.ErrNoRows {
@@ -370,29 +367,61 @@ func Me(ctx context.Context) (*dto.MeResponse, error) {
 		return nil, fmt.Errorf("failed to fetch user and session: %w", err)
 	}
 
+	var organization *entities.Organization
 	var subscription *entities.Subscription
+	var planName string
+	var permissions []string
+
 	if session.ActiveOrganizationId != nil {
-		subscription = &entities.Subscription{}
+		organization = &entities.Organization{}
 		err = tx.QueryRow(ctx, `
-            SELECT id, organization_id, plan_id, stripe_customer_id,
-                   stripe_subscription_id, status, period_start, period_end,
-                   cancel_at_period_end, seats, created_at, updated_at
-            FROM subscriptions
-            WHERE organization_id = $1
-            ORDER BY created_at DESC
-            LIMIT 1`, *session.ActiveOrganizationId).Scan(
-			&subscription.Id, &subscription.OrganizationId, &subscription.PlanId,
-			&subscription.StripeCustomerId,
-			&subscription.StripeSubscriptionId, &subscription.Status,
-			&subscription.PeriodStart, &subscription.PeriodEnd,
-			&subscription.CancelAtPeriodEnd, &subscription.Seats,
-			&subscription.CreatedAt, &subscription.UpdatedAt,
+			SELECT id, name, slug, image, timezone, locale, onboarding_completed, stripe_connect_status
+			FROM organizations WHERE id = $1
+		`, *session.ActiveOrganizationId).Scan(
+			&organization.Id, &organization.Name, &organization.Slug, &organization.Image, &organization.Timezone,
+			&organization.Locale, &organization.OnboardingCompleted, &organization.StripeConnectStatus,
 		)
 		if err != nil {
-			if err != sqldb.ErrNoRows {
+			if err == sqldb.ErrNoRows {
+				organization = nil
+			} else {
+				return nil, fmt.Errorf("failed to fetch organization: %w", err)
+			}
+		}
+
+		if organization != nil {
+			err = tx.QueryRow(ctx, `
+				SELECT permissions FROM members WHERE organization_id = $1 AND user_id = $2
+			`, *session.ActiveOrganizationId, userIDStr).Scan(&permissions)
+			if err != nil {
+				if err != sqldb.ErrNoRows {
+					return nil, fmt.Errorf("failed to fetch member permissions: %w", err)
+				}
+				permissions = []string{}
+			}
+		}
+
+		subscription = &entities.Subscription{}
+		err = tx.QueryRow(ctx, `
+			SELECT
+				s.id, s.organization_id, s.plan_id, p.name, s.stripe_customer_id, s.stripe_subscription_id,
+				s.status, s.period_start, s.period_end, s.cancel_at_period_end, s.seats, s.trial_end,
+				s.created_at, s.updated_at
+			FROM subscriptions s
+			JOIN plans p ON p.id = s.plan_id
+			WHERE s.organization_id = $1
+			ORDER BY s.created_at DESC LIMIT 1
+		`, *session.ActiveOrganizationId).Scan(
+			&subscription.Id, &subscription.OrganizationId, &subscription.PlanId, &planName, &subscription.StripeCustomerId,
+			&subscription.StripeSubscriptionId, &subscription.Status, &subscription.PeriodStart, &subscription.PeriodEnd,
+			&subscription.CancelAtPeriodEnd, &subscription.Seats, &subscription.TrialEnd, &subscription.CreatedAt, &subscription.UpdatedAt,
+		)
+		if err != nil {
+			if err == sqldb.ErrNoRows {
+				subscription = nil
+			} else {
 				return nil, fmt.Errorf("failed to fetch subscription: %w", err)
 			}
-			subscription = nil
 		}
 	}
 
@@ -407,6 +436,33 @@ func Me(ctx context.Context) (*dto.MeResponse, error) {
 		return nil, fmt.Errorf("failed to commit transaction: %w", err)
 	}
 
+	var orgDTO *dto.MeOrganization
+	if organization != nil {
+		orgDTO = &dto.MeOrganization{
+			Id:                  organization.Id,
+			Name:                organization.Name,
+			Slug:                organization.Slug,
+			Image:               organization.Image,
+			Timezone:            organization.Timezone,
+			Locale:              organization.Locale,
+			OnboardingCompleted: organization.OnboardingCompleted,
+			StripeConnectStatus: organization.StripeConnectStatus,
+		}
+	}
+
+	var subDTO *dto.MeSubscription
+	if subscription != nil {
+		subDTO = &dto.MeSubscription{
+			PlanName:           planName,
+			Status:             subscription.Status,
+			CurrentPeriodStart: subscription.PeriodStart,
+			CurrentPeriodEnd:   subscription.PeriodEnd,
+			Seats:              subscription.Seats,
+			TrialEnd:           subscription.TrialEnd,
+			CancelAtPeriodEnd:  subscription.CancelAtPeriodEnd,
+		}
+	}
+
 	return &dto.MeResponse{
 		Code:    200,
 		Message: "user data retrieved successfully",
@@ -416,22 +472,17 @@ func Me(ctx context.Context) (*dto.MeResponse, error) {
 				Name:             user.Name,
 				Email:            user.Email,
 				EmailVerified:    user.EmailVerified,
+				Image:            user.Image,
 				Role:             user.Role,
+				Permissions:      permissions,
 				TwoFactorEnabled: user.TwoFactorEnabled,
 				Timezone:         user.Timezone,
 				Locale:           user.Locale,
+				LastLoginAt:      user.LastLoginAt,
 				CreatedAt:        user.CreatedAt,
 			},
-			Organization: &dto.MeOrganization{},
-			Subscription: &dto.MeSubscription{
-				PlanName:           subscription.PlanId,
-				Status:             subscription.Status,
-				CurrentPeriodStart: subscription.PeriodStart,
-				CurrentPeriodEnd:   subscription.PeriodEnd,
-				Seats:              subscription.Seats,
-				TrialEnd:           subscription.TrialEnd,
-				CancelAtPeriodEnd:  subscription.CancelAtPeriodEnd,
-			},
+			Organization: orgDTO,
+			Subscription: subDTO,
 		},
 	}, nil
 }
