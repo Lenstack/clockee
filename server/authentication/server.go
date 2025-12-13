@@ -391,13 +391,14 @@ func Me(ctx context.Context) (*dto.MeResponse, error) {
 
 		if organization != nil {
 			err = tx.QueryRow(ctx, `
-				SELECT permissions FROM members WHERE organization_id = $1 AND user_id = $2
-			`, *session.ActiveOrganizationId, userIDStr).Scan(&permissions)
+					SELECT permissions FROM members WHERE organization_id = $1 AND user_id = $2
+				`, session.ActiveOrganizationId, userIDStr).Scan(&permissions)
 			if err != nil {
-				if err != sqldb.ErrNoRows {
+				if errors.Is(err, sqldb.ErrNoRows) {
+					permissions = []string{}
+				} else {
 					return nil, fmt.Errorf("failed to fetch member permissions: %w", err)
 				}
-				permissions = []string{}
 			}
 		}
 
@@ -417,7 +418,7 @@ func Me(ctx context.Context) (*dto.MeResponse, error) {
 			&subscription.CancelAtPeriodEnd, &subscription.Seats, &subscription.TrialEnd, &subscription.CreatedAt, &subscription.UpdatedAt,
 		)
 		if err != nil {
-			if err == sqldb.ErrNoRows {
+			if errors.Is(err, sqldb.ErrNoRows) {
 				subscription = nil
 			} else {
 				return nil, fmt.Errorf("failed to fetch subscription: %w", err)
