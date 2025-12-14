@@ -32,7 +32,7 @@ export default function ConversationsPage() {
 
         {/* Scrollable list */}
         <ScrollArea className="flex-1">
-          <div className="flex flex-col h-16">
+          <div className="flex flex-col h-80 md:h-16">
             {Array.from({ length: 48 }).map((_, i) => (
               <div
                 key={i}
