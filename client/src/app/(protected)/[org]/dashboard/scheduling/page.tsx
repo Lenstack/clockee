@@ -1,6 +1,13 @@
 import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
 import {
+  Card,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuGroup,
@@ -79,7 +86,168 @@ export default function SchedulingPage() {
           </DropdownMenu>
         </ButtonGroup>
       </div>
-      <div></div>
+      <div className="flex flex-col gap-4">
+        <Card>
+          <CardHeader>
+            <CardTitle>30 Minute Metting</CardTitle>
+            <CardDescription>30 Min * Google Meet * One By One</CardDescription>
+            <CardDescription>Mon 15, 09:00 - 17:00</CardDescription>
+          </CardHeader>
+          <CardFooter></CardFooter>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle>30 Minute Metting</CardTitle>
+            <CardDescription>30 Min * Google Meet * One By One</CardDescription>
+            <CardDescription>Mon 15, 09:00 - 17:00</CardDescription>
+          </CardHeader>
+          <CardFooter></CardFooter>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle>30 Minute Metting</CardTitle>
+            <CardDescription>30 Min * Google Meet * One By One</CardDescription>
+            <CardDescription>Mon 15, 09:00 - 17:00</CardDescription>
+          </CardHeader>
+          <CardFooter></CardFooter>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle>30 Minute Metting</CardTitle>
+            <CardDescription>30 Min * Google Meet * One By One</CardDescription>
+            <CardDescription>Mon 15, 09:00 - 17:00</CardDescription>
+          </CardHeader>
+          <CardFooter></CardFooter>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle>30 Minute Metting</CardTitle>
+            <CardDescription>30 Min * Google Meet * One By One</CardDescription>
+            <CardDescription>Mon 15, 09:00 - 17:00</CardDescription>
+          </CardHeader>
+          <CardFooter></CardFooter>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle>30 Minute Metting</CardTitle>
+            <CardDescription>30 Min * Google Meet * One By One</CardDescription>
+            <CardDescription>Mon 15, 09:00 - 17:00</CardDescription>
+          </CardHeader>
+          <CardFooter></CardFooter>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle>30 Minute Metting</CardTitle>
+            <CardDescription>30 Min * Google Meet * One By One</CardDescription>
+            <CardDescription>Mon 15, 09:00 - 17:00</CardDescription>
+          </CardHeader>
+          <CardFooter></CardFooter>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle>30 Minute Metting</CardTitle>
+            <CardDescription>30 Min * Google Meet * One By One</CardDescription>
+            <CardDescription>Mon 15, 09:00 - 17:00</CardDescription>
+          </CardHeader>
+          <CardFooter></CardFooter>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle>30 Minute Metting</CardTitle>
+            <CardDescription>30 Min * Google Meet * One By One</CardDescription>
+            <CardDescription>Mon 15, 09:00 - 17:00</CardDescription>
+          </CardHeader>
+          <CardFooter></CardFooter>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle>30 Minute Metting</CardTitle>
+            <CardDescription>30 Min * Google Meet * One By One</CardDescription>
+            <CardDescription>Mon 15, 09:00 - 17:00</CardDescription>
+          </CardHeader>
+          <CardFooter></CardFooter>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle>30 Minute Metting</CardTitle>
+            <CardDescription>30 Min * Google Meet * One By One</CardDescription>
+            <CardDescription>Mon 15, 09:00 - 17:00</CardDescription>
+          </CardHeader>
+          <CardFooter></CardFooter>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle>30 Minute Metting</CardTitle>
+            <CardDescription>30 Min * Google Meet * One By One</CardDescription>
+            <CardDescription>Mon 15, 09:00 - 17:00</CardDescription>
+          </CardHeader>
+          <CardFooter></CardFooter>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle>30 Minute Metting</CardTitle>
+            <CardDescription>30 Min * Google Meet * One By One</CardDescription>
+            <CardDescription>Mon 15, 09:00 - 17:00</CardDescription>
+          </CardHeader>
+          <CardFooter></CardFooter>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle>30 Minute Metting</CardTitle>
+            <CardDescription>30 Min * Google Meet * One By One</CardDescription>
+            <CardDescription>Mon 15, 09:00 - 17:00</CardDescription>
+          </CardHeader>
+          <CardFooter></CardFooter>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle>30 Minute Metting</CardTitle>
+            <CardDescription>30 Min * Google Meet * One By One</CardDescription>
+            <CardDescription>Mon 15, 09:00 - 17:00</CardDescription>
+          </CardHeader>
+          <CardFooter></CardFooter>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle>30 Minute Metting</CardTitle>
+            <CardDescription>30 Min * Google Meet * One By One</CardDescription>
+            <CardDescription>Mon 15, 09:00 - 17:00</CardDescription>
+          </CardHeader>
+          <CardFooter></CardFooter>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle>30 Minute Metting</CardTitle>
+            <CardDescription>30 Min * Google Meet * One By One</CardDescription>
+            <CardDescription>Mon 15, 09:00 - 17:00</CardDescription>
+          </CardHeader>
+          <CardFooter></CardFooter>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle>30 Minute Metting</CardTitle>
+            <CardDescription>30 Min * Google Meet * One By One</CardDescription>
+            <CardDescription>Mon 15, 09:00 - 17:00</CardDescription>
+          </CardHeader>
+          <CardFooter></CardFooter>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle>30 Minute Metting</CardTitle>
+            <CardDescription>30 Min * Google Meet * One By One</CardDescription>
+            <CardDescription>Mon 15, 09:00 - 17:00</CardDescription>
+          </CardHeader>
+          <CardFooter></CardFooter>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle>30 Minute Metting</CardTitle>
+            <CardDescription>30 Min * Google Meet * One By One</CardDescription>
+            <CardDescription>Mon 15, 09:00 - 17:00</CardDescription>
+          </CardHeader>
+          <CardFooter></CardFooter>
+        </Card>
+      </div>
     </div>
   );
 }
