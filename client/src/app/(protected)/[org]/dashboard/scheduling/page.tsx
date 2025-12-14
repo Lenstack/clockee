@@ -87,7 +87,7 @@ export default function SchedulingPage() {
         </ButtonGroup>
       </div>
       <div className="grid md:grid-cols-3 gap-2">
-        <Card>
+        <Card className="shadow-none">
           <CardHeader>
             <CardTitle>30 Minute Metting</CardTitle>
             <CardDescription>30 Min * Google Meet * One By One</CardDescription>
@@ -95,7 +95,7 @@ export default function SchedulingPage() {
           </CardHeader>
           <CardFooter></CardFooter>
         </Card>
-        <Card>
+        <Card className="shadow-none">
           <CardHeader>
             <CardTitle>30 Minute Metting</CardTitle>
             <CardDescription>30 Min * Google Meet * One By One</CardDescription>
@@ -103,7 +103,7 @@ export default function SchedulingPage() {
           </CardHeader>
           <CardFooter></CardFooter>
         </Card>
-        <Card>
+        <Card className="shadow-none">
           <CardHeader>
             <CardTitle>30 Minute Metting</CardTitle>
             <CardDescription>30 Min * Google Meet * One By One</CardDescription>
@@ -111,7 +111,7 @@ export default function SchedulingPage() {
           </CardHeader>
           <CardFooter></CardFooter>
         </Card>
-        <Card>
+        <Card className="shadow-none">
           <CardHeader>
             <CardTitle>30 Minute Metting</CardTitle>
             <CardDescription>30 Min * Google Meet * One By One</CardDescription>
@@ -119,7 +119,7 @@ export default function SchedulingPage() {
           </CardHeader>
           <CardFooter></CardFooter>
         </Card>
-        <Card>
+        <Card className="shadow-none">
           <CardHeader>
             <CardTitle>30 Minute Metting</CardTitle>
             <CardDescription>30 Min * Google Meet * One By One</CardDescription>
@@ -127,7 +127,7 @@ export default function SchedulingPage() {
           </CardHeader>
           <CardFooter></CardFooter>
         </Card>
-        <Card>
+        <Card className="shadow-none">
           <CardHeader>
             <CardTitle>30 Minute Metting</CardTitle>
             <CardDescription>30 Min * Google Meet * One By One</CardDescription>
@@ -135,7 +135,7 @@ export default function SchedulingPage() {
           </CardHeader>
           <CardFooter></CardFooter>
         </Card>
-        <Card>
+        <Card className="shadow-none">
           <CardHeader>
             <CardTitle>30 Minute Metting</CardTitle>
             <CardDescription>30 Min * Google Meet * One By One</CardDescription>
@@ -143,7 +143,7 @@ export default function SchedulingPage() {
           </CardHeader>
           <CardFooter></CardFooter>
         </Card>
-        <Card>
+        <Card className="shadow-none">
           <CardHeader>
             <CardTitle>30 Minute Metting</CardTitle>
             <CardDescription>30 Min * Google Meet * One By One</CardDescription>
@@ -151,7 +151,7 @@ export default function SchedulingPage() {
           </CardHeader>
           <CardFooter></CardFooter>
         </Card>
-        <Card>
+        <Card className="shadow-none">
           <CardHeader>
             <CardTitle>30 Minute Metting</CardTitle>
             <CardDescription>30 Min * Google Meet * One By One</CardDescription>
@@ -159,7 +159,7 @@ export default function SchedulingPage() {
           </CardHeader>
           <CardFooter></CardFooter>
         </Card>
-        <Card>
+        <Card className="shadow-none">
           <CardHeader>
             <CardTitle>30 Minute Metting</CardTitle>
             <CardDescription>30 Min * Google Meet * One By One</CardDescription>
@@ -167,7 +167,7 @@ export default function SchedulingPage() {
           </CardHeader>
           <CardFooter></CardFooter>
         </Card>
-        <Card>
+        <Card className="shadow-none">
           <CardHeader>
             <CardTitle>30 Minute Metting</CardTitle>
             <CardDescription>30 Min * Google Meet * One By One</CardDescription>
@@ -175,7 +175,7 @@ export default function SchedulingPage() {
           </CardHeader>
           <CardFooter></CardFooter>
         </Card>
-        <Card>
+        <Card className="shadow-none">
           <CardHeader>
             <CardTitle>30 Minute Metting</CardTitle>
             <CardDescription>30 Min * Google Meet * One By One</CardDescription>
@@ -183,7 +183,7 @@ export default function SchedulingPage() {
           </CardHeader>
           <CardFooter></CardFooter>
         </Card>
-        <Card>
+        <Card className="shadow-none">
           <CardHeader>
             <CardTitle>30 Minute Metting</CardTitle>
             <CardDescription>30 Min * Google Meet * One By One</CardDescription>
@@ -191,7 +191,7 @@ export default function SchedulingPage() {
           </CardHeader>
           <CardFooter></CardFooter>
         </Card>
-        <Card>
+        <Card className="shadow-none">
           <CardHeader>
             <CardTitle>30 Minute Metting</CardTitle>
             <CardDescription>30 Min * Google Meet * One By One</CardDescription>
@@ -199,7 +199,7 @@ export default function SchedulingPage() {
           </CardHeader>
           <CardFooter></CardFooter>
         </Card>
-        <Card>
+        <Card className="shadow-none">
           <CardHeader>
             <CardTitle>30 Minute Metting</CardTitle>
             <CardDescription>30 Min * Google Meet * One By One</CardDescription>
@@ -207,7 +207,7 @@ export default function SchedulingPage() {
           </CardHeader>
           <CardFooter></CardFooter>
         </Card>
-        <Card>
+        <Card className="shadow-none">
           <CardHeader>
             <CardTitle>30 Minute Metting</CardTitle>
             <CardDescription>30 Min * Google Meet * One By One</CardDescription>
@@ -215,7 +215,7 @@ export default function SchedulingPage() {
           </CardHeader>
           <CardFooter></CardFooter>
         </Card>
-        <Card>
+        <Card className="shadow-none">
           <CardHeader>
             <CardTitle>30 Minute Metting</CardTitle>
             <CardDescription>30 Min * Google Meet * One By One</CardDescription>
@@ -223,7 +223,7 @@ export default function SchedulingPage() {
           </CardHeader>
           <CardFooter></CardFooter>
         </Card>
-        <Card>
+        <Card className="shadow-none">
           <CardHeader>
             <CardTitle>30 Minute Metting</CardTitle>
             <CardDescription>30 Min * Google Meet * One By One</CardDescription>
@@ -231,7 +231,7 @@ export default function SchedulingPage() {
           </CardHeader>
           <CardFooter></CardFooter>
         </Card>
-        <Card>
+        <Card className="shadow-none">
           <CardHeader>
             <CardTitle>30 Minute Metting</CardTitle>
             <CardDescription>30 Min * Google Meet * One By One</CardDescription>
@@ -239,7 +239,7 @@ export default function SchedulingPage() {
           </CardHeader>
           <CardFooter></CardFooter>
         </Card>
-        <Card>
+        <Card className="shadow-none">
           <CardHeader>
             <CardTitle>30 Minute Metting</CardTitle>
             <CardDescription>30 Min * Google Meet * One By One</CardDescription>
