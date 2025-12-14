@@ -9,13 +9,15 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty";
 import { Input } from "@/components/ui/input";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { MessageCircle, Plus, Search } from "lucide-react";
 
 export default function ConversationsPage() {
   return (
     <div className="h-full flex flex-col md:flex-row">
       {/* Left panel — 20% on md+ */}
-      <div className="border-b md:border-b-0 md:border-r bg-background/50 md:basis-1/5">
+      <div className="border-b md:border-b-0 md:border-r bg-background/50 md:basis-1/5 flex flex-col">
+        {/* Header */}
         <div className="p-4 border-b">
           <ButtonGroup className="w-full">
             <Input placeholder="Search Conversations..." />
@@ -27,32 +29,20 @@ export default function ConversationsPage() {
             </Button>
           </ButtonGroup>
         </div>
-        <div className="flex flex-col">
-          <div className="p-4 border-b">Title</div>
-          <div className="p-4 border-b">Title</div>
-          <div className="p-4 border-b">Title</div>
-          <div className="p-4 border-b">Title</div>
-          <div className="p-4 border-b">Title</div>
-          <div className="p-4 border-b">Title</div>
-          <div className="p-4 border-b">Title</div>
-          <div className="p-4 border-b">Title</div>
-          <div className="p-4 border-b">Title</div>
-          <div className="p-4 border-b">Title</div>
-          <div className="p-4 border-b">Title</div>
-          <div className="p-4 border-b">Title</div>
-          <div className="p-4 border-b">Title</div>
-          <div className="p-4 border-b">Title</div>
-          <div className="p-4 border-b">Title</div>
-          <div className="p-4 border-b">Title</div>
-          <div className="p-4 border-b">Title</div>
-          <div className="p-4 border-b">Title</div>
-          <div className="p-4 border-b">Title</div>
-          <div className="p-4 border-b">Title</div>
-          <div className="p-4 border-b">Title</div>
-          <div className="p-4 border-b">Title</div>
-          <div className="p-4 border-b">Title</div>
-          <div className="p-4 border-b">Title</div>
-        </div>
+
+        {/* Scrollable list */}
+        <ScrollArea className="flex-1">
+          <div className="flex flex-col">
+            {Array.from({ length: 48 }).map((_, i) => (
+              <div
+                key={i}
+                className="p-4 border-b cursor-pointer hover:bg-muted/50"
+              >
+                Title
+              </div>
+            ))}
+          </div>
+        </ScrollArea>
       </div>
 
       {/* Right panel — 80% on md+ */}
