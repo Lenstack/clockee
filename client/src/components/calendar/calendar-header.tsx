@@ -1,6 +1,14 @@
 "use client";
 
-import { ChevronLeft, ChevronRight, CalendarIcon } from "lucide-react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  CalendarIcon,
+  Grid3x3,
+  Columns3,
+  ListCollapse,
+  Calendar1,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -95,21 +103,25 @@ export function CalendarHeader({
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button variant="outline" className="w-full sm:w-auto bg-transparent">
-            <CalendarIcon className="mr-2 h-4 w-4" />
+            <CalendarIcon className="h-4 w-4" />
             {getViewLabel(view)}
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
           <DropdownMenuItem onClick={() => onViewChange("day")}>
+            <Calendar1 className="h-4 w-4" />
             Day
           </DropdownMenuItem>
           <DropdownMenuItem onClick={() => onViewChange("week")}>
+            <Columns3 className="h-4 w-4" />
             Week
           </DropdownMenuItem>
           <DropdownMenuItem onClick={() => onViewChange("month")}>
+            <Grid3x3 className="h-4 w-4" />
             Month
           </DropdownMenuItem>
           <DropdownMenuItem onClick={() => onViewChange("list")}>
+            <ListCollapse className="h-4 w-4" />
             List
           </DropdownMenuItem>
         </DropdownMenuContent>
