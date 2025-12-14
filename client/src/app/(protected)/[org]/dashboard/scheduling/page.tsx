@@ -86,7 +86,7 @@ export default function SchedulingPage() {
           </DropdownMenu>
         </ButtonGroup>
       </div>
-      <div className="flex flex-col gap-4">
+      <div className="grid md:grid-cols-3 gap-2">
         <Card>
           <CardHeader>
             <CardTitle>30 Minute Metting</CardTitle>
