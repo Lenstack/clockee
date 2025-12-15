@@ -13,7 +13,7 @@ import {
   InputGroupAddon,
   InputGroupInput,
 } from "@/components/ui/input-group";
-import { Apple, Plus, Search } from "lucide-react";
+import { Axe, Plus, Search } from "lucide-react";
 
 export default function ResourcesPage() {
   return (
@@ -36,8 +36,8 @@ export default function ResourcesPage() {
             <DropdownMenuContent align="end" className="[--radius:1rem]">
               <DropdownMenuGroup>
                 <DropdownMenuItem>
-                  <Apple className="h-4 w-4" />
-                  Product
+                  <Axe className="h-4 w-4" />
+                  New
                 </DropdownMenuItem>
               </DropdownMenuGroup>
               <DropdownMenuSeparator />
