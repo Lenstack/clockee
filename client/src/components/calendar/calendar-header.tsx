@@ -40,7 +40,7 @@ export function CalendarHeader({
     const options: Intl.DateTimeFormatOptions = {
       year: "numeric",
       month: "long",
-      day: view === "day" ? "numeric" : undefined,
+      day: view === "day" || view === "team" ? "numeric" : undefined,
     };
 
     if (view === "week") {
@@ -72,7 +72,7 @@ export function CalendarHeader({
     const options: Intl.DateTimeFormatOptions = {
       year: "numeric",
       month: "short",
-      day: view === "day" ? "numeric" : undefined,
+      day: view === "day" || view === "team" ? "numeric" : undefined,
     };
 
     if (view === "week") {
