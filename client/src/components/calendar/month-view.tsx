@@ -59,7 +59,7 @@ export function MonthView({ date, events, onEventClick }: MonthViewProps) {
       </div>
 
       {/* Calendar grid */}
-      <div className="grid flex-1 grid-cols-7 grid-rows-6 border-l border-border">
+      <div className="grid flex-1 grid-cols-7 grid-rows-6">
         {weeks.map((week, weekIndex) =>
           week.map((day, dayIndex) => {
             const isCurrentMonth = day.getMonth() === month;
