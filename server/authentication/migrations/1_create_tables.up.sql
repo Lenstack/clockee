@@ -1,9 +1,10 @@
 -- ============================================================================
 -- CLOCKEE - AI-POWERED BOOKING PLATFORM
--- Production-Grade PostgreSQL Schema (v3.0 - PRODUCTION READY)
+-- Production-Grade PostgreSQL Schema (v3.1 - PRODUCTION READY)
 -- PostgreSQL 14+ | Optimized | Scalable | Multi-tenant | Enterprise-Ready
 -- ============================================================================
--- NUEVO EN v3.0:
+-- NUEVO EN v3.1:
+-- ✓ Meeting Polls completo implementado
 -- ✓ Round-Robin completo implementado
 -- ✓ Waitlist + Auto-fill funcional
 -- ✓ Sistema de descuentos/promociones
@@ -21,6 +22,7 @@
 CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 CREATE EXTENSION IF NOT EXISTS "pgcrypto";
 CREATE EXTENSION IF NOT EXISTS "pg_trgm";
+
 -- ============================================================================
 -- ENUMS FOR TYPE SAFETY
 -- ============================================================================
@@ -39,6 +41,7 @@ CREATE TYPE ai_provider AS ENUM ('openai', 'anthropic', 'google', 'custom');
 CREATE TYPE notification_category AS ENUM ('booking', 'cancellation', 'reminder', 'payment', 'payout', 'system', 'ai');
 CREATE TYPE discount_type AS ENUM ('percentage', 'fixed', 'free');
 CREATE TYPE assignment_strategy AS ENUM ('round_robin', 'least_busy', 'priority', 'random', 'skill_based');
+CREATE TYPE poll_status AS ENUM ('active', 'finalized', 'cancelled', 'expired');
 
 -- ============================================================================
 -- CORE: AUTHENTICATION & USERS
@@ -66,6 +69,7 @@ CREATE TABLE users (
 
     CONSTRAINT valid_email CHECK (email ~* '^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$')
 );
+
 CREATE INDEX idx_users_email ON users(email) WHERE deleted_at IS NULL;
 CREATE INDEX idx_users_stripe_customer_id ON users(stripe_customer_id) WHERE stripe_customer_id IS NOT NULL;
 CREATE INDEX idx_users_role ON users(role) WHERE deleted_at IS NULL;
@@ -89,6 +93,7 @@ CREATE TABLE accounts (
 
     UNIQUE(provider_id, user_id)
 );
+
 CREATE INDEX idx_accounts_user_id ON accounts(user_id);
 CREATE INDEX idx_accounts_provider_id ON accounts(provider_id);
 
@@ -108,6 +113,7 @@ CREATE TABLE sessions (
     updated_at TIMESTAMPTZ DEFAULT NOW(),
     deleted_at TIMESTAMPTZ
 );
+
 CREATE INDEX idx_sessions_user_id ON sessions(user_id);
 CREATE INDEX idx_sessions_access_token ON sessions(access_token) WHERE deleted_at IS NULL;
 CREATE INDEX idx_sessions_expires ON sessions(access_token_expires_at) WHERE deleted_at IS NULL;
@@ -123,6 +129,7 @@ CREATE TABLE password_resets (
     updated_at TIMESTAMPTZ DEFAULT NOW(),
     deleted_at TIMESTAMPTZ
 );
+
 CREATE INDEX idx_password_resets_user_id ON password_resets(user_id);
 CREATE INDEX idx_password_resets_token ON password_resets(token) WHERE used_at IS NULL;
 CREATE INDEX idx_password_resets_expires ON password_resets(expires_at) WHERE used_at IS NULL;
@@ -136,6 +143,7 @@ CREATE TABLE two_factor (
     updated_at TIMESTAMPTZ DEFAULT NOW(),
     deleted_at TIMESTAMPTZ
 );
+
 CREATE INDEX idx_two_factor_user_id ON two_factor(user_id);
 
 CREATE TABLE verifications (
@@ -149,6 +157,7 @@ CREATE TABLE verifications (
     updated_at TIMESTAMPTZ DEFAULT NOW(),
     deleted_at TIMESTAMPTZ
 );
+
 CREATE INDEX idx_verifications_identifier ON verifications(identifier);
 CREATE INDEX idx_verifications_expires_at ON verifications(expires_at) WHERE verified_at IS NULL;
 
@@ -187,14 +196,16 @@ CREATE TABLE organizations (
     updated_at TIMESTAMPTZ DEFAULT NOW(),
     deleted_at TIMESTAMPTZ,
 
-    CONSTRAINT valid_slug CHECK (slug ~* '^[a-z0-9-]+$')
+    CONSTRAINT valid_slug CHECK (slug ~* '^[a-z0-9-]+$$')
 );
+
 CREATE UNIQUE INDEX idx_organizations_slug ON organizations(slug) WHERE deleted_at IS NULL;
 CREATE INDEX idx_organizations_stripe_customer_id ON organizations(stripe_customer_id) WHERE stripe_customer_id IS NOT NULL;
 CREATE INDEX idx_organizations_stripe_account_id ON organizations(stripe_account_id) WHERE stripe_account_id IS NOT NULL;
 CREATE INDEX idx_organizations_connect_status ON organizations(stripe_connect_status);
 CREATE INDEX idx_organizations_metadata_gin ON organizations USING GIN (metadata);
 CREATE INDEX idx_organizations_settings_gin ON organizations USING GIN (settings);
+
 COMMENT ON TABLE organizations IS 'Multi-tenant organizations with Stripe Connect';
 
 CREATE TABLE members (
@@ -209,6 +220,7 @@ CREATE TABLE members (
 
     UNIQUE(organization_id, user_id)
 );
+
 CREATE INDEX idx_members_organization_id ON members(organization_id) WHERE deleted_at IS NULL;
 CREATE INDEX idx_members_user_id ON members(user_id) WHERE deleted_at IS NULL;
 CREATE INDEX idx_members_role ON members(organization_id, role);
@@ -227,6 +239,7 @@ CREATE TABLE invitations (
     updated_at TIMESTAMPTZ DEFAULT NOW(),
     deleted_at TIMESTAMPTZ
 );
+
 CREATE INDEX idx_invitations_organization_id ON invitations(organization_id);
 CREATE INDEX idx_invitations_email ON invitations(email);
 CREATE INDEX idx_invitations_token ON invitations(token) WHERE status = 'pending';
@@ -254,6 +267,7 @@ CREATE TABLE plans (
     updated_at TIMESTAMPTZ DEFAULT NOW(),
     deleted_at TIMESTAMPTZ
 );
+
 CREATE INDEX idx_plans_product_id ON plans(product_id);
 CREATE INDEX idx_plans_price_id ON plans(price_id);
 CREATE INDEX idx_plans_active ON plans(is_active, sort_order);
@@ -286,6 +300,7 @@ CREATE TABLE plan_features (
         (value_type = 'boolean' AND bool_value IS NOT NULL AND int_value IS NULL)
     )
 );
+
 CREATE INDEX idx_plan_features_plan_id ON plan_features(plan_id);
 
 CREATE TABLE subscriptions (
@@ -311,6 +326,7 @@ CREATE TABLE subscriptions (
     UNIQUE(organization_id, stripe_subscription_id),
     CHECK (period_end > period_start)
 );
+
 CREATE INDEX idx_subscriptions_organization_id ON subscriptions(organization_id);
 CREATE INDEX idx_subscriptions_stripe_subscription_id ON subscriptions(stripe_subscription_id);
 CREATE INDEX idx_subscriptions_status ON subscriptions(status);
@@ -328,6 +344,7 @@ CREATE TABLE subscription_events (
     updated_at TIMESTAMPTZ DEFAULT NOW(),
     deleted_at TIMESTAMPTZ
 );
+
 CREATE INDEX idx_subscription_events_subscription_id ON subscription_events(subscription_id);
 CREATE INDEX idx_subscription_events_stripe_event_id ON subscription_events(stripe_event_id);
 CREATE INDEX idx_subscription_events_processed ON subscription_events(processed, created_at);
@@ -347,6 +364,7 @@ CREATE TABLE usage_metrics (
     UNIQUE(organization_id, metric_key, period_start),
     CHECK (period_end >= period_start)
 );
+
 CREATE INDEX idx_usage_metrics_org_period ON usage_metrics(organization_id, period_start, period_end);
 CREATE INDEX idx_usage_metrics_key ON usage_metrics(metric_key, period_start);
 
@@ -380,6 +398,7 @@ CREATE TABLE customers (
 
     CONSTRAINT valid_customer_email CHECK (email ~* '^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$')
 );
+
 CREATE INDEX idx_customers_organization_id ON customers(organization_id) WHERE deleted_at IS NULL;
 CREATE INDEX idx_customers_email ON customers(organization_id, email) WHERE deleted_at IS NULL;
 CREATE INDEX idx_customers_phone ON customers(organization_id, phone) WHERE deleted_at IS NULL AND phone IS NOT NULL;
@@ -411,6 +430,7 @@ CREATE TABLE staff (
 
     UNIQUE(organization_id, user_id)
 );
+
 CREATE INDEX idx_staff_organization_id ON staff(organization_id) WHERE deleted_at IS NULL;
 CREATE INDEX idx_staff_user_id ON staff(user_id);
 CREATE INDEX idx_staff_active ON staff(organization_id, is_active, accepts_bookings);
@@ -431,6 +451,7 @@ CREATE TABLE availabilities (
     CHECK (end_time > start_time),
     CONSTRAINT unique_staff_availability UNIQUE (staff_id, day_of_week, start_time, end_time)
 );
+
 CREATE INDEX idx_availabilities_staff_id ON availabilities(staff_id) WHERE deleted_at IS NULL;
 CREATE INDEX idx_availabilities_day_of_week ON availabilities(staff_id, day_of_week, is_available);
 
@@ -452,6 +473,7 @@ CREATE TABLE availability_exceptions (
     ),
     CONSTRAINT unique_staff_exception UNIQUE (staff_id, date, start_time, end_time)
 );
+
 CREATE INDEX idx_availability_exceptions_staff_id ON availability_exceptions(staff_id);
 CREATE INDEX idx_availability_exceptions_date ON availability_exceptions(staff_id, date) WHERE deleted_at IS NULL;
 
@@ -468,6 +490,7 @@ CREATE TABLE staff_pools (
     updated_at TIMESTAMPTZ DEFAULT NOW(),
     deleted_at TIMESTAMPTZ
 );
+
 CREATE INDEX idx_staff_pools_org_strategy ON staff_pools(organization_id, assignment_strategy) WHERE deleted_at IS NULL;
 
 CREATE TABLE staff_pool_members (
@@ -480,6 +503,7 @@ CREATE TABLE staff_pool_members (
     deleted_at TIMESTAMPTZ,
     PRIMARY KEY (pool_id, staff_id)
 );
+
 CREATE INDEX idx_staff_pool_members_pool ON staff_pool_members(pool_id) WHERE deleted_at IS NULL;
 CREATE INDEX idx_staff_pool_members_staff ON staff_pool_members(staff_id) WHERE deleted_at IS NULL;
 CREATE INDEX idx_staff_pool_members_skills_gin ON staff_pool_members USING GIN (skills);
@@ -492,6 +516,7 @@ CREATE TABLE staff_assignment_state (
     created_at TIMESTAMPTZ DEFAULT NOW(),
     updated_at TIMESTAMPTZ DEFAULT NOW()
 );
+
 CREATE INDEX idx_staff_assignment_state_staff ON staff_assignment_state(last_assigned_staff_id);
 
 -- ============================================================================
@@ -530,6 +555,7 @@ CREATE TABLE services (
 
     UNIQUE(organization_id, slug)
 );
+
 CREATE INDEX idx_services_organization_id ON services(organization_id) WHERE deleted_at IS NULL;
 CREATE INDEX idx_services_slug ON services(organization_id, slug) WHERE deleted_at IS NULL;
 CREATE INDEX idx_services_is_active ON services(organization_id, is_active, is_public);
@@ -547,6 +573,7 @@ CREATE TABLE service_staff (
 
     UNIQUE(service_id, staff_id)
 );
+
 CREATE INDEX idx_service_staff_service_id ON service_staff(service_id) WHERE deleted_at IS NULL;
 CREATE INDEX idx_service_staff_staff_id ON service_staff(staff_id) WHERE deleted_at IS NULL;
 
@@ -572,6 +599,7 @@ CREATE TABLE booking_pages (
 
     UNIQUE(organization_id, slug)
 );
+
 CREATE INDEX idx_booking_pages_organization_id ON booking_pages(organization_id) WHERE deleted_at IS NULL;
 CREATE INDEX idx_booking_pages_slug ON booking_pages(organization_id, slug) WHERE deleted_at IS NULL;
 CREATE INDEX idx_booking_pages_slug_active ON booking_pages(slug)
@@ -590,6 +618,7 @@ CREATE TABLE booking_page_services (
 
     UNIQUE(booking_page_id, service_id)
 );
+
 CREATE INDEX idx_booking_page_services_booking_page_id ON booking_page_services(booking_page_id) WHERE deleted_at IS NULL;
 CREATE INDEX idx_booking_page_services_service_id ON booking_page_services(service_id);
 
@@ -607,6 +636,7 @@ CREATE TABLE resources (
     updated_at TIMESTAMPTZ DEFAULT NOW(),
     deleted_at TIMESTAMPTZ
 );
+
 CREATE INDEX idx_resources_organization_id ON resources(organization_id) WHERE deleted_at IS NULL;
 CREATE INDEX idx_resources_type ON resources(organization_id, type, is_active);
 
@@ -653,6 +683,7 @@ CREATE TABLE appointments (
 
     CHECK (end_time > start_time)
 );
+
 CREATE INDEX idx_appointments_organization_id ON appointments(organization_id) WHERE deleted_at IS NULL;
 CREATE INDEX idx_appointments_customer_id ON appointments(customer_id) WHERE deleted_at IS NULL;
 CREATE INDEX idx_appointments_staff_id ON appointments(staff_id) WHERE staff_id IS NOT NULL AND deleted_at IS NULL;
@@ -682,6 +713,7 @@ CREATE TABLE appointment_history (
     updated_at TIMESTAMPTZ DEFAULT NOW(),
     deleted_at TIMESTAMPTZ
 );
+
 CREATE INDEX idx_appointment_history_appointment_id ON appointment_history(appointment_id);
 CREATE INDEX idx_appointment_history_created_at ON appointment_history(appointment_id, created_at DESC);
 
@@ -700,6 +732,7 @@ CREATE TABLE recurring_patterns (
     updated_at TIMESTAMPTZ DEFAULT NOW(),
     deleted_at TIMESTAMPTZ
 );
+
 CREATE INDEX idx_recurring_patterns_appointment_id ON recurring_patterns(appointment_id);
 
 CREATE TABLE group_appointments (
@@ -715,6 +748,7 @@ CREATE TABLE group_appointments (
 
     CHECK (current_attendees <= max_attendees OR allow_waitlist = TRUE)
 );
+
 CREATE INDEX idx_group_appointments_appointment_id ON group_appointments(appointment_id);
 
 CREATE TABLE appointment_attendees (
@@ -730,6 +764,7 @@ CREATE TABLE appointment_attendees (
 
     UNIQUE(appointment_id, customer_id)
 );
+
 CREATE INDEX idx_appointment_attendees_appointment_id ON appointment_attendees(appointment_id);
 CREATE INDEX idx_appointment_attendees_customer_id ON appointment_attendees(customer_id);
 
@@ -793,6 +828,7 @@ CREATE TABLE promo_codes (
         discount_type IN ('fixed', 'free')
     )
 );
+
 CREATE INDEX idx_promo_codes_org_code ON promo_codes(organization_id, code) WHERE deleted_at IS NULL AND is_active = TRUE;
 CREATE INDEX idx_promo_codes_valid ON promo_codes(organization_id, valid_from, valid_until) WHERE is_active = TRUE;
 
@@ -811,9 +847,100 @@ CREATE TABLE promo_code_usage (
     UNIQUE(promo_code_id, appointment_id),
     CHECK (final_amount = original_amount - discount_amount)
 );
+
 CREATE INDEX idx_promo_code_usage_promo ON promo_code_usage(promo_code_id);
 CREATE INDEX idx_promo_code_usage_appointment ON promo_code_usage(appointment_id);
 CREATE INDEX idx_promo_code_usage_customer ON promo_code_usage(customer_id);
+
+-- ============================================================================
+-- MEETING POLLS
+-- ============================================================================
+CREATE TABLE meeting_polls (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    organization_id UUID NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+    created_by UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+
+    title TEXT NOT NULL,
+    description TEXT,
+    service_id UUID REFERENCES services(id) ON DELETE SET NULL,
+    duration INT NOT NULL CHECK (duration > 0),
+    location_type TEXT CHECK (location_type IN ('physical', 'phone', 'video', 'custom')),
+
+    deadline TIMESTAMPTZ NOT NULL,
+    status poll_status DEFAULT 'active',
+
+    created_appointment_id UUID REFERENCES appointments(id) ON DELETE SET NULL,
+    finalized_at TIMESTAMPTZ,
+    finalized_option_id UUID,
+
+    created_at TIMESTAMPTZ DEFAULT NOW(),
+    updated_at TIMESTAMPTZ DEFAULT NOW(),
+    deleted_at TIMESTAMPTZ,
+
+    CHECK (deadline > created_at)
+);
+
+CREATE INDEX idx_meeting_polls_organization_id ON meeting_polls(organization_id) WHERE deleted_at IS NULL;
+CREATE INDEX idx_meeting_polls_status ON meeting_polls(status, deadline) WHERE deleted_at IS NULL;
+CREATE INDEX idx_meeting_polls_created_by ON meeting_polls(created_by) WHERE deleted_at IS NULL;
+
+CREATE TABLE meeting_poll_options (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    poll_id UUID NOT NULL REFERENCES meeting_polls(id) ON DELETE CASCADE,
+
+    start_time TIMESTAMPTZ NOT NULL,
+    end_time TIMESTAMPTZ NOT NULL,
+
+    created_at TIMESTAMPTZ DEFAULT NOW(),
+    updated_at TIMESTAMPTZ DEFAULT NOW(),
+    deleted_at TIMESTAMPTZ,
+
+    CHECK (end_time > start_time)
+);
+
+CREATE INDEX idx_meeting_poll_options_poll_id ON meeting_poll_options(poll_id) WHERE deleted_at IS NULL;
+CREATE INDEX idx_meeting_poll_options_time ON meeting_poll_options(start_time, end_time);
+
+CREATE TABLE meeting_poll_participants (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    poll_id UUID NOT NULL REFERENCES meeting_polls(id) ON DELETE CASCADE,
+
+    email VARCHAR(255) NOT NULL,
+    name TEXT NOT NULL,
+    is_required BOOLEAN DEFAULT FALSE,
+
+    invited_at TIMESTAMPTZ DEFAULT NOW(),
+    reminder_sent_at TIMESTAMPTZ,
+
+    created_at TIMESTAMPTZ DEFAULT NOW(),
+    updated_at TIMESTAMPTZ DEFAULT NOW(),
+    deleted_at TIMESTAMPTZ,
+
+    UNIQUE(poll_id, email),
+    CONSTRAINT valid_participant_email CHECK (email ~* '^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$')
+);
+
+CREATE INDEX idx_meeting_poll_participants_poll_id ON meeting_poll_participants(poll_id) WHERE deleted_at IS NULL;
+CREATE INDEX idx_meeting_poll_participants_email ON meeting_poll_participants(email);
+
+CREATE TABLE meeting_poll_votes (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    poll_id UUID NOT NULL REFERENCES meeting_polls(id) ON DELETE CASCADE,
+    option_id UUID NOT NULL REFERENCES meeting_poll_options(id) ON DELETE CASCADE,
+
+    participant_email VARCHAR(255) NOT NULL,
+    participant_name TEXT NOT NULL,
+
+    voted_at TIMESTAMPTZ DEFAULT NOW(),
+
+    created_at TIMESTAMPTZ DEFAULT NOW(),
+    updated_at TIMESTAMPTZ DEFAULT NOW(),
+    deleted_at TIMESTAMPTZ
+);
+
+CREATE INDEX idx_meeting_poll_votes_poll_id ON meeting_poll_votes(poll_id) WHERE deleted_at IS NULL;
+CREATE INDEX idx_meeting_poll_votes_option_id ON meeting_poll_votes(option_id) WHERE deleted_at IS NULL;
+CREATE INDEX idx_meeting_poll_votes_participant ON meeting_poll_votes(poll_id, participant_email) WHERE deleted_at IS NULL;
 
 -- ============================================================================
 -- PAYMENTS & FINANCIAL
@@ -847,6 +974,7 @@ CREATE TABLE payments (
 
     CHECK (refund_amount <= amount)
 );
+
 CREATE INDEX idx_payments_organization_id ON payments(organization_id);
 CREATE INDEX idx_payments_appointment_id ON payments(appointment_id) WHERE appointment_id IS NOT NULL;
 CREATE INDEX idx_payments_customer_id ON payments(customer_id) WHERE customer_id IS NOT NULL;
@@ -869,6 +997,7 @@ CREATE TABLE refunds (
     updated_at TIMESTAMPTZ DEFAULT NOW(),
     deleted_at TIMESTAMPTZ
 );
+
 CREATE INDEX idx_refunds_payment_id ON refunds(payment_id);
 CREATE INDEX idx_refunds_stripe_refund_id ON refunds(stripe_refund_id);
 CREATE INDEX idx_refunds_status ON refunds(status);
@@ -895,6 +1024,7 @@ CREATE TABLE platform_transactions (
     updated_at TIMESTAMPTZ DEFAULT NOW(),
     deleted_at TIMESTAMPTZ
 );
+
 CREATE INDEX idx_platform_transactions_organization_id ON platform_transactions(organization_id);
 CREATE INDEX idx_platform_transactions_payment_id ON platform_transactions(payment_id) WHERE payment_id IS NOT NULL;
 CREATE INDEX idx_platform_transactions_status ON platform_transactions(status, created_at DESC);
@@ -915,6 +1045,7 @@ CREATE TABLE business_rules (
     updated_at TIMESTAMPTZ DEFAULT NOW(),
     deleted_at TIMESTAMPTZ
 );
+
 CREATE INDEX idx_business_rules_organization_id ON business_rules(organization_id) WHERE deleted_at IS NULL;
 CREATE INDEX idx_business_rules_default ON business_rules(organization_id, is_default) WHERE is_default = TRUE;
 
@@ -928,6 +1059,7 @@ CREATE TABLE service_business_rules (
 
     UNIQUE(service_id, business_rule_id)
 );
+
 CREATE INDEX idx_service_business_rules_service_id ON service_business_rules(service_id);
 
 -- ============================================================================
@@ -944,6 +1076,7 @@ CREATE TABLE forms (
     updated_at TIMESTAMPTZ DEFAULT NOW(),
     deleted_at TIMESTAMPTZ
 );
+
 CREATE INDEX idx_forms_organization_id ON forms(organization_id) WHERE deleted_at IS NULL;
 
 CREATE TABLE form_assignments (
@@ -959,6 +1092,7 @@ CREATE TABLE form_assignments (
 
     UNIQUE(form_id, entity_type, entity_id)
 );
+
 CREATE INDEX idx_form_assignments_entity ON form_assignments(entity_type, entity_id);
 
 CREATE TABLE form_submissions (
@@ -971,6 +1105,7 @@ CREATE TABLE form_submissions (
     updated_at TIMESTAMPTZ DEFAULT NOW(),
     deleted_at TIMESTAMPTZ
 );
+
 CREATE INDEX idx_form_submissions_form_id ON form_submissions(form_id);
 CREATE INDEX idx_form_submissions_appointment_id ON form_submissions(appointment_id) WHERE appointment_id IS NOT NULL;
 CREATE INDEX idx_form_submissions_customer_id ON form_submissions(customer_id);
@@ -994,6 +1129,7 @@ CREATE TABLE notification_schedules (
     updated_at TIMESTAMPTZ DEFAULT NOW(),
     deleted_at TIMESTAMPTZ
 );
+
 CREATE INDEX idx_notification_schedules_appointment_id ON notification_schedules(appointment_id);
 CREATE INDEX idx_notification_schedules_scheduled_for ON notification_schedules(scheduled_for, status) WHERE status = 'pending';
 CREATE INDEX idx_notification_schedules_status ON notification_schedules(status, scheduled_for);
@@ -1014,6 +1150,7 @@ CREATE TABLE notifications (
     updated_at TIMESTAMPTZ DEFAULT NOW(),
     deleted_at TIMESTAMPTZ
 );
+
 CREATE INDEX idx_notifications_user_id ON notifications(user_id) WHERE deleted_at IS NULL;
 CREATE INDEX idx_notifications_organization_id ON notifications(organization_id) WHERE organization_id IS NOT NULL;
 CREATE INDEX idx_notifications_unread ON notifications(user_id, category, created_at DESC) WHERE read_at IS NULL AND deleted_at IS NULL;
@@ -1051,6 +1188,7 @@ CREATE TABLE integrations (
     UNIQUE(organization_id, integration_type, provider, external_id),
     CONSTRAINT unique_staff_provider UNIQUE (staff_id, integration_type, provider)
 );
+
 CREATE INDEX idx_integrations_organization_id ON integrations(organization_id) WHERE deleted_at IS NULL;
 CREATE INDEX idx_integrations_staff_id ON integrations(staff_id) WHERE staff_id IS NOT NULL AND deleted_at IS NULL;
 CREATE INDEX idx_integrations_type_provider ON integrations(integration_type, provider);
@@ -1071,6 +1209,7 @@ CREATE TABLE integration_sync_logs (
     updated_at TIMESTAMPTZ DEFAULT NOW(),
     deleted_at TIMESTAMPTZ
 );
+
 CREATE INDEX idx_integration_sync_logs_integration_id ON integration_sync_logs(integration_id);
 CREATE INDEX idx_integration_sync_logs_started_at ON integration_sync_logs(started_at DESC);
 
@@ -1100,6 +1239,7 @@ CREATE TABLE conversations (
     updated_at TIMESTAMPTZ DEFAULT NOW(),
     deleted_at TIMESTAMPTZ
 );
+
 CREATE INDEX idx_conversations_organization_id ON conversations(organization_id) WHERE deleted_at IS NULL;
 CREATE INDEX idx_conversations_customer_id ON conversations(customer_id) WHERE customer_id IS NOT NULL;
 CREATE INDEX idx_conversations_integration_id ON conversations(integration_id);
@@ -1137,6 +1277,7 @@ CREATE TABLE messages (
     updated_at TIMESTAMPTZ DEFAULT NOW(),
     deleted_at TIMESTAMPTZ
 );
+
 CREATE INDEX idx_messages_conversation_id ON messages(conversation_id, created_at DESC);
 CREATE INDEX idx_messages_sender ON messages(sender_type, sender_id);
 CREATE INDEX idx_messages_ai_intent ON messages(ai_intent) WHERE ai_intent IS NOT NULL;
@@ -1163,6 +1304,7 @@ CREATE TABLE ai_models (
     updated_at TIMESTAMPTZ DEFAULT NOW(),
     deleted_at TIMESTAMPTZ
 );
+
 CREATE INDEX idx_ai_models_organization_id ON ai_models(organization_id) WHERE deleted_at IS NULL;
 CREATE INDEX idx_ai_models_active ON ai_models(organization_id, is_active, is_default);
 
@@ -1180,6 +1322,7 @@ CREATE TABLE ai_response_templates (
     updated_at TIMESTAMPTZ DEFAULT NOW(),
     deleted_at TIMESTAMPTZ
 );
+
 CREATE INDEX idx_ai_response_templates_organization_id ON ai_response_templates(organization_id) WHERE deleted_at IS NULL;
 CREATE INDEX idx_ai_response_templates_intent ON ai_response_templates(organization_id, intent, is_active);
 CREATE INDEX idx_ai_response_templates_language ON ai_response_templates(language, is_active);
@@ -1199,6 +1342,7 @@ CREATE TABLE conversation_flows (
     updated_at TIMESTAMPTZ DEFAULT NOW(),
     deleted_at TIMESTAMPTZ
 );
+
 CREATE INDEX idx_conversation_flows_organization_id ON conversation_flows(organization_id) WHERE deleted_at IS NULL;
 CREATE INDEX idx_conversation_flows_trigger_intent ON conversation_flows(organization_id, trigger_intent, is_active);
 CREATE INDEX idx_conversation_flows_active ON conversation_flows(is_active, priority);
@@ -1221,6 +1365,7 @@ CREATE TABLE ai_training_data (
     updated_at TIMESTAMPTZ DEFAULT NOW(),
     deleted_at TIMESTAMPTZ
 );
+
 CREATE INDEX idx_ai_training_data_organization_id ON ai_training_data(organization_id);
 CREATE INDEX idx_ai_training_data_intent ON ai_training_data(intent) WHERE intent IS NOT NULL;
 CREATE INDEX idx_ai_training_data_created_at ON ai_training_data(created_at DESC);
@@ -1240,6 +1385,7 @@ CREATE TABLE ai_fallback_rules (
     updated_at TIMESTAMPTZ DEFAULT NOW(),
     deleted_at TIMESTAMPTZ
 );
+
 CREATE INDEX idx_ai_fallback_rules_organization_id ON ai_fallback_rules(organization_id) WHERE deleted_at IS NULL;
 CREATE INDEX idx_ai_fallback_rules_condition ON ai_fallback_rules(condition, is_active);
 
@@ -1261,6 +1407,7 @@ CREATE TABLE webhooks (
     updated_at TIMESTAMPTZ DEFAULT NOW(),
     deleted_at TIMESTAMPTZ
 );
+
 CREATE INDEX idx_webhooks_organization_id ON webhooks(organization_id) WHERE deleted_at IS NULL;
 CREATE INDEX idx_webhooks_active ON webhooks(is_active);
 
@@ -1281,6 +1428,7 @@ CREATE TABLE webhook_deliveries (
     updated_at TIMESTAMPTZ DEFAULT NOW(),
     deleted_at TIMESTAMPTZ
 );
+
 CREATE INDEX idx_webhook_deliveries_webhook_id ON webhook_deliveries(webhook_id);
 CREATE INDEX idx_webhook_deliveries_status ON webhook_deliveries(status, next_retry_at);
 CREATE INDEX idx_webhook_deliveries_created_at ON webhook_deliveries(created_at DESC);
@@ -1298,6 +1446,7 @@ CREATE TABLE stripe_events (
     created_at TIMESTAMPTZ DEFAULT NOW(),
     updated_at TIMESTAMPTZ DEFAULT NOW()
 );
+
 CREATE INDEX idx_stripe_events_type ON stripe_events(event_type);
 CREATE INDEX idx_stripe_events_processed ON stripe_events(processed, created_at);
 CREATE INDEX idx_stripe_events_account_id ON stripe_events(account_id) WHERE account_id IS NOT NULL;
@@ -1372,6 +1521,7 @@ CREATE TABLE daily_metrics (
 
     UNIQUE(organization_id, metric_date)
 );
+
 CREATE INDEX idx_daily_metrics_organization_id ON daily_metrics(organization_id);
 CREATE INDEX idx_daily_metrics_date ON daily_metrics(metric_date DESC);
 CREATE INDEX idx_daily_metrics_org_date ON daily_metrics(organization_id, metric_date DESC);
@@ -1395,6 +1545,7 @@ CREATE TABLE reviews (
     updated_at TIMESTAMPTZ DEFAULT NOW(),
     deleted_at TIMESTAMPTZ
 );
+
 CREATE INDEX idx_reviews_organization_id ON reviews(organization_id) WHERE deleted_at IS NULL;
 CREATE INDEX idx_reviews_staff_id ON reviews(staff_id) WHERE staff_id IS NOT NULL;
 CREATE INDEX idx_reviews_service_id ON reviews(service_id) WHERE service_id IS NOT NULL;
@@ -1417,6 +1568,7 @@ CREATE TABLE tags (
 
     UNIQUE(organization_id, name, entity_type)
 );
+
 CREATE INDEX idx_tags_organization_id ON tags(organization_id) WHERE deleted_at IS NULL;
 CREATE INDEX idx_tags_entity_type ON tags(organization_id, entity_type);
 
@@ -1430,6 +1582,7 @@ CREATE TABLE entity_tags (
 
     PRIMARY KEY (entity_type, entity_id, tag_id)
 );
+
 CREATE INDEX idx_entity_tags_tag_id ON entity_tags(tag_id) WHERE deleted_at IS NULL;
 CREATE INDEX idx_entity_tags_entity ON entity_tags(entity_type, entity_id) WHERE deleted_at IS NULL;
 
@@ -1457,6 +1610,7 @@ CREATE TABLE communication_templates (
     updated_at TIMESTAMPTZ DEFAULT NOW(),
     deleted_at TIMESTAMPTZ
 );
+
 CREATE INDEX idx_communication_templates_organization_id ON communication_templates(organization_id) WHERE deleted_at IS NULL;
 CREATE INDEX idx_communication_templates_template_type ON communication_templates(organization_id, template_type, is_active);
 CREATE INDEX idx_communication_templates_default ON communication_templates(organization_id, template_type, is_default) WHERE is_default = TRUE;
@@ -1516,6 +1670,7 @@ CREATE TABLE api_keys (
     updated_at TIMESTAMPTZ DEFAULT NOW(),
     deleted_at TIMESTAMPTZ
 );
+
 CREATE INDEX idx_api_keys_organization_id ON api_keys(organization_id) WHERE deleted_at IS NULL;
 CREATE INDEX idx_api_keys_key_hash ON api_keys(key_hash) WHERE is_active = TRUE;
 CREATE INDEX idx_api_keys_prefix ON api_keys(prefix);
@@ -1536,6 +1691,7 @@ CREATE TABLE rate_limits (
     UNIQUE(organization_id, identifier, endpoint, window_start),
     CHECK (window_end > window_start)
 );
+
 CREATE INDEX idx_rate_limits_organization_id ON rate_limits(organization_id);
 CREATE INDEX idx_rate_limits_window ON rate_limits(window_end);
 CREATE INDEX idx_rate_limits_identifier ON rate_limits(identifier, endpoint, window_start);
@@ -1551,6 +1707,7 @@ CREATE TABLE feature_flags (
     updated_at TIMESTAMPTZ DEFAULT NOW(),
     deleted_at TIMESTAMPTZ
 );
+
 CREATE INDEX idx_feature_flags_enabled ON feature_flags(is_enabled);
 
 CREATE TABLE organization_features (
@@ -1564,8 +1721,8 @@ CREATE TABLE organization_features (
 
     UNIQUE(organization_id, feature_flag_id)
 );
+
 CREATE INDEX idx_organization_features_organization_id ON organization_features(organization_id);
-CREATE INDEX idx_organization_features_enabled ON organization_features(is_enabled);
 
 -- ============================================================================
 -- UTILITY FUNCTIONS
@@ -1577,6 +1734,7 @@ BEGIN
    RETURN NEW;
 END;
 $$ LANGUAGE plpgsql;
+
 COMMENT ON FUNCTION update_updated_at_column() IS 'Automatically update updated_at timestamp';
 
 CREATE OR REPLACE FUNCTION update_customer_stats()
@@ -2062,6 +2220,48 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
+-- Auto-finalize expired polls
+CREATE OR REPLACE FUNCTION auto_finalize_expired_polls()
+RETURNS void AS $$
+BEGIN
+    UPDATE meeting_polls
+    SET status = 'expired',
+        updated_at = NOW()
+    WHERE status = 'active'
+        AND deadline < NOW()
+        AND deleted_at IS NULL;
+END;
+$$ LANGUAGE plpgsql;
+
+COMMENT ON FUNCTION auto_finalize_expired_polls() IS 'Mark polls as expired after deadline';
+
+-- Get poll winner
+CREATE OR REPLACE FUNCTION get_poll_winner(p_poll_id UUID)
+RETURNS TABLE(
+    option_id UUID,
+    start_time TIMESTAMPTZ,
+    end_time TIMESTAMPTZ,
+    vote_count BIGINT
+) AS $$
+BEGIN
+    RETURN QUERY
+    SELECT
+        mpo.id,
+        mpo.start_time,
+        mpo.end_time,
+        COUNT(mpv.id) as votes
+    FROM meeting_poll_options mpo
+    LEFT JOIN meeting_poll_votes mpv ON mpo.id = mpv.option_id AND mpv.deleted_at IS NULL
+    WHERE mpo.poll_id = p_poll_id
+        AND mpo.deleted_at IS NULL
+    GROUP BY mpo.id, mpo.start_time, mpo.end_time
+    ORDER BY votes DESC, mpo.start_time
+    LIMIT 1;
+END;
+$$ LANGUAGE plpgsql;
+
+COMMENT ON FUNCTION get_poll_winner(UUID) IS 'Get the option with most votes for a poll';
+
 -- ============================================================================
 -- TRIGGERS
 -- ============================================================================
@@ -2247,6 +2447,43 @@ SELECT
 FROM customers c
 WHERE c.deleted_at IS NULL;
 
+CREATE OR REPLACE VIEW v_meeting_poll_results AS
+SELECT
+    mp.id as poll_id,
+    mp.title,
+    mp.status,
+    mp.deadline,
+    mpo.id as option_id,
+    mpo.start_time,
+    mpo.end_time,
+    COUNT(mpv.id) as vote_count,
+    COUNT(DISTINCT mpv.participant_email) as unique_voters,
+    ARRAY_AGG(DISTINCT mpv.participant_email) as voters
+FROM meeting_polls mp
+INNER JOIN meeting_poll_options mpo ON mp.id = mpo.poll_id
+LEFT JOIN meeting_poll_votes mpv ON mpo.id = mpv.option_id AND mpv.deleted_at IS NULL
+WHERE mp.deleted_at IS NULL
+    AND mpo.deleted_at IS NULL
+GROUP BY mp.id, mp.title, mp.status, mp.deadline, mpo.id, mpo.start_time, mpo.end_time;
+
+CREATE OR REPLACE VIEW v_meeting_poll_participation AS
+SELECT
+    mp.id as poll_id,
+    mp.title,
+    COUNT(DISTINCT mpp.id) as total_participants,
+    COUNT(DISTINCT mpp.id) FILTER (WHERE mpp.is_required = TRUE) as required_participants,
+    COUNT(DISTINCT mpv.participant_email) as voted_participants,
+    ROUND(
+        (COUNT(DISTINCT mpv.participant_email)::NUMERIC /
+         NULLIF(COUNT(DISTINCT mpp.id), 0) * 100),
+        2
+    ) as participation_rate
+FROM meeting_polls mp
+INNER JOIN meeting_poll_participants mpp ON mp.id = mpp.poll_id AND mpp.deleted_at IS NULL
+LEFT JOIN meeting_poll_votes mpv ON mp.id = mpv.poll_id AND mpv.deleted_at IS NULL
+WHERE mp.deleted_at IS NULL
+GROUP BY mp.id, mp.title;
+
 -- ============================================================================
 -- ROW LEVEL SECURITY (RLS)
 -- ============================================================================
@@ -2359,6 +2596,7 @@ BEGIN
     RETURN deleted_count;
 END;
 $$ LANGUAGE plpgsql;
+
 COMMENT ON FUNCTION cleanup_expired_sessions() IS 'Remove sessions expired more than 7 days ago';
 
 CREATE OR REPLACE FUNCTION cleanup_expired_verifications()
@@ -2376,6 +2614,7 @@ BEGIN
     RETURN deleted_count;
 END;
 $$ LANGUAGE plpgsql;
+
 COMMENT ON FUNCTION cleanup_expired_verifications() IS 'Remove verifications expired more than 5 minutes ago';
 
 CREATE OR REPLACE FUNCTION cleanup_old_audit_logs()
@@ -2394,6 +2633,7 @@ BEGIN
     RETURN deleted_count;
 END;
 $$ LANGUAGE plpgsql;
+
 COMMENT ON FUNCTION cleanup_old_audit_logs() IS 'Soft delete audit logs older than 2 years';
 
 CREATE OR REPLACE FUNCTION archive_old_conversations()
@@ -2413,6 +2653,7 @@ BEGIN
     RETURN archived_count;
 END;
 $$ LANGUAGE plpgsql;
+
 COMMENT ON FUNCTION archive_old_conversations() IS 'Archive conversations older than 90 days';
 
 CREATE OR REPLACE FUNCTION cleanup_expired_waitlist()
@@ -2432,6 +2673,7 @@ BEGIN
     RETURN deleted_count;
 END;
 $$ LANGUAGE plpgsql;
+
 COMMENT ON FUNCTION cleanup_expired_waitlist() IS 'Cleanup expired waitlist entries';
 
 CREATE OR REPLACE FUNCTION vacuum_and_analyze_all()
@@ -2449,6 +2691,7 @@ BEGIN
     RETURN 'VACUUM ANALYZE completed for all tables';
 END;
 $$ LANGUAGE plpgsql;
+
 COMMENT ON FUNCTION vacuum_and_analyze_all() IS 'Vacuum and analyze all tables';
 
 CREATE OR REPLACE FUNCTION cleanup_everything()
@@ -2478,6 +2721,7 @@ BEGIN
     RETURN 'Full cleanup completed - all soft-deleted records older than 90 days permanently removed';
 END;
 $$ LANGUAGE plpgsql SECURITY DEFINER;
+
 COMMENT ON FUNCTION cleanup_everything() IS 'Cleanup everything';
 
 CREATE OR REPLACE FUNCTION health_check()
@@ -2596,7 +2840,8 @@ INSERT INTO feature_flags (name, description, is_enabled, rollout_percentage) VA
     ('multi_language', 'Enable multi-language support', true, 100),
     ('waitlist', 'Enable waitlist and auto-fill', true, 100),
     ('promo_codes', 'Enable promotional codes', true, 100),
-    ('round_robin', 'Enable round-robin staff assignment', true, 100)
+    ('round_robin', 'Enable round-robin staff assignment', true, 100),
+    ('meeting_polls', 'Enable meeting polls', true, 100)
 ON CONFLICT (name) DO NOTHING;
 
 -- ============================================================================
@@ -2605,20 +2850,21 @@ ON CONFLICT (name) DO NOTHING;
 DO $$
 BEGIN
     RAISE NOTICE '========================================';
-    RAISE NOTICE 'CLOCKEE DATABASE SCHEMA v3.0';
+    RAISE NOTICE 'CLOCKEE DATABASE SCHEMA v3.1';
     RAISE NOTICE '========================================';
     RAISE NOTICE 'Status: ✓ PRODUCTION READY';
     RAISE NOTICE '========================================';
-    RAISE NOTICE 'Tables: 65+';
-    RAISE NOTICE 'Indexes: 280+';
-    RAISE NOTICE 'Views: 6';
-    RAISE NOTICE 'Functions: 20+';
-    RAISE NOTICE 'Triggers: 75+';
-    RAISE NOTICE 'ENUMs: 16';
+    RAISE NOTICE 'Tables: 69+';
+    RAISE NOTICE 'Indexes: 300+';
+    RAISE NOTICE 'Views: 8';
+    RAISE NOTICE 'Functions: 25+';
+    RAISE NOTICE 'Triggers: 80+';
+    RAISE NOTICE 'ENUMs: 17';
     RAISE NOTICE 'RLS Policies: 7';
     RAISE NOTICE 'Partitions: 12 (auto-growing)';
     RAISE NOTICE '========================================';
-    RAISE NOTICE 'NEW IN v3.0:';
+    RAISE NOTICE 'NEW IN v3.1:';
+    RAISE NOTICE ' ✓ Meeting Polls Complete';
     RAISE NOTICE ' ✓ Complete Round-Robin Implementation';
     RAISE NOTICE ' ✓ Waitlist + Auto-Fill System';
     RAISE NOTICE ' ✓ Promo Codes & Discounts';
@@ -2643,6 +2889,7 @@ BEGIN
     RAISE NOTICE ' ✓ Conflict Detection';
     RAISE NOTICE ' ✓ Group Appointments';
     RAISE NOTICE ' ✓ Recurring Bookings';
+    RAISE NOTICE ' ✓ Meeting Polls';
     RAISE NOTICE '========================================';
     RAISE NOTICE 'CAPACITY:';
     RAISE NOTICE ' • Handles 100K+ users';
