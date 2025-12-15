@@ -42,29 +42,24 @@ export function MonthView({ date, events, onEventClick }: MonthViewProps) {
   ];
 
   return (
-    <div className="flex h-full flex-col p-2 sm:p-4">
-      {/* Month header */}
-      <div className="mb-2 sm:mb-4">
-        <h2 className="text-lg font-bold sm:text-2xl">
-          {date.toLocaleDateString("en-US", { month: "long", year: "numeric" })}
-        </h2>
-      </div>
-
+    <div className="flex h-full flex-col">
       {/* Day headers */}
-      <div className="grid grid-cols-7 border-b border-border">
+      <div className="grid grid-cols-7 border-b border-border bg-muted/30">
         {weekDays.map((day) => (
           <div
             key={day}
-            className="p-1 text-center text-[10px] font-medium text-muted-foreground sm:p-2 sm:text-sm"
+            className="border-r border-border py-3 text-center last:border-r-0"
           >
-            <span className="hidden sm:inline">{day}</span>
-            <span className="inline sm:hidden">{day.slice(0, 3)}</span>
+            <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              <span className="hidden sm:inline">{day}</span>
+              <span className="inline sm:hidden">{day.slice(0, 3)}</span>
+            </span>
           </div>
         ))}
       </div>
 
       {/* Calendar grid */}
-      <div className="grid flex-1 grid-cols-7 grid-rows-6 border-l border-t border-border">
+      <div className="grid flex-1 grid-cols-7 grid-rows-6 border-l border-border">
         {weeks.map((week, weekIndex) =>
           week.map((day, dayIndex) => {
             const isCurrentMonth = day.getMonth() === month;
@@ -86,42 +81,36 @@ export function MonthView({ date, events, onEventClick }: MonthViewProps) {
               <div
                 key={`${weekIndex}-${dayIndex}`}
                 className={cn(
-                  "min-h-16 border-b border-r border-border p-1 sm:min-h-24 sm:p-2",
-                  !isCurrentMonth && "bg-muted/30",
+                  "flex min-h-24 flex-col border-b border-r border-border p-2 sm:min-h-28",
+                  !isCurrentMonth && "bg-muted/20",
                 )}
               >
                 <div
                   className={cn(
-                    "mb-0.5 inline-flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-medium sm:mb-1 sm:h-6 sm:w-6 sm:text-sm",
+                    "mb-1 flex h-6 w-6 items-center justify-center rounded-full text-xs font-semibold",
                     isToday && "bg-primary text-primary-foreground",
-                    !isCurrentMonth && "text-muted-foreground",
+                    !isCurrentMonth && !isToday && "text-muted-foreground",
                   )}
                 >
                   {day.getDate()}
                 </div>
 
-                <div className="space-y-0.5 sm:space-y-1">
-                  {dayEvents
-                    .slice(0, window.innerWidth < 640 ? 1 : 3)
-                    .map((event) => (
-                      <div
-                        key={event.id}
-                        className="cursor-pointer truncate rounded px-0.5 py-0.5 text-[9px] hover:bg-accent sm:px-1 sm:text-xs"
-                        style={{
-                          backgroundColor: event.color
-                            ? `${event.color}20`
-                            : undefined,
-                          borderLeft: `2px solid ${event.color || "hsl(var(--primary))"}`,
-                        }}
-                        onClick={() => onEventClick?.(event)}
-                      >
-                        {event.title}
-                      </div>
-                    ))}
-                  {dayEvents.length > (window.innerWidth < 640 ? 1 : 3) && (
-                    <div className="text-[9px] text-muted-foreground sm:text-xs">
-                      +{dayEvents.length - (window.innerWidth < 640 ? 1 : 3)}{" "}
-                      more
+                <div className="flex-1 space-y-1 overflow-hidden">
+                  {dayEvents.slice(0, 3).map((event) => (
+                    <div
+                      key={event.id}
+                      className="group cursor-pointer truncate rounded-sm border-l-2 bg-primary/10 px-1.5 py-0.5 text-[11px] font-medium transition-colors hover:bg-primary/20"
+                      style={{
+                        borderLeftColor: event.color || "hsl(var(--primary))",
+                      }}
+                      onClick={() => onEventClick?.(event)}
+                    >
+                      {event.title}
+                    </div>
+                  ))}
+                  {dayEvents.length > 3 && (
+                    <div className="px-1.5 text-[10px] font-medium text-muted-foreground">
+                      +{dayEvents.length - 3} more
                     </div>
                   )}
                 </div>

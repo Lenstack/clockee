@@ -12,13 +12,6 @@ interface DayViewProps {
 export function DayView({ date, events, onEventClick }: DayViewProps) {
   const hours = Array.from({ length: 24 }, (_, i) => i);
 
-  const dayName = date.toLocaleDateString("en-US", { weekday: "long" });
-  const dateString = date.toLocaleDateString("en-US", {
-    month: "long",
-    day: "numeric",
-    year: "numeric",
-  });
-
   const dayEvents = events.filter((event) => {
     const eventDate = new Date(event.start);
     return (
@@ -32,31 +25,26 @@ export function DayView({ date, events, onEventClick }: DayViewProps) {
 
   return (
     <div className="flex h-full flex-col">
-      <div className="border-b border-border p-3 sm:p-4">
-        <h3 className="text-xs font-medium text-muted-foreground sm:text-sm">
-          {dayName}
-        </h3>
-        <p className="text-lg font-semibold sm:text-xl">{dateString}</p>
-      </div>
-
-      <div className="relative flex-1">
-        <div className="grid h-full grid-cols-[60px_1fr] sm:grid-cols-[80px_1fr]">
+      <div className="relative flex-1 overflow-auto">
+        <div className="grid h-full grid-cols-[64px_1fr] sm:grid-cols-[80px_1fr]">
           {/* Time column */}
-          <div className="border-r border-border">
+          <div className="border-r border-border bg-background">
             {hours.map((hour) => (
               <div
                 key={hour}
-                className="h-12 border-b border-border px-1 py-1 text-right text-[10px] text-muted-foreground sm:h-16 sm:px-2 sm:text-xs"
+                className="flex h-16 items-start justify-end border-b border-border pr-3 pt-1"
               >
-                {hour.toString().padStart(2, "0")}:00
+                <span className="text-xs font-medium text-muted-foreground">
+                  {hour.toString().padStart(2, "0")}:00
+                </span>
               </div>
             ))}
           </div>
 
           {/* Events column */}
-          <div className="relative">
+          <div className="relative bg-background">
             {hours.map((hour) => (
-              <div key={hour} className="h-12 border-b border-border sm:h-16" />
+              <div key={hour} className="h-16 border-b border-border" />
             ))}
 
             {/* Current time indicator */}
@@ -69,7 +57,7 @@ export function DayView({ date, events, onEventClick }: DayViewProps) {
               const endHour = event.end.getHours();
               const endMinute = event.end.getMinutes();
 
-              const hourHeight = window.innerWidth < 640 ? 48 : 64;
+              const hourHeight = 64;
               const top = (startHour * 60 + startMinute) * (hourHeight / 60);
               const duration =
                 (endHour - startHour) * 60 + (endMinute - startMinute);
@@ -79,7 +67,7 @@ export function DayView({ date, events, onEventClick }: DayViewProps) {
                 <div
                   key={event.id}
                   className={cn(
-                    "absolute left-0.5 right-0.5 cursor-pointer rounded-lg border-l-4 bg-primary/10 p-1 text-[10px] hover:bg-primary/20 sm:left-1 sm:right-1 sm:p-2 sm:text-xs",
+                    "absolute left-2 right-2 cursor-pointer rounded-md border-l-[3px] bg-primary/10 px-2 py-1.5 text-xs transition-colors hover:bg-primary/20",
                   )}
                   style={{
                     top: `${top}px`,
@@ -88,8 +76,10 @@ export function DayView({ date, events, onEventClick }: DayViewProps) {
                   }}
                   onClick={() => onEventClick?.(event)}
                 >
-                  <div className="truncate font-semibold">{event.title}</div>
-                  <div className="hidden text-muted-foreground sm:block">
+                  <div className="truncate font-semibold leading-tight">
+                    {event.title}
+                  </div>
+                  <div className="mt-0.5 text-[11px] text-muted-foreground">
                     {event.start.toLocaleTimeString("en-US", {
                       hour: "2-digit",
                       minute: "2-digit",
