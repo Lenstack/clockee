@@ -29,13 +29,17 @@ export function WeekView({ date, events, onEventClick }: WeekViewProps) {
     <div className="flex h-full flex-col">
       {/* Day headers */}
       <div className="grid grid-cols-[64px_repeat(7,1fr)] border-b border-border sm:grid-cols-[80px_repeat(7,1fr)]">
-        <div className="border-r border-border" />
+        <div className="flex items-center justify-end border-r border-border bg-muted/30 pr-3 py-3">
+          <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+            Time
+          </span>
+        </div>
         {weekDays.map((day) => {
           const isToday = day.toDateString() === today.toDateString();
           return (
             <div
               key={day.toISOString()}
-              className="flex flex-col items-center justify-center border-r border-border py-2"
+              className="flex flex-col items-center justify-center border-r border-border bg-muted/30 py-2"
             >
               <div className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
                 {day.toLocaleDateString("en-US", { weekday: "short" })}
