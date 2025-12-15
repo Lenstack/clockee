@@ -54,10 +54,10 @@ export function Calendar({
     const newDate = new Date(currentDate);
     switch (view) {
       case "day":
+      case "team":
         newDate.setDate(newDate.getDate() - 1);
         break;
       case "week":
-      case "team":
         newDate.setDate(newDate.getDate() - 7);
         break;
       case "month":
@@ -74,10 +74,10 @@ export function Calendar({
     const newDate = new Date(currentDate);
     switch (view) {
       case "day":
+      case "team":
         newDate.setDate(newDate.getDate() + 1);
         break;
       case "week":
-      case "team":
         newDate.setDate(newDate.getDate() + 7);
         break;
       case "month":

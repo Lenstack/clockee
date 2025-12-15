@@ -19,9 +19,7 @@ export function TeamView({
 }: TeamViewProps) {
   const hours = Array.from({ length: 24 }, (_, i) => i);
 
-  // Calculate start of week (Sunday)
-  const startOfWeek = new Date(date);
-  startOfWeek.setDate(date.getDate() - date.getDay());
+  const currentDay = new Date(date);
 
   // If no team members provided, use default ones
   const members =
@@ -49,8 +47,6 @@ export function TeamView({
       );
     });
   };
-
-  const currentDay = new Date(startOfWeek);
 
   return (
     <div className="flex h-full flex-col">

@@ -43,7 +43,7 @@ export function CalendarHeader({
       day: view === "day" ? "numeric" : undefined,
     };
 
-    if (view === "week" || view === "team") {
+    if (view === "week") {
       const startOfWeek = new Date(currentDate);
       startOfWeek.setDate(currentDate.getDate() - currentDate.getDay());
       const endOfWeek = new Date(startOfWeek);
@@ -75,7 +75,7 @@ export function CalendarHeader({
       day: view === "day" ? "numeric" : undefined,
     };
 
-    if (view === "week" || view === "team") {
+    if (view === "week") {
       const startOfWeek = new Date(currentDate);
       startOfWeek.setDate(currentDate.getDate() - currentDate.getDay());
       const endOfWeek = new Date(startOfWeek);
