@@ -34,12 +34,15 @@ func AppointmentStream(w http.ResponseWriter, r *http.Request) {
 }
 
 //encore:api auth method=GET path=/appointments
-func GetAppointments(ctx context.Context) error {
+func GetAppointments(ctx context.Context, req *dto.GetAppointmentsRequest) (*dto.GetAppointmentsResponse, error) {
 	userID, _ := auth.UserID()
 	if userID == "" {
-		return errors.New("unauthorized")
+		return nil, errors.New("unauthorized")
 	}
-	return nil
+	return &dto.GetAppointmentsResponse{
+		Code:    200,
+		Message: "appointments retrieved successfully",
+	}, nil
 }
 
 //encore:api auth method=GET path=/appointments/:id
