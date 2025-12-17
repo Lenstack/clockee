@@ -88,6 +88,12 @@ func GetAppointments(ctx context.Context, req *dto.GetAppointmentsRequest) (*dto
 	var orgID string
 	if req.OrganizationId != "" {
 		orgID = req.OrganizationId
+		// Verify membership
+		var count int
+		err := databaseManager.QueryRow(ctx, `SELECT COUNT(*) FROM members WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL`, userID, orgID).Scan(&count)
+		if err != nil || count == 0 {
+			return nil, errors.New("unauthorized access to organization")
+		}
 	} else {
 		err := databaseManager.QueryRow(ctx, `SELECT organization_id FROM members WHERE user_id = $1 LIMIT 1`, userID).Scan(&orgID)
 		if err == sql.ErrNoRows {
@@ -97,7 +103,23 @@ func GetAppointments(ctx context.Context, req *dto.GetAppointmentsRequest) (*dto
 		}
 	}
 
-	// Query total count for pagination
+	var startDate, endDate *time.Time
+	if req.StartDate != "" {
+		t, err := time.Parse("2006-01-02", req.StartDate)
+		if err != nil {
+			return nil, errors.New("invalid start_date format")
+		}
+		startDate = &t
+	}
+	if req.EndDate != "" {
+		t, err := time.Parse("2006-01-02", req.EndDate)
+		if err != nil {
+			return nil, errors.New("invalid end_date format")
+		}
+		endDate = &t
+	}
+
+	// Total count for pagination
 	var total int
 	err := databaseManager.QueryRow(ctx, `
 		SELECT COUNT(*) FROM appointments
@@ -106,9 +128,9 @@ func GetAppointments(ctx context.Context, req *dto.GetAppointmentsRequest) (*dto
 		  AND ($3 = '' OR customer_id = $3)
 		  AND ($4 = '' OR service_id = $4)
 		  AND ($5 = '' OR status = $5)
-		  AND ($6 = '' OR start_time >= $6::TIMESTAMPTZ)
-		  AND ($7 = '' OR end_time <= $7::TIMESTAMPTZ)
-	`, orgID, req.StaffId, req.CustomerId, req.ServiceId, req.Status, req.StartDate, req.EndDate).Scan(&total)
+		  AND ($6 IS NULL OR start_time >= $6)
+		  AND ($7 IS NULL OR end_time <= $7)
+	`, orgID, req.StaffId, req.CustomerId, req.ServiceId, req.Status, startDate, endDate).Scan(&total)
 	if err != nil {
 		return nil, errors.New("failed to count appointments: " + err.Error())
 	}
@@ -125,8 +147,8 @@ func GetAppointments(ctx context.Context, req *dto.GetAppointmentsRequest) (*dto
 		  AND ($3 = '' OR customer_id = $3)
 		  AND ($4 = '' OR service_id = $4)
 		  AND ($5 = '' OR status = $5)
-		  AND ($6 = '' OR start_time >= $6::TIMESTAMPTZ)
-		  AND ($7 = '' OR end_time <= $7::TIMESTAMPTZ)
+		  AND ($6 IS NULL OR start_time >= $6)
+		  AND ($7 IS NULL OR end_time <= $7)
 		ORDER BY start_time DESC
 		LIMIT $8 OFFSET $9
 	`, orgID, req.StaffId, req.CustomerId, req.ServiceId, req.Status, req.StartDate, req.EndDate, req.Limit, (req.Page-1)*req.Limit)
@@ -138,7 +160,7 @@ func GetAppointments(ctx context.Context, req *dto.GetAppointmentsRequest) (*dto
 	var appointments []*entities.Appointment
 	for rows.Next() {
 		var app entities.Appointment
-		err := rows.Scan(
+		err = rows.Scan(
 			&app.Id, &app.OrganizationId, &app.CustomerId, &app.StaffId, &app.ServiceId, &app.ResourceId, &app.BookingPageId,
 			&app.Title, &app.Description, &app.StartTime, &app.EndTime, &app.Timezone, &app.Location, &app.LocationType, &app.Status,
 			&app.CancellationReason, &app.CancelledBy, &app.CancelledAt, &app.ConfirmedAt, &app.CheckedInAt, &app.CompletedAt,
@@ -171,9 +193,32 @@ func GetAppointment(ctx context.Context, id string) (*dto.GetAppointmentResponse
 	if userID == "" {
 		return nil, errors.New("unauthorized")
 	}
+
+	var app entities.Appointment
+	err := databaseManager.QueryRow(ctx, `
+		SELECT id, organization_id, customer_id, staff_id, service_id, resource_id, booking_page_id,
+		       title, description, start_time, end_time, timezone, location, location_type, status,
+		       cancellation_reason, cancelled_by, cancelled_at, confirmed_at, checked_in_at, completed_at,
+		       meeting_url, calendar_event_id, notes, internal_notes, custom_fields, metadata, created_at, updated_at
+		FROM appointments
+		WHERE id = $1 AND deleted_at IS NULL
+		  AND organization_id IN (SELECT organization_id FROM members WHERE user_id = $2 AND deleted_at IS NULL)
+	`, id, userID).Scan(
+		&app.Id, &app.OrganizationId, &app.CustomerId, &app.StaffId, &app.ServiceId, &app.ResourceId, &app.BookingPageId,
+		&app.Title, &app.Description, &app.StartTime, &app.EndTime, &app.Timezone, &app.Location, &app.LocationType, &app.Status,
+		&app.CancellationReason, &app.CancelledBy, &app.CancelledAt, &app.ConfirmedAt, &app.CheckedInAt, &app.CompletedAt,
+		&app.MeetingUrl, &app.CalendarEventId, &app.Notes, &app.InternalNotes, &app.CustomFields, &app.Metadata, &app.CreatedAt, &app.UpdatedAt,
+	)
+	if err == sql.ErrNoRows {
+		return nil, errors.New("appointment not found or unauthorized")
+	} else if err != nil {
+		return nil, errors.New("failed to get appointment: " + err.Error())
+	}
+
 	return &dto.GetAppointmentResponse{
-		Code:    200,
-		Message: "appointment retrieved successfully",
+		Code:        200,
+		Message:     "appointment retrieved successfully",
+		Appointment: &app,
 	}, nil
 }
 
