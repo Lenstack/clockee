@@ -2,8 +2,11 @@ package scheduling
 
 import (
 	"context"
+	"database/sql"
 	"errors"
+	"math"
 	"net/http"
+	"time"
 
 	"encore.app/server/shared"
 	"encore.app/server/shared/dto"
@@ -18,8 +21,45 @@ import (
 var (
 	databaseManager = sqldb.Named("clockee")
 	wsHub           = shared.NewWSHub(shared.WSDefaultConfig)
-	cacheManager    = cache.NewCluster("cache-availabilities", cache.ClusterConfig{EvictionPolicy: cache.AllKeysLRU})
+	cacheManager    = cache.NewCluster("cache-scheduling", cache.ClusterConfig{EvictionPolicy: cache.AllKeysLRU})
 )
+
+type CachedAvailability struct {
+	Availabilities []*entities.Availability
+	Exceptions     []*entities.AvailabilityException
+}
+
+var StaffAvailabilityCache = cache.NewStructKeyspace[string, CachedAvailability](cacheManager, cache.KeyspaceConfig{
+	KeyPattern:    "availabilities/staff/:key",
+	DefaultExpiry: cache.ExpireIn(15 * time.Minute),
+})
+
+type CachedServices struct {
+	Services []*entities.Service
+}
+
+var OrganizationServicesCache = cache.NewStructKeyspace[string, CachedServices](cacheManager, cache.KeyspaceConfig{
+	KeyPattern:    "services/org/:key",
+	DefaultExpiry: cache.ExpireIn(30 * time.Minute),
+})
+
+type CachedResources struct {
+	Resources []*entities.Resource
+}
+
+var OrganizationResourcesCache = cache.NewStructKeyspace[string, CachedResources](cacheManager, cache.KeyspaceConfig{
+	KeyPattern:    "resources/org/:key",
+	DefaultExpiry: cache.ExpireIn(30 * time.Minute),
+})
+
+type CachedAppointments struct {
+	Appointments []*entities.Appointment
+}
+
+var UserAppointmentsCache = cache.NewStructKeyspace[auth.UID, CachedAppointments](cacheManager, cache.KeyspaceConfig{
+	KeyPattern:    "appointments/user/:key",
+	DefaultExpiry: cache.ExpireIn(10 * time.Minute),
+})
 
 //encore:api auth raw method=GET path=/ws/appointments
 func AppointmentStream(w http.ResponseWriter, r *http.Request) {
@@ -39,9 +79,89 @@ func GetAppointments(ctx context.Context, req *dto.GetAppointmentsRequest) (*dto
 	if userID == "" {
 		return nil, errors.New("unauthorized")
 	}
+
+	// Validate request
+	if err := shared.ValidateStruct(req); err != nil {
+		return nil, errors.New("invalid request: " + err.Error())
+	}
+
+	var orgID string
+	if req.OrganizationId != "" {
+		orgID = req.OrganizationId
+	} else {
+		err := databaseManager.QueryRow(ctx, `SELECT organization_id FROM members WHERE user_id = $1 LIMIT 1`, userID).Scan(&orgID)
+		if err == sql.ErrNoRows {
+			return nil, errors.New("user not member of any organization")
+		} else if err != nil {
+			return nil, errors.New("failed to get organization: " + err.Error())
+		}
+	}
+
+	// Query total count for pagination
+	var total int
+	err := databaseManager.QueryRow(ctx, `
+		SELECT COUNT(*) FROM appointments
+		WHERE organization_id = $1 AND deleted_at IS NULL
+		  AND ($2 = '' OR staff_id = $2)
+		  AND ($3 = '' OR customer_id = $3)
+		  AND ($4 = '' OR service_id = $4)
+		  AND ($5 = '' OR status = $5)
+		  AND ($6 = '' OR start_time >= $6::TIMESTAMPTZ)
+		  AND ($7 = '' OR end_time <= $7::TIMESTAMPTZ)
+	`, orgID, req.StaffId, req.CustomerId, req.ServiceId, req.Status, req.StartDate, req.EndDate).Scan(&total)
+	if err != nil {
+		return nil, errors.New("failed to count appointments: " + err.Error())
+	}
+
+	// Query appointments
+	rows, err := databaseManager.Query(ctx, `
+		SELECT id, organization_id, customer_id, staff_id, service_id, resource_id, booking_page_id,
+		       title, description, start_time, end_time, timezone, location, location_type, status,
+		       cancellation_reason, cancelled_by, cancelled_at, confirmed_at, checked_in_at, completed_at,
+		       meeting_url, calendar_event_id, notes, internal_notes, custom_fields, metadata, created_at, updated_at
+		FROM appointments
+		WHERE organization_id = $1 AND deleted_at IS NULL
+		  AND ($2 = '' OR staff_id = $2)
+		  AND ($3 = '' OR customer_id = $3)
+		  AND ($4 = '' OR service_id = $4)
+		  AND ($5 = '' OR status = $5)
+		  AND ($6 = '' OR start_time >= $6::TIMESTAMPTZ)
+		  AND ($7 = '' OR end_time <= $7::TIMESTAMPTZ)
+		ORDER BY start_time DESC
+		LIMIT $8 OFFSET $9
+	`, orgID, req.StaffId, req.CustomerId, req.ServiceId, req.Status, req.StartDate, req.EndDate, req.Limit, (req.Page-1)*req.Limit)
+	if err != nil {
+		return nil, errors.New("failed to query appointments: " + err.Error())
+	}
+	defer rows.Close()
+
+	var appointments []*entities.Appointment
+	for rows.Next() {
+		var app entities.Appointment
+		err := rows.Scan(
+			&app.Id, &app.OrganizationId, &app.CustomerId, &app.StaffId, &app.ServiceId, &app.ResourceId, &app.BookingPageId,
+			&app.Title, &app.Description, &app.StartTime, &app.EndTime, &app.Timezone, &app.Location, &app.LocationType, &app.Status,
+			&app.CancellationReason, &app.CancelledBy, &app.CancelledAt, &app.ConfirmedAt, &app.CheckedInAt, &app.CompletedAt,
+			&app.MeetingUrl, &app.CalendarEventId, &app.Notes, &app.InternalNotes, &app.CustomFields, &app.Metadata, &app.CreatedAt, &app.UpdatedAt,
+		)
+		if err != nil {
+			return nil, errors.New("failed to scan appointment: " + err.Error())
+		}
+		appointments = append(appointments, &app)
+	}
+
+	pagination := shared.PageResponse{
+		Page:       req.Page,
+		Limit:      req.Limit,
+		TotalRows:  total,
+		TotalPages: int(math.Ceil(float64(total) / float64(req.Limit))),
+	}
+
 	return &dto.GetAppointmentsResponse{
-		Code:    200,
-		Message: "appointments retrieved successfully",
+		Code:         200,
+		Message:      "appointments retrieved successfully",
+		Appointments: appointments,
+		Pagination:   pagination,
 	}, nil
 }
 
