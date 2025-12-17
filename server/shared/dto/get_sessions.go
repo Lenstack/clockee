@@ -1,9 +1,13 @@
 package dto
 
-import "encore.app/server/shared/entities"
+import (
+	"encore.app/server/shared"
+	"encore.app/server/shared/entities"
+)
 
 type GetSessionsResponse struct {
 	Code     int                 `json:"code"`
 	Message  string              `json:"message"`
 	Sessions []*entities.Session `json:"sessions"`
+	shared.PageResponse
 }

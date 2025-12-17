@@ -17,5 +17,5 @@ type GetNotificationsResponse struct {
 	Code          int                      `json:"code"`
 	Message       string                   `json:"message"`
 	Notifications []*entities.Notification `json:"notifications"`
-	Pagination    shared.PageResponse      `json:"pagination"`
+	shared.PageResponse
 }
