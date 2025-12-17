@@ -22,6 +22,22 @@ type Notification struct {
 	DeletedAt      *time.Time      `json:"deleted_at,omitempty"`
 }
 
+type NotificationSchedule struct {
+	Id            string     `json:"id"`
+	AppointmentId string     `json:"appointment_id"`
+	Channel       string     `json:"channel"` // email, sms, whatsapp, push
+	TimingMinutes int        `json:"timing_minutes"`
+	Subject       string     `json:"subject,omitempty"`
+	Message       string     `json:"message"`
+	ScheduledFor  time.Time  `json:"scheduled_for"`
+	SentAt        *time.Time `json:"sent_at,omitempty"`
+	Status        string     `json:"status"` // pending, sent, failed, cancelled
+	ErrorMessage  string     `json:"error_message,omitempty"`
+	Attempts      int        `json:"attempts"`
+	CreatedAt     *time.Time `json:"created_at"`
+	UpdatedAt     *time.Time `json:"updated_at"`
+}
+
 type IncomingNotificationEvent struct {
 	Id             string          `json:"id"`
 	UserId         string          `json:"user_id"`
