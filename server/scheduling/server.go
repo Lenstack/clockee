@@ -502,3 +502,70 @@ func DeleteMeetingPoll(ctx context.Context, id string, req *dto.DeleteMeetingPol
 		Message: "meeting poll deleted successfully",
 	}, nil
 }
+
+//encore:api auth method=GET path=/staffs
+func GetStaffs(ctx context.Context, req *dto.GetStaffsRequest) (*dto.GetStaffsResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	return &dto.GetStaffsResponse{
+		Code:    200,
+		Message: "staffs retrieved successfully",
+		Staffs:  []*entities.Staff{},
+	}, nil
+}
+
+//encore:api auth method=GET path=/staffs/:id
+func GetStaff(ctx context.Context, id string, req *dto.GetStaffRequest) (*dto.GetStaffResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	return &dto.GetStaffResponse{
+		Code:    200,
+		Message: "staff retrieved successfully",
+		Staff:   &entities.Staff{},
+	}, nil
+}
+
+//encore:api auth method=POST path=/staffs
+func CreateStaff(ctx context.Context, req *dto.CreateStaffRequest) (*dto.CreateStaffResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	return &dto.CreateStaffResponse{
+		Code:    200,
+		Message: "staff created successfully",
+	}, nil
+}
+
+//encore:api auth method=PUT path=/staffs/:id
+func UpdateStaff(ctx context.Context, id string, req *dto.UpdateStaffRequest) (*dto.UpdateStaffResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	return &dto.UpdateStaffResponse{
+		Code:    200,
+		Message: "staff updated successfully",
+	}, nil
+}
+
+//encore:api auth method=DELETE path=/staffs/:id
+func DeleteStaff(ctx context.Context, id string, req *dto.DeleteStaffRequest) (*dto.DeleteStaffResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	return &dto.DeleteStaffResponse{
+		Code:    200,
+		Message: "staff deleted successfully",
+	}, nil
+}
