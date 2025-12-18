@@ -165,3 +165,70 @@ func DeleteService(ctx context.Context, id string, req *dto.DeleteServiceRequest
 		Message: "service deleted successfully",
 	}, nil
 }
+
+//encore:api auth method=GET path=/resources
+func GetResources(ctx context.Context, req *dto.GetResourcesRequest) (*dto.GetResourcesResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	return &dto.GetResourcesResponse{
+		Code:      200,
+		Message:   "resource retrieved successfully",
+		Resources: []*entities.Resource{},
+	}, nil
+}
+
+//encore:api auth method=GET path=/resources/:id
+func GetResource(ctx context.Context, id string, req *dto.GetResourceRequest) (*dto.GetResourceResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	return &dto.GetResourceResponse{
+		Code:     200,
+		Message:  "resource retrieved successfully",
+		Resource: &entities.Resource{},
+	}, nil
+}
+
+//encore:api auth method=POST path=/resources
+func CreateResource(ctx context.Context, req *dto.CreateResourceRequest) (*dto.CreateResourceResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	return &dto.CreateResourceResponse{
+		Code:    201,
+		Message: "resource created successfully",
+	}, nil
+}
+
+//encore:api auth method=PUT path=/resources/:id
+func UpdateResource(ctx context.Context, id string, req *dto.UpdateResourceRequest) (*dto.UpdateResourceResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	return &dto.UpdateResourceResponse{
+		Code:    200,
+		Message: "resource updated successfully",
+	}, nil
+}
+
+//encore:api auth method=DELETE path=/resources/:id
+func DeleteResource(ctx context.Context, id string, req *dto.DeleteResourceRequest) (*dto.DeleteResourceResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	return &dto.DeleteResourceResponse{
+		Code:    200,
+		Message: "resource deleted successfully",
+	}, nil
+}
