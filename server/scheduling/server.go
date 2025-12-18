@@ -368,3 +368,70 @@ func DeleteAvailability(ctx context.Context, id string, req *dto.DeleteAvailabil
 		Message: "availability deleted successfully",
 	}, nil
 }
+
+//encore:api auth method=GET path=/promo-codes
+func GetPromoCodes(ctx context.Context, req *dto.GetPromoCodesRequest) (*dto.GetPromoCodesResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	return &dto.GetPromoCodesResponse{
+		Code:       200,
+		Message:    "promo codes retrieved successfully",
+		PromoCodes: []*entities.PromoCode{},
+	}, nil
+}
+
+//encore:api auth method=GET path=/promo-code/:id
+func GetPromoCode(ctx context.Context, id string, req *dto.GetPromoCodeRequest) (*dto.GetPromoCodeResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	return &dto.GetPromoCodeResponse{
+		Code:      200,
+		Message:   "promo code retrieved successfully",
+		PromoCode: &entities.PromoCode{},
+	}, nil
+}
+
+//encore:api auth method=POST path=/promo-code
+func CreatePromoCode(ctx context.Context, req *dto.CreatePromoCodeRequest) (*dto.CreatePromoCodeResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	return &dto.CreatePromoCodeResponse{
+		Code:    200,
+		Message: "promo code created successfully",
+	}, nil
+}
+
+//encore:api auth method=PUT path=/promo-code/:id
+func UpdatePromoCode(ctx context.Context, id string, req *dto.UpdatePromoCodeRequest) (*dto.UpdatePromoCodeResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	return &dto.UpdatePromoCodeResponse{
+		Code:    200,
+		Message: "promo code updated successfully",
+	}, nil
+}
+
+//encore:api auth method=DELETE path=/promo-code/:id
+func DeletePromoCode(ctx context.Context, id string, req *dto.DeletePromoCodeRequest) (*dto.DeletePromoCodeResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	return &dto.DeletePromoCodeResponse{
+		Code:    200,
+		Message: "promo code deleted successfully",
+	}, nil
+}
