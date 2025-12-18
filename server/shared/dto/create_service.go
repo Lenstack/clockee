@@ -3,6 +3,7 @@ package dto
 import "encoding/json"
 
 type CreateServiceRequest struct {
+	OrganizationId        string          `json:"organization_id"`
 	Name                  string          `json:"name"`
 	Slug                  string          `json:"slug"`
 	Description           string          `json:"description,omitempty"`

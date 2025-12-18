@@ -461,7 +461,7 @@ func CheckAvailability(ctx context.Context, staffId string, req *dto.CheckAvaila
 
 	// Try cache first
 	cached, err := StaffAvailabilityCache.Get(ctx, staffId)
-	if err == nil && cached != nil {
+	if err == nil {
 		return &dto.CheckAvailabilityResponse{
 			Code:           200,
 			Message:        "availability retrieved successfully",
@@ -554,11 +554,12 @@ func CreateAvailability(ctx context.Context, req *dto.CreateAvailabilityRequest)
 
 	availabilityID := uuid.New().String()
 	now := time.Now()
+	dayOfWeek := req.Date.Weekday().String()
 
 	_, err = databaseManager.Exec(ctx, `
 		INSERT INTO availabilities (id, staff_id, day_of_week, start_time, end_time, is_available, created_at, updated_at)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-	`, availabilityID, req.StaffId, req.DayOfWeek, req.StartTime, req.EndTime, req.IsAvailable, now, now)
+	`, availabilityID, req.StaffId, dayOfWeek, req.StartTime, req.EndTime, req.IsAvailable, now, now)
 	if err != nil {
 		return nil, errors.New("failed to create availability: " + err.Error())
 	}
@@ -609,9 +610,8 @@ func CreateAvailabilityException(ctx context.Context, req *dto.CreateAvailabilit
 	StaffAvailabilityCache.Delete(ctx, req.StaffId)
 
 	return &dto.CreateAvailabilityExceptionResponse{
-		Code:        200,
-		Message:     "availability exception created successfully",
-		ExceptionId: exceptionID,
+		Code:    200,
+		Message: "availability exception created successfully",
 	}, nil
 }
 
@@ -641,7 +641,7 @@ func GetServices(ctx context.Context, req *dto.GetServicesRequest) (*dto.GetServ
 
 	// Try cache first
 	cached, err := OrganizationServicesCache.Get(ctx, orgID)
-	if err == nil && cached != nil {
+	if err == nil {
 		return &dto.GetServicesResponse{
 			Code:     200,
 			Message:  "services retrieved successfully",
@@ -887,7 +887,7 @@ func GetResources(ctx context.Context, req *dto.GetResourcesRequest) (*dto.GetRe
 	}
 
 	cached, err := OrganizationResourcesCache.Get(ctx, orgID)
-	if err == nil && cached != nil {
+	if err == nil {
 		return &dto.GetResourcesResponse{
 			Code:      200,
 			Message:   "resources retrieved successfully",

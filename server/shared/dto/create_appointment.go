@@ -6,6 +6,7 @@ import (
 )
 
 type CreateAppointmentRequest struct {
+	OrganizationId   string            `json:"organization_id"`
 	Type             string            `json:"type"`
 	CustomerId       string            `json:"customer_id"`
 	StaffId          string            `json:"staff_id,omitempty"`
