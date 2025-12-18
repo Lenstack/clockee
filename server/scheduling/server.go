@@ -234,3 +234,70 @@ func DeleteResource(ctx context.Context, id string, req *dto.DeleteResourceReque
 		Message: "resource deleted successfully",
 	}, nil
 }
+
+//encore:api auth method=GET path=/waitlists
+func GetWaitlists(ctx context.Context, req *dto.GetWaitlistsRequest) (*dto.GetWaitlistsResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	return &dto.GetWaitlistsResponse{
+		Code:      200,
+		Message:   "waitlist retrieved successfully",
+		Waitlists: []*entities.Waitlist{},
+	}, nil
+}
+
+//encore:api auth method=GET path=/waitlist/:id
+func GetWaitlist(ctx context.Context, id string, req *dto.GetWaitlistRequest) (*dto.GetWaitlistResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	return &dto.GetWaitlistResponse{
+		Code:     200,
+		Message:  "waitlist retrieved successfully",
+		Waitlist: &entities.Waitlist{},
+	}, nil
+}
+
+//encore:api auth method=POST path=/waitlist
+func CreateWaitlist(ctx context.Context, req *dto.CreateWaitlistRequest) (*dto.CreateWaitlistResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	return &dto.CreateWaitlistResponse{
+		Code:    201,
+		Message: "waitlist created successfully",
+	}, nil
+}
+
+//encore:api auth method=PUT path=/waitlist/:id
+func UpdateWaitlist(ctx context.Context, id string, req *dto.UpdateWaitlistRequest) (*dto.UpdateWaitlistResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	return &dto.UpdateWaitlistResponse{
+		Code:    200,
+		Message: "waitlist updated successfully",
+	}, nil
+}
+
+//encore:api auth method=DELETE path=/waitlist/:id
+func DeleteWaitlist(ctx context.Context, id string, req *dto.DeleteWaitlistRequest) (*dto.DeleteWaitlistResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	return &dto.DeleteWaitlistResponse{
+		Code:    200,
+		Message: "waitlist deleted successfully",
+	}, nil
+}

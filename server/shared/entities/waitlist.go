@@ -4,7 +4,7 @@ import (
 	"time"
 )
 
-type WaitlistEntry struct {
+type Waitlist struct {
 	Id                   string     `json:"id"`
 	OrganizationId       string     `json:"organization_id"`
 	CustomerId           string     `json:"customer_id"`
