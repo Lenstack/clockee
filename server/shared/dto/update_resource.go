@@ -1,8 +1,8 @@
 package dto
 
 type UpdateResourceRequest struct {
-	ID             string `json:"id"`
-	OrganizationID string `json:"organization_id"`
+	Id             string `json:"id"`
+	OrganizationId string `json:"organization_id"`
 	Name           string `json:"name"`
 	Description    string `json:"description"`
 	Capacity       int    `json:"capacity"`
