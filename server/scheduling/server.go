@@ -47,7 +47,7 @@ func GetAppointments(ctx context.Context, req *dto.GetAppointmentsRequest) (*dto
 }
 
 //encore:api auth method=GET path=/appointments/:id
-func GetAppointment(ctx context.Context, req *dto.GetAppointmentRequest) (*dto.GetAppointmentResponse, error) {
+func GetAppointment(ctx context.Context, id string, req *dto.GetAppointmentRequest) (*dto.GetAppointmentResponse, error) {
 	userID, _ := auth.UserID()
 	if userID == "" {
 		return nil, errors.New("unauthorized")
@@ -74,7 +74,7 @@ func CreateAppointment(ctx context.Context, req *dto.CreateAppointmentRequest) (
 }
 
 //encore:api auth method=PUT path=/appointments/:id
-func UpdateAppointment(ctx context.Context, req *dto.UpdateAppointmentRequest) (*dto.UpdateAppointmentResponse, error) {
+func UpdateAppointment(ctx context.Context, id string, req *dto.UpdateAppointmentRequest) (*dto.UpdateAppointmentResponse, error) {
 	userID, _ := auth.UserID()
 	if userID == "" {
 		return nil, errors.New("unauthorized")
@@ -87,7 +87,7 @@ func UpdateAppointment(ctx context.Context, req *dto.UpdateAppointmentRequest) (
 }
 
 //encore:api auth method=DELETE path=/appointments/:id
-func DeleteAppointment(ctx context.Context, req *dto.DeleteAppointmentRequest) (*dto.DeleteAppointmentResponse, error) {
+func DeleteAppointment(ctx context.Context, id string, req *dto.DeleteAppointmentRequest) (*dto.DeleteAppointmentResponse, error) {
 	userID, _ := auth.UserID()
 	if userID == "" {
 		return nil, errors.New("unauthorized")
@@ -114,7 +114,7 @@ func GetServices(ctx context.Context, req *dto.GetServicesRequest) (*dto.GetServ
 }
 
 //encore:api auth method=GET path=/services/:id
-func GetService(ctx context.Context, req *dto.GetServiceRequest) (*dto.GetServiceResponse, error) {
+func GetService(ctx context.Context, id string, req *dto.GetServiceRequest) (*dto.GetServiceResponse, error) {
 	userID, _ := auth.UserID()
 	if userID == "" {
 		return nil, errors.New("unauthorized")
@@ -124,5 +124,44 @@ func GetService(ctx context.Context, req *dto.GetServiceRequest) (*dto.GetServic
 		Code:    200,
 		Message: "service retrieved successfully",
 		Service: &entities.Service{},
+	}, nil
+}
+
+//encore:api auth method=POST path=/services
+func CreateService(ctx context.Context, req *dto.CreateServiceRequest) (*dto.CreateServiceResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	return &dto.CreateServiceResponse{
+		Code:    201,
+		Message: "service created successfully",
+	}, nil
+}
+
+//encore:api auth method=PUT path=/services/:id
+func UpdateService(ctx context.Context, id string, req *dto.UpdateServiceRequest) (*dto.UpdateServiceResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	return &dto.UpdateServiceResponse{
+		Code:    200,
+		Message: "service updated successfully",
+	}, nil
+}
+
+//encore:api auth method=DELETE path=/services/:id
+func DeleteService(ctx context.Context, id string, req *dto.DeleteServiceRequest) (*dto.DeleteServiceResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	return &dto.DeleteServiceResponse{
+		Code:    200,
+		Message: "service deleted successfully",
 	}, nil
 }
