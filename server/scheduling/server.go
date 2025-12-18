@@ -98,3 +98,31 @@ func DeleteAppointment(ctx context.Context, req *dto.DeleteAppointmentRequest) (
 		Message: "appointment deleted successfully",
 	}, nil
 }
+
+//encore:api auth method=GET path=/services
+func GetServices(ctx context.Context, req *dto.GetServicesRequest) (*dto.GetServicesResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	return &dto.GetServicesResponse{
+		Code:     200,
+		Message:  "services retrieved successfully",
+		Services: []*entities.Service{},
+	}, nil
+}
+
+//encore:api auth method=GET path=/services/:id
+func GetService(ctx context.Context, req *dto.GetServiceRequest) (*dto.GetServiceResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	return &dto.GetServiceResponse{
+		Code:    200,
+		Message: "service retrieved successfully",
+		Service: &entities.Service{},
+	}, nil
+}
