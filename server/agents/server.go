@@ -122,7 +122,9 @@ func GetAgents(ctx context.Context) (*dto.GetAgentsResponse, error) {
 		return nil, errors.New("unauthorized")
 	}
 	return &dto.GetAgentsResponse{
-		Agents: []string{"Coordinator", "Questions", "Appointments"},
+		Code:    200,
+		Message: "agents retrieved successfully",
+		Agents:  []*entities.Agent{},
 	}, nil
 }
 
