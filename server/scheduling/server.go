@@ -60,6 +60,8 @@ func GetAppointment(ctx context.Context, id string, req *dto.GetAppointmentReque
 	}, nil
 }
 
+// CreateAppointment by One on One, Group, Round Robin, Collective, One off meeting, Meeting poll.
+//
 //encore:api auth method=POST path=/appointments
 func CreateAppointment(ctx context.Context, req *dto.CreateAppointmentRequest) (*dto.CreateAppointmentResponse, error) {
 	userID, _ := auth.UserID()
