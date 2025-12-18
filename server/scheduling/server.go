@@ -435,3 +435,70 @@ func DeletePromoCode(ctx context.Context, id string, req *dto.DeletePromoCodeReq
 		Message: "promo code deleted successfully",
 	}, nil
 }
+
+//encore:api auth method=GET path=/meeting-polls
+func GetMeetingPolls(ctx context.Context, req *dto.GetMeetingPollsRequest) (*dto.GetMeetingPollsResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	return &dto.GetMeetingPollsResponse{
+		Code:         200,
+		Message:      "meeting polls retrieved successfully",
+		MeetingPolls: []*entities.MeetingPoll{},
+	}, nil
+}
+
+//encore:api auth method=GET path=/meeting-polls/:id
+func GetMeetingPoll(ctx context.Context, id string, req *dto.GetMeetingPollRequest) (*dto.GetMeetingPollResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	return &dto.GetMeetingPollResponse{
+		Code:        200,
+		Message:     "meeting poll retrieved successfully",
+		MeetingPoll: &entities.MeetingPoll{},
+	}, nil
+}
+
+//encore:api auth method=POST path=/meeting-polls
+func CreateMeetingPoll(ctx context.Context, req *dto.CreateMeetingPollRequest) (*dto.CreateMeetingPollResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	return &dto.CreateMeetingPollResponse{
+		Code:    200,
+		Message: "meeting poll created successfully",
+	}, nil
+}
+
+//encore:api auth method=PUT path=/meeting-polls/:id
+func UpdateMeetingPoll(ctx context.Context, id string, req *dto.UpdateMeetingPollRequest) (*dto.UpdateMeetingPollResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	return &dto.UpdateMeetingPollResponse{
+		Code:    200,
+		Message: "meeting poll updated successfully",
+	}, nil
+}
+
+//encore:api auth method=DELETE path=/meeting-polls/:id
+func DeleteMeetingPoll(ctx context.Context, id string, req *dto.DeleteMeetingPollRequest) (*dto.DeleteMeetingPollResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	return &dto.DeleteMeetingPollResponse{
+		Code:    200,
+		Message: "meeting poll deleted successfully",
+	}, nil
+}
