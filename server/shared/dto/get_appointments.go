@@ -20,5 +20,5 @@ type GetAppointmentsResponse struct {
 	Code         int                     `json:"code"`
 	Message      string                  `json:"message"`
 	Appointments []*entities.Appointment `json:"appointments"`
-	Pagination   shared.PageResponse     `json:"pagination"`
+	shared.PageResponse
 }

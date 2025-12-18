@@ -5,6 +5,10 @@ import (
 	"encore.app/server/shared/entities"
 )
 
+type GetOrganizationsRequest struct {
+	shared.PageRequest
+}
+
 type GetOrganizationsResponse struct {
 	Code          int                      `json:"code"`
 	Message       string                   `json:"message"`

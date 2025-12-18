@@ -5,6 +5,10 @@ import (
 	"encore.app/server/shared/entities"
 )
 
+type GetInvoicesRequest struct {
+	shared.PageRequest
+}
+
 type GetInvoicesResponse struct {
 	Code     int                 `json:"code"`
 	Message  string              `json:"message"`
