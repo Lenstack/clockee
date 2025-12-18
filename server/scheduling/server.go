@@ -301,3 +301,70 @@ func DeleteWaitlist(ctx context.Context, id string, req *dto.DeleteWaitlistReque
 		Message: "waitlist deleted successfully",
 	}, nil
 }
+
+//encore:api auth method=GET path=/availabilities
+func GetAvailabilities(ctx context.Context, req *dto.GetAvailabilitiesRequest) (*dto.GetAvailabilitiesResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	return &dto.GetAvailabilitiesResponse{
+		Code:           200,
+		Message:        "availabilities retrieved successfully",
+		Availabilities: []*entities.Availability{},
+	}, nil
+}
+
+//encore:api auth method=GET path=/availability/:id
+func GetAvailability(ctx context.Context, id string, req *dto.GetAvailabilityRequest) (*dto.GetAvailabilityResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	return &dto.GetAvailabilityResponse{
+		Code:         200,
+		Message:      "availability retrieved successfully",
+		Availability: &entities.Availability{},
+	}, nil
+}
+
+//encore:api auth method=POST path=/availability
+func CreateAvailability(ctx context.Context, req *dto.CreateAvailabilityRequest) (*dto.CreateAvailabilityResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	return &dto.CreateAvailabilityResponse{
+		Code:    201,
+		Message: "availability created successfully",
+	}, nil
+}
+
+//encore:api auth method=PUT path=/availability/:id
+func UpdateAvailability(ctx context.Context, id string, req *dto.UpdateAvailabilityRequest) (*dto.UpdateAvailabilityResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	return &dto.UpdateAvailabilityResponse{
+		Code:    200,
+		Message: "availability updated successfully",
+	}, nil
+}
+
+//encore:api auth method=DELETE path=/availability/:id
+func DeleteAvailability(ctx context.Context, id string, req *dto.DeleteAvailabilityRequest) (*dto.DeleteAvailabilityResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	return &dto.DeleteAvailabilityResponse{
+		Code:    200,
+		Message: "availability deleted successfully",
+	}, nil
+}
