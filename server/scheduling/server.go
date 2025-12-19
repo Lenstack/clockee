@@ -1359,3 +1359,152 @@ func GetBusyTimes(ctx context.Context, id string, req *dto.GetBusyTimesRequest) 
 		BusyTimes: []*entities.BusyTime{},
 	}, nil
 }
+
+//encore:api auth method=GET path=/integrations
+func GetIntegrations(ctx context.Context, req *dto.GetIntegrationsRequest) (*dto.GetIntegrationsResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+	return &dto.GetIntegrationsResponse{
+		Code:         200,
+		Message:      "integrations retrieved successfully",
+		Integrations: []*entities.Integration{},
+	}, nil
+}
+
+//encore:api auth method=GET path=/integrations/:id
+func GetIntegration(ctx context.Context, id string, req *dto.GetIntegrationRequest) (*dto.GetIntegrationResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+	return &dto.GetIntegrationResponse{
+		Code:        200,
+		Message:     "integration retrieved successfully",
+		Integration: &entities.Integration{},
+	}, nil
+}
+
+//encore:api auth method=POST path=/integrations
+func CreateIntegration(ctx context.Context, req *dto.CreateIntegrationRequest) (*dto.CreateIntegrationResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+	return &dto.CreateIntegrationResponse{
+		Code:    201,
+		Message: "integration created successfully",
+	}, nil
+}
+
+//encore:api auth method=PUT path=/integrations/:id
+func UpdateIntegration(ctx context.Context, id string, req *dto.UpdateIntegrationRequest) (*dto.UpdateIntegrationResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+	return &dto.UpdateIntegrationResponse{
+		Code:    200,
+		Message: "integration updated successfully",
+	}, nil
+}
+
+//encore:api auth method=DELETE path=/integrations/:id
+func DeleteIntegration(ctx context.Context, id string, req *dto.DeleteIntegrationRequest) (*dto.DeleteIntegrationResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+	return &dto.DeleteIntegrationResponse{
+		Code:    200,
+		Message: "integration deleted successfully",
+	}, nil
+}
+
+//encore:api auth method=POST path=/integrations/:id/sync
+func SyncIntegration(ctx context.Context, id string, req *dto.SyncIntegrationRequest) (*dto.SyncIntegrationResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+	return &dto.SyncIntegrationResponse{
+		Code:    200,
+		Message: "integration synced successfully",
+	}, nil
+}
+
+//encore:api auth method=GET path=/integrations/:id/logs
+func GetIntegrationLogs(ctx context.Context, id string, req *dto.GetIntegrationLogsRequest) (*dto.GetIntegrationLogsResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+	return &dto.GetIntegrationLogsResponse{
+		Code:            200,
+		Message:         "integration logs retrieved successfully",
+		IntegrationLogs: []*entities.IntegrationLog{},
+	}, nil
+}
+
+//encore:api auth method=GET path=/webhooks
+func GetWebhooks(ctx context.Context, req *dto.GetWebhooksRequest) (*dto.GetWebhooksResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+	return &dto.GetWebhooksResponse{
+		Code:     200,
+		Message:  "webhooks retrieved successfully",
+		Webhooks: []*entities.Webhook{},
+	}, nil
+}
+
+//encore:api auth method=GET path=/webhooks/:id
+func GetWebhook(ctx context.Context, id string, req *dto.GetWebhookRequest) (*dto.GetWebhookResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+	return &dto.GetWebhookResponse{
+		Code:    200,
+		Message: "webhook retrieved successfully",
+		Webhook: &entities.Webhook{},
+	}, nil
+}
+
+//encore:api auth method=POST path=/webhooks
+func CreateWebhook(ctx context.Context, req *dto.CreateWebhookRequest) (*dto.CreateWebhookResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+	return &dto.CreateWebhookResponse{
+		Code:    201,
+		Message: "webhook created successfully",
+	}, nil
+}
+
+//encore:api auth method=PUT path=/webhooks/:id
+func UpdateWebhook(ctx context.Context, id string, req *dto.UpdateWebhookRequest) (*dto.UpdateWebhookResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+	return &dto.UpdateWebhookResponse{
+		Code:    200,
+		Message: "webhook updated successfully",
+	}, nil
+}
+
+//encore:api auth method=DELETE path=/webhooks/:id
+func DeleteWebhook(ctx context.Context, id string, req *dto.DeleteWebhookRequest) (*dto.DeleteWebhookResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+	return &dto.DeleteWebhookResponse{
+		Code:    200,
+		Message: "webhook deleted successfully",
+	}, nil
+}
