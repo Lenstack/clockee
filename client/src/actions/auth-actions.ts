@@ -45,6 +45,22 @@ export async function signInSocialAction(params: dto.SignInSocialRequest) {
   }
 }
 
+export async function signInSocialCallbackAction(
+  provider: string,
+  params: dto.SignInSocialCallbackRequest,
+) {
+  try {
+    const auth = await Auth.create();
+    const result = await auth.signInSocialCallback(provider, params);
+    return { success: true, data: result };
+  } catch (error) {
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : "Sign in failed",
+    };
+  }
+}
+
 export async function verifyMagicLinkAction(token: string) {
   try {
     const auth = await Auth.create();

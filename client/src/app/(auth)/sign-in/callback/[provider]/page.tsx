@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { useRouter, useSearchParams, useParams } from "next/navigation";
-import { useAuthClient } from "@/lib/auth";
+import { signInSocialCallbackAction } from "@/actions/auth-actions";
 import { toast } from "sonner";
 import { PRIVATE_ROUTES, PUBLIC_ROUTES } from "@/constants/routes";
 
@@ -15,7 +15,6 @@ export default function CallbackPage() {
   // 2. Get the 'provider' from the URL Path (/callback/discord)
   const params = useParams();
 
-  const { signInSocialCallback } = useAuthClient();
   const hasExecuted = useRef(false);
 
   useEffect(() => {
@@ -45,9 +44,13 @@ export default function CallbackPage() {
     hasExecuted.current = true;
     const toastId = toast.loading(`Connecting to ${provider}...`);
 
-    signInSocialCallback(provider, { code, state: state || "", error: "" })
+    signInSocialCallbackAction(provider, {
+      code,
+      state: state || "",
+      error: "",
+    })
       .then((res) => {
-        if (res?.access_token) {
+        if (res?.data?.access_token) {
           toast.success("Welcome to Clockee!", { id: toastId });
           router.replace(PRIVATE_ROUTES.ORGS);
         } else {
@@ -60,7 +63,7 @@ export default function CallbackPage() {
         toast.error("Login failed", { id: toastId });
         router.replace(PUBLIC_ROUTES.SIGN_IN);
       });
-  }, [searchParams, params, router, signInSocialCallback]);
+  }, [searchParams, params, router, signInSocialCallbackAction]);
 
   return (
     <div className="flex min-h-screen items-center justify-center">

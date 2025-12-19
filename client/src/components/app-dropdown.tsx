@@ -9,7 +9,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { PUBLIC_ROUTES } from "@/constants/routes";
-import { useAuthClient } from "@/lib/auth";
+import { signOutAction } from "@/actions/auth-actions";
 import { LogOut } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -23,11 +23,10 @@ export const AppDropdown = ({
   user?: { name: string; email: string; image: string };
 }) => {
   const router = useRouter();
-  const auth = useAuthClient();
 
   const handleSignOut = async () => {
     try {
-      await auth.signOut();
+      await signOutAction();
       router.push(PUBLIC_ROUTES.SIGN_IN);
     } catch (error) {
       console.error("Sign out failed:", error);
