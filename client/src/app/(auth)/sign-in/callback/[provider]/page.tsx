@@ -50,7 +50,7 @@ export default function CallbackPage() {
       error: "",
     })
       .then((res) => {
-        if (res?.data?.access_token) {
+        if (res?.access_token) {
           toast.success("Welcome to Clockee!", { id: toastId });
           router.replace(PRIVATE_ROUTES.ORGS);
         } else {

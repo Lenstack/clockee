@@ -12,13 +12,13 @@ export const SocialSignInForm = () => {
       const response = await signInSocialAction({
         provider,
       });
-      if (response.error) {
-        toast.error(response.error);
+      if (!response) {
+        toast.error("Failed to sign in");
         return;
       }
 
       toast.success(`Redirecting to ${provider}...`);
-      window.location.href = response.data?.redirect_url || "";
+      window.location.href = response?.redirect_url || "";
     } catch (error: any) {
       console.error(`Social sign-in error (${provider}):`, error);
       toast.error(`Failed to sign in with ${provider}`);

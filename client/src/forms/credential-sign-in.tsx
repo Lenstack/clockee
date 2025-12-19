@@ -45,8 +45,8 @@ export const CredentialSignInForm = () => {
         password: values.password,
         two_factor_code: "",
       });
-      if (response.error) {
-        toast.error(response.error);
+      if (!response) {
+        toast.error("Failed to sign in. Please try again.");
       }
       // Assuming your generated client returns a session/token on success
 

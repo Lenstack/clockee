@@ -35,8 +35,8 @@ export const MagicLinkSignInForm = () => {
       const response = await signInMagicLinkAction({
         email: values.email,
       });
-      if (response.error) {
-        toast.error(response.error);
+      if (!response) {
+        toast.error("Failed to send magic link");
         form.reset();
         return;
       }
