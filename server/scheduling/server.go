@@ -569,3 +569,793 @@ func DeleteStaff(ctx context.Context, id string, req *dto.DeleteStaffRequest) (*
 		Message: "staff deleted successfully",
 	}, nil
 }
+
+//encore:api auth method=GET path=/customers
+func GetCustomers(ctx context.Context, req *dto.GetCustomersRequest) (*dto.GetCustomersResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+	return &dto.GetCustomersResponse{
+		Code:      200,
+		Message:   "customers retrieved successfully",
+		Customers: []*entities.Customer{},
+	}, nil
+}
+
+//encore:api auth method=GET path=/customers/:id
+func GetCustomer(ctx context.Context, id string, req *dto.GetCustomerRequest) (*dto.GetCustomerResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+	return &dto.GetCustomerResponse{
+		Code:     200,
+		Message:  "customer retrieved successfully",
+		Customer: &entities.Customer{},
+	}, nil
+}
+
+//encore:api auth method=POST path=/customers
+func CreateCustomer(ctx context.Context, req *dto.CreateCustomerRequest) (*dto.CreateCustomerResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+	return &dto.CreateCustomerResponse{
+		Code:    201,
+		Message: "customer created successfully",
+	}, nil
+}
+
+//encore:api auth method=PUT path=/customers/:id
+func UpdateCustomer(ctx context.Context, id string, req *dto.UpdateCustomerRequest) (*dto.UpdateCustomerResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+	return &dto.UpdateCustomerResponse{
+		Code:    200,
+		Message: "customer updated successfully",
+	}, nil
+}
+
+//encore:api auth method=DELETE path=/customers/:id
+func DeleteCustomer(ctx context.Context, id string, req *dto.DeleteCustomerRequest) (*dto.DeleteCustomerResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+	return &dto.DeleteCustomerResponse{
+		Code:    200,
+		Message: "customer deleted successfully",
+	}, nil
+}
+
+//encore:api auth method=GET path=/staff-pools
+func GetStaffPools(ctx context.Context, req *dto.GetStaffPoolsRequest) (*dto.GetStaffPoolsResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+	return &dto.GetStaffPoolsResponse{
+		Code:       200,
+		Message:    "staff pools retrieved successfully",
+		StaffPools: []*entities.StaffPool{},
+	}, nil
+}
+
+//encore:api auth method=GET path=/staff-pools/:id
+func GetStaffPool(ctx context.Context, id string, req *dto.GetStaffPoolRequest) (*dto.GetStaffPoolResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+	return &dto.GetStaffPoolResponse{
+		Code:      200,
+		Message:   "staff pool retrieved successfully",
+		StaffPool: &entities.StaffPool{},
+	}, nil
+}
+
+//encore:api auth method=POST path=/staff-pools
+func CreateStaffPool(ctx context.Context, req *dto.CreateStaffPoolRequest) (*dto.CreateStaffPoolResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+	return &dto.CreateStaffPoolResponse{
+		Code:    201,
+		Message: "staff pool created successfully",
+	}, nil
+}
+
+//encore:api auth method=PUT path=/staff-pools/:id
+func UpdateStaffPool(ctx context.Context, id string, req *dto.UpdateStaffPoolRequest) (*dto.UpdateStaffPoolResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+	return &dto.UpdateStaffPoolResponse{
+		Code:    200,
+		Message: "staff pool updated successfully",
+	}, nil
+}
+
+//encore:api auth method=DELETE path=/staff-pools/:id
+func DeleteStaffPool(ctx context.Context, id string, req *dto.DeleteStaffPoolRequest) (*dto.DeleteStaffPoolResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+	return &dto.DeleteStaffPoolResponse{
+		Code:    200,
+		Message: "staff pool deleted successfully",
+	}, nil
+}
+
+//encore:api auth method=POST path=/staff-pools/:id/members
+func AddStaffPoolMember(ctx context.Context, id string, req *dto.AddStaffPoolMemberRequest) (*dto.AddStaffPoolMemberResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+	return &dto.AddStaffPoolMemberResponse{
+		Code:    201,
+		Message: "staff pool member added successfully",
+	}, nil
+}
+
+//encore:api auth method=DELETE path=/staff-pools/:id/members/:staff_id
+func DeleteStaffPoolMember(ctx context.Context, id string, staff_id string, req *dto.DeleteStaffPoolMemberRequest) (*dto.DeleteStaffPoolMemberResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+	return &dto.DeleteStaffPoolMemberResponse{
+		Code:    200,
+		Message: "staff pool member deleted successfully",
+	}, nil
+}
+
+//encore:api auth method=GET path=/availability-exceptions
+func GetAvailabilityExceptions(ctx context.Context, req *dto.GetAvailabilityExceptionsRequest) (*dto.GetAvailabilityExceptionsResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+	return &dto.GetAvailabilityExceptionsResponse{
+		Code:                   200,
+		Message:                "availability exceptions retrieved successfully",
+		AvailabilityExceptions: []*entities.AvailabilityException{},
+	}, nil
+}
+
+//encore:api auth method=GET path=/availability-exceptions/:id
+func GetAvailabilityException(ctx context.Context, id string, req *dto.GetAvailabilityExceptionRequest) (*dto.GetAvailabilityExceptionResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+	return &dto.GetAvailabilityExceptionResponse{
+		Code:                  200,
+		Message:               "availability exception retrieved successfully",
+		AvailabilityException: &entities.AvailabilityException{},
+	}, nil
+}
+
+//encore:api auth method=POST path=/availability-exceptions
+func CreateAvailabilityException(ctx context.Context, req *dto.CreateAvailabilityExceptionRequest) (*dto.CreateAvailabilityExceptionResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+	return &dto.CreateAvailabilityExceptionResponse{
+		Code:    201,
+		Message: "availability exception created successfully",
+	}, nil
+}
+
+//encore:api auth method=PUT path=/availability-exceptions/:id
+func UpdateAvailabilityException(ctx context.Context, id string, req *dto.UpdateAvailabilityExceptionRequest) (*dto.UpdateAvailabilityExceptionResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+	return &dto.UpdateAvailabilityExceptionResponse{
+		Code:    200,
+		Message: "availability exception updated successfully",
+	}, nil
+}
+
+//encore:api auth method=DELETE path=/availability-exceptions/:id
+func DeleteAvailabilityException(ctx context.Context, id string, req *dto.DeleteAvailabilityExceptionRequest) (*dto.DeleteAvailabilityExceptionResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+	return &dto.DeleteAvailabilityExceptionResponse{
+		Code:    200,
+		Message: "availability exception deleted successfully",
+	}, nil
+}
+
+//encore:api auth method=GET path=/booking-pages
+func GetBookingPages(ctx context.Context, req *dto.GetBookingPagesRequest) (*dto.GetBookingPagesResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+	return &dto.GetBookingPagesResponse{
+		Code:         200,
+		Message:      "booking pages retrieved successfully",
+		BookingPages: []*entities.BookingPage{},
+	}, nil
+}
+
+//encore:api auth method=GET path=/booking-pages/:id
+func GetBookingPage(ctx context.Context, id string, req *dto.GetBookingPageRequest) (*dto.GetBookingPageResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+	return &dto.GetBookingPageResponse{
+		Code:        200,
+		Message:     "booking page retrieved successfully",
+		BookingPage: &entities.BookingPage{},
+	}, nil
+}
+
+//encore:api auth method=POST path=/booking-pages
+func CreateBookingPage(ctx context.Context, req *dto.CreateBookingPageRequest) (*dto.CreateBookingPageResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+	return &dto.CreateBookingPageResponse{
+		Code:    201,
+		Message: "booking page created successfully",
+	}, nil
+}
+
+//encore:api auth method=PUT path=/booking-pages/:id
+func UpdateBookingPage(ctx context.Context, id string, req *dto.UpdateBookingPageRequest) (*dto.UpdateBookingPageResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+	return &dto.UpdateBookingPageResponse{
+		Code:    200,
+		Message: "booking page updated successfully",
+	}, nil
+}
+
+//encore:api auth method=DELETE path=/booking-pages/:id
+func DeleteBookingPage(ctx context.Context, id string, req *dto.DeleteBookingPageRequest) (*dto.DeleteBookingPageResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+	return &dto.DeleteBookingPageResponse{
+		Code:    200,
+		Message: "booking page deleted successfully",
+	}, nil
+}
+
+//encore:api auth method=POST path=/booking-pages/:id/services
+func AddBookingPageService(ctx context.Context, id string, req *dto.AddBookingPageServiceRequest) (*dto.AddBookingPageServiceResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+	return &dto.AddBookingPageServiceResponse{
+		Code:    201,
+		Message: "booking page service added successfully",
+	}, nil
+}
+
+//encore:api auth method=DELETE path=/booking-pages/:id/services/:service_id
+func DeleteBookingPageService(ctx context.Context, id string, service_id string, req *dto.DeleteBookingPageServiceRequest) (*dto.DeleteBookingPageServiceResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+	return &dto.DeleteBookingPageServiceResponse{
+		Code:    200,
+		Message: "booking page service deleted successfully",
+	}, nil
+}
+
+//encore:api auth method=POST path=/services/:id/staff
+func AssignServiceStaff(ctx context.Context, id string, req *dto.AssignServiceStaffRequest) (*dto.AssignServiceStaffResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+	return &dto.AssignServiceStaffResponse{
+		Code:    201,
+		Message: "service staff assigned successfully",
+	}, nil
+}
+
+//encore:api auth method=DELETE path=/services/:id/staff/:staff_id
+func DeleteServiceStaff(ctx context.Context, id string, staff_id string, req *dto.DeleteServiceStaffRequest) (*dto.DeleteServiceStaffResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+	return &dto.DeleteServiceStaffResponse{
+		Code:    200,
+		Message: "service staff deleted successfully",
+	}, nil
+}
+
+//encore:api auth method=POST path=/services/:id/rules
+func AssignServiceRule(ctx context.Context, id string, req *dto.AssignServiceRuleRequest) (*dto.AssignServiceRuleResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+	return &dto.AssignServiceRuleResponse{
+		Code:    201,
+		Message: "service rule assigned successfully",
+	}, nil
+}
+
+//encore:api auth method=DELETE path=/services/:id/rules/:rule_id
+func DeleteServiceRule(ctx context.Context, id string, rule_id string, req *dto.DeleteServiceRuleRequest) (*dto.DeleteServiceRuleResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+	return &dto.DeleteServiceRuleResponse{
+		Code:    200,
+		Message: "service rule deleted successfully",
+	}, nil
+}
+
+//encore:api auth method=GET path=/appointments/:id/history
+func GetAppointmentHistory(ctx context.Context, id string, req *dto.GetAppointmentHistoryRequest) (*dto.GetAppointmentHistoryResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+	return &dto.GetAppointmentHistoryResponse{
+		Code:               200,
+		Message:            "appointment history retrieved successfully",
+		AppointmentHistory: []*entities.AppointmentHistory{},
+	}, nil
+}
+
+//encore:api auth method=POST path=/appointments/:id/recurring
+func CreateRecurringPattern(ctx context.Context, id string, req *dto.CreateRecurringPatternRequest) (*dto.CreateRecurringPatternResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+	return &dto.CreateRecurringPatternResponse{
+		Code:    201,
+		Message: "recurring pattern created successfully",
+	}, nil
+}
+
+//encore:api auth method=PUT path=/appointments/:id/recurring
+func UpdateRecurringPattern(ctx context.Context, id string, req *dto.UpdateRecurringPatternRequest) (*dto.UpdateRecurringPatternResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+	return &dto.UpdateRecurringPatternResponse{
+		Code:    200,
+		Message: "recurring pattern updated successfully",
+	}, nil
+}
+
+//encore:api auth method=DELETE path=/appointments/:id/recurring
+func DeleteRecurringPattern(ctx context.Context, id string, req *dto.DeleteRecurringPatternRequest) (*dto.DeleteRecurringPatternResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+	return &dto.DeleteRecurringPatternResponse{
+		Code:    200,
+		Message: "recurring pattern deleted successfully",
+	}, nil
+}
+
+//encore:api auth method=GET path=/appointments/:id/attendees
+func GetAppointmentAttendees(ctx context.Context, id string, req *dto.GetAppointmentAttendeesRequest) (*dto.GetAppointmentAttendeesResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+	return &dto.GetAppointmentAttendeesResponse{
+		Code:                 200,
+		Message:              "appointment attendees retrieved successfully",
+		AppointmentAttendees: []*entities.AppointmentAttendee{},
+	}, nil
+}
+
+//encore:api auth method=POST path=/appointments/:id/attendees
+func AddAppointmentAttendee(ctx context.Context, id string, req *dto.AddAppointmentAttendeeRequest) (*dto.AddAppointmentAttendeeResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+	return &dto.AddAppointmentAttendeeResponse{
+		Code:    201,
+		Message: "appointment attendee added successfully",
+	}, nil
+}
+
+//encore:api auth method=DELETE path=/appointments/:id/attendees/:customer_id
+func DeleteAppointmentAttendee(ctx context.Context, id string, customer_id string, req *dto.DeleteAppointmentAttendeeRequest) (*dto.DeleteAppointmentAttendeeResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+	return &dto.DeleteAppointmentAttendeeResponse{
+		Code:    200,
+		Message: "appointment attendee deleted successfully",
+	}, nil
+}
+
+//encore:api auth method=GET path=/waitlists/:id/entries
+func GetWaitlistEntries(ctx context.Context, id string, req *dto.GetWaitlistEntriesRequest) (*dto.GetWaitlistEntriesResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+	return &dto.GetWaitlistEntriesResponse{
+		Code:            200,
+		Message:         "waitlist entries retrieved successfully",
+		WaitlistEntries: []*entities.Waitlist{},
+	}, nil
+}
+
+//encore:api auth method=POST path=/waitlists/:id/entries
+func CreateWaitlistEntry(ctx context.Context, id string, req *dto.CreateWaitlistEntryRequest) (*dto.CreateWaitlistEntryResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+	return &dto.CreateWaitlistEntryResponse{
+		Code:    201,
+		Message: "waitlist entry created successfully",
+	}, nil
+}
+
+//encore:api auth method=DELETE path=/waitlists/:id/entries/:entry_id
+func DeleteWaitlistEntry(ctx context.Context, id string, entry_id string, req *dto.DeleteWaitlistEntryRequest) (*dto.DeleteWaitlistEntryResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+	return &dto.DeleteWaitlistEntryResponse{
+		Code:    200,
+		Message: "waitlist entry deleted successfully",
+	}, nil
+}
+
+//encore:api auth method=GET path=/promo-codes/:id/usage
+func GetPromoCodeUsage(ctx context.Context, id string, req *dto.GetPromoCodeUsageRequest) (*dto.GetPromoCodeUsageResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+	return &dto.GetPromoCodeUsageResponse{
+		Code:           200,
+		Message:        "promo code usage retrieved successfully",
+		PromoCodeUsage: &entities.PromoCodeUsage{},
+	}, nil
+}
+
+//encore:api auth method=GET path=/meeting-polls/:id/options
+func GetMeetingPollOptions(ctx context.Context, id string, req *dto.GetMeetingPollOptionsRequest) (*dto.GetMeetingPollOptionsResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+	return &dto.GetMeetingPollOptionsResponse{
+		Code:        200,
+		Message:     "meeting poll options retrieved successfully",
+		PollOptions: []*entities.MeetingPollOption{},
+	}, nil
+}
+
+//encore:api auth method=POST path=/meeting-polls/:id/options
+func CreateMeetingPollOption(ctx context.Context, id string, req *dto.CreateMeetingPollOptionRequest) (*dto.CreateMeetingPollOptionResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+	return &dto.CreateMeetingPollOptionResponse{
+		Code:    201,
+		Message: "meeting poll option created successfully",
+	}, nil
+}
+
+//encore:api auth method=PUT path=/meeting-polls/:id/options/:option_id
+func UpdateMeetingPollOption(ctx context.Context, id string, option_id string, req *dto.UpdateMeetingPollOptionRequest) (*dto.UpdateMeetingPollOptionResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+	return &dto.UpdateMeetingPollOptionResponse{
+		Code:    200,
+		Message: "meeting poll option updated successfully",
+	}, nil
+}
+
+//encore:api auth method=DELETE path=/meeting-polls/:id/options/:option_id
+func DeleteMeetingPollOption(ctx context.Context, id string, option_id string, req *dto.DeleteMeetingPollOptionRequest) (*dto.DeleteMeetingPollOptionResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+	return &dto.DeleteMeetingPollOptionResponse{
+		Code:    200,
+		Message: "meeting poll option deleted successfully",
+	}, nil
+}
+
+//encore:api auth method=GET path=/meeting-polls/:id/participants
+func GetMeetingPollParticipants(ctx context.Context, id string, req *dto.GetMeetingPollParticipantsRequest) (*dto.GetMeetingPollParticipantsResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+	return &dto.GetMeetingPollParticipantsResponse{
+		Code:                    200,
+		Message:                 "meeting poll participants retrieved successfully",
+		MeetingPollParticipants: []*entities.MeetingPollParticipant{},
+	}, nil
+}
+
+//encore:api auth method=POST path=/meeting-polls/:id/participants
+func AddMeetingPollParticipant(ctx context.Context, id string, req *dto.AddMeetingPollParticipantRequest) (*dto.AddMeetingPollParticipantResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+	return &dto.AddMeetingPollParticipantResponse{
+		Code:    201,
+		Message: "meeting poll participant added successfully",
+	}, nil
+}
+
+//encore:api auth method=DELETE path=/meeting-polls/:id/participants/:email
+func DeleteMeetingPollParticipant(ctx context.Context, id string, email string, req *dto.DeleteMeetingPollParticipantRequest) (*dto.DeleteMeetingPollParticipantResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+	return &dto.DeleteMeetingPollParticipantResponse{
+		Code:    200,
+		Message: "meeting poll participant deleted successfully",
+	}, nil
+}
+
+//encore:api auth method=POST path=/meeting-polls/:id/votes
+func SubmitMeetingPollVote(ctx context.Context, id string, req *dto.SubmitMeetingPollVoteRequest) (*dto.SubmitMeetingPollVoteResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+	return &dto.SubmitMeetingPollVoteResponse{
+		Code:    201,
+		Message: "meeting poll vote submitted successfully",
+	}, nil
+}
+
+//encore:api auth method=GET path=/meeting-polls/:id/votes
+func GetMeetingPollVotes(ctx context.Context, id string, req *dto.GetMeetingPollVotesRequest) (*dto.GetMeetingPollVotesResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+	return &dto.GetMeetingPollVotesResponse{
+		Code:             200,
+		Message:          "meeting poll votes retrieved successfully",
+		MeetingPollVotes: []*entities.PollVote{},
+	}, nil
+}
+
+//encore:api auth method=POST path=/meeting-polls/:id/finalize
+func FinalizeMeetingPoll(ctx context.Context, id string, req *dto.FinalizeMeetingPollRequest) (*dto.FinalizeMeetingPollResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+	return &dto.FinalizeMeetingPollResponse{
+		Code:    200,
+		Message: "meeting poll finalized successfully",
+	}, nil
+}
+
+//encore:api auth method=GET path=/forms
+func GetForms(ctx context.Context, req *dto.GetFormsRequest) (*dto.GetFormsResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+	return &dto.GetFormsResponse{
+		Code:    200,
+		Message: "forms retrieved successfully",
+		Forms:   []*entities.Form{},
+	}, nil
+}
+
+//encore:api auth method=GET path=/forms/:id
+func GetForm(ctx context.Context, id string, req *dto.GetFormRequest) (*dto.GetFormResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+	return &dto.GetFormResponse{
+		Code:    200,
+		Message: "form retrieved successfully",
+		Form:    &entities.Form{},
+	}, nil
+}
+
+//encore:api auth method=POST path=/forms
+func CreateForm(ctx context.Context, req *dto.CreateFormRequest) (*dto.CreateFormResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+	return &dto.CreateFormResponse{
+		Code:    201,
+		Message: "form created successfully",
+	}, nil
+}
+
+//encore:api auth method=PUT path=/forms/:id
+func UpdateForm(ctx context.Context, id string, req *dto.UpdateFormRequest) (*dto.UpdateFormResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+	return &dto.UpdateFormResponse{
+		Code:    200,
+		Message: "form updated successfully",
+	}, nil
+}
+
+//encore:api auth method=DELETE path=/forms/:id
+func DeleteForm(ctx context.Context, id string, req *dto.DeleteFormRequest) (*dto.DeleteFormResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+	return &dto.DeleteFormResponse{
+		Code:    200,
+		Message: "form deleted successfully",
+	}, nil
+}
+
+//encore:api auth method=POST path=/forms/:id/assignments
+func AssignForm(ctx context.Context, id string, req *dto.AssignFormRequest) (*dto.AssignFormResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+	return &dto.AssignFormResponse{
+		Code:    201,
+		Message: "form assigned successfully",
+	}, nil
+}
+
+//encore:api auth method=GET path=/appointments/:id/submissions
+func GetFormSubmissions(ctx context.Context, id string, req *dto.GetFormSubmissionsRequest) (*dto.GetFormSubmissionsResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+	return &dto.GetFormSubmissionsResponse{
+		Code:            200,
+		Message:         "form submissions retrieved successfully",
+		FormSubmissions: []*entities.FormSubmission{},
+	}, nil
+}
+
+//encore:api auth method=POST path=/appointments/:id/submissions
+func CreateFormSubmission(ctx context.Context, id string, req *dto.CreateFormSubmissionRequest) (*dto.CreateFormSubmissionResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+	return &dto.CreateFormSubmissionResponse{
+		Code:    201,
+		Message: "form submission created successfully",
+	}, nil
+}
+
+//encore:api auth method=GET path=/business-rules
+func GetBusinessRules(ctx context.Context, req *dto.GetBusinessRulesRequest) (*dto.GetBusinessRulesResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+	return &dto.GetBusinessRulesResponse{
+		Code:          200,
+		Message:       "business rules retrieved successfully",
+		BusinessRules: []*entities.BusinessRule{},
+	}, nil
+}
+
+//encore:api auth method=GET path=/business-rules/:id
+func GetBusinessRule(ctx context.Context, id string, req *dto.GetBusinessRuleRequest) (*dto.GetBusinessRuleResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+	return &dto.GetBusinessRuleResponse{
+		Code:         200,
+		Message:      "business rule retrieved successfully",
+		BusinessRule: &entities.BusinessRule{},
+	}, nil
+}
+
+//encore:api auth method=POST path=/business-rules
+func CreateBusinessRule(ctx context.Context, req *dto.CreateBusinessRuleRequest) (*dto.CreateBusinessRuleResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+	return &dto.CreateBusinessRuleResponse{
+		Code:    201,
+		Message: "business rule created successfully",
+	}, nil
+}
+
+//encore:api auth method=PUT path=/business-rules/:id
+func UpdateBusinessRule(ctx context.Context, id string, req *dto.UpdateBusinessRuleRequest) (*dto.UpdateBusinessRuleResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+	return &dto.UpdateBusinessRuleResponse{
+		Code:    200,
+		Message: "business rule updated successfully",
+	}, nil
+}
+
+//encore:api auth method=DELETE path=/business-rules/:id
+func DeleteBusinessRule(ctx context.Context, id string, req *dto.DeleteBusinessRuleRequest) (*dto.DeleteBusinessRuleResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+	return &dto.DeleteBusinessRuleResponse{
+		Code:    200,
+		Message: "business rule deleted successfully",
+	}, nil
+}
+
+//encore:api auth method=GET path=/availabilities/available-times
+func GetAvailableTimes(ctx context.Context, req *dto.GetAvailableTimesRequest) (*dto.GetAvailableTimesResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+	return &dto.GetAvailableTimesResponse{
+		Code:           200,
+		Message:        "available times retrieved successfully",
+		AvailableTimes: []*entities.AvailableTime{},
+	}, nil
+}
+
+//encore:api auth method=GET path=/staff/:id/busy-times
+func GetBusyTimes(ctx context.Context, id string, req *dto.GetBusyTimesRequest) (*dto.GetBusyTimesResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+	return &dto.GetBusyTimesResponse{
+		Code:      200,
+		Message:   "busy times retrieved successfully",
+		BusyTimes: []*entities.BusyTime{},
+	}, nil
+}
