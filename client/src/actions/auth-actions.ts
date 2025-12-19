@@ -4,168 +4,219 @@ import { Auth } from "@/lib/auth-small";
 import { dto } from "@/generated/client";
 import { redirect } from "next/navigation";
 
+// Authentication Actions
 export async function signInAction(params: dto.SignInRequest) {
-  try {
-    const auth = await Auth.create();
-    const result = await auth.signIn(params);
-    return { success: true, data: result };
-  } catch (error) {
-    return {
-      success: false,
-      error: error instanceof Error ? error.message : "Sign in failed",
-    };
-  }
+  const auth = await Auth.create();
+  return await auth.signIn(params);
 }
 
-export async function signInMagicLinkAction(
-  params: dto.SignInMagicLinkRequest,
-) {
-  try {
-    const auth = await Auth.create();
-    const result = await auth.signInMagicLink(params);
-    return { success: true, data: result };
-  } catch (error) {
-    return {
-      success: false,
-      error: error instanceof Error ? error.message : "Sign in failed",
-    };
-  }
+export async function signUpAction(params: dto.SignUpRequest) {
+  const auth = await Auth.create();
+  return await auth.signUp(params);
+}
+
+export async function signOutAction() {
+  const auth = await Auth.create();
+  await auth.signOut();
+  redirect("/sign-in");
+}
+
+export async function verifyMagicLinkAction(token: string) {
+  const auth = await Auth.create();
+  return await auth.verifyMagicLink(token);
 }
 
 export async function signInSocialAction(params: dto.SignInSocialRequest) {
-  try {
-    const auth = await Auth.create();
-    const result = await auth.signInSocial(params);
-    return { success: true, data: result };
-  } catch (error) {
-    return {
-      success: false,
-      error: error instanceof Error ? error.message : "Sign in failed",
-    };
-  }
+  const auth = await Auth.create();
+  return await auth.signInSocial(params);
 }
 
 export async function signInSocialCallbackAction(
   provider: string,
-  params: dto.SignInSocialCallbackRequest,
+  request: dto.SignInSocialCallbackRequest,
 ) {
-  try {
-    const auth = await Auth.create();
-    const result = await auth.signInSocialCallback(provider, params);
-    return { success: true, data: result };
-  } catch (error) {
-    return {
-      success: false,
-      error: error instanceof Error ? error.message : "Sign in failed",
-    };
-  }
-}
-
-export async function verifyMagicLinkAction(token: string) {
-  try {
-    const auth = await Auth.create();
-    const result = await auth.verifyMagicLink(token);
-    return { success: true, data: result };
-  } catch (error) {
-    return {
-      success: false,
-      error: error instanceof Error ? error.message : "Verification failed",
-    };
-  }
-}
-
-export async function signOutAction() {
-  try {
-    const auth = await Auth.create();
-    await auth.signOut();
-    return { success: true };
-  } catch (error) {
-    return {
-      success: false,
-      error: error instanceof Error ? error.message : "Sign out failed",
-    };
-  }
-}
-
-export async function getUserAction() {
-  try {
-    const auth = await Auth.create();
-    const user = await auth.getUser();
-    return { success: true, data: user };
-  } catch (error) {
-    return {
-      success: false,
-      error: error instanceof Error ? error.message : "Failed to get user",
-    };
-  }
-}
-
-export async function checkAuthAction() {
-  try {
-    const auth = await Auth.create();
-    const isAuthenticated = await auth.isAuthenticated();
-    return { success: true, isAuthenticated };
-  } catch (error) {
-    return { success: false, isAuthenticated: false };
-  }
-}
-
-export async function requireAuthAction(redirectTo = "/sign-in") {
   const auth = await Auth.create();
-  if (!(await auth.isAuthenticated())) {
-    redirect(redirectTo);
-  }
+  return await auth.signInSocialCallback(provider, request);
+}
+
+export async function signInMagicLinkAction(
+  request: dto.SignInMagicLinkRequest,
+) {
+  const auth = await Auth.create();
+  return await auth.signInMagicLink(request);
 }
 
 export async function isAuthenticatedAction() {
-  try {
-    const auth = await Auth.create();
-    return await auth.isAuthenticated();
-  } catch (error) {
-    return false;
-  }
+  const auth = await Auth.create();
+  return await auth.isAuthenticated();
 }
 
-export async function createOrganizationAction(
-  params: dto.CreateOrganizationRequest,
-) {
-  try {
-    const auth = await Auth.create();
-    const result = await auth.createOrganization(params);
+// Password Management Actions
+export async function changePasswordAction(request: dto.ChangePasswordRequest) {
+  const auth = await Auth.create();
+  return await auth.changePassword(request);
+}
 
-    return {
-      success: true,
-      data: result,
-      error: null,
-    };
-  } catch (error) {
-    return {
-      success: false,
-      data: null,
-      error:
-        error instanceof Error
-          ? error.message
-          : "Failed to create organization",
-    };
-  }
+export async function forgetPasswordAction(request: dto.ForgetPasswordRequest) {
+  const auth = await Auth.create();
+  return await auth.forgetPassword(request);
+}
+
+export async function resetPasswordAction(request: dto.ResetPasswordRequest) {
+  const auth = await Auth.create();
+  return await auth.resetPassword(request);
+}
+
+// Email Verification Actions
+export async function sendEmailVerificationAction(
+  request: dto.SendEmailVerificationRequest,
+) {
+  const auth = await Auth.create();
+  return await auth.sendEmailVerification(request);
+}
+
+export async function verifyEmailAction(request: dto.VerifyEmailRequest) {
+  const auth = await Auth.create();
+  return await auth.verifyEmail(request);
+}
+
+// Two-Factor Authentication Actions
+export async function enableTwoFactorAction(
+  request: dto.EnableTwoFactorRequest,
+) {
+  const auth = await Auth.create();
+  return await auth.enableTwoFactor(request);
+}
+
+export async function disableTwoFactorAction() {
+  const auth = await Auth.create();
+  return await auth.disableTwoFactor();
+}
+
+export async function verifyTwoFactorAction(
+  request: dto.VerifyTwoFactorRequest,
+) {
+  const auth = await Auth.create();
+  return await auth.verifyTwoFactor(request);
+}
+
+export async function generateBackupCodesAction() {
+  const auth = await Auth.create();
+  return await auth.generateBackupCodes();
+}
+
+// Session Management Actions
+export async function getSessionsAction() {
+  const auth = await Auth.create();
+  return await auth.getSessions();
+}
+
+export async function deleteSessionAction(sessionId: string) {
+  const auth = await Auth.create();
+  return await auth.deleteSession(sessionId);
+}
+
+// Organization Actions
+export async function createOrganizationAction(
+  request: dto.CreateOrganizationRequest,
+) {
+  const auth = await Auth.create();
+  return await auth.createOrganization(request);
+}
+
+export async function getOrganizationsAction() {
+  const auth = await Auth.create();
+  return await auth.getOrganizations();
+}
+
+export async function getOrganizationAction(organizationId: string) {
+  const auth = await Auth.create();
+  return await auth.getOrganization(organizationId);
+}
+
+export async function updateOrganizationAction(
+  organizationId: string,
+  request: dto.UpdateOrganizationRequest,
+) {
+  const auth = await Auth.create();
+  return await auth.updateOrganization(organizationId, request);
+}
+
+export async function deleteOrganizationAction(organizationId: string) {
+  const auth = await Auth.create();
+  return await auth.deleteOrganization(organizationId);
 }
 
 export async function switchOrganizationAction(
-  params: dto.SwitchOrganizationRequest,
+  request: dto.SwitchOrganizationRequest,
 ) {
-  try {
-    const auth = await Auth.create();
-    await auth.switchOrganization({
-      organization_id: params.organization_id,
-    });
-    return { success: true, error: null };
-  } catch (error) {
-    return {
-      success: false,
-      error:
-        error instanceof Error
-          ? error.message
-          : "Failed to switch organization",
-    };
-  }
+  const auth = await Auth.create();
+  return await auth.switchOrganization(request);
+}
+
+// Member Actions
+export async function getMembersAction(organizationId: string) {
+  const auth = await Auth.create();
+  return await auth.getMembers(organizationId);
+}
+
+export async function updateMemberRoleAction(
+  organizationId: string,
+  memberId: string,
+  request: dto.UpdateMemberRoleRequest,
+) {
+  const auth = await Auth.create();
+  return await auth.updateMemberRole(organizationId, memberId, request);
+}
+
+export async function deleteMemberAction(
+  organizationId: string,
+  memberId: string,
+) {
+  const auth = await Auth.create();
+  return await auth.deleteMember(organizationId, memberId);
+}
+
+// Invitation Actions
+export async function createInvitationAction(
+  organizationId: string,
+  request: dto.CreateInvitationRequest,
+) {
+  const auth = await Auth.create();
+  return await auth.createInvitation(organizationId, request);
+}
+
+export async function getInvitationsAction(organizationId: string) {
+  const auth = await Auth.create();
+  return await auth.getInvitations(organizationId);
+}
+
+export async function acceptInvitationAction(
+  organizationId: string,
+  invitationId: string,
+) {
+  const auth = await Auth.create();
+  return await auth.acceptInvitation(organizationId, invitationId);
+}
+
+export async function rejectInvitationAction(
+  organizationId: string,
+  invitationId: string,
+) {
+  const auth = await Auth.create();
+  return await auth.rejectInvitation(organizationId, invitationId);
+}
+
+export async function cancelInvitationAction(
+  organizationId: string,
+  invitationId: string,
+) {
+  const auth = await Auth.create();
+  return await auth.cancelInvitation(organizationId, invitationId);
+}
+
+// User Actions
+export async function getUserAction() {
+  const auth = await Auth.create();
+  return await auth.getUser();
 }
