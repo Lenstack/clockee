@@ -236,6 +236,10 @@ export class Auth {
     }
   }
 
+  async ensureFreshSession(): Promise<void> {
+    await this.tokenManager.getValidToken();
+  }
+
   async signIn(params: dto.SignInRequest) {
     await this.tokenManager.destroy();
     const res = await new Client(API_URL!, {}).authentication.SignIn(params);
