@@ -237,7 +237,11 @@ export class Auth {
   }
 
   async ensureFreshSession(): Promise<void> {
-    await this.tokenManager.getValidToken();
+    try {
+      await this.tokenManager.getValidToken();
+    } catch {
+      await this.tokenManager.destroy();
+    }
   }
 
   async signIn(params: dto.SignInRequest) {
