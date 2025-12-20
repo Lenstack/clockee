@@ -145,6 +145,7 @@ class TokenManager {
         });
 
         // Update session with new tokens
+        // Note: expires_at is already in seconds, convert to milliseconds
         this.session.accessToken = response.access_token;
         this.session.refreshToken = response.refresh_token;
         this.session.expiresAt = response.expires_at * 1000;
@@ -152,8 +153,11 @@ class TokenManager {
         this.session.sessionVersion = (this.session.sessionVersion || 0) + 1;
         await this.session.save();
 
+        const expiresIn = Math.floor(
+          (this.session.expiresAt - Date.now()) / 1000,
+        );
         console.log(
-          `[Auth] ✅ Token refreshed successfully (v${this.session.sessionVersion})`,
+          `[Auth] ✅ Token refreshed successfully (v${this.session.sessionVersion}), expires in ${expiresIn}s`,
         );
         return response;
       } catch (error) {
@@ -190,69 +194,85 @@ class TokenManager {
       throw new Error("Not authenticated");
     }
 
-    // 1. Check inactivity timeout
-    if (this.isInactive()) {
+    // 1. Check if there's already a refresh in progress FIRST
+    const manager = GlobalRefreshManager.getInstance();
+    const existingPromise = manager.getPromise();
+
+    if (existingPromise) {
+      console.log("[Auth] ⏳ Refresh already in progress, waiting...");
+      try {
+        await existingPromise;
+        // Refresh completed, return the new token
+        return this.session.accessToken!;
+      } catch (error) {
+        throw new Error("Session expired - please log in again");
+      }
+    }
+
+    // 2. Check expiry and refresh need with current timestamp
+    const now = Date.now();
+    const expiresAt = this.session.expiresAt;
+
+    if (!expiresAt) {
+      throw new Error("Not authenticated");
+    }
+
+    // Check if token is expired or needs refresh
+    const isExpired = expiresAt <= now;
+    const timeLeft = expiresAt - now;
+    const needsRefresh =
+      isExpired || (timeLeft > 0 && timeLeft <= CONFIG.REFRESH_THRESHOLD_MS);
+
+    console.log(
+      `[Auth] 🔍 Token check: expires in ${Math.floor(timeLeft / 1000)}s (threshold: ${CONFIG.REFRESH_THRESHOLD_MS / 1000}s)`,
+    );
+
+    // 3. Check inactivity timeout (only if not refreshing)
+    if (!needsRefresh && this.isInactive()) {
       console.log("[Auth] ⏱️ Session inactive for 2h - destroying");
       await this.destroy();
       throw new Error("Session expired due to inactivity");
     }
 
-    // 2. Check if there's already a refresh in progress FIRST
-    const manager = GlobalRefreshManager.getInstance();
-    const existingPromise = manager.getPromise();
+    // 4. Refresh if needed
+    if (needsRefresh) {
+      console.log(
+        isExpired
+          ? "[Auth] ⚠️ Token expired - performing refresh..."
+          : "[Auth] 🔔 Token expiring soon - proactive refresh...",
+      );
 
-    if (existingPromise) {
-      // Another request is already refreshing, just wait for it
-      console.log("[Auth] ⏳ Refresh already in progress, waiting...");
-      try {
-        await existingPromise;
-        // Update activity after successful refresh
-        this.session.lastActivity = Date.now();
-        return this.session.accessToken!;
-      } catch (error) {
-        throw new Error("Session expired - please log in again");
-      }
-    }
-
-    // 3. Update activity
-    this.session.lastActivity = Date.now();
-
-    // 4. Check if we need to refresh
-    if (this.needsRefresh() || this.isExpired()) {
-      const isExpired = this.isExpired();
-
-      if (isExpired) {
-        console.log("[Auth] ⚠️ Token expired - performing refresh...");
-      } else {
-        console.log("[Auth] 🔔 Token expiring soon - proactive refresh...");
-      }
-
-      // Create and register the refresh promise BEFORE starting
+      // Create and register the refresh promise
       const refreshPromise = this.performRefresh();
       manager.setPromise(refreshPromise);
 
       try {
         await refreshPromise;
+        // performRefresh already saves the session with updated activity
         return this.session.accessToken!;
       } catch (error) {
         throw new Error("Session expired - please log in again");
       } finally {
-        // Always clear the promise when done
         manager.setPromise(null);
       }
     }
 
-    // Token is still valid
+    // 5. Token is valid - just return it
     return this.session.accessToken!;
   }
 
   saveTokens(response: AuthResponse): void {
+    // expires_at from backend is in seconds, convert to milliseconds
     this.session.accessToken = response.access_token;
     this.session.refreshToken = response.refresh_token;
     this.session.expiresAt = response.expires_at * 1000;
     this.session.lastActivity = Date.now();
     this.session.sessionVersion = (this.session.sessionVersion || 0) + 1;
-    console.log(`[Auth] Session saved (v${this.session.sessionVersion})`);
+
+    const expiresIn = Math.floor((this.session.expiresAt - Date.now()) / 1000);
+    console.log(
+      `[Auth] 💾 Session saved (v${this.session.sessionVersion}), expires in ${expiresIn}s`,
+    );
   }
 
   async destroy(): Promise<void> {
@@ -315,11 +335,15 @@ export class Auth {
   private constructor(session: IronSession<SessionData>) {
     this.tokenManager = new TokenManager(session);
 
-    // Create client with automatic token refresh
+    // Create client with proactive token validation
     const baseClient = new Client(API_URL, {
-      auth: () => this.tokenManager.getValidToken(),
+      auth: async () => {
+        // This will check and refresh BEFORE the request is sent
+        return await this.tokenManager.getValidToken();
+      },
     });
 
+    // Keep the retry proxy as a safety net for unexpected 401s
     this.client = this.createRetryProxy(baseClient);
   }
 
@@ -336,7 +360,8 @@ export class Auth {
   }
 
   /**
-   * Create proxy that automatically retries on 401 errors (safety net)
+   * Create proxy that automatically retries on 401 errors (safety net only)
+   * Most refreshes should happen proactively in getValidToken()
    */
   private createRetryProxy(client: Client): Client {
     const handler = {
@@ -344,18 +369,19 @@ export class Auth {
         try {
           return await target.apply(thisArg, args);
         } catch (error: any) {
-          // If we get a 401, try one more time with a fresh token
+          // Safety net: if we somehow still get a 401, try once more
           if (
             error?.status === 401 ||
             (error?.message && error.message.includes("401"))
           ) {
-            console.log("[Auth] 🔄 401 intercepted, attempting retry...");
+            console.log("[Auth] 🔄 Unexpected 401 - attempting recovery...");
             try {
+              // Force a refresh by calling getValidToken again
               await this.tokenManager.getValidToken();
               console.log("[Auth] ↻ Retrying request...");
               return await target.apply(thisArg, args);
             } catch (refreshError) {
-              console.error("[Auth] ❌ Retry failed:", refreshError);
+              console.error("[Auth] ❌ Recovery failed:", refreshError);
               throw error;
             }
           }
