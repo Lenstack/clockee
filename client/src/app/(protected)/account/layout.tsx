@@ -3,15 +3,7 @@ import { AppSidebar } from "@/components/app-sidebar";
 import { Bell, Building, Shield, UserPen, Wrench } from "lucide-react";
 import { ReactNode } from "react";
 
-export default async function AccountLayout({
-  children,
-  params,
-}: {
-  children: ReactNode;
-  params: Promise<{ org: string }>;
-}) {
-  const { org } = await params;
-
+export default function AccountLayout({ children }: { children: ReactNode }) {
   const sidebarItems = [
     {
       label: "Organizations",

@@ -5,7 +5,6 @@ import { createHash, timingSafeEqual } from "crypto";
 /* ============================================================================
  * CONSTANTS & CONFIGURATION
  * ========================================================================== */
-
 const ENV = {
   SECRET: process.env.SESSION_SECRET!,
   API_URL: process.env.API_URL!,
@@ -44,7 +43,6 @@ const SESSION_CONFIG = {
 /* ============================================================================
  * TYPE DEFINITIONS
  * ========================================================================== */
-
 interface ISession {
   at?: string; // access_token
   rt?: string; // refresh_token
@@ -69,12 +67,10 @@ interface ITokenData {
 /* ============================================================================
  * UTILITY: Crypto Operations
  * ========================================================================== */
-
 class CryptoUtil {
   static hash(data: string): string {
     return createHash("sha256").update(data).digest("hex");
   }
-
   static secureEquals(a: string, b: string): boolean {
     if (a.length !== b.length) return false;
     try {
@@ -89,7 +85,6 @@ class CryptoUtil {
  * PATTERN: Singleton - Refresh Lock Manager
  * Ensures only one refresh happens per token globally
  * ========================================================================== */
-
 class RefreshLockRegistry {
   private static instance: RefreshLockRegistry;
   private locks = new Map<string, Promise<ITokenData>>();
@@ -149,7 +144,6 @@ class RefreshLockRegistry {
  * PATTERN: Strategy - Token Refresh Strategy
  * Implements the token refresh algorithm
  * ========================================================================== */
-
 interface IRefreshStrategy {
   shouldRefresh(expiresAt: number): boolean;
   refresh(refreshToken: string, apiUrl: string): Promise<ITokenData>;
@@ -160,7 +154,6 @@ class ProactiveRefreshStrategy implements IRefreshStrategy {
     const now = Date.now();
     const expiryMs = expiresAt * 1000;
     const timeLeft = expiryMs - now;
-
     // Refresh if expired or within window
     return timeLeft <= TIMEOUTS.REFRESH_WINDOW_MS;
   }
@@ -170,7 +163,6 @@ class ProactiveRefreshStrategy implements IRefreshStrategy {
     const response = await client.authentication.RefreshToken({
       refresh_token: refreshToken,
     });
-
     return {
       accessToken: response.access_token,
       refreshToken: response.refresh_token,
@@ -183,7 +175,6 @@ class ProactiveRefreshStrategy implements IRefreshStrategy {
  * PATTERN: Repository - Session Repository
  * Handles all session storage operations
  * ========================================================================== */
-
 interface ISessionRepository {
   get(): ISession;
   save(): Promise<void>;
@@ -230,7 +221,6 @@ class IronSessionRepository implements ISessionRepository {
  * PATTERN: Service - Token Service
  * Core business logic for token management
  * ========================================================================== */
-
 class TokenService {
   constructor(
     private repository: ISessionRepository,
@@ -241,7 +231,6 @@ class TokenService {
 
   async getValidToken(): Promise<string> {
     const session = this.repository.get();
-
     if (!session.at || !session.rt || !session.exp) {
       throw new Error("NO_AUTH");
     }
@@ -260,7 +249,6 @@ class TokenService {
     }
 
     // Return token WITHOUT updating activity
-    // Activity will be updated by mutations only
     return this.repository.get().at!;
   }
 
@@ -270,7 +258,6 @@ class TokenService {
   async updateActivity(): Promise<void> {
     const session = this.repository.get();
     const now = Date.now();
-
     // Only update if last activity was more than threshold ago
     if (
       !session.la ||
@@ -339,11 +326,11 @@ class TokenService {
  * PATTERN: Facade - Auth Facade
  * Simplified interface for authentication operations
  * ========================================================================== */
-
 export class Auth {
   private repository: ISessionRepository;
   private tokenService: TokenService;
-  private client: Client;
+  private client: Client; // Authenticated client (auto token refresh)
+  private unauthClient: Client; // Unauthenticated client (reused for public endpoints)
 
   private constructor(
     session: ISession,
@@ -363,10 +350,13 @@ export class Auth {
       apiUrl,
     );
 
-    // Initialize API client with automatic token injection
+    // Authenticated client with automatic token injection & refresh
     this.client = new Client(apiUrl, {
       auth: async () => await this.tokenService.getValidToken(),
     });
+
+    // Single unauthenticated client reused for all public endpoints
+    this.unauthClient = new Client(apiUrl, {});
   }
 
   static async create(): Promise<Auth> {
@@ -379,7 +369,6 @@ export class Auth {
   }
 
   /* ================= Core Auth Methods ================= */
-
   async authed(): Promise<boolean> {
     try {
       await this.tokenService.getValidToken();
@@ -403,24 +392,21 @@ export class Auth {
 
   /**
    * Update activity timestamp - call this from Server Actions/Route Handlers
-   * to track user activity without triggering on every read
    */
   async updateActivity(): Promise<void> {
     await this.tokenService.updateActivity();
   }
 
   /* ================= Authentication ================= */
-
   async signIn(params: dto.SignInRequest): Promise<dto.SignInResponse> {
     await this.repository.clear();
-    const client = new Client(ENV.API_URL, {});
-    const response = await client.authentication.SignIn(params);
+    const response = await this.unauthClient.authentication.SignIn(params);
     await this.tokenService.saveAuthResponse(response);
     return response;
   }
 
   signUp = (params: dto.SignUpRequest) =>
-    new Client(ENV.API_URL, {}).authentication.SignUp(params);
+    this.unauthClient.authentication.SignUp(params);
 
   async signOut(): Promise<void> {
     const session = this.repository.get();
@@ -439,58 +425,54 @@ export class Auth {
   }
 
   /* ================= Magic Link ================= */
-
   signInMagicLink = (params: dto.SignInMagicLinkRequest) =>
-    new Client(ENV.API_URL, {}).authentication.SignInMagicLink(params);
+    this.unauthClient.authentication.SignInMagicLink(params);
 
   async verifyMagicLink(token: string): Promise<dto.MagicLinkVerifyResponse> {
     await this.repository.clear();
-    const client = new Client(ENV.API_URL, {});
-    const response = await client.authentication.MagicLinkVerify({ token });
+    const response = await this.unauthClient.authentication.MagicLinkVerify({
+      token,
+    });
     await this.tokenService.saveAuthResponse(response);
     return response;
   }
 
   /* ================= Social Auth ================= */
-
   signInSocial = (params: dto.SignInSocialRequest) =>
-    new Client(ENV.API_URL, {}).authentication.SignInSocial(params);
+    this.unauthClient.authentication.SignInSocial(params);
 
   async signInSocialCallback(
     provider: string,
     params: dto.SignInSocialCallbackRequest,
   ): Promise<dto.SignInSocialCallbackResponse> {
     await this.repository.clear();
-    const client = new Client(ENV.API_URL, {});
-    const response = await client.authentication.SignInSocialCallback(
-      provider,
-      params,
-    );
+    const response =
+      await this.unauthClient.authentication.SignInSocialCallback(
+        provider,
+        params,
+      );
     await this.tokenService.saveAuthResponse(response);
     return response;
   }
 
   /* ================= Password Management ================= */
-
   changePassword = (params: dto.ChangePasswordRequest) =>
     this.client.authentication.ChangePassword(params);
 
   forgetPassword = (params: dto.ForgetPasswordRequest) =>
-    new Client(ENV.API_URL, {}).authentication.ForgetPassword(params);
+    this.unauthClient.authentication.ForgetPassword(params);
 
   resetPassword = (params: dto.ResetPasswordRequest) =>
-    new Client(ENV.API_URL, {}).authentication.ResetPassword(params);
+    this.unauthClient.authentication.ResetPassword(params);
 
   /* ================= Email Verification ================= */
-
   sendEmailVerification = (params: dto.SendEmailVerificationRequest) =>
-    new Client(ENV.API_URL, {}).authentication.SendEmailVerification(params);
+    this.unauthClient.authentication.SendEmailVerification(params);
 
   verifyEmail = (params: dto.VerifyEmailRequest) =>
-    new Client(ENV.API_URL, {}).authentication.VerifyEmail(params);
+    this.unauthClient.authentication.VerifyEmail(params);
 
   /* ================= Two-Factor Authentication ================= */
-
   enableTwoFactor = (params: dto.EnableTwoFactorRequest) =>
     this.client.authentication.EnableTwoFactor(params);
 
@@ -502,13 +484,11 @@ export class Auth {
   generateBackupCodes = () => this.client.authentication.GenerateBackupCodes();
 
   /* ================= Session Management ================= */
-
   getSessions = () => this.client.authentication.GetSessions();
 
   deleteSession = (id: string) => this.client.authentication.DeleteSession(id);
 
   /* ================= Organization Management ================= */
-
   createOrganization = (params: dto.CreateOrganizationRequest) =>
     this.client.authentication.CreateOrganization(params);
 
@@ -527,7 +507,6 @@ export class Auth {
     this.client.authentication.SwitchOrganization(params);
 
   /* ================= Member Management ================= */
-
   getMembers = (orgId: string) => this.client.authentication.GetMembers(orgId);
 
   updateMemberRole = (
@@ -540,7 +519,6 @@ export class Auth {
     this.client.authentication.DeleteMember(orgId, memberId);
 
   /* ================= Invitation Management ================= */
-
   createInvitation = (orgId: string, params: dto.CreateInvitationRequest) =>
     this.client.authentication.CreateInvitation(orgId, params);
 
@@ -557,7 +535,6 @@ export class Auth {
     this.client.authentication.CancelInvitation(orgId, inviteId);
 
   /* ================= User Management ================= */
-
   async getUser(force = false): Promise<dto.MeResponse | null> {
     if (!(await this.authed())) return null;
 
@@ -590,7 +567,6 @@ export class Auth {
   }
 
   /* ================= Service Access (Preserved) ================= */
-
   get agents() {
     return this.client.agents;
   }
