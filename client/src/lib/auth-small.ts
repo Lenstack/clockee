@@ -1,39 +1,36 @@
 import { getIronSession } from "iron-session";
 import Client, { dto } from "@/generated/client";
-import { createHash, timingSafeEqual } from "crypto";
+import { createHash } from "crypto";
 
 /* ============================================================================
- * CONFIGURATION
+ * CONFIG
  * ========================================================================== */
-const ENV = {
+const CFG = {
   SECRET: process.env.SESSION_SECRET!,
   API_URL: process.env.API_URL!,
-  APP_NAME: process.env.APP_NAME || "app_session",
-  NODE_ENV: process.env.NODE_ENV,
+  APP: process.env.APP_NAME || "app",
+  PROD: process.env.NODE_ENV === "production",
 } as const;
 
-const TIMING = {
-  REFRESH_WINDOW: 300, // 5min before expiry (seconds)
-  INACTIVITY: 7200, // 2hr (seconds)
-  CACHE_TTL: 86400, // 24hr (seconds)
-  LOCK_TTL: 30, // 30s lock timeout
-  ACTIVITY_THROTTLE: 60, // 1min between activity updates
+const TIME = {
+  REFRESH: 300, // Refresh 5min before expiry
+  IDLE: 7200, // 2hr idle timeout
+  CACHE: 86400, // 24hr user cache
+  TOUCH: 60, // 1min activity throttle
 } as const;
 
-// Validation
-if (!ENV.SECRET?.length || ENV.SECRET.length < 32) {
+if (!CFG.SECRET || CFG.SECRET.length < 32) {
   throw new Error("SESSION_SECRET must be ≥32 chars");
 }
-if (!ENV.API_URL) throw new Error("API_URL required");
 
-const SESSION_CONFIG = {
-  password: ENV.SECRET,
-  cookieName: ENV.APP_NAME,
+const SESSION_CFG = {
+  password: CFG.SECRET,
+  cookieName: CFG.APP,
   cookieOptions: {
-    secure: ENV.NODE_ENV === "production",
+    secure: CFG.PROD,
     httpOnly: true,
     sameSite: "lax" as const,
-    maxAge: 2592000, // 30 days
+    maxAge: 2592000,
     path: "/",
   },
 } as const;
@@ -41,228 +38,198 @@ const SESSION_CONFIG = {
 /* ============================================================================
  * TYPES
  * ========================================================================== */
-interface ISession {
+interface Session {
   at?: string; // access_token
   rt?: string; // refresh_token
-  exp?: number; // expires_at (unix seconds)
-  la?: number; // last_activity (unix seconds)
+  exp?: number; // expires_at (unix sec)
+  la?: number; // last_activity (unix sec)
   v?: number; // version
   uid?: string; // user_id
-  me?: { d: dto.MeResponse; t: number }; // cached user (unix seconds)
+  me?: { d: dto.MeResponse; t: number }; // user cache
 }
 
-type AuthResponse =
+type AuthRes =
   | dto.SignInResponse
   | dto.MagicLinkVerifyResponse
   | dto.SignInSocialCallbackResponse;
 
 /* ============================================================================
- * CRYPTO UTILS - Constant Time Operations
+ * GLOBAL REFRESH LOCK - Prevents duplicate refresh across all instances
  * ========================================================================== */
-const hash = (s: string): string =>
-  createHash("sha256").update(s).digest("hex");
+const RefreshLock = (() => {
+  const locks = new Map<
+    string,
+    { promise: Promise<AuthRes>; result?: AuthRes }
+  >();
 
-const safeCompare = (a: string, b: string): boolean => {
-  if (a.length !== b.length) return false;
-  try {
-    return timingSafeEqual(Buffer.from(a), Buffer.from(b));
-  } catch {
-    return false;
-  }
-};
+  return {
+    async run(key: string, fn: () => Promise<AuthRes>): Promise<AuthRes> {
+      // Check if lock exists
+      const existing = locks.get(key);
+      if (existing) {
+        // If result is cached, return immediately
+        if (existing.result) return existing.result;
+        // Otherwise wait for the promise
+        return existing.promise;
+      }
 
-/* ============================================================================
- * GLOBAL REFRESH LOCK - Singleton Pattern
- * Prevents duplicate refresh requests across all instances
- * ========================================================================== */
-class RefreshLock {
-  private static locks = new Map<string, Promise<AuthResponse>>();
-  private static ts = new Map<string, number>();
+      // Create new lock entry
+      const entry: { promise: Promise<AuthRes>; result?: AuthRes } = {
+        promise: Promise.resolve().then(() => fn()),
+      };
 
-  static async exec(
-    key: string,
-    fn: () => Promise<AuthResponse>,
-  ): Promise<AuthResponse> {
-    // Return existing promise if already refreshing
-    const existing = this.locks.get(key);
-    if (existing) return existing;
+      locks.set(key, entry);
 
-    // Create new refresh operation
-    const promise = (async () => {
-      this.ts.set(key, Date.now());
       try {
-        return await fn();
-      } finally {
-        this.locks.delete(key);
-        this.ts.delete(key);
+        // Execute and cache result
+        const result = await entry.promise;
+        entry.result = result;
+
+        // Keep result cached for 3 seconds to prevent immediate duplicates
+        setTimeout(() => locks.delete(key), 3000);
+
+        return result;
+      } catch (err) {
+        // Remove lock immediately on error to allow retry
+        locks.delete(key);
+        throw err;
       }
-    })();
-
-    this.locks.set(key, promise);
-    return promise;
-  }
-
-  // Cleanup stale locks (called periodically)
-  static cleanup(): void {
-    const now = Date.now();
-    for (const [k, t] of this.ts.entries()) {
-      if (now - t > TIMING.LOCK_TTL * 1000) {
-        this.locks.delete(k);
-        this.ts.delete(k);
-      }
-    }
-  }
-}
-
-// Cleanup stale locks every minute (only in Node.js environment)
-if (typeof setInterval !== "undefined") {
-  setInterval(() => RefreshLock.cleanup(), 60000);
-}
+    },
+  };
+})();
 
 /* ============================================================================
- * AUTH FACADE - Main Entry Point
+ * AUTH CLASS
  * ========================================================================== */
 export class Auth {
-  private s: ISession; // session reference
+  private s: Session;
   private save: () => Promise<void>;
-  private client: Client;
-  private publicClient: Client;
+  private api: Client;
+  private pub: Client;
 
-  private constructor(
-    session: ISession,
-    saveFn: () => Promise<void>,
-    apiUrl: string,
-  ) {
-    this.s = session;
-    this.save = saveFn;
-
-    // Authenticated client with auto-refresh
-    this.client = new Client(apiUrl, {
-      auth: async () => await this.token(),
-    });
-
-    // Public client (no auth)
-    this.publicClient = new Client(apiUrl, {});
+  private constructor(s: Session, save: () => Promise<void>, url: string) {
+    this.s = s;
+    this.save = save;
+    this.api = new Client(url, { auth: async () => this.getToken() });
+    this.pub = new Client(url, {});
   }
 
-  // Helper: Get current Unix timestamp in seconds
-  private now(): number {
-    return Math.floor(Date.now() / 1000);
-  }
+  private now = () => Math.floor(Date.now() / 1000);
+  private hash = (s: string) => createHash("sha256").update(s).digest("hex");
 
   static async create(): Promise<Auth> {
     const { cookies } = await import("next/headers");
-    const iron = await getIronSession<ISession>(
-      await cookies(),
-      SESSION_CONFIG,
-    );
-    return new Auth(iron, () => iron.save(), ENV.API_URL);
+    const session = await getIronSession<Session>(await cookies(), SESSION_CFG);
+    return new Auth(session, () => session.save(), CFG.API_URL);
   }
 
-  /* ================= CORE TOKEN LOGIC ================= */
+  /* ================= CORE: Token Management ================= */
 
   /**
-   * Get valid access token - handles refresh automatically
-   * Silent operation: never throws user-facing errors
+   * Get valid access token - refreshes automatically if needed
+   * This is called before EVERY authenticated request
    */
-  private async token(): Promise<string> {
+  private async getToken(): Promise<string> {
     const { at, rt, exp, la } = this.s;
 
-    // Guard: No session
+    // Guard: No auth
     if (!at || !rt || !exp) throw new Error("NO_AUTH");
 
     const now = this.now();
 
-    // Guard: Inactivity timeout (silent check, no save)
-    if (la && now - la > TIMING.INACTIVITY) {
-      await this.clear(); // Clear and throw
-      throw new Error("INACTIVE");
+    // Guard: Idle timeout
+    if (la && now - la > TIME.IDLE) {
+      await this.wipe();
+      throw new Error("IDLE_TIMEOUT");
     }
 
-    // Refresh if needed (within window or expired)
-    if (exp - now <= TIMING.REFRESH_WINDOW) {
-      await this.refresh(rt);
+    // Check if token needs refresh
+    if (exp - now <= TIME.REFRESH) {
+      try {
+        await this.refresh(rt);
+      } catch {
+        // Refresh failed, check if token is still usable
+        if (
+          !this.s.at ||
+          !this.s.rt ||
+          !this.s.exp ||
+          this.s.exp <= this.now()
+        ) {
+          await this.wipe();
+          throw new Error("TOKEN_EXPIRED");
+        }
+        // Token still valid, continue
+      }
     }
 
-    // Return current token (refresh may have updated it)
     return this.s.at!;
   }
 
   /**
    * Refresh token with global lock (prevents race conditions)
    */
-  private async refresh(currentRt: string): Promise<void> {
-    const lockKey = hash(currentRt);
+  private async refresh(rt: string): Promise<void> {
+    const key = this.hash(rt);
 
-    try {
-      // Execute refresh with global lock
-      const res = await RefreshLock.exec(lockKey, async () => {
-        // Double-check: another process may have refreshed
-        if (this.s.rt !== currentRt) {
-          // Token changed, return current state as response
-          return {
-            access_token: this.s.at!,
-            refresh_token: this.s.rt!,
-            expires_at: this.s.exp!,
-          } as AuthResponse;
-        }
+    const res = await RefreshLock.run(key, async () => {
+      // Triple-check after lock acquisition: token may have changed
+      const currentRt = this.s.rt;
+      const currentExp = this.s.exp;
+      const now = this.now();
 
-        // Perform actual refresh
-        return await this.publicClient.authentication.RefreshToken({
-          refresh_token: currentRt,
-        });
+      // Check 1: Token changed by another instance
+      if (currentRt !== rt) {
+        return {
+          access_token: this.s.at!,
+          refresh_token: this.s.rt!,
+          expires_at: this.s.exp!,
+        } as AuthRes;
+      }
+
+      // Check 2: Token is fresh now (another instance refreshed)
+      if (currentExp && currentExp - now > TIME.REFRESH) {
+        return {
+          access_token: this.s.at!,
+          refresh_token: this.s.rt!,
+          expires_at: this.s.exp!,
+        } as AuthRes;
+      }
+
+      // Perform actual API call
+      return await this.pub.authentication.RefreshToken({
+        refresh_token: rt,
       });
+    });
 
-      // Only update if token hasn't changed (prevents overwrite)
-      if (this.s.rt === currentRt) {
-        await this.update({
-          at: res.access_token,
-          rt: res.refresh_token,
-          exp: res.expires_at,
-          la: this.now(),
-          v: (this.s.v || 0) + 1,
-        });
-      }
-    } catch (err) {
-      // Silent failure: clear session on refresh error
-      //await this.clear();
-      //throw new Error("REFRESH_FAILED");
-      //
-      //if request failed in second attempt
-      if (err instanceof Error && err.message === "REFRESH_FAILED") {
-        await this.clear();
-        throw err;
-      }
+    // Only update if our token is still current
+    const finalRt = this.s.rt;
+    if (finalRt === rt || !finalRt) {
+      await this.set({
+        at: res.access_token,
+        rt: res.refresh_token,
+        exp: res.expires_at,
+        la: this.now(),
+        v: (this.s.v || 0) + 1,
+      });
     }
   }
 
-  /**
-   * Update activity timestamp (throttled)
-   * Call from Server Actions/Route Handlers
-   */
-  async touch(): Promise<void> {
-    const now = this.now();
-    if (!this.s.la || now - this.s.la >= TIMING.ACTIVITY_THROTTLE) {
-      await this.update({ la: now });
-    }
-  }
+  /* ================= Helpers ================= */
 
-  /* ================= SESSION HELPERS ================= */
-
-  private async update(data: Partial<ISession>): Promise<void> {
-    Object.assign(this.s, data);
+  private async set(d: Partial<Session>): Promise<void> {
+    Object.assign(this.s, d);
     await this.save();
   }
 
-  private async clear(): Promise<void> {
+  private async wipe(): Promise<void> {
     Object.keys(this.s).forEach((k) => delete (this.s as any)[k]);
     try {
       await this.save();
     } catch {}
   }
 
-  private async auth(res: AuthResponse): Promise<void> {
-    await this.update({
+  private async store(res: AuthRes): Promise<void> {
+    await this.set({
       at: res.access_token,
       rt: res.refresh_token,
       exp: res.expires_at,
@@ -271,18 +238,18 @@ export class Auth {
     });
   }
 
-  /* ================= PUBLIC API ================= */
+  /* ================= Public API ================= */
 
   async authed(): Promise<boolean> {
     try {
-      await this.token();
+      await this.getToken();
       return true;
     } catch {
       return false;
     }
   }
 
-  isValid(): boolean {
+  valid(): boolean {
     return !!(this.s.at && this.s.rt && this.s.exp && this.s.exp > this.now());
   }
 
@@ -291,223 +258,219 @@ export class Auth {
   }
 
   ttl(): number {
-    if (!this.s.exp) return 0;
-    return Math.max(0, this.s.exp - this.now());
+    return this.s.exp ? Math.max(0, this.s.exp - this.now()) : 0;
   }
 
-  /* ================= AUTHENTICATION ================= */
+  async touch(): Promise<void> {
+    const now = this.now();
+    if (!this.s.la || now - this.s.la >= TIME.TOUCH) {
+      await this.set({ la: now });
+    }
+  }
+
+  /* ================= Auth ================= */
 
   async signIn(p: dto.SignInRequest): Promise<dto.SignInResponse> {
-    await this.clear();
-    const res = await this.publicClient.authentication.SignIn(p);
-    await this.auth(res);
+    await this.wipe();
+    const res = await this.pub.authentication.SignIn(p);
+    await this.store(res);
     return res;
   }
 
-  signUp = (p: dto.SignUpRequest) => this.publicClient.authentication.SignUp(p);
+  signUp = (p: dto.SignUpRequest) => this.pub.authentication.SignUp(p);
 
   async signOut(): Promise<void> {
     const { at, rt } = this.s;
     try {
       if (at && rt) {
-        await this.client.authentication.SignOut({
+        await this.api.authentication.SignOut({
           access_token: at,
           refresh_token: rt,
         });
       }
-    } catch {
-      // Silent failure on signout
-    } finally {
-      await this.clear();
-    }
+    } catch {}
+    await this.wipe();
   }
 
-  /* ================= MAGIC LINK ================= */
+  /* ================= Magic Link ================= */
 
   signInMagicLink = (p: dto.SignInMagicLinkRequest) =>
-    this.publicClient.authentication.SignInMagicLink(p);
+    this.pub.authentication.SignInMagicLink(p);
 
   async verifyMagicLink(token: string): Promise<dto.MagicLinkVerifyResponse> {
-    await this.clear();
-    const res = await this.publicClient.authentication.MagicLinkVerify({
-      token,
-    });
-    await this.auth(res);
+    await this.wipe();
+    const res = await this.pub.authentication.MagicLinkVerify({ token });
+    await this.store(res);
     return res;
   }
 
-  /* ================= SOCIAL AUTH ================= */
+  /* ================= Social ================= */
 
   signInSocial = (p: dto.SignInSocialRequest) =>
-    this.publicClient.authentication.SignInSocial(p);
+    this.pub.authentication.SignInSocial(p);
 
   async signInSocialCallback(
     provider: string,
     p: dto.SignInSocialCallbackRequest,
   ): Promise<dto.SignInSocialCallbackResponse> {
-    await this.clear();
-    const res = await this.publicClient.authentication.SignInSocialCallback(
-      provider,
-      p,
-    );
-    await this.auth(res);
+    await this.wipe();
+    const res = await this.pub.authentication.SignInSocialCallback(provider, p);
+    await this.store(res);
     return res;
   }
 
-  /* ================= PASSWORD ================= */
+  /* ================= Password ================= */
 
   changePassword = (p: dto.ChangePasswordRequest) =>
-    this.client.authentication.ChangePassword(p);
+    this.api.authentication.ChangePassword(p);
 
   forgetPassword = (p: dto.ForgetPasswordRequest) =>
-    this.publicClient.authentication.ForgetPassword(p);
+    this.pub.authentication.ForgetPassword(p);
 
   resetPassword = (p: dto.ResetPasswordRequest) =>
-    this.publicClient.authentication.ResetPassword(p);
+    this.pub.authentication.ResetPassword(p);
 
-  /* ================= EMAIL VERIFICATION ================= */
+  /* ================= Email ================= */
 
   sendEmailVerification = (p: dto.SendEmailVerificationRequest) =>
-    this.publicClient.authentication.SendEmailVerification(p);
+    this.pub.authentication.SendEmailVerification(p);
 
   verifyEmail = (p: dto.VerifyEmailRequest) =>
-    this.publicClient.authentication.VerifyEmail(p);
+    this.pub.authentication.VerifyEmail(p);
 
-  /* ================= TWO-FACTOR ================= */
+  /* ================= 2FA ================= */
 
   enableTwoFactor = (p: dto.EnableTwoFactorRequest) =>
-    this.client.authentication.EnableTwoFactor(p);
+    this.api.authentication.EnableTwoFactor(p);
 
-  disableTwoFactor = () => this.client.authentication.DisableTwoFactor();
+  disableTwoFactor = () => this.api.authentication.DisableTwoFactor();
 
   verifyTwoFactor = (p: dto.VerifyTwoFactorRequest) =>
-    this.client.authentication.VerifyTwoFactor(p);
+    this.api.authentication.VerifyTwoFactor(p);
 
-  generateBackupCodes = () => this.client.authentication.GenerateBackupCodes();
+  generateBackupCodes = () => this.api.authentication.GenerateBackupCodes();
 
-  /* ================= SESSION MANAGEMENT ================= */
+  /* ================= Sessions ================= */
 
-  getSessions = () => this.client.authentication.GetSessions();
+  getSessions = () => this.api.authentication.GetSessions();
 
-  deleteSession = (id: string) => this.client.authentication.DeleteSession(id);
+  deleteSession = (id: string) => this.api.authentication.DeleteSession(id);
 
-  /* ================= ORGANIZATION ================= */
+  /* ================= Organization ================= */
 
   createOrganization = (p: dto.CreateOrganizationRequest) =>
-    this.client.authentication.CreateOrganization(p);
+    this.api.authentication.CreateOrganization(p);
 
-  getOrganizations = () => this.client.authentication.GetOrganizations();
+  getOrganizations = () => this.api.authentication.GetOrganizations();
 
-  getOrganization = (id: string) =>
-    this.client.authentication.GetOrganization(id);
+  getOrganization = (id: string) => this.api.authentication.GetOrganization(id);
 
   updateOrganization = (id: string, p: dto.UpdateOrganizationRequest) =>
-    this.client.authentication.UpdateOrganization(id, p);
+    this.api.authentication.UpdateOrganization(id, p);
 
   deleteOrganization = (id: string) =>
-    this.client.authentication.DeleteOrganization(id);
+    this.api.authentication.DeleteOrganization(id);
 
   switchOrganization = (p: dto.SwitchOrganizationRequest) =>
-    this.client.authentication.SwitchOrganization(p);
+    this.api.authentication.SwitchOrganization(p);
 
-  /* ================= MEMBERS ================= */
+  /* ================= Members ================= */
 
-  getMembers = (orgId: string) => this.client.authentication.GetMembers(orgId);
+  getMembers = (orgId: string) => this.api.authentication.GetMembers(orgId);
 
   updateMemberRole = (
     orgId: string,
     memberId: string,
     p: dto.UpdateMemberRoleRequest,
-  ) => this.client.authentication.UpdateMemberRole(orgId, memberId, p);
+  ) => this.api.authentication.UpdateMemberRole(orgId, memberId, p);
 
   deleteMember = (orgId: string, memberId: string) =>
-    this.client.authentication.DeleteMember(orgId, memberId);
+    this.api.authentication.DeleteMember(orgId, memberId);
 
-  /* ================= INVITATIONS ================= */
+  /* ================= Invitations ================= */
 
   createInvitation = (orgId: string, p: dto.CreateInvitationRequest) =>
-    this.client.authentication.CreateInvitation(orgId, p);
+    this.api.authentication.CreateInvitation(orgId, p);
 
   getInvitations = (orgId: string) =>
-    this.client.authentication.GetInvitations(orgId);
+    this.api.authentication.GetInvitations(orgId);
 
   acceptInvitation = (orgId: string, inviteId: string) =>
-    this.client.authentication.AcceptInvitation(orgId, inviteId);
+    this.api.authentication.AcceptInvitation(orgId, inviteId);
 
   rejectInvitation = (orgId: string, inviteId: string) =>
-    this.client.authentication.RejectInvitation(orgId, inviteId);
+    this.api.authentication.RejectInvitation(orgId, inviteId);
 
   cancelInvitation = (orgId: string, inviteId: string) =>
-    this.client.authentication.CancelInvitation(orgId, inviteId);
+    this.api.authentication.CancelInvitation(orgId, inviteId);
 
-  /* ================= USER ================= */
+  /* ================= User ================= */
 
   async getUser(force = false): Promise<dto.MeResponse | null> {
     if (!(await this.authed())) return null;
 
     const now = this.now();
 
-    // Return cached user if valid
-    if (!force && this.s.me && now - this.s.me.t < TIMING.CACHE_TTL) {
+    if (!force && this.s.me && now - this.s.me.t < TIME.CACHE) {
       return this.s.me.d;
     }
 
     try {
-      const me = await this.client.authentication.Me();
-      await this.update({
+      const me = await this.api.authentication.Me();
+      await this.set({
         me: { d: me, t: now },
         uid: me.session.user?.id,
       });
       return me;
     } catch {
-      await this.clear();
+      await this.wipe();
       return null;
     }
   }
 
   async clearUserCache(): Promise<void> {
-    await this.update({ me: undefined });
+    await this.set({ me: undefined });
   }
 
-  /* ================= SERVICE ACCESS ================= */
+  /* ================= Services ================= */
 
   get agents() {
-    return this.client.agents;
+    return this.api.agents;
   }
 
   get authentication() {
-    return this.client.authentication;
+    return this.api.authentication;
   }
 
   get invoicing() {
-    return this.client.invoicing;
+    return this.api.invoicing;
   }
 
   get messaging() {
-    return this.client.messaging;
+    return this.api.messaging;
   }
 
   get notifications() {
-    return this.client.notifications;
+    return this.api.notifications;
   }
 
   get payments() {
-    return this.client.payments;
+    return this.api.payments;
   }
 
   get reviews() {
-    return this.client.reviews;
+    return this.api.reviews;
   }
 
   get scheduling() {
-    return this.client.scheduling;
+    return this.api.scheduling;
   }
 
   get subscriptions() {
-    return this.client.subscriptions;
+    return this.api.subscriptions;
   }
 
   get usage() {
-    return this.client.usage;
+    return this.api.usage;
   }
 }
