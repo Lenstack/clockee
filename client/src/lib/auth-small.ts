@@ -234,12 +234,14 @@ export class Auth {
     if (result.type === "outdated") {
       const session = await this.getSession();
 
-      if (session.at && this.isTokenValid(session.exp)) {
-        return session.at;
+      if (!session.at || !session.rt || !session.exp) {
+        await this.clearSession();
+        throw new Error(
+          "REFRESH_FAILED: No valid session after concurrent refresh",
+        );
       }
 
-      await this.clearSession();
-      throw new Error("REFRESH_FAILED");
+      return session.at;
     }
 
     if (result.type === "failed") {
