@@ -1,4 +1,3 @@
-import { ensureAuthenticated } from "@/actions/auth-actions";
 import { AppHeader } from "@/components/app-header";
 import { Button } from "@/components/ui/button";
 import {
@@ -15,8 +14,7 @@ import { Pen, Plus } from "lucide-react";
 import Link from "next/link";
 
 export default async function OrganizationsPage() {
-  await ensureAuthenticated();
-  const auth = await Auth.create();
+  const auth = await Auth.createReadOnly();
   const { organizations } = await auth.authentication.GetOrganizations();
 
   return (

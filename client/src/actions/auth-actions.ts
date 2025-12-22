@@ -9,15 +9,6 @@ import { PUBLIC_ROUTES } from "@/constants/routes";
  * Authentication
  * ========================================================================== */
 
-export async function ensureAuthenticated() {
-  const auth = await Auth.create();
-  try {
-    await auth.getUser();
-  } catch (error) {
-    redirect(PUBLIC_ROUTES.SIGN_IN);
-  }
-}
-
 export async function signInAction(params: dto.SignInRequest) {
   const auth = await Auth.create();
   return await auth.signIn(params);
