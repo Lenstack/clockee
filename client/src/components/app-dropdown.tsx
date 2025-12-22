@@ -8,11 +8,9 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { PUBLIC_ROUTES } from "@/constants/routes";
 import { signOutAction } from "@/actions/auth-actions";
 import { LogOut } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { ReactNode } from "react";
 
 export const AppDropdown = ({
@@ -22,12 +20,9 @@ export const AppDropdown = ({
   dropdownItems?: { label: string; href: string; icon?: ReactNode }[];
   user?: { name: string; email: string; image: string };
 }) => {
-  const router = useRouter();
-
   const handleSignOut = async () => {
     try {
       await signOutAction();
-      router.push(PUBLIC_ROUTES.SIGN_IN);
     } catch (error) {
       console.error("Sign out failed:", error);
     }
