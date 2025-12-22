@@ -155,8 +155,9 @@ export class Auth {
     }
 
     // Update activity timestamp (throttled to avoid too many writes)
-    if (!this.s.la || now - this.s.la >= TIME.TOUCH) {
-      await this.set({ la: now });
+    const currentTime = this.now();
+    if (!this.s.la || currentTime - this.s.la >= TIME.TOUCH) {
+      await this.set({ la: currentTime });
     }
 
     return this.s.at!;
@@ -166,9 +167,26 @@ export class Auth {
    * Refresh token with global lock (prevents race conditions)
    */
   private async refresh(rt: string): Promise<void> {
+    // IMPORTANT: Pre-check BEFORE acquiring lock
+    // Another instance might have already refreshed
+    const preCheckRt = this.s.rt;
+    const preCheckExp = this.s.exp;
+    const now = this.now();
+
+    // Token already changed, another instance refreshed it
+    if (preCheckRt !== rt) {
+      return;
+    }
+
+    // Token is fresh now, no need to refresh
+    if (preCheckExp && preCheckExp - now > TIME.REFRESH) {
+      return;
+    }
+
     const key = this.hash(rt);
 
     const res = await RefreshLock.run(key, async () => {
+      // Double-check after acquiring lock
       const currentRt = this.s.rt;
       const currentExp = this.s.exp;
       const now = this.now();
@@ -192,14 +210,12 @@ export class Auth {
       }
 
       // Perform actual API call to refresh
-      // If this fails (invalid refresh_token), it throws and triggers wipe in getToken
       return await this.pub.authentication.RefreshToken({
         refresh_token: rt,
       });
     });
 
-    // Update session with new tokens
-    // Only update if the original refresh_token is still current
+    // Only update if our token is still current
     if (this.s.rt === rt) {
       await this.set({
         at: res.access_token,
