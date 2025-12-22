@@ -143,42 +143,22 @@ export class Auth {
       throw new Error("IDLE_TIMEOUT");
     }
 
-    // Check if token needs refresh
+    // Check if token needs refresh (5min before expiry)
     if (exp - now <= TIME.REFRESH) {
       try {
         await this.refresh(rt);
-        // Re-read session after refresh - it may have been updated
-        if (!this.s.at || !this.s.rt || !this.s.exp) {
-          throw new Error("REFRESH_FAILED");
-        }
-        // Verify the refreshed token is valid
-        if (this.s.exp <= this.now()) {
-          await this.wipe();
-          throw new Error("TOKEN_EXPIRED");
-        }
-      } catch (error) {
-        // Refresh failed, check if original token is still usable
-        const currentExp = this.s.exp;
-        if (
-          !this.s.at ||
-          !this.s.rt ||
-          !currentExp ||
-          currentExp <= this.now()
-        ) {
-          await this.wipe();
-          throw new Error("TOKEN_EXPIRED");
-        }
-        // Original token still valid, continue with it
+      } catch {
+        // Refresh failed (invalid refresh token), silently sign out
+        await this.wipe();
+        throw new Error("NO_AUTH");
       }
     }
 
-    // Update activity timestamp (throttled)
-    const currentTime = this.now();
-    if (!this.s.la || currentTime - this.s.la >= TIME.TOUCH) {
-      await this.set({ la: currentTime });
+    // Update activity timestamp (throttled to avoid too many writes)
+    if (!this.s.la || now - this.s.la >= TIME.TOUCH) {
+      await this.set({ la: now });
     }
 
-    // Return current token (may be refreshed or original)
     return this.s.at!;
   }
 
@@ -189,21 +169,12 @@ export class Auth {
     const key = this.hash(rt);
 
     const res = await RefreshLock.run(key, async () => {
-      // Triple-check after lock acquisition: token may have changed
       const currentRt = this.s.rt;
       const currentExp = this.s.exp;
       const now = this.now();
 
-      // Check 1: Token changed by another instance
+      // Check 1: Token already changed (another instance refreshed it)
       if (currentRt !== rt) {
-        // Verify the new token is valid
-        if (!this.s.at || !currentExp || currentExp <= now) {
-          // New token is invalid, try refreshing anyway
-          return await this.pub.authentication.RefreshToken({
-            refresh_token: rt,
-          });
-        }
-        // Return current valid token
         return {
           access_token: this.s.at!,
           refresh_token: this.s.rt!,
@@ -211,7 +182,7 @@ export class Auth {
         } as AuthRes;
       }
 
-      // Check 2: Token is fresh now (another instance refreshed)
+      // Check 2: Token is fresh now (another instance just refreshed)
       if (currentExp && currentExp - now > TIME.REFRESH) {
         return {
           access_token: this.s.at!,
@@ -220,34 +191,22 @@ export class Auth {
         } as AuthRes;
       }
 
-      // Perform actual API call
+      // Perform actual API call to refresh
+      // If this fails (invalid refresh_token), it throws and triggers wipe in getToken
       return await this.pub.authentication.RefreshToken({
         refresh_token: rt,
       });
     });
 
-    // Only update if our token hasn't been superseded by a newer version
-    const currentVersion = this.s.v || 0;
-    const currentRt = this.s.rt;
-
-    // Update if: original token is still current OR session is empty/invalid
-    if (currentRt === rt || !currentRt || !this.s.exp) {
+    // Update session with new tokens
+    // Only update if the original refresh_token is still current
+    if (this.s.rt === rt) {
       await this.set({
         at: res.access_token,
         rt: res.refresh_token,
         exp: res.expires_at,
         la: this.now(),
-        v: currentVersion + 1,
-      });
-    }
-    // If token changed but is older (version check), update anyway
-    else if (this.s.exp && this.s.exp < res.expires_at) {
-      await this.set({
-        at: res.access_token,
-        rt: res.refresh_token,
-        exp: res.expires_at,
-        la: this.now(),
-        v: currentVersion + 1,
+        v: (this.s.v || 0) + 1,
       });
     }
   }
