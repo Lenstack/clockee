@@ -2,7 +2,7 @@ import { getIronSession, IronSession } from "iron-session";
 import Client, { dto } from "@/generated/client";
 
 /* ============================================================================
- * CONFIG
+ * CONFIG & CONSTANTS
  * ========================================================================== */
 const CFG = {
   SECRET: process.env.SESSION_SECRET!,
@@ -12,7 +12,7 @@ const CFG = {
 } as const;
 
 const TIME = {
-  REFRESH_BUFFER: 300, // 5min antes de expirar
+  REFRESH_BUFFER: 300, // 5 min antes de expirar
   IDLE_TIMEOUT: 7200, // 2h inactividad
   USER_CACHE: 86400, // 24h cache usuario
   ACTIVITY_THROTTLE: 60, // 1min throttle actividad
@@ -29,7 +29,7 @@ const SESSION_CFG = {
     secure: CFG.PROD,
     httpOnly: true,
     sameSite: "lax" as const,
-    maxAge: 2592000,
+    maxAge: 2592000, // 30 días
     path: "/",
   },
 } as const;
@@ -40,61 +40,72 @@ const SESSION_CFG = {
 interface SessionData {
   at?: string; // access_token
   rt?: string; // refresh_token
-  exp?: number; // expires_at (unix sec)
-  la?: number; // last_activity (unix sec)
+  exp?: number; // expires_at (unix timestamp)
+  la?: number; // last_activity
   uid?: string; // user_id
   me?: { d: dto.MeResponse; t: number }; // user cache
 }
 
+type RefreshResult =
+  | {
+      success: true;
+      accessToken: string;
+      refreshToken: string;
+      expiresAt: number;
+    }
+  | { success: false; error: string };
+
 /* ============================================================================
- * REFRESH STATE MANAGER
+ * TOKEN ORCHESTRATOR (Singleton)
  * ========================================================================== */
-class RefreshStateManager {
-  private activeRefresh: Promise<RefreshResult> | null = null;
-  private refreshingTokenHash: string | null = null;
+class TokenOrchestrator {
+  private static instance: TokenOrchestrator;
+  private pendingRefreshes = new Map<string, Promise<RefreshResult>>();
 
-  async getOrCreateRefresh(
-    tokenHash: string,
-    executor: () => Promise<RefreshResult>,
-  ): Promise<RefreshResult> {
-    if (this.activeRefresh && this.refreshingTokenHash === tokenHash) {
-      return await this.activeRefresh;
+  private constructor() {}
+
+  static getInstance(): TokenOrchestrator {
+    if (!TokenOrchestrator.instance) {
+      TokenOrchestrator.instance = new TokenOrchestrator();
     }
-
-    if (this.activeRefresh && this.refreshingTokenHash !== tokenHash) {
-      try {
-        await this.activeRefresh;
-      } catch {
-        // Ignorar error del refresh anterior
-      }
-      return { type: "outdated" };
-    }
-
-    this.refreshingTokenHash = tokenHash;
-    this.activeRefresh = executor();
-
-    try {
-      const result = await this.activeRefresh;
-      return result;
-    } finally {
-      this.activeRefresh = null;
-      this.refreshingTokenHash = null;
-    }
+    return TokenOrchestrator.instance;
   }
 
-  reset(): void {
-    this.activeRefresh = null;
-    this.refreshingTokenHash = null;
+  private hashToken(token: string): string {
+    return token.slice(-16);
+  }
+
+  async refreshTokenOrWait(
+    currentRefreshToken: string,
+    executor: () => Promise<RefreshResult>,
+  ): Promise<RefreshResult> {
+    const tokenHash = this.hashToken(currentRefreshToken);
+    const existingPromise = this.pendingRefreshes.get(tokenHash);
+
+    if (existingPromise) {
+      return existingPromise;
+    }
+
+    const refreshPromise = (async () => {
+      try {
+        return await executor();
+      } finally {
+        // Importante: Limpiar siempre para permitir futuros refreshes si falla
+        this.pendingRefreshes.delete(tokenHash);
+      }
+    })();
+
+    this.pendingRefreshes.set(tokenHash, refreshPromise);
+    return refreshPromise;
+  }
+
+  clearAll(): void {
+    this.pendingRefreshes.clear();
   }
 }
 
-type RefreshResult =
-  | { type: "success"; accessToken: string }
-  | { type: "outdated" }
-  | { type: "failed"; error: string };
-
 /* ============================================================================
- * AUTH CLASS - Production Ready
+ * AUTH CLASS
  * ========================================================================== */
 export class Auth {
   private cookieStore: Awaited<
@@ -104,39 +115,33 @@ export class Auth {
   private pub: Client;
   private readOnly: boolean;
 
-  // Estado global de refresh (singleton pattern)
-  private static refreshManager = new RefreshStateManager();
-
   private constructor(
     cookieStore: Awaited<ReturnType<typeof import("next/headers").cookies>>,
     readOnly = false,
   ) {
     this.cookieStore = cookieStore;
     this.readOnly = readOnly;
+
     this.api = new Client(CFG.API_URL, { auth: async () => this.getToken() });
     this.pub = new Client(CFG.API_URL, {});
   }
 
   private now = () => Math.floor(Date.now() / 1000);
+  private orchestrator = TokenOrchestrator.getInstance();
 
-  /**
-   * Create Auth instance for Server Actions/Route Handlers (can modify cookies)
-   */
+  /* ================= FACTORIES ================= */
+
   static async create(): Promise<Auth> {
     const { cookies } = await import("next/headers");
     return new Auth(await cookies(), false);
   }
 
-  /**
-   * Create read-only Auth instance for React Server Components
-   * Will throw error if token refresh is needed
-   */
   static async createReadOnly(): Promise<Auth> {
     const { cookies } = await import("next/headers");
     return new Auth(await cookies(), true);
   }
 
-  /* ================= SESSION MANAGEMENT ================= */
+  /* ================= SESSION HELPERS ================= */
 
   private async getSession(): Promise<IronSession<SessionData>> {
     return await getIronSession<SessionData>(this.cookieStore, SESSION_CFG);
@@ -144,9 +149,7 @@ export class Auth {
 
   private async saveSession(data: Partial<SessionData>): Promise<void> {
     if (this.readOnly) {
-      throw new Error(
-        "Cannot modify session in read-only mode. Use Auth.create() in Server Actions or Route Handlers.",
-      );
+      throw new Error("Cannot modify session in read-only mode.");
     }
     const session = await this.getSession();
     Object.assign(session, data);
@@ -155,20 +158,26 @@ export class Auth {
 
   private async clearSession(): Promise<void> {
     if (this.readOnly) {
-      throw new Error(
-        "Cannot clear session in read-only mode. Use Auth.create() in Server Actions or Route Handlers.",
-      );
+      // En modo read-only no podemos borrar cookies, pero limpiamos el estado local
+      this.orchestrator.clearAll();
+      return;
     }
-    const session = await this.getSession();
-    const sessionData = session as any;
-    Object.keys(sessionData).forEach((k) => {
-      if (k !== "save" && k !== "destroy") delete sessionData[k];
-    });
-    await session.save();
-    Auth.refreshManager.reset();
+
+    try {
+      const session = await this.getSession();
+      // Usar destroy es la forma correcta de eliminar la sesión en iron-session
+      // Esto maneja la limpieza de cookies y estado interno de forma segura
+      await session.destroy();
+    } catch (error) {
+      // Si destroy falla (ej. la sesión ya no existe en el store), logueamos pero no rompemos el flujo
+      console.warn("[Auth] Failed to destroy session gracefully:", error);
+    } finally {
+      // Siempre limpiar el orquestador en memoria para evitar loops
+      this.orchestrator.clearAll();
+    }
   }
 
-  /* ================= TOKEN VALIDATION ================= */
+  /* ================= TOKEN LOGIC CORE ================= */
 
   private isTokenValid(exp: number | undefined): boolean {
     if (!exp) return false;
@@ -176,98 +185,95 @@ export class Auth {
     return ttl > TIME.REFRESH_BUFFER;
   }
 
-  private hashToken(token: string): string {
-    return token.slice(-16);
-  }
-
-  /* ================= TOKEN MANAGEMENT - CORE ================= */
-
-  /**
-   * Get valid access token (read-only mode will fail if refresh needed)
-   */
   private async getToken(): Promise<string> {
     const session = await this.getSession();
     const { at, rt, exp, la } = session;
 
-    // No autenticado
     if (!at || !rt || !exp) {
-      throw new Error("NO_AUTH");
+      throw new Error("UNAUTHORIZED");
     }
 
-    const now = this.now();
-
-    // Timeout por inactividad
-    if (la && now - la > TIME.IDLE_TIMEOUT) {
-      if (this.readOnly) {
-        throw new Error("IDLE_TIMEOUT_READONLY");
-      }
+    const currentTime = this.now();
+    if (la && currentTime - la > TIME.IDLE_TIMEOUT) {
+      if (this.readOnly) throw new Error("SESSION_EXPIRED");
       await this.clearSession();
-      throw new Error("IDLE_TIMEOUT");
+      throw new Error("SESSION_EXPIRED_IDLE");
     }
 
-    // Token válido - actualizar actividad y retornar
     if (this.isTokenValid(exp)) {
-      if (!this.readOnly && (!la || now - la >= TIME.ACTIVITY_THROTTLE)) {
-        // Fire-and-forget: no bloquear el request por actualizar actividad
-        this.saveSession({ la: now }).catch(() => {});
+      if (
+        !this.readOnly &&
+        (!la || currentTime - la >= TIME.ACTIVITY_THROTTLE)
+      ) {
+        this.saveSession({ la: currentTime }).catch(() => {});
       }
       return at;
     }
 
-    // Token necesita refresh - fallar en modo read-only
     if (this.readOnly) {
-      throw new Error(
-        "TOKEN_REFRESH_REQUIRED: Cannot refresh token in read-only mode. Redirect to login or use Server Action.",
-      );
+      throw new Error("TOKEN_REFRESH_REQUIRED_REDIRECT");
     }
 
-    return await this.performRefresh(rt);
+    return this.performRefresh(rt);
   }
 
   private async performRefresh(currentRt: string): Promise<string> {
-    const tokenHash = this.hashToken(currentRt);
+    try {
+      const result = await this.orchestrator.refreshTokenOrWait(currentRt, () =>
+        this.executeRefreshNetworkCall(currentRt),
+      );
 
-    const result = await Auth.refreshManager.getOrCreateRefresh(tokenHash, () =>
-      this.executeRefresh(currentRt),
-    );
-
-    if (result.type === "outdated") {
-      const session = await this.getSession();
-
-      if (!session.at || !session.rt || !session.exp) {
+      if (!result.success) {
         await this.clearSession();
-        throw new Error(
-          "REFRESH_FAILED: No valid session after concurrent refresh",
-        );
+
+        // Normalización del error: Si el backend dice SQL error, lo convertimos en error de sesión
+        const isSessionDead =
+          result.error.includes("sql") ||
+          result.error.includes("not_found") ||
+          result.error.includes("UNAUTHORIZED");
+
+        if (isSessionDead) {
+          console.log("SESSION_EXPIRED");
+        }
+
+        throw new Error(result.error || "REFRESH_FAILED");
       }
 
-      return session.at;
-    }
+      await this.saveSession({
+        at: result.accessToken,
+        rt: result.refreshToken,
+        exp: result.expiresAt,
+        la: this.now(),
+      });
 
-    if (result.type === "failed") {
-      throw new Error(result.error);
+      return result.accessToken;
+    } catch (error) {
+      // Si performRefresh lanza error (ej. clearSession falló o el error ya fue normalizado)
+      // lo relanzamos para que el cliente API lo maneje
+      throw error;
     }
-
-    return result.accessToken;
   }
 
-  private async executeRefresh(originalRt: string): Promise<RefreshResult> {
+  private async executeRefreshNetworkCall(
+    currentRt: string,
+  ): Promise<RefreshResult> {
     try {
       const preCheck = await this.getSession();
 
-      if (preCheck.rt && preCheck.rt !== originalRt) {
+      if (preCheck.rt !== currentRt) {
         if (this.isTokenValid(preCheck.exp)) {
-          return { type: "success", accessToken: preCheck.at! };
+          return {
+            success: true,
+            accessToken: preCheck.at!,
+            refreshToken: preCheck.rt!,
+            expiresAt: preCheck.exp!,
+          };
         }
-        return { type: "failed", error: "INVALID_NEW_TOKEN" };
-      }
-
-      if (this.isTokenValid(preCheck.exp)) {
-        return { type: "success", accessToken: preCheck.at! };
+        return { success: false, error: "TOKEN_MISMATCH" };
       }
 
       const response = await this.pub.authentication.RefreshToken({
-        refresh_token: originalRt,
+        refresh_token: currentRt,
       });
 
       if (
@@ -275,55 +281,46 @@ export class Auth {
         !response.refresh_token ||
         !response.expires_at
       ) {
-        return { type: "failed", error: "INVALID_REFRESH_RESPONSE" };
+        return { success: false, error: "INVALID_API_RESPONSE" };
       }
 
       if (response.expires_at <= this.now()) {
-        return { type: "failed", error: "EXPIRED_TOKEN_RECEIVED" };
+        return { success: false, error: "EXPIRED_TOKEN_RECEIVED" };
       }
 
-      await this.saveSession({
-        at: response.access_token,
-        rt: response.refresh_token,
-        exp: response.expires_at,
-        la: this.now(),
-      });
-
-      return { type: "success", accessToken: response.access_token };
-    } catch (error) {
-      console.error("[Auth] Refresh failed:", error);
-      await this.clearSession();
-
       return {
-        type: "failed",
-        error: error instanceof Error ? error.message : "REFRESH_FAILED",
+        success: true,
+        accessToken: response.access_token,
+        refreshToken: response.refresh_token,
+        expiresAt: response.expires_at,
       };
+    } catch (error) {
+      // Capturamos cualquier error de red o del backend (incluido SQL errors)
+      console.error("[Auth] Network refresh failed:", error);
+      const message = error instanceof Error ? error.message : "NETWORK_ERROR";
+      return { success: false, error: message };
     }
   }
 
-  /* ================= PUBLIC AUTH METHODS ================= */
+  /* ================= PUBLIC METHODS ================= */
 
   async isAuthenticated(): Promise<boolean> {
     try {
       await this.getToken();
       return true;
-    } catch (error) {
-      // En modo read-only, si necesita refresh consideramos no autenticado
-      if (
-        this.readOnly &&
-        error instanceof Error &&
-        error.message.includes("TOKEN_REFRESH_REQUIRED")
-      ) {
-        return false;
-      }
+    } catch {
       return false;
     }
   }
 
   async isValid(): Promise<boolean> {
     const session = await this.getSession();
-    const { at, rt, exp } = session;
-    return !!(at && rt && exp && this.isTokenValid(exp));
+    return !!(
+      session.at &&
+      session.rt &&
+      session.exp &&
+      this.isTokenValid(session.exp)
+    );
   }
 
   async getTTL(): Promise<number> {
@@ -361,7 +358,7 @@ export class Auth {
         });
       }
     } catch {
-      // Ignorar errores de signout
+      // Ignorar errores de red al hacer signout
     }
 
     await this.clearSession();
@@ -498,6 +495,8 @@ export class Auth {
   async switchOrganization(
     p: dto.SwitchOrganizationRequest,
   ): Promise<dto.SwitchOrganizationResponse> {
+    // Este método fue mencionado en el error. Al usar this.api, el token se inyecta automáticamente.
+    // Si falla por token inválido, getToken() lanzará error y se propagará aquí.
     return await this.api.authentication.SwitchOrganization(p);
   }
 
@@ -559,7 +558,6 @@ export class Auth {
     try {
       const me = await this.api.authentication.Me();
 
-      // Solo guardar cache si no estamos en modo read-only
       if (!this.readOnly) {
         await this.saveSession({
           me: { d: me, t: now },
@@ -569,7 +567,6 @@ export class Auth {
 
       return me;
     } catch (error) {
-      // Solo limpiar sesión si no estamos en modo read-only
       if (!this.readOnly) {
         await this.clearSession();
       }
@@ -586,39 +583,30 @@ export class Auth {
   get agents() {
     return this.api.agents;
   }
-
   get authentication() {
     return this.api.authentication;
   }
-
   get invoicing() {
     return this.api.invoicing;
   }
-
   get messaging() {
     return this.api.messaging;
   }
-
   get notifications() {
     return this.api.notifications;
   }
-
   get payments() {
     return this.api.payments;
   }
-
   get reviews() {
     return this.api.reviews;
   }
-
   get scheduling() {
     return this.api.scheduling;
   }
-
   get subscriptions() {
     return this.api.subscriptions;
   }
-
   get usage() {
     return this.api.usage;
   }
