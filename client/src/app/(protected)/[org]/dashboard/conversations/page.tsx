@@ -10,6 +10,7 @@ import {
 } from "@/components/ui/empty";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { ConversationList } from "@/containers/conversation-list";
 import { MessageCircle, Plus, Search } from "lucide-react";
 
 export default function ConversationsPage() {
@@ -32,16 +33,7 @@ export default function ConversationsPage() {
 
         {/* Scrollable list */}
         <ScrollArea className="flex-1">
-          <div className="flex flex-col h-80 md:h-16">
-            {Array.from({ length: 48 }).map((_, i) => (
-              <div
-                key={i}
-                className="p-4 border-b cursor-pointer hover:bg-muted/50"
-              >
-                Title
-              </div>
-            ))}
-          </div>
+          <ConversationList conversations={[]} />
         </ScrollArea>
       </div>
 
