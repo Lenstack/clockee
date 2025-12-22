@@ -147,21 +147,38 @@ export class Auth {
     if (exp - now <= TIME.REFRESH) {
       try {
         await this.refresh(rt);
-      } catch {
-        // Refresh failed, check if token is still usable
+        // Re-read session after refresh - it may have been updated
+        if (!this.s.at || !this.s.rt || !this.s.exp) {
+          throw new Error("REFRESH_FAILED");
+        }
+        // Verify the refreshed token is valid
+        if (this.s.exp <= this.now()) {
+          await this.wipe();
+          throw new Error("TOKEN_EXPIRED");
+        }
+      } catch (error) {
+        // Refresh failed, check if original token is still usable
+        const currentExp = this.s.exp;
         if (
           !this.s.at ||
           !this.s.rt ||
-          !this.s.exp ||
-          this.s.exp <= this.now()
+          !currentExp ||
+          currentExp <= this.now()
         ) {
           await this.wipe();
           throw new Error("TOKEN_EXPIRED");
         }
-        // Token still valid, continue
+        // Original token still valid, continue with it
       }
     }
 
+    // Update activity timestamp (throttled)
+    const currentTime = this.now();
+    if (!this.s.la || currentTime - this.s.la >= TIME.TOUCH) {
+      await this.set({ la: currentTime });
+    }
+
+    // Return current token (may be refreshed or original)
     return this.s.at!;
   }
 
@@ -179,6 +196,14 @@ export class Auth {
 
       // Check 1: Token changed by another instance
       if (currentRt !== rt) {
+        // Verify the new token is valid
+        if (!this.s.at || !currentExp || currentExp <= now) {
+          // New token is invalid, try refreshing anyway
+          return await this.pub.authentication.RefreshToken({
+            refresh_token: rt,
+          });
+        }
+        // Return current valid token
         return {
           access_token: this.s.at!,
           refresh_token: this.s.rt!,
@@ -201,15 +226,28 @@ export class Auth {
       });
     });
 
-    // Only update if our token is still current
-    const finalRt = this.s.rt;
-    if (finalRt === rt || !finalRt) {
+    // Only update if our token hasn't been superseded by a newer version
+    const currentVersion = this.s.v || 0;
+    const currentRt = this.s.rt;
+
+    // Update if: original token is still current OR session is empty/invalid
+    if (currentRt === rt || !currentRt || !this.s.exp) {
       await this.set({
         at: res.access_token,
         rt: res.refresh_token,
         exp: res.expires_at,
         la: this.now(),
-        v: (this.s.v || 0) + 1,
+        v: currentVersion + 1,
+      });
+    }
+    // If token changed but is older (version check), update anyway
+    else if (this.s.exp && this.s.exp < res.expires_at) {
+      await this.set({
+        at: res.access_token,
+        rt: res.refresh_token,
+        exp: res.expires_at,
+        la: this.now(),
+        v: currentVersion + 1,
       });
     }
   }
