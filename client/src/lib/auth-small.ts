@@ -46,12 +46,6 @@ interface Session {
   me?: { d: dto.MeResponse; t: number }; // user cache
 }
 
-interface TokenResponse {
-  access_token: string;
-  refresh_token: string;
-  expires_at: number;
-}
-
 /* ============================================================================
  * AUTH CLASS - Simplified
  * ========================================================================== */
