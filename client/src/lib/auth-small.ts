@@ -44,6 +44,8 @@ interface Session {
   la?: number; // last_activity (unix sec)
   uid?: string; // user_id
   me?: { d: dto.MeResponse; t: number }; // user cache
+  refreshing?: boolean; // is refreshing
+  refreshed_at?: number; // last refreshed_at (unix sec)
 }
 
 /* ============================================================================
