@@ -202,26 +202,6 @@ export class Auth {
     });
   }
 
-  /* ================= Client Factory ================= */
-
-  /**
-   * Get authenticated API client
-   */
-  private async getAuthClient(): Promise<Client> {
-    return new Client(CFG.API_URL, {
-      auth: async () => this.getToken(),
-    });
-  }
-
-  /**
-   * Get public API client (no auth)
-   */
-  private getPublicClient(): Client {
-    return new Client(CFG.API_URL, {});
-  }
-
-  /* ================= Public API ================= */
-
   async isAuthenticated(): Promise<boolean> {
     try {
       await this.getToken();
