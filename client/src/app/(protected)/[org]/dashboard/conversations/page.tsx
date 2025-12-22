@@ -33,7 +33,38 @@ export default function ConversationsPage() {
 
         {/* Scrollable list */}
         <ScrollArea className="flex-1">
-          <ConversationList conversations={[]} />
+          <ConversationList
+            conversations={[
+              {
+                id: "1",
+                title: "Conversation 1",
+                lastMessage: "Hello",
+                lastMessageAt: new Date(),
+                participants: [
+                  {
+                    id: "1",
+                    name: "John Doe",
+                    email: "john.doe@example.com",
+                    avatarUrl: "https://example.com/avatar.jpg",
+                  },
+                ],
+              },
+              {
+                id: "2",
+                title: "Conversation 2",
+                lastMessage: "Hi",
+                lastMessageAt: new Date(),
+                participants: [
+                  {
+                    id: "2",
+                    name: "Jane Doe",
+                    email: "jane.doe@example.com",
+                    avatarUrl: "https://example.com/avatar.jpg",
+                  },
+                ],
+              },
+            ]}
+          />
         </ScrollArea>
       </div>
 

@@ -104,7 +104,7 @@ type RefreshResult =
   | { type: "failed"; error: string };
 
 /* ============================================================================
- * AUTH CLASS - Production Ready
+ * AUTH CLASS - Production Ready with Cookie Safety
  * ========================================================================== */
 export class Auth {
   private cookieStore: Awaited<
@@ -175,13 +175,40 @@ export class Auth {
   /* ================= TOKEN MANAGEMENT - CORE ================= */
 
   /**
-   * Obtiene un access token válido
-   * - Verifica validez con buffer de seguridad
-   * - Hace refresh si necesario (deduplicado, sin race conditions)
-   * - Maneja inactividad
-   * - Sign out silencioso si refresh falla
+   * Obtiene un access token válido - READ ONLY VERSION
+   * Solo lee, no modifica cookies durante el render
    */
   private async getToken(): Promise<string> {
+    const session = await this.getSession();
+    const { at, rt, exp, la } = session;
+
+    // No autenticado
+    if (!at || !rt || !exp) {
+      throw new Error("NO_AUTH");
+    }
+
+    const now = this.now();
+
+    // Timeout por inactividad
+    if (la && now - la > TIME.IDLE_TIMEOUT) {
+      throw new Error("IDLE_TIMEOUT");
+    }
+
+    // Token válido - NO actualizar actividad aquí (solo lectura)
+    if (this.isTokenValid(exp)) {
+      return at;
+    }
+
+    // Token necesita refresh - THROW ERROR instead of refreshing
+    // El refresh debe hacerse en un Server Action o Route Handler
+    throw new Error("TOKEN_EXPIRED");
+  }
+
+  /**
+   * Versión WRITE de getToken - solo para Server Actions/Route Handlers
+   * Esta versión SÍ puede modificar cookies
+   */
+  private async getTokenWithRefresh(): Promise<string> {
     const session = await this.getSession();
     const { at, rt, exp, la } = session;
 
@@ -568,9 +595,9 @@ export class Auth {
       });
 
       return me;
-    } catch {
-      await this.clearSession();
-      return null;
+    } catch (error) {
+      // NO llamar clearSession aquí - solo throw
+      throw error;
     }
   }
 
