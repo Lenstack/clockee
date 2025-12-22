@@ -3,6 +3,7 @@
 import { Auth } from "@/lib/auth-small";
 import { dto } from "@/generated/client";
 import { redirect } from "next/navigation";
+import { PUBLIC_ROUTES } from "@/constants/routes";
 
 /* ============================================================================
  * Authentication
@@ -21,7 +22,7 @@ export async function signUpAction(params: dto.SignUpRequest) {
 export async function signOutAction() {
   const auth = await Auth.create();
   await auth.signOut();
-  redirect("/sign-in");
+  redirect(PUBLIC_ROUTES.SIGN_IN);
 }
 
 export async function verifyMagicLinkAction(token: string) {
