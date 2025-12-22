@@ -17,6 +17,7 @@ const TIME = {
   IDLE: 7200, // 2hr idle timeout
   CACHE: 86400, // 24hr user cache
   TOUCH: 60, // 1min activity throttle
+  LOCK_CACHE: 3000, // 3s lock result cache
 } as const;
 
 if (!CFG.SECRET || CFG.SECRET.length < 32) {
@@ -48,10 +49,46 @@ interface Session {
   me?: { d: dto.MeResponse; t: number }; // user cache
 }
 
-type AuthRes =
-  | dto.SignInResponse
-  | dto.MagicLinkVerifyResponse
-  | dto.SignInSocialCallbackResponse;
+// ✅ Type-safe token response - ensures all auth endpoints return consistent structure
+interface TokenResponse {
+  access_token: string;
+  refresh_token: string;
+  expires_at: number;
+}
+
+// ✅ Structured error handling for better observability and debugging
+enum AuthErrorCode {
+  NO_AUTH = "NO_AUTH",
+  IDLE_TIMEOUT = "IDLE_TIMEOUT",
+  REFRESH_FAILED = "REFRESH_FAILED",
+  NETWORK_ERROR = "NETWORK_ERROR",
+  INVALID_SESSION = "INVALID_SESSION",
+}
+
+class AuthError extends Error {
+  constructor(
+    public code: AuthErrorCode,
+    message: string,
+    public cause?: unknown,
+  ) {
+    super(message);
+    this.name = "AuthError";
+  }
+}
+
+// ✅ Logger interface for dependency injection and testability
+interface Logger {
+  error(msg: string, meta?: Record<string, unknown>): void;
+  warn(msg: string, meta?: Record<string, unknown>): void;
+  info(msg: string, meta?: Record<string, unknown>): void;
+}
+
+// Default console logger
+const defaultLogger: Logger = {
+  error: (msg, meta) => console.error(`[Auth Error] ${msg}`, meta),
+  warn: (msg, meta) => console.warn(`[Auth Warn] ${msg}`, meta),
+  info: (msg, meta) => console.info(`[Auth Info] ${msg}`, meta),
+};
 
 /* ============================================================================
  * GLOBAL REFRESH LOCK - Prevents duplicate refresh across all instances
@@ -59,12 +96,14 @@ type AuthRes =
 const RefreshLock = (() => {
   const locks = new Map<
     string,
-    { promise: Promise<AuthRes>; result?: AuthRes }
+    { promise: Promise<TokenResponse>; result?: TokenResponse }
   >();
 
   return {
-    async run(key: string, fn: () => Promise<AuthRes>): Promise<AuthRes> {
-      // Check if lock exists
+    async run(
+      key: string,
+      fn: () => Promise<TokenResponse>,
+    ): Promise<TokenResponse> {
       const existing = locks.get(key);
       if (existing) {
         // If result is cached, return immediately
@@ -74,19 +113,19 @@ const RefreshLock = (() => {
       }
 
       // Create new lock entry
-      const entry: { promise: Promise<AuthRes>; result?: AuthRes } = {
-        promise: Promise.resolve().then(() => fn()),
-      };
+      const entry: { promise: Promise<TokenResponse>; result?: TokenResponse } =
+        {
+          promise: Promise.resolve().then(() => fn()),
+        };
 
       locks.set(key, entry);
 
       try {
-        // Execute and cache result
         const result = await entry.promise;
         entry.result = result;
 
-        // Keep result cached for 3 seconds to prevent immediate duplicates
-        setTimeout(() => locks.delete(key), 3000);
+        // Keep result cached to prevent immediate duplicates
+        setTimeout(() => locks.delete(key), TIME.LOCK_CACHE);
 
         return result;
       } catch (err) {
@@ -106,10 +145,17 @@ export class Auth {
   private save: () => Promise<void>;
   private api: Client;
   private pub: Client;
+  private logger: Logger;
 
-  private constructor(s: Session, save: () => Promise<void>, url: string) {
+  private constructor(
+    s: Session,
+    save: () => Promise<void>,
+    url: string,
+    logger: Logger = defaultLogger,
+  ) {
     this.s = s;
     this.save = save;
+    this.logger = logger;
     this.api = new Client(url, { auth: async () => this.getToken() });
     this.pub = new Client(url, {});
   }
@@ -117,10 +163,10 @@ export class Auth {
   private now = () => Math.floor(Date.now() / 1000);
   private hash = (s: string) => createHash("sha256").update(s).digest("hex");
 
-  static async create(): Promise<Auth> {
+  static async create(logger?: Logger): Promise<Auth> {
     const { cookies } = await import("next/headers");
     const session = await getIronSession<Session>(await cookies(), SESSION_CFG);
-    return new Auth(session, () => session.save(), CFG.API_URL);
+    return new Auth(session, () => session.save(), CFG.API_URL, logger);
   }
 
   /* ================= CORE: Token Management ================= */
@@ -133,28 +179,44 @@ export class Auth {
     const { at, rt, exp, la } = this.s;
 
     // Guard: No auth
-    if (!at || !rt || !exp) throw new Error("NO_AUTH");
+    if (!at || !rt || !exp) {
+      this.logger.warn("getToken: No authentication credentials");
+      throw new AuthError(AuthErrorCode.NO_AUTH, "Not authenticated");
+    }
 
     const now = this.now();
 
     // Guard: Idle timeout
     if (la && now - la > TIME.IDLE) {
+      this.logger.info("getToken: Idle timeout exceeded", {
+        lastActivity: la,
+        idleTime: now - la,
+      });
       await this.wipe();
-      throw new Error("IDLE_TIMEOUT");
+      throw new AuthError(AuthErrorCode.IDLE_TIMEOUT, "Session timed out");
     }
 
     // Check if token needs refresh (5min before expiry)
     if (exp - now <= TIME.REFRESH) {
       try {
         await this.refresh(rt);
-      } catch {
-        // Refresh failed (invalid refresh token), silently sign out
+      } catch (err) {
+        this.logger.error("getToken: Refresh failed", {
+          error: err instanceof Error ? err.message : String(err),
+          tokenExpiry: exp,
+        });
+
+        // Refresh failed - wipe session and throw
         await this.wipe();
-        throw new Error("NO_AUTH");
+        throw new AuthError(
+          AuthErrorCode.REFRESH_FAILED,
+          "Failed to refresh authentication",
+          err,
+        );
       }
     }
 
-    // Update activity timestamp (throttled to avoid too many writes)
+    // Update activity timestamp (throttled to avoid excessive writes)
     const currentTime = this.now();
     if (!this.s.la || currentTime - this.s.la >= TIME.TOUCH) {
       await this.set({ la: currentTime });
@@ -165,66 +227,121 @@ export class Auth {
 
   /**
    * Refresh token with global lock (prevents race conditions)
+   *
+   * ✅ FIXED: Now properly handles the case where another instance refreshes
+   * the token while this instance is waiting for the lock.
    */
-  private async refresh(rt: string): Promise<void> {
+  private async refresh(originalRt: string): Promise<void> {
+    const now = this.now();
+
     // IMPORTANT: Pre-check BEFORE acquiring lock
     // Another instance might have already refreshed
     const preCheckRt = this.s.rt;
     const preCheckExp = this.s.exp;
-    const now = this.now();
 
-    // Token already changed, another instance refreshed it
-    if (preCheckRt !== rt) {
+    // Token already changed - another instance refreshed it
+    if (preCheckRt !== originalRt) {
+      this.logger.info("refresh: Token already refreshed by another instance", {
+        version: this.s.v,
+      });
       return;
     }
 
-    // Token is fresh now, no need to refresh
+    // Token is fresh now - no need to refresh
     if (preCheckExp && preCheckExp - now > TIME.REFRESH) {
+      this.logger.info("refresh: Token is still fresh", {
+        ttl: preCheckExp - now,
+      });
       return;
     }
 
-    const key = this.hash(rt);
+    const key = this.hash(originalRt);
 
-    const res = await RefreshLock.run(key, async () => {
+    // ✅ FIX: Lock now returns the actual refreshed tokens
+    const freshTokens = await RefreshLock.run(key, async () => {
       // Double-check after acquiring lock
       const currentRt = this.s.rt;
       const currentExp = this.s.exp;
       const now = this.now();
 
       // Check 1: Token already changed (another instance refreshed it)
-      if (currentRt !== rt) {
+      if (currentRt !== originalRt) {
+        this.logger.info(
+          "refresh: Inside lock - token already changed, returning current tokens",
+          { version: this.s.v },
+        );
+
+        // ✅ Return current valid tokens instead of making API call
         return {
           access_token: this.s.at!,
           refresh_token: this.s.rt!,
           expires_at: this.s.exp!,
-        } as AuthRes;
+        };
       }
 
       // Check 2: Token is fresh now (another instance just refreshed)
       if (currentExp && currentExp - now > TIME.REFRESH) {
+        this.logger.info(
+          "refresh: Inside lock - token is fresh, returning current tokens",
+          { ttl: currentExp - now },
+        );
+
         return {
           access_token: this.s.at!,
           refresh_token: this.s.rt!,
           expires_at: this.s.exp!,
-        } as AuthRes;
+        };
       }
 
       // Perform actual API call to refresh
-      return await this.pub.authentication.RefreshToken({
-        refresh_token: rt,
-      });
+      this.logger.info("refresh: Performing token refresh API call");
+
+      try {
+        const response = await this.pub.authentication.RefreshToken({
+          refresh_token: originalRt,
+        });
+
+        // ✅ Type assertion with validation
+        if (
+          !response.access_token ||
+          !response.refresh_token ||
+          !response.expires_at
+        ) {
+          throw new Error("Invalid token response structure");
+        }
+
+        return {
+          access_token: response.access_token,
+          refresh_token: response.refresh_token,
+          expires_at: response.expires_at,
+        };
+      } catch (err) {
+        this.logger.error("refresh: API call failed", {
+          error: err instanceof Error ? err.message : String(err),
+        });
+        throw new AuthError(
+          AuthErrorCode.NETWORK_ERROR,
+          "Token refresh API call failed",
+          err,
+        );
+      }
     });
 
-    // Only update if our token is still current
-    if (this.s.rt === rt) {
-      await this.set({
-        at: res.access_token,
-        rt: res.refresh_token,
-        exp: res.expires_at,
-        la: this.now(),
-        v: (this.s.v || 0) + 1,
-      });
-    }
+    // ✅ FIX: Always update with fresh tokens from lock
+    // This ensures that even if another instance did the refresh,
+    // we still get and store the latest tokens
+    await this.set({
+      at: freshTokens.access_token,
+      rt: freshTokens.refresh_token,
+      exp: freshTokens.expires_at,
+      la: this.now(),
+      v: (this.s.v || 0) + 1,
+    });
+
+    this.logger.info("refresh: Successfully updated session", {
+      version: this.s.v,
+      newExpiry: freshTokens.expires_at,
+    });
   }
 
   /* ================= Helpers ================= */
@@ -235,13 +352,26 @@ export class Auth {
   }
 
   private async wipe(): Promise<void> {
+    this.logger.info("wipe: Clearing session", { version: this.s.v });
     Object.keys(this.s).forEach((k) => delete (this.s as any)[k]);
     try {
       await this.save();
-    } catch {}
+    } catch (err) {
+      this.logger.error("wipe: Failed to save cleared session", { error: err });
+    }
   }
 
-  private async store(res: AuthRes): Promise<void> {
+  /**
+   * ✅ Type-safe token storage with validation
+   */
+  private async store(res: TokenResponse): Promise<void> {
+    if (!res.access_token || !res.refresh_token || !res.expires_at) {
+      throw new AuthError(
+        AuthErrorCode.INVALID_SESSION,
+        "Invalid token response structure",
+      );
+    }
+
     await this.set({
       at: res.access_token,
       rt: res.refresh_token,
@@ -251,13 +381,37 @@ export class Auth {
     });
   }
 
+  /**
+   * ✅ Helper to extract tokens from various auth response types
+   */
+  private extractTokens(
+    res:
+      | dto.SignInResponse
+      | dto.MagicLinkVerifyResponse
+      | dto.SignInSocialCallbackResponse,
+  ): TokenResponse {
+    if (!res.access_token || !res.refresh_token || !res.expires_at) {
+      throw new AuthError(
+        AuthErrorCode.INVALID_SESSION,
+        "Auth response missing required token fields",
+      );
+    }
+
+    return {
+      access_token: res.access_token,
+      refresh_token: res.refresh_token,
+      expires_at: res.expires_at,
+    };
+  }
+
   /* ================= Public API ================= */
 
   async authed(): Promise<boolean> {
     try {
       await this.getToken();
       return true;
-    } catch {
+    } catch (err) {
+      // Don't log here - getToken already logs
       return false;
     }
   }
@@ -286,7 +440,7 @@ export class Auth {
   async signIn(p: dto.SignInRequest): Promise<dto.SignInResponse> {
     await this.wipe();
     const res = await this.pub.authentication.SignIn(p);
-    await this.store(res);
+    await this.store(this.extractTokens(res));
     return res;
   }
 
@@ -301,7 +455,9 @@ export class Auth {
           refresh_token: rt,
         });
       }
-    } catch {}
+    } catch (err) {
+      this.logger.warn("signOut: API call failed", { error: err });
+    }
     await this.wipe();
   }
 
@@ -313,7 +469,7 @@ export class Auth {
   async verifyMagicLink(token: string): Promise<dto.MagicLinkVerifyResponse> {
     await this.wipe();
     const res = await this.pub.authentication.MagicLinkVerify({ token });
-    await this.store(res);
+    await this.store(this.extractTokens(res));
     return res;
   }
 
@@ -328,7 +484,7 @@ export class Auth {
   ): Promise<dto.SignInSocialCallbackResponse> {
     await this.wipe();
     const res = await this.pub.authentication.SignInSocialCallback(provider, p);
-    await this.store(res);
+    await this.store(this.extractTokens(res));
     return res;
   }
 
@@ -435,7 +591,8 @@ export class Auth {
         uid: me.session.user?.id,
       });
       return me;
-    } catch {
+    } catch (err) {
+      this.logger.error("getUser: Failed to fetch user data", { error: err });
       await this.wipe();
       return null;
     }
