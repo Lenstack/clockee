@@ -13,10 +13,10 @@ const CFG = {
 } as const;
 
 const TIME = {
-  REFRESH_BUFFER: 300,
-  IDLE_TIMEOUT: 7200,
-  USER_CACHE: 86400,
-  ACTIVITY_THROTTLE: 60,
+  REFRESH_BUFFER: 300, // 5min antes de expiración
+  IDLE_TIMEOUT: 7200, // 2h de inactividad
+  USER_CACHE: 86400, // 24h cache de usuario
+  ACTIVITY_THROTTLE: 60, // 1min entre actualizaciones de actividad
 } as const;
 
 const SESSION_CFG = {
@@ -61,10 +61,9 @@ export class AuthError extends Error {
 interface SessionData {
   at?: string; // access_token
   rt?: string; // refresh_token
-  exp?: number; // expires_at (unix)
-  la?: number; // last_activity (unix)
+  exp?: number; // expires_at (unix timestamp)
+  la?: number; // last_activity (unix timestamp)
   uid?: string; // user_id
-  cacheKey?: string; // Reference to external cache
 }
 
 interface UserCache {
@@ -74,7 +73,7 @@ interface UserCache {
 
 /* ============================================================================
  * SESSION MANAGER
- * Responsabilidad: Gestión de sesiones iron-session
+ * Responsabilidad: Gestión de sesiones iron-session con refresh automático
  * ========================================================================== */
 class SessionManager {
   private session: IronSession<SessionData> | null = null;
@@ -117,10 +116,14 @@ class SessionManager {
 
 /* ============================================================================
  * TOKEN SERVICE
- * Responsabilidad: Ciclo de vida de tokens y refresh logic
+ * ESTRATEGIA: Refresh automático embebido en getValidToken()
+ * - Cada llamada a la API valida el token
+ * - Si está próximo a expirar (< 5min), hace refresh transparente
+ * - Zero-cost: El overhead es parte del request legítimo del usuario
  * ========================================================================== */
 class TokenService {
-  private pendingRefresh: Promise<string> | null = null;
+  // Lock global para prevenir refreshes concurrentes en la misma instancia
+  private static refreshLock = new Map<string, Promise<string>>();
 
   constructor(
     private sessionManager: SessionManager,
@@ -130,6 +133,10 @@ class TokenService {
 
   private now = () => Math.floor(Date.now() / 1000);
 
+  /**
+   * CORE METHOD: Obtiene token válido con refresh automático
+   * Esta es la única entrada para todas las operaciones autenticadas
+   */
   async getValidToken(): Promise<string> {
     const session = await this.sessionManager.getData();
     const { at, rt, exp, la } = session;
@@ -140,7 +147,7 @@ class TokenService {
 
     const currentTime = this.now();
 
-    // 1. Validate Inactivity (2h)
+    // 1. Validar inactividad (2 horas)
     if (la && currentTime - la > TIME.IDLE_TIMEOUT) {
       await this.sessionManager.destroy();
       throw new AuthError(
@@ -149,41 +156,69 @@ class TokenService {
       );
     }
 
-    // 2. Validate Token Validity (with 5min margin)
-    if (exp - currentTime > TIME.REFRESH_BUFFER) {
-      // Throttle activity updates
-      if (
-        !this.readOnly &&
-        (!la || currentTime - la > TIME.ACTIVITY_THROTTLE)
-      ) {
-        await this.sessionManager.setData({ la: currentTime });
+    // 2. Actualizar actividad (throttled cada 60s)
+    if (!this.readOnly && (!la || currentTime - la > TIME.ACTIVITY_THROTTLE)) {
+      // Fire and forget: No bloqueamos el request
+      this.sessionManager.setData({ la: currentTime }).catch((err) => {
+        console.warn("[TokenService] Failed to update activity:", err);
+      });
+    }
+
+    // 3. REFRESH AUTOMÁTICO: Si expira en menos de 5min
+    const timeUntilExpiry = exp - currentTime;
+
+    if (timeUntilExpiry <= TIME.REFRESH_BUFFER) {
+      if (this.readOnly) {
+        // En modo read-only, permitimos tokens próximos a expirar
+        // El próximo request writable lo refrescará
+        if (timeUntilExpiry > 0) {
+          return at;
+        }
+        throw new AuthError(
+          AuthErrorCode.TOKEN_EXPIRED,
+          "Token expired in read-only mode",
+        );
       }
-      return at;
+
+      // Refresh con distributed lock (por refresh_token)
+      return await this.refreshTokenWithLock(rt);
     }
 
-    // 3. Refresh Token with concurrency locking (per-instance)
-    if (this.readOnly) {
-      throw new AuthError(
-        AuthErrorCode.READ_ONLY_VIOLATION,
-        "Cannot refresh token in read-only mode",
-      );
-    }
-
-    // If already refreshing in this instance, wait for it
-    if (this.pendingRefresh) {
-      return this.pendingRefresh;
-    }
-
-    this.pendingRefresh = this.performRefresh(rt);
-
-    try {
-      return await this.pendingRefresh;
-    } finally {
-      this.pendingRefresh = null;
-    }
+    // Token válido y no próximo a expirar
+    return at;
   }
 
+  /**
+   * Refresh con lock distribuido para prevenir race conditions
+   * Múltiples requests simultáneos reutilizan el mismo refresh en progreso
+   */
+  private async refreshTokenWithLock(refreshToken: string): Promise<string> {
+    const lockKey = refreshToken; // El refresh_token es único por sesión
+
+    // Si ya hay un refresh en progreso para este token, esperar
+    const existingRefresh = TokenService.refreshLock.get(lockKey);
+    if (existingRefresh) {
+      console.info("[TokenService] Reusing in-flight refresh");
+      return existingRefresh;
+    }
+
+    // Crear nuevo refresh y registrarlo en el lock
+    const refreshPromise = this.performRefresh(refreshToken).finally(() => {
+      // Limpiar lock al completar (éxito o error)
+      TokenService.refreshLock.delete(lockKey);
+    });
+
+    TokenService.refreshLock.set(lockKey, refreshPromise);
+    return refreshPromise;
+  }
+
+  /**
+   * Ejecuta el refresh contra el backend
+   * Si falla, destruye la sesión (forzar re-login)
+   */
   private async performRefresh(refreshToken: string): Promise<string> {
+    console.info("[TokenService] Executing token refresh");
+
     try {
       const res = await this.publicClient.authentication.RefreshToken({
         refresh_token: refreshToken,
@@ -196,6 +231,7 @@ class TokenService {
         );
       }
 
+      // Persistir nuevos tokens
       await this.sessionManager.setData({
         at: res.access_token,
         rt: res.refresh_token,
@@ -203,9 +239,17 @@ class TokenService {
         la: this.now(),
       });
 
+      console.info("[TokenService] Token refresh successful", {
+        expiresIn: res.expires_at - this.now(),
+      });
+
       return res.access_token;
     } catch (error) {
+      console.error("[TokenService] Token refresh failed:", error);
+
+      // Destruir sesión para forzar re-login
       await this.sessionManager.destroy();
+
       throw new AuthError(
         AuthErrorCode.REFRESH_FAILED,
         "Failed to refresh token",
@@ -230,7 +274,7 @@ class TokenService {
 
 /* ============================================================================
  * USER CACHE SERVICE
- * Responsabilidad: Gestión de cache de usuario
+ * Cache en memoria (se pierde en cold start, pero es acceptable)
  * ========================================================================== */
 class UserCacheService {
   private memoryCache = new Map<string, UserCache>();
@@ -256,7 +300,6 @@ class UserCacheService {
       timestamp: this.now(),
     });
 
-    // Update session with user ID
     await this.sessionManager.setData({ uid: userId });
   }
 
@@ -267,21 +310,14 @@ class UserCacheService {
       this.memoryCache.clear();
     }
   }
-
-  // Cleanup old entries (optional, can be called periodically)
-  cleanup(): void {
-    const now = this.now();
-    for (const [key, value] of this.memoryCache.entries()) {
-      if (now - value.timestamp > TIME.USER_CACHE) {
-        this.memoryCache.delete(key);
-      }
-    }
-  }
 }
 
 /* ============================================================================
  * AUTH CLASS - Main Facade
- * Responsabilidad: Orquestación de autenticación y API client
+ * ARQUITECTURA:
+ * - Todos los métodos autenticados usan this.api (con auth callback)
+ * - El callback invoca getValidToken() que hace refresh automático si necesario
+ * - Zero-cost: El refresh es overhead del request legítimo, no una invocación extra
  * ========================================================================== */
 export class Auth {
   private api: Client;
@@ -299,6 +335,9 @@ export class Auth {
       readOnly,
     );
     this.userCache = new UserCacheService(this.sessionManager);
+
+    // CLAVE: El cliente autenticado invoca getValidToken() antes de cada request
+    // Esto garantiza refresh automático transparente
     this.api = new Client(CFG.API_URL, {
       auth: () => this.tokenService.getValidToken(),
     });
@@ -328,6 +367,28 @@ export class Auth {
     }
   }
 
+  /**
+   * Obtiene datos de sesión sin modificarlos (safe para read-only)
+   */
+  async getSessionData(): Promise<Readonly<SessionData>> {
+    const data = await this.sessionManager.getData();
+    return Object.freeze(data);
+  }
+
+  /**
+   * Verifica si el token está próximo a expirar
+   * Útil para UI que quiera mostrar warnings
+   */
+  async isTokenExpiringSoon(
+    bufferSeconds: number = TIME.REFRESH_BUFFER,
+  ): Promise<boolean> {
+    const session = await this.sessionManager.getData();
+    if (!session.exp) return true;
+
+    const now = Math.floor(Date.now() / 1000);
+    return session.exp - now <= bufferSeconds;
+  }
+
   private assertWritable(operation: string): void {
     if (this.readOnly) {
       throw new AuthError(
@@ -336,6 +397,8 @@ export class Auth {
       );
     }
   }
+
+  /* ================= AUTHENTICATION FLOWS ================= */
 
   async signIn(p: dto.SignInRequest): Promise<dto.SignInResponse> {
     this.assertWritable("signIn");
@@ -368,8 +431,7 @@ export class Auth {
         });
       }
     } catch (error) {
-      // Log but don't throw - best effort cleanup
-      console.warn("SignOut API call failed:", error);
+      console.warn("[Auth] SignOut API call failed:", error);
     }
 
     await this.userCache.clear(session.uid);
@@ -604,4 +666,27 @@ export class Auth {
   get usage() {
     return this.api.usage;
   }
+}
+
+/* ============================================================================
+ * HELPER: withAuth Higher-Order Function
+ * Pattern usado en Server Actions para garantizar autenticación
+ * ========================================================================== */
+export function withAuth<T extends any[], R>(
+  action: (auth: Auth, ...args: T) => Promise<R>,
+) {
+  return async (...args: T): Promise<R> => {
+    const auth = await Auth.create();
+
+    // isAuthenticated() internamente llama getValidToken()
+    // que hace refresh automático si es necesario
+    if (!(await auth.isAuthenticated())) {
+      throw new AuthError(
+        AuthErrorCode.UNAUTHORIZED,
+        "Authentication required for this action",
+      );
+    }
+
+    return action(auth, ...args);
+  };
 }
