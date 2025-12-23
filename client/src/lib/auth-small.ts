@@ -152,7 +152,7 @@ export class Auth {
 
   async signIn(p: dto.SignInRequest): Promise<dto.SignInResponse> {
     const session = await this.getSession();
-    await session.destroy(); // Clear previous trace
+    session.destroy(); // Clear previous trace
 
     const res = await this.pub.authentication.SignIn(p);
 
@@ -183,7 +183,7 @@ export class Auth {
     } catch {
       /* Fail silent */
     }
-    await session.destroy();
+    session.destroy();
     this._session = null;
   }
 
