@@ -236,6 +236,13 @@ func SignIn(ctx context.Context, req *dto.SignInRequest) (*dto.SignInResponse, e
 		}
 	}
 
+	// Reset failed sign_in attempts
+	_, err = databaseManager.Exec(ctx, `
+		SELECT reset_failed_login_count($1)`, user.Id)
+	if err != nil {
+		return nil, errors.New("failed to reset failed attempts: " + err.Error())
+	}
+
 	accessToken, err := jwtManager.GenerateJWT(user.Id, "access", nil)
 	if err != nil {
 		return nil, errors.New("failed to generate access token: " + err.Error())
@@ -244,6 +251,15 @@ func SignIn(ctx context.Context, req *dto.SignInRequest) (*dto.SignInResponse, e
 	if err != nil {
 		return nil, errors.New("failed to generate refresh token: " + err.Error())
 	}
+
+	// Hash refresh token  ua + ip + "clockee_v4_salt"
+	hashedRefreshToken := shared.HashToken(refreshToken)
+	deviceFingerprint := shared.HashToken(ua + ip + secrets.Issuer)
+	jti := uuid.New().String()
+
+	// Create Token Family
+
+	// Create Token Hash
 
 	sessionID := uuid.New().String()
 	session := &entities.Session{
@@ -271,6 +287,8 @@ func SignIn(ctx context.Context, req *dto.SignInRequest) (*dto.SignInResponse, e
 	if err != nil {
 		return nil, errors.New("failed to create session: " + err.Error())
 	}
+
+	// Log Security Event
 
 	// Publish SignIn Notification
 	_, err = shared.IncomingNotificationEventManager.Publish(ctx, &entities.IncomingNotificationEvent{
