@@ -2149,13 +2149,7 @@ RETURNS TRIGGER
 LANGUAGE plpgsql
 AS $$ BEGIN
     IF TG_OP = 'UPDATE' THEN
-        -- Log password changes
-        IF OLD.password IS DISTINCT FROM NEW.password THEN
-            INSERT INTO security_events (user_id, event_type, risk_score, metadata)
-            VALUES (NEW.id, 'password_changed', 30, jsonb_build_object('changed_at', NOW()));
-        END IF;
-
-        -- Log 2FA changes
+        -- Log 2FA changes (esta columna SÍ existe en users)
         IF OLD.two_factor_enabled IS DISTINCT FROM NEW.two_factor_enabled THEN
             INSERT INTO security_events (user_id, event_type, risk_score, metadata)
             VALUES (
@@ -2166,7 +2160,7 @@ AS $$ BEGIN
             );
         END IF;
 
-        -- Log email verification
+        -- Log email verification (esta columna SÍ existe en users)
         IF OLD.email_verified = FALSE AND NEW.email_verified = TRUE THEN
             INSERT INTO security_events (user_id, event_type, risk_score, metadata)
             VALUES (NEW.id, 'email_verified', 0, jsonb_build_object('verified_at', NOW()));
@@ -2176,6 +2170,28 @@ AS $$ BEGIN
     RETURN NEW;
 END;
  $$;
+
+ CREATE OR REPLACE FUNCTION log_account_security_events()
+ RETURNS TRIGGER
+ LANGUAGE plpgsql
+ AS $$ BEGIN
+     IF TG_OP = 'UPDATE' THEN
+         -- Log password changes (esta columna está en accounts)
+         -- IMPORTANTE: Usamos NEW.user_id porque el trigger corre en la tabla accounts
+         IF OLD.password IS DISTINCT FROM NEW.password THEN
+             INSERT INTO security_events (user_id, event_type, risk_score, metadata)
+             VALUES (
+                 NEW.user_id,
+                 'password_changed',
+                 30,
+                 jsonb_build_object('changed_at', NOW())
+             );
+         END IF;
+     END IF;
+
+     RETURN NEW;
+ END;
+  $$;
 
 -- ============================================================================
 -- UTILITY FUNCTIONS (EXISTING)
