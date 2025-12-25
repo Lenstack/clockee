@@ -161,10 +161,21 @@ func SignIn(ctx context.Context, req *dto.SignInRequest) (*dto.SignInResponse, e
 	ua := encore.CurrentRequest().Headers.Get("User-Agent")
 	ip := encore.CurrentRequest().Headers.Get("X-Forwarded-For")
 
+	// Check if user is locked
+	var isLocked bool
+	var lockoutUntil time.Time
+	err := databaseManager.QueryRow(ctx, `
+        SELECT locked_until > NOW() as is_locked, locked_until
+        FROM users WHERE email = $1`, req.Email).Scan(&isLocked, &lockoutUntil)
+
+	if err == nil && isLocked {
+		return nil, errors.New("too many failed attempts, please try again later")
+	}
+
 	// Find user by email
 	var user entities.User
 	var account entities.Account
-	err := databaseManager.QueryRow(ctx, `
+	err = databaseManager.QueryRow(ctx, `
 		SELECT u.id, u.name, u.email, u.email_verified, a.password, u.two_factor_enabled, u.banned
 		FROM users u
 		JOIN accounts a ON u.id = a.user_id
