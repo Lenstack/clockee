@@ -255,7 +255,7 @@ func SignIn(ctx context.Context, req *dto.SignInRequest) (*dto.SignInResponse, e
 	// Hash refresh token  ua + ip + "clockee_v4_salt"
 	hashedRefreshToken := shared.HashToken(refreshToken)
 	deviceFingerprint := shared.HashToken(ua + ip + secrets.Issuer)
-	jti := uuid.New().String()
+	accessTokenJti := uuid.New().String()
 
 	// Create Token Family
 
@@ -267,8 +267,10 @@ func SignIn(ctx context.Context, req *dto.SignInRequest) (*dto.SignInResponse, e
 		UserId:                user.Id,
 		IpAddress:             &ip,
 		UserAgent:             &ua,
-		AccessToken:           accessToken,
-		RefreshToken:          refreshToken,
+		AccessTokenJti:        accessTokenJti,
+		RefreshTokenHash:      hashedRefreshToken,
+		DeviceFingerprint:     &deviceFingerprint,
+		TokenFamily:           "",
 		AccessTokenExpiresAt:  shared.Ptr(time.Now().Add(15 * time.Minute)),
 		RefreshTokenExpiresAt: shared.Ptr(time.Now().Add(30 * 24 * time.Hour)),
 		CreatedAt:             shared.Ptr(time.Now()),
@@ -281,14 +283,21 @@ func SignIn(ctx context.Context, req *dto.SignInRequest) (*dto.SignInResponse, e
 
 	// Insert session in database
 	_, err = databaseManager.Exec(ctx, `
-		INSERT INTO sessions (id, user_id, ip_address, user_agent, access_token, refresh_token, access_token_expires_at, refresh_token_expires_at, created_at, updated_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
-		session.Id, session.UserId, session.IpAddress, session.UserAgent, session.AccessToken, session.RefreshToken, session.AccessTokenExpiresAt, session.RefreshTokenExpiresAt, session.CreatedAt, session.UpdatedAt)
+		INSERT INTO sessions (id, user_id, ip_address, user_agent, access_token_jti, refresh_token_hash, device_fingerprint, token_family, access_token_expires_at, refresh_token_expires_at, created_at, updated_at)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
+		session.Id, session.UserId, session.IpAddress, session.UserAgent, session.AccessTokenJti, session.RefreshTokenHash, session.DeviceFingerprint, session.TokenFamily, session.AccessTokenExpiresAt, session.RefreshTokenExpiresAt, session.CreatedAt, session.UpdatedAt)
 	if err != nil {
 		return nil, errors.New("failed to create session: " + err.Error())
 	}
 
 	// Log Security Event
+	_, err = databaseManager.Exec(ctx, `
+		INSERT INTO security_events (id, user_id, event_type, ip_address, user_agent, device_fingerprint)
+		VALUES ($1, $2, 'login_success', $3, $4, $5)`,
+		uuid.New().String(), session.UserId, session.IpAddress, session.UserAgent, session.DeviceFingerprint)
+	if err != nil {
+		return nil, errors.New("failed to log security event: " + err.Error())
+	}
 
 	// Publish SignIn Notification
 	_, err = shared.IncomingNotificationEventManager.Publish(ctx, &entities.IncomingNotificationEvent{
