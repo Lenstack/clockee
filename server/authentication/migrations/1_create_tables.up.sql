@@ -156,7 +156,6 @@ CREATE INDEX idx_sessions_access_token_jti ON sessions(access_token_jti) WHERE d
 CREATE INDEX idx_sessions_refresh_token_hash ON sessions(refresh_token_hash) WHERE deleted_at IS NULL;
 CREATE INDEX idx_sessions_expires_at ON sessions(refresh_token_expires_at DESC) WHERE deleted_at IS NULL;
 CREATE INDEX idx_sessions_user_ip ON sessions(user_id, ip_address) WHERE deleted_at IS NULL;
-CREATE INDEX idx_sessions_activity ON sessions(last_activity_at DESC) WHERE deleted_at IS NULL;
 CREATE INDEX idx_sessions_token_family ON sessions(token_family) WHERE deleted_at IS NULL;
 CREATE INDEX idx_sessions_device_fingerprint ON sessions(user_id, device_fingerprint) WHERE deleted_at IS NULL;
 
