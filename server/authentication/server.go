@@ -28,6 +28,7 @@ var secrets struct {
 	DiscordClientSecret      string
 	DiscordClientRedirectURL string
 	SigningPrivPEM           string
+	SigningKid               string
 	Issuer                   string
 	Audience                 string
 }
@@ -41,7 +42,7 @@ var (
 	databaseManager = sqldb.NewDatabase("clockee", sqldb.DatabaseConfig{Migrations: "./migrations"})
 	cacheManager    = cache.NewCluster("cache-sessions", cache.ClusterConfig{EvictionPolicy: cache.AllKeysLRU})
 	oauthManager    = shared.NewOAuthClient(shared.OAuthWithProviders(*googleOAuthProvider, *discordOAuthProvider))
-	jwtManager      = shared.NewJWTClient(shared.JWTWithSigningPrivateKeyPEM(secrets.SigningPrivPEM), shared.JWTWithIssuer(secrets.Issuer), shared.JWTWithAudience(secrets.Audience))
+	jwtManager      = shared.NewJWTClient(shared.JWTWithSigningPrivateKeyPEM(secrets.SigningPrivPEM), shared.JWTWithIssuer(secrets.Issuer), shared.JWTWithAudience(secrets.Audience), shared.JWTWithSigningKid(secrets.SigningKid))
 )
 
 var (
@@ -955,8 +956,8 @@ func MagicLinkVerify(ctx context.Context, req *dto.MagicLinkVerifyRequest) (*dto
 		UserId:                user.Id,
 		IpAddress:             &ip,
 		UserAgent:             &ua,
-		AccessToken:           accessToken,
-		RefreshToken:          refreshToken,
+		AccessTokenJti:        accessToken,
+		RefreshTokenHash:      refreshToken,
 		AccessTokenExpiresAt:  shared.Ptr(time.Now().Add(15 * time.Minute)),
 		RefreshTokenExpiresAt: shared.Ptr(time.Now().Add(30 * 24 * time.Hour)),
 		CreatedAt:             shared.Ptr(time.Now()),
@@ -969,7 +970,7 @@ func MagicLinkVerify(ctx context.Context, req *dto.MagicLinkVerifyRequest) (*dto
 	_, err = tx.Exec(ctx, `
 		INSERT INTO sessions (id, user_id, ip_address, user_agent, access_token, refresh_token, access_token_expires_at, refresh_token_expires_at, created_at, updated_at)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
-		session.Id, session.UserId, session.IpAddress, session.UserAgent, session.AccessToken, session.RefreshToken,
+		session.Id, session.UserId, session.IpAddress, session.UserAgent, session.AccessTokenJti, session.RefreshTokenHash,
 		session.AccessTokenExpiresAt, session.RefreshTokenExpiresAt, session.CreatedAt, session.UpdatedAt)
 	if err != nil {
 		return nil, errors.New("failed to create session: " + err.Error())
