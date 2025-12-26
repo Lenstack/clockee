@@ -170,7 +170,7 @@ func SignIn(ctx context.Context, req *dto.SignInRequest) (*dto.SignInResponse, e
         SELECT locked_until > NOW() as is_locked, locked_until
         FROM users WHERE email = $1`, req.Email).Scan(&isLocked, &lockoutUntil)
 	if err == nil && isLocked {
-		record_failed_login(req.Email, net.ParseIP(ip), ua, deviceFingerprint) // Record even lockout attempts
+		record_failed_login(ctx, req.Email, net.ParseIP(ip).String(), ua, deviceFingerprint) // Record even lockout attempts
 		return nil, errors.New("too many failed attempts, please try again later")
 	}
 	// Find user by email
@@ -184,14 +184,14 @@ WHERE u.email = $1 AND a.provider = 'email'`,
 		req.Email).Scan(&user.Id, &user.Name, &user.Email, &user.EmailVerified, &account.Password, &user.TwoFactorEnabled, &user.Banned)
 	if err != nil {
 		if err == sqldb.ErrNoRows {
-			record_failed_login(req.Email, net.ParseIP(ip), ua, deviceFingerprint)
+			record_failed_login(ctx, req.Email, net.ParseIP(ip).String(), ua, deviceFingerprint)
 			return nil, errors.New("invalid email or password")
 		}
 		return nil, errors.New("failed to find user: " + err.Error())
 	}
 	// Verify password
 	if err = shared.ComparePassword(*account.Password, req.Password); err != nil {
-		record_failed_login(req.Email, net.ParseIP(ip), ua, deviceFingerprint)
+		record_failed_login(context.Background(), req.Email, net.ParseIP(ip).String(), ua, deviceFingerprint)
 		return nil, errors.New("invalid email or password")
 	}
 	// Check if user is banned
@@ -2195,4 +2195,70 @@ UPDATE two_factor SET backup_codes = $1, updated_at = $2 WHERE id = $3`,
 		Message:     "backup codes generated successfully",
 		BackupCodes: backupCodes,
 	}, nil
+}
+
+func record_failed_login(ctx context.Context, email string, ip string, ua string, deviceFingerprint string) error {
+	tx, err := databaseManager.Begin(ctx)
+	if err != nil {
+		return errors.New("failed to begin transaction for failed login: " + err.Error())
+	}
+	defer tx.Rollback()
+
+	var userId string
+	var attempts int
+	err = tx.QueryRow(ctx, `SELECT id FROM users WHERE email = $1`, email).Scan(&userId)
+	if err != nil {
+		if err == sqldb.ErrNoRows {
+			// Log attempt without userId
+			_, err = tx.Exec(ctx, `
+INSERT INTO login_attempts (id, email, ip_address, user_agent, device_fingerprint, success, failure_reason, attempted_at, created_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+				uuid.NewString(), email, ip, ua, deviceFingerprint, false, "login_failed_invalid_email", time.Now(), time.Now())
+			if err != nil {
+				return err
+			}
+			return tx.Commit()
+		}
+		return errors.New("failed to find user for failed login: " + err.Error())
+	}
+
+	// Increment attempts
+	_, err = tx.Exec(ctx, `
+UPDATE users SET failed_login_count = failed_login_count + 1, last_failed_login_at = $1, updated_at = $2 WHERE id = $3`,
+		time.Now(), time.Now(), userId)
+	if err != nil {
+		return errors.New("failed to update failed login count: " + err.Error())
+	}
+
+	err = tx.QueryRow(ctx, `SELECT failed_login_count FROM users WHERE id = $1`, userId).Scan(&attempts)
+	if err != nil {
+		return errors.New("failed to get updated attempts: " + err.Error())
+	}
+
+	if attempts >= 5 {
+		_, err = tx.Exec(ctx, `
+UPDATE users SET locked_until = NOW() + INTERVAL '30 minutes', updated_at = NOW() WHERE id = $1`, userId)
+		if err != nil {
+			return errors.New("failed to lock account: " + err.Error())
+		}
+		// Log security event
+		_, err = tx.Exec(ctx, `
+INSERT INTO security_events (id, user_id, event_type, ip_address, user_agent, device_fingerprint, risk_score, created_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+			uuid.NewString(), userId, "account_locked", ip, ua, deviceFingerprint, 90, time.Now())
+		if err != nil {
+			return errors.New("failed to log account locked event: " + err.Error())
+		}
+	}
+
+	// Log login attempt
+	_, err = tx.Exec(ctx, `
+INSERT INTO login_attempts (id, email, ip_address, user_agent, device_fingerprint, success, failure_reason, attempted_at, created_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+		uuid.NewString(), email, ip, ua, deviceFingerprint, false, "invalid_password", time.Now(), time.Now())
+	if err != nil {
+		return errors.New("failed to log login attempt: " + err.Error())
+	}
+
+	return tx.Commit()
 }
