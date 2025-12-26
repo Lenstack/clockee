@@ -162,7 +162,6 @@ CREATE INDEX idx_sessions_device_fingerprint ON sessions(user_id, device_fingerp
 COMMENT ON TABLE sessions IS 'User sessions supporting OAuth 2.1 rotation and token binding';
 COMMENT ON COLUMN sessions.device_fingerprint IS 'SHA256 hash of device components for token binding (prevents token theft reuse)';
 COMMENT ON COLUMN sessions.token_family IS 'Links to the refresh token family for rotation tracking';
-COMMENT ON COLUMN sessions.rotation_count IS 'Number of times this specific session token has been rotated';
 
 -- ============================================================================
 -- SECURITY: TOKEN MANAGEMENT
