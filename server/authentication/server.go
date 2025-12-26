@@ -256,11 +256,24 @@ func SignIn(ctx context.Context, req *dto.SignInRequest) (*dto.SignInResponse, e
 	hashedRefreshToken := shared.HashToken(refreshToken)
 	deviceFingerprint := shared.HashToken(ua + ip + secrets.Issuer)
 	accessTokenJti := uuid.New().String()
+	familyId := uuid.New().String()
 
 	// Create Token Family
+	_, err = databaseManager.Exec(ctx, `
+        INSERT INTO refresh_token_families (family_id, user_id, device_fingerprint)
+        VALUES ($1, $2, $3)`, familyId, user.Id, deviceFingerprint)
+	if err != nil {
+		return nil, errors.New("failed to create token family: " + err.Error())
+	}
 
 	// Create Token Hash
-
+	_, err = databaseManager.Exec(ctx, `
+        INSERT INTO token_hashes (token_family, token_hash, user_id, expires_at)
+        VALUES ($1, $2, $3, $4)`,
+		familyId, hashedRefreshToken, user.Id, time.Now().Add(30*24*time.Hour))
+	if err != nil {
+		return nil, errors.New("failed to create token hash: " + err.Error())
+	}
 	sessionID := uuid.New().String()
 	session := &entities.Session{
 		Id:                    sessionID,
