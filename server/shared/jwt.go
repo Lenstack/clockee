@@ -140,7 +140,7 @@ func (c *JWTClient) GenerateJWT(sub string, tokenType string, customClaims map[s
 	tok.Set(jwt.IssuedAtKey, now.Unix())
 	tok.Set(jwt.NotBeforeKey, now.Unix())
 	tok.Set(jwt.ExpirationKey, now.Add(ttl).Unix())
-	tok.Set("jti", jti)
+	tok.Set(jwt.JwtIDKey, jti)
 	tok.Set("type", tokenType)
 
 	for k, v := range customClaims {
