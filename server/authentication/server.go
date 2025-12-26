@@ -255,7 +255,10 @@ func SignIn(ctx context.Context, req *dto.SignInRequest) (*dto.SignInResponse, e
 	// Hash refresh token  ua + ip + "clockee_v4_salt"
 	hashedRefreshToken := shared.HashToken(refreshToken)
 	deviceFingerprint := shared.HashToken(ua + ip + secrets.Issuer)
-	accessTokenJti := uuid.New().String()
+	accessTokenPayload, err := jwtManager.ValidateJWT(accessToken, "access")
+	if err != nil {
+		return nil, errors.New("failed to generate access token jti: " + err.Error())
+	}
 	familyId := uuid.New().String()
 
 	// Create Token Family
@@ -280,10 +283,10 @@ func SignIn(ctx context.Context, req *dto.SignInRequest) (*dto.SignInResponse, e
 		UserId:                user.Id,
 		IpAddress:             &ip,
 		UserAgent:             &ua,
-		AccessTokenJti:        accessTokenJti,
+		AccessTokenJti:        accessTokenPayload.JwtID(),
 		RefreshTokenHash:      hashedRefreshToken,
 		DeviceFingerprint:     &deviceFingerprint,
-		TokenFamily:           "",
+		TokenFamily:           familyId,
 		AccessTokenExpiresAt:  shared.Ptr(time.Now().Add(15 * time.Minute)),
 		RefreshTokenExpiresAt: shared.Ptr(time.Now().Add(30 * 24 * time.Hour)),
 		CreatedAt:             shared.Ptr(time.Now()),
@@ -410,7 +413,7 @@ func Me(ctx context.Context) (*dto.MeResponse, error) {
 		&user.Id, &user.Name, &user.Email, &user.EmailVerified, &user.Image, &user.Role, &user.Banned, &user.BanReason, &user.BanExpires,
 		&user.TwoFactorEnabled, &user.StripeCustomerId, &user.Timezone, &user.Locale, &user.LastLoginAt,
 		&user.CreatedAt, &user.UpdatedAt,
-		&session.Id, &session.UserId, &session.AccessToken, &session.RefreshToken, &session.IpAddress, &session.UserAgent, &session.ImpersonatedBy,
+		&session.Id, &session.UserId, &session.AccessTokenJti, &session.RefreshTokenHash, &session.IpAddress, &session.UserAgent, &session.ImpersonatedBy,
 		&session.ActiveOrganizationId, &session.AccessTokenExpiresAt, &session.RefreshTokenExpiresAt, &session.CreatedAt, &session.UpdatedAt,
 	)
 	if err != nil {
@@ -563,11 +566,12 @@ func RefreshToken(ctx context.Context, req *dto.RefreshTokenRequest) (*dto.Refre
 	}
 
 	userId := validatedToken.Subject()
+	hashedRefreshToken := shared.HashToken(req.RefreshToken)
 	var session entities.Session
 	err = databaseManager.QueryRow(ctx, `
-		SELECT id, user_id, access_token, refresh_token, access_token_expires_at, refresh_token_expires_at
-		FROM sessions WHERE refresh_token = $1`, req.RefreshToken).Scan(
-		&session.Id, &session.UserId, &session.AccessToken, &session.RefreshToken,
+		SELECT id, user_id, access_token_jti, refresh_token_hash, access_token_expires_at, refresh_token_expires_at
+		FROM sessions WHERE refresh_token_hash = $1`, hashedRefreshToken).Scan(
+		&session.Id, &session.UserId, &session.AccessTokenJti, &session.RefreshTokenHash,
 		&session.AccessTokenExpiresAt, &session.RefreshTokenExpiresAt)
 	if err != nil {
 		if err == sqldb.ErrNoRows {
@@ -584,6 +588,8 @@ func RefreshToken(ctx context.Context, req *dto.RefreshTokenRequest) (*dto.Refre
 	if err != nil {
 		return nil, errors.New("failed to generate refresh token: " + err.Error())
 	}
+
+	hashedRefreshToken = shared.HashToken(refreshToken)
 
 	_, err = databaseManager.Exec(ctx, `
 		UPDATE sessions SET ip_address = $1, user_agent = $2, access_token = $3, refresh_token = $4, access_token_expires_at = $5, refresh_token_expires_at = $6, updated_at = $7
@@ -1074,17 +1080,17 @@ func SignInSocialCallback(ctx context.Context, provider string, req *dto.SignInS
 		UserId:                user.Id,
 		IpAddress:             &ip,
 		UserAgent:             &ua,
-		AccessToken:           accessToken,
-		RefreshToken:          refreshToken,
+		AccessTokenJti:        accessToken,
+		RefreshTokenHash:      refreshToken,
 		AccessTokenExpiresAt:  shared.Ptr(time.Now().Add(15 * time.Minute)),
 		RefreshTokenExpiresAt: shared.Ptr(time.Now().Add(30 * 24 * time.Hour)),
 		CreatedAt:             shared.Ptr(time.Now()),
 		UpdatedAt:             shared.Ptr(time.Now()),
 	}
 	_, err = tx.Exec(ctx, `
-		INSERT INTO sessions (id, user_id, ip_address, user_agent, access_token, refresh_token, access_token_expires_at, refresh_token_expires_at, created_at, updated_at)
+		INSERT INTO sessions (id, user_id, ip_address, user_agent, access_token_jti, refresh_token_hash, access_token_expires_at, refresh_token_expires_at, created_at, updated_at)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
-		sessionID, user.Id, session.IpAddress, session.UserAgent, session.AccessToken, session.RefreshToken, session.AccessTokenExpiresAt, session.RefreshTokenExpiresAt, session.CreatedAt, session.UpdatedAt)
+		sessionID, user.Id, session.IpAddress, session.UserAgent, session.AccessTokenJti, session.RefreshTokenHash, session.AccessTokenExpiresAt, session.RefreshTokenExpiresAt, session.CreatedAt, session.UpdatedAt)
 	if err != nil {
 		return nil, errors.New("failed to create session: " + err.Error())
 	}
@@ -1995,7 +2001,7 @@ func GetSessions(ctx context.Context) (*dto.GetSessionsResponse, error) {
 	sessions := []*entities.Session{}
 	for rows.Next() {
 		var session entities.Session
-		err := rows.Scan(&session.Id, &session.UserId, &session.AccessToken, &session.RefreshToken, &session.IpAddress, &session.UserAgent, &session.ImpersonatedBy, &session.ActiveOrganizationId, &session.AccessTokenExpiresAt, &session.RefreshTokenExpiresAt, &session.LastActivityAt, &session.CreatedAt, &session.UpdatedAt)
+		err := rows.Scan(&session.Id, &session.UserId, &session.AccessTokenJti, &session.RefreshTokenHash, &session.IpAddress, &session.UserAgent, &session.ImpersonatedBy, &session.ActiveOrganizationId, &session.AccessTokenExpiresAt, &session.RefreshTokenExpiresAt, &session.LastActivityAt, &session.CreatedAt, &session.UpdatedAt)
 		if err != nil {
 			return nil, errors.New("failed to scan session: " + err.Error())
 		}
