@@ -106,12 +106,6 @@ interface CachedUser {
   readonly ttl: number;
 }
 
-type TokenState =
-  | { status: "valid"; token: string }
-  | { status: "expired"; lastToken: string }
-  | { status: "missing" }
-  | { status: "refreshing"; promise: Promise<string> };
-
 /* ============================================================================
  * UTILITY - Time & Lock Management
  * ========================================================================== */
@@ -134,11 +128,22 @@ class TimeProvider {
 }
 
 /**
- * Distributed lock using Map - prevents concurrent refreshes
+ * Singleton Distributed Lock - prevents concurrent refreshes across requests
  * Pattern: Single-flight pattern (deduplication)
  */
 class RefreshLockManager {
+  // Singleton instance to share state across requests within the same process
+  private static instance: RefreshLockManager;
   private locks = new Map<string, Promise<string>>();
+
+  private constructor() {}
+
+  static getInstance(): RefreshLockManager {
+    if (!RefreshLockManager.instance) {
+      RefreshLockManager.instance = new RefreshLockManager();
+    }
+    return RefreshLockManager.instance;
+  }
 
   async acquire(key: string, fn: () => Promise<string>): Promise<string> {
     // Check if refresh is already in progress
@@ -239,8 +244,8 @@ class SessionRepository {
  * Pattern: State Machine + Single Flight
  * ========================================================================== */
 class TokenManager {
-  private readonly lockManager = new RefreshLockManager();
-  private state: TokenState = { status: "missing" };
+  // Use Singleton RefreshLockManager
+  private readonly lockManager = RefreshLockManager.getInstance();
 
   constructor(
     private readonly sessionRepo: SessionRepository,
@@ -261,7 +266,18 @@ class TokenManager {
     }
 
     // Guard: Check idle timeout
-    this.validateIdleTimeout(session);
+    // FIX: Ensure session is destroyed if idle timeout is exceeded
+    try {
+      this.validateIdleTimeout(session);
+    } catch (error) {
+      if (
+        error instanceof AuthError &&
+        error.code === AuthErrorCode.SESSION_EXPIRED
+      ) {
+        await this.sessionRepo.destroy();
+      }
+      throw error;
+    }
 
     // Update activity (non-blocking)
     this.updateActivityAsync(session).catch((err) => {
@@ -395,13 +411,13 @@ class TokenManager {
 
   reset(): void {
     this.lockManager.clearAll();
-    this.state = { status: "missing" };
   }
 }
 
 /* ============================================================================
  * USER CACHE - In-Memory Cache with LRU eviction
  * Pattern: Cache-Aside with TTL
+ * Note: This is per-request caching in Next.js Serverless/Edge environments.
  * ========================================================================== */
 class UserCache {
   private cache = new Map<string, CachedUser>();
@@ -553,7 +569,7 @@ export class Auth {
     return response;
   }
 
-  async signUp(params: dto.SignUpRequest) {
+  async signUp(params: dto.SignUpRequest): Promise<dto.SignUpResponse> {
     return this.publicClient.authentication.SignUp(params);
   }
 
@@ -581,7 +597,9 @@ export class Auth {
 
   /* ================= MAGIC LINK ================= */
 
-  async signInMagicLink(params: dto.SignInMagicLinkRequest) {
+  async signInMagicLink(
+    params: dto.SignInMagicLinkRequest,
+  ): Promise<dto.SignInMagicLinkResponse> {
     return this.publicClient.authentication.SignInMagicLink(params);
   }
 
@@ -603,14 +621,16 @@ export class Auth {
 
   /* ================= SOCIAL AUTH ================= */
 
-  async signInSocial(params: dto.SignInSocialRequest) {
+  async signInSocial(
+    params: dto.SignInSocialRequest,
+  ): Promise<dto.SignInSocialResponse> {
     return this.publicClient.authentication.SignInSocial(params);
   }
 
   async signInSocialCallback(
     provider: string,
     params: dto.SignInSocialCallbackRequest,
-  ) {
+  ): Promise<dto.SignInSocialCallbackResponse> {
     this.assertWritable("signInSocialCallback");
 
     const response =
@@ -630,88 +650,111 @@ export class Auth {
 
   /* ================= PASSWORD MANAGEMENT ================= */
 
-  async changePassword(params: dto.ChangePasswordRequest) {
+  async changePassword(
+    params: dto.ChangePasswordRequest,
+  ): Promise<dto.ChangePasswordResponse> {
     return this.authenticatedClient.authentication.ChangePassword(params);
   }
 
-  async forgetPassword(params: dto.ForgetPasswordRequest) {
+  async forgetPassword(
+    params: dto.ForgetPasswordRequest,
+  ): Promise<dto.ForgetPasswordResponse> {
     return this.publicClient.authentication.ForgetPassword(params);
   }
 
-  async resetPassword(params: dto.ResetPasswordRequest) {
+  async resetPassword(
+    params: dto.ResetPasswordRequest,
+  ): Promise<dto.ResetPasswordResponse> {
     return this.publicClient.authentication.ResetPassword(params);
   }
 
   /* ================= EMAIL VERIFICATION ================= */
 
-  async sendEmailVerification(params: dto.SendEmailVerificationRequest) {
+  async sendEmailVerification(
+    params: dto.SendEmailVerificationRequest,
+  ): Promise<dto.SendEmailVerificationResponse> {
     return this.publicClient.authentication.SendEmailVerification(params);
   }
 
-  async verifyEmail(params: dto.VerifyEmailRequest) {
+  async verifyEmail(
+    params: dto.VerifyEmailRequest,
+  ): Promise<dto.VerifyEmailResponse> {
     return this.publicClient.authentication.VerifyEmail(params);
   }
 
   /* ================= TWO-FACTOR AUTH ================= */
 
-  async enableTwoFactor(params: dto.EnableTwoFactorRequest) {
+  async enableTwoFactor(
+    params: dto.EnableTwoFactorRequest,
+  ): Promise<dto.EnableTwoFactorResponse> {
     return this.authenticatedClient.authentication.EnableTwoFactor(params);
   }
 
-  async disableTwoFactor() {
+  async disableTwoFactor(): Promise<dto.DisableTwoFactorResponse> {
     return this.authenticatedClient.authentication.DisableTwoFactor();
   }
 
-  async verifyTwoFactor(params: dto.VerifyTwoFactorRequest) {
+  async verifyTwoFactor(
+    params: dto.VerifyTwoFactorRequest,
+  ): Promise<dto.VerifyTwoFactorResponse> {
     return this.authenticatedClient.authentication.VerifyTwoFactor(params);
   }
 
-  async generateBackupCodes() {
+  async generateBackupCodes(): Promise<dto.GenerateBackupCodesResponse> {
     return this.authenticatedClient.authentication.GenerateBackupCodes();
   }
 
   /* ================= SESSION MANAGEMENT ================= */
 
-  async getSessions() {
+  async getSessions(): Promise<dto.GetSessionsResponse> {
     return this.authenticatedClient.authentication.GetSessions();
   }
 
-  async deleteSession(id: string) {
+  async deleteSession(id: string): Promise<dto.DeleteSessionResponse> {
     return this.authenticatedClient.authentication.DeleteSession(id);
   }
 
   /* ================= ORGANIZATION MANAGEMENT ================= */
 
-  async createOrganization(params: dto.CreateOrganizationRequest) {
+  async createOrganization(
+    params: dto.CreateOrganizationRequest,
+  ): Promise<dto.CreateOrganizationResponse> {
     return this.authenticatedClient.authentication.CreateOrganization(params);
   }
 
-  async getOrganizations() {
+  async getOrganizations(): Promise<dto.GetOrganizationsResponse> {
     return this.authenticatedClient.authentication.GetOrganizations();
   }
 
-  async getOrganization(id: string) {
+  async getOrganization(id: string): Promise<dto.GetOrganizationResponse> {
     return this.authenticatedClient.authentication.GetOrganization(id);
   }
 
-  async updateOrganization(id: string, params: dto.UpdateOrganizationRequest) {
+  async updateOrganization(
+    id: string,
+    params: dto.UpdateOrganizationRequest,
+  ): Promise<dto.UpdateOrganizationResponse> {
     return this.authenticatedClient.authentication.UpdateOrganization(
       id,
       params,
     );
   }
 
-  async deleteOrganization(id: string) {
+  async deleteOrganization(
+    id: string,
+  ): Promise<dto.DeleteOrganizationResponse> {
     return this.authenticatedClient.authentication.DeleteOrganization(id);
   }
 
-  async switchOrganization(params: dto.SwitchOrganizationRequest) {
+  async switchOrganization(
+    params: dto.SwitchOrganizationRequest,
+  ): Promise<dto.SwitchOrganizationResponse> {
     return this.authenticatedClient.authentication.SwitchOrganization(params);
   }
 
   /* ================= MEMBER MANAGEMENT ================= */
 
-  async getMembers(orgId: string) {
+  async getMembers(orgId: string): Promise<dto.GetMembersResponse> {
     return this.authenticatedClient.authentication.GetMembers(orgId);
   }
 
@@ -719,7 +762,7 @@ export class Auth {
     orgId: string,
     memberId: string,
     params: dto.UpdateMemberRoleRequest,
-  ) {
+  ): Promise<dto.UpdateMemberRoleResponse> {
     return this.authenticatedClient.authentication.UpdateMemberRole(
       orgId,
       memberId,
@@ -727,7 +770,10 @@ export class Auth {
     );
   }
 
-  async deleteMember(orgId: string, memberId: string) {
+  async deleteMember(
+    orgId: string,
+    memberId: string,
+  ): Promise<dto.DeleteMemberResponse> {
     return this.authenticatedClient.authentication.DeleteMember(
       orgId,
       memberId,
@@ -736,32 +782,44 @@ export class Auth {
 
   /* ================= INVITATION MANAGEMENT ================= */
 
-  async createInvitation(orgId: string, params: dto.CreateInvitationRequest) {
+  async createInvitation(
+    orgId: string,
+    params: dto.CreateInvitationRequest,
+  ): Promise<dto.CreateInvitationResponse> {
     return this.authenticatedClient.authentication.CreateInvitation(
       orgId,
       params,
     );
   }
 
-  async getInvitations(orgId: string) {
+  async getInvitations(orgId: string): Promise<dto.GetInvitationsResponse> {
     return this.authenticatedClient.authentication.GetInvitations(orgId);
   }
 
-  async acceptInvitation(orgId: string, inviteId: string) {
+  async acceptInvitation(
+    orgId: string,
+    inviteId: string,
+  ): Promise<dto.AcceptInvitationResponse> {
     return this.authenticatedClient.authentication.AcceptInvitation(
       orgId,
       inviteId,
     );
   }
 
-  async rejectInvitation(orgId: string, inviteId: string) {
+  async rejectInvitation(
+    orgId: string,
+    inviteId: string,
+  ): Promise<dto.RejectInvitationResponse> {
     return this.authenticatedClient.authentication.RejectInvitation(
       orgId,
       inviteId,
     );
   }
 
-  async cancelInvitation(orgId: string, inviteId: string) {
+  async cancelInvitation(
+    orgId: string,
+    inviteId: string,
+  ): Promise<dto.CancelInvitationResponse> {
     return this.authenticatedClient.authentication.CancelInvitation(
       orgId,
       inviteId,
