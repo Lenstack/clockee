@@ -135,17 +135,14 @@ CREATE TABLE sessions (
     ip_address INET,
     user_agent TEXT,
 
-    impersonated_by UUID REFERENCES users(id) ON DELETE SET NULL,
     active_organization_id UUID,
 
     device_fingerprint TEXT,
     token_family UUID, -- References refresh_token_families.id
-    rotation_count INT DEFAULT 0 CHECK (rotation_count >= 0),
 
     access_token_expires_at TIMESTAMPTZ NOT NULL,
     refresh_token_expires_at TIMESTAMPTZ NOT NULL,
 
-    last_activity_at TIMESTAMPTZ DEFAULT NOW(),
     created_at TIMESTAMPTZ DEFAULT NOW(),
     updated_at TIMESTAMPTZ DEFAULT NOW(),
     deleted_at TIMESTAMPTZ
