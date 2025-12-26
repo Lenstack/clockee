@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net"
 	"strings"
 	"time"
 
@@ -46,26 +47,20 @@ var (
 )
 
 var (
-	Sessions = cache.NewStringKeyspace[string](cacheManager, cache.KeyspaceConfig{
-		KeyPattern:    "sessions/:key",
-		DefaultExpiry: cache.ExpireIn(30 * 24 * time.Hour),
-	})
-	Blacklist = cache.NewStringKeyspace[string](cacheManager, cache.KeyspaceConfig{
-		KeyPattern:    "blacklist/:key",
-		DefaultExpiry: cache.ExpireIn(30 * 24 * time.Hour),
-	})
+	Sessions    = cache.NewStringKeyspace[string](cacheManager, cache.KeyspaceConfig{KeyPattern: "sessions/:key", DefaultExpiry: cache.ExpireIn(30 * 24 * time.Hour)})
+	RevokedJTIs = cache.NewStringKeyspace[string](cacheManager, cache.KeyspaceConfig{KeyPattern: "revoked/:key", DefaultExpiry: cache.ExpireIn(30 * 24 * time.Hour)})
 )
 
 //encore:authhandler
 func AuthenticationHandler(ctx context.Context, access_token string) (auth.UID, error) {
-	// Check if token is blacklisted
-	if _, err := Blacklist.Get(ctx, access_token); err == nil {
-		return "", errors.New("token is blacklisted")
-	}
 	// Validate the JWT token
 	token, err := jwtManager.ValidateJWT(access_token, "access")
 	if err != nil {
 		return "", err
+	}
+	// Check if token JTI is revoked
+	if _, err := RevokedJTIs.Get(ctx, token.JwtID()); err == nil {
+		return "", errors.New("token is revoked")
 	}
 	// Return the UserID as the auth.UID
 	return auth.UID(token.Subject()), nil
@@ -77,14 +72,12 @@ func SignUp(ctx context.Context, req *dto.SignUpRequest) (*dto.SignUpResponse, e
 	if err := shared.ValidateStruct(req); err != nil {
 		return nil, errors.New("invalid request: " + err.Error())
 	}
-
 	// Start transaction
 	tx, err := databaseManager.Begin(ctx)
 	if err != nil {
 		return nil, errors.New("failed to begin transaction: " + err.Error())
 	}
 	defer tx.Rollback()
-
 	// Check if email already exists
 	var count int
 	err = tx.QueryRow(ctx, "SELECT COUNT(*) FROM users WHERE email = $1", req.Email).Scan(&count)
@@ -94,15 +87,13 @@ func SignUp(ctx context.Context, req *dto.SignUpRequest) (*dto.SignUpResponse, e
 	if count > 0 {
 		return nil, errors.New("email already exists")
 	}
-
 	// Hash password
 	hashedPassword, err := shared.HashPassword(req.Password)
 	if err != nil {
 		return nil, errors.New("failed to hash password: " + err.Error())
 	}
-
 	// Insert user
-	userID := uuid.New().String()
+	userID := uuid.NewString()
 	user := &entities.User{
 		Id:            userID,
 		Name:          req.Name,
@@ -112,39 +103,50 @@ func SignUp(ctx context.Context, req *dto.SignUpRequest) (*dto.SignUpResponse, e
 		UpdatedAt:     shared.Ptr(time.Now()),
 	}
 	_, err = tx.Exec(ctx, `
-		INSERT INTO users (id, name, email, email_verified, created_at, updated_at)
-		VALUES ($1, $2, $3, $4, $5, $6)`,
+INSERT INTO users (id, name, email, email_verified, created_at, updated_at)
+VALUES ($1, $2, $3, $4, $5, $6)`,
 		user.Id, user.Name, user.Email, user.EmailVerified, user.CreatedAt, user.UpdatedAt)
 	if err != nil {
 		return nil, errors.New("failed to create user: " + err.Error())
 	}
-
 	// Insert account
-	accountID := uuid.New().String()
+	accountID := uuid.NewString()
 	_, err = tx.Exec(ctx, `
-		INSERT INTO accounts (id, provider, user_id, password, created_at, updated_at)
-		VALUES ($1, $2, $3, $4, $5, $6)`,
+INSERT INTO accounts (id, provider, user_id, password, created_at, updated_at)
+VALUES ($1, $2, $3, $4, $5, $6)`,
 		accountID, "email", userID, hashedPassword, time.Now(), time.Now())
 	if err != nil {
 		return nil, errors.New("failed to create account: " + err.Error())
 	}
-
 	// Insert email verification token
-	verificationId := uuid.New().String()
+	verificationId := uuid.NewString()
 	verificationToken, _ := shared.GenerateRandomToken(32)
 	_, err = tx.Exec(ctx, `
-		INSERT INTO verifications (id, identifier, value, expires_at, created_at, updated_at)
-		VALUES ($1, $2, $3, $4, $5, $6)`,
+INSERT INTO verifications (id, identifier, value, expires_at, created_at, updated_at)
+VALUES ($1, $2, $3, $4, $5, $6)`,
 		verificationId, req.Email, verificationToken, time.Now().Add(24*time.Hour), time.Now(), time.Now())
 	if err != nil {
 		return nil, errors.New("failed to create email verification token: " + err.Error())
 	}
-
 	// Commit transaction
 	if err = tx.Commit(); err != nil {
 		return nil, errors.New("failed to commit transaction: " + err.Error())
 	}
-
+	// Publish verification notification
+	_, err = shared.IncomingNotificationEventManager.Publish(ctx, &entities.IncomingNotificationEvent{
+		Id:        uuid.NewString(),
+		UserId:    userID,
+		Type:      "email",
+		Category:  "system",
+		Title:     "Email Verification",
+		Message:   "Your verification code is: " + verificationToken,
+		Priority:  5,
+		CreatedAt: shared.Ptr(time.Now()),
+		UpdatedAt: shared.Ptr(time.Now()),
+	})
+	if err != nil {
+		rlog.Error("failed to publish verification notification", "error", err)
+	}
 	return &dto.SignUpResponse{
 		Code:    201,
 		Message: "sign up has been successful",
@@ -157,60 +159,56 @@ func SignIn(ctx context.Context, req *dto.SignInRequest) (*dto.SignInResponse, e
 	if err := shared.ValidateStruct(req); err != nil {
 		return nil, err
 	}
-
 	// Extract user agent and IP address from request headers
 	ua := encore.CurrentRequest().Headers.Get("User-Agent")
 	ip := encore.CurrentRequest().Headers.Get("X-Forwarded-For")
-
+	deviceFingerprint := shared.HashToken(ua + ip + secrets.Issuer)
 	// Check if user is locked
 	var isLocked bool
 	var lockoutUntil time.Time
 	err := databaseManager.QueryRow(ctx, `
         SELECT locked_until > NOW() as is_locked, locked_until
         FROM users WHERE email = $1`, req.Email).Scan(&isLocked, &lockoutUntil)
-
 	if err == nil && isLocked {
+		record_failed_login(req.Email, net.ParseIP(ip), ua, deviceFingerprint) // Record even lockout attempts
 		return nil, errors.New("too many failed attempts, please try again later")
 	}
-
 	// Find user by email
 	var user entities.User
 	var account entities.Account
 	err = databaseManager.QueryRow(ctx, `
-		SELECT u.id, u.name, u.email, u.email_verified, a.password, u.two_factor_enabled, u.banned
-		FROM users u
-		JOIN accounts a ON u.id = a.user_id
-		WHERE u.email = $1 AND a.provider = 'email'`,
+SELECT u.id, u.name, u.email, u.email_verified, a.password, u.two_factor_enabled, u.banned
+FROM users u
+JOIN accounts a ON u.id = a.user_id
+WHERE u.email = $1 AND a.provider = 'email'`,
 		req.Email).Scan(&user.Id, &user.Name, &user.Email, &user.EmailVerified, &account.Password, &user.TwoFactorEnabled, &user.Banned)
 	if err != nil {
 		if err == sqldb.ErrNoRows {
+			record_failed_login(req.Email, net.ParseIP(ip), ua, deviceFingerprint)
 			return nil, errors.New("invalid email or password")
 		}
 		return nil, errors.New("failed to find user: " + err.Error())
 	}
-
 	// Verify password
 	if err = shared.ComparePassword(*account.Password, req.Password); err != nil {
+		record_failed_login(req.Email, net.ParseIP(ip), ua, deviceFingerprint)
 		return nil, errors.New("invalid email or password")
 	}
-
 	// Check if user is banned
 	if user.Banned != nil && *user.Banned {
 		return nil, errors.New("user is banned")
 	}
-
 	// Check if email is verified
 	if !user.EmailVerified {
 		return nil, errors.New("email is not verified")
 	}
-
 	if user.TwoFactorEnabled {
 		if req.TwoFactorCode == "" {
 			return nil, errors.New("two factor code required")
 		}
 		var twoFactor entities.TwoFactor
 		err = databaseManager.QueryRow(ctx, `
-			SELECT secret, backup_codes FROM two_factor WHERE user_id = $1`, user.Id).Scan(&twoFactor.Secret, &twoFactor.BackupCodes)
+SELECT secret, backup_codes FROM two_factor WHERE user_id = $1`, user.Id).Scan(&twoFactor.Secret, &twoFactor.BackupCodes)
 		if err != nil {
 			return nil, errors.New("failed to fetch two factor: " + err.Error())
 		}
@@ -230,20 +228,19 @@ func SignIn(ctx context.Context, req *dto.SignInRequest) (*dto.SignInResponse, e
 				return nil, errors.New("invalid two factor code")
 			}
 			_, err = databaseManager.Exec(ctx, `
-				UPDATE two_factor SET backup_codes = $1 WHERE user_id = $2`, strings.Join(backupCodes, ","), user.Id)
+UPDATE two_factor SET backup_codes = $1 WHERE user_id = $2`, strings.Join(backupCodes, ","), user.Id)
 			if err != nil {
 				return nil, errors.New("failed to update backup codes: " + err.Error())
 			}
 		}
 	}
-
 	// Reset failed sign_in attempts
 	_, err = databaseManager.Exec(ctx, `
-		SELECT reset_failed_login_count($1)`, user.Id)
+UPDATE users SET failed_login_count = 0, locked_until = NULL, last_failed_login_at = NULL WHERE id = $1`, user.Id)
 	if err != nil {
 		return nil, errors.New("failed to reset failed attempts: " + err.Error())
 	}
-
+	// Generate tokens
 	accessToken, err := jwtManager.GenerateJWT(user.Id, "access", nil)
 	if err != nil {
 		return nil, errors.New("failed to generate access token: " + err.Error())
@@ -252,25 +249,23 @@ func SignIn(ctx context.Context, req *dto.SignInRequest) (*dto.SignInResponse, e
 	if err != nil {
 		return nil, errors.New("failed to generate refresh token: " + err.Error())
 	}
-
-	// Hash refresh token  ua + ip + "clockee_v4_salt"
-	hashedRefreshToken := shared.HashToken(refreshToken)
-	deviceFingerprint := shared.HashToken(ua + ip + secrets.Issuer)
+	// Parse to get JTI
 	accessTokenPayload, err := jwtManager.ValidateJWT(accessToken, "access")
 	if err != nil {
-		return nil, errors.New("failed to generate access token jti: " + err.Error())
+		return nil, errors.New("failed to parse access token: " + err.Error())
 	}
-	familyId := uuid.New().String()
-
-	// Create Token Family
+	hashedRefreshToken := shared.HashToken(refreshToken)
+	// Device fingerprint
+	deviceFingerprint = shared.HashToken(ua + ip + secrets.Issuer)
+	// Create token family
+	familyId := uuid.NewString()
 	_, err = databaseManager.Exec(ctx, `
         INSERT INTO refresh_token_families (family_id, user_id, device_fingerprint)
         VALUES ($1, $2, $3)`, familyId, user.Id, deviceFingerprint)
 	if err != nil {
 		return nil, errors.New("failed to create token family: " + err.Error())
 	}
-
-	// Create Token Hash
+	// Create token hash
 	_, err = databaseManager.Exec(ctx, `
         INSERT INTO token_hashes (token_family, token_hash, user_id, expires_at)
         VALUES ($1, $2, $3, $4)`,
@@ -278,7 +273,8 @@ func SignIn(ctx context.Context, req *dto.SignInRequest) (*dto.SignInResponse, e
 	if err != nil {
 		return nil, errors.New("failed to create token hash: " + err.Error())
 	}
-	sessionID := uuid.New().String()
+	// Create session
+	sessionID := uuid.NewString()
 	session := &entities.Session{
 		Id:                    sessionID,
 		UserId:                user.Id,
@@ -297,28 +293,25 @@ func SignIn(ctx context.Context, req *dto.SignInRequest) (*dto.SignInResponse, e
 	if err != nil {
 		return nil, errors.New("failed to cache session: " + err.Error())
 	}
-
 	// Insert session in database
 	_, err = databaseManager.Exec(ctx, `
-		INSERT INTO sessions (id, user_id, ip_address, user_agent, access_token_jti, refresh_token_hash, device_fingerprint, token_family, access_token_expires_at, refresh_token_expires_at, created_at, updated_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
+INSERT INTO sessions (id, user_id, ip_address, user_agent, access_token_jti, refresh_token_hash, device_fingerprint, token_family, access_token_expires_at, refresh_token_expires_at, created_at, updated_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
 		session.Id, session.UserId, session.IpAddress, session.UserAgent, session.AccessTokenJti, session.RefreshTokenHash, session.DeviceFingerprint, session.TokenFamily, session.AccessTokenExpiresAt, session.RefreshTokenExpiresAt, session.CreatedAt, session.UpdatedAt)
 	if err != nil {
 		return nil, errors.New("failed to create session: " + err.Error())
 	}
-
 	// Log Security Event
 	_, err = databaseManager.Exec(ctx, `
-		INSERT INTO security_events (id, user_id, event_type, ip_address, user_agent, device_fingerprint)
-		VALUES ($1, $2, 'login_success', $3, $4, $5)`,
-		uuid.New().String(), session.UserId, session.IpAddress, session.UserAgent, session.DeviceFingerprint)
+INSERT INTO security_events (id, user_id, event_type, ip_address, user_agent, device_fingerprint, risk_score)
+VALUES ($1, $2, 'login_success', $3, $4, $5, $6)`,
+		uuid.NewString(), session.UserId, session.IpAddress, session.UserAgent, session.DeviceFingerprint, 0)
 	if err != nil {
 		return nil, errors.New("failed to log security event: " + err.Error())
 	}
-
 	// Publish SignIn Notification
 	_, err = shared.IncomingNotificationEventManager.Publish(ctx, &entities.IncomingNotificationEvent{
-		Id:        uuid.New().String(),
+		Id:        uuid.NewString(),
 		UserId:    session.UserId,
 		Type:      "email",
 		Category:  "system",
@@ -330,9 +323,7 @@ func SignIn(ctx context.Context, req *dto.SignInRequest) (*dto.SignInResponse, e
 	})
 	if err != nil {
 		rlog.Error("failed to publish sign-in notification", "error", err)
-		return nil, err
 	}
-
 	return &dto.SignInResponse{
 		AccessToken:  accessToken,
 		RefreshToken: refreshToken,
@@ -346,34 +337,52 @@ func SignOut(ctx context.Context, req *dto.SignOutRequest) (*dto.SignOutResponse
 	if err := shared.ValidateStruct(req); err != nil {
 		return nil, err
 	}
-
 	// Get authenticated user
 	userID, _ := auth.UserID()
 	if userID == "" {
 		return nil, errors.New("unauthorized")
 	}
-
 	userIDStr := string(userID)
-	// Blacklist tokens (validate to ensure authenticity before blacklisting)
-	_, err := jwtManager.ValidateJWT(req.AccessToken, "access")
-	if err == nil {
-		err = Blacklist.Set(ctx, req.AccessToken, userIDStr)
-		if err != nil {
-			return nil, errors.New("failed to blacklist access token: " + err.Error())
+	// Revoke access token if provided
+	if req.AccessToken != "" {
+		token, err := jwtManager.ValidateJWT(req.AccessToken, "access")
+		if err == nil {
+			jti := token.JwtID()
+			err = RevokedJTIs.Set(ctx, jti, userIDStr)
+			if err != nil {
+				return nil, errors.New("failed to revoke access token: " + err.Error())
+			}
+			_, err = databaseManager.Exec(ctx, `
+INSERT INTO revoked_tokens (jti, user_id, token_type, revoked_at, expires_at, reason)
+VALUES ($1, $2, $3, $4, $5, $6)`,
+				jti, userIDStr, "access", time.Now(), token.Expiration(), "signout")
+			if err != nil {
+				rlog.Error("failed to insert revoked token", "error", err)
+			}
 		}
 	}
-	_, err = jwtManager.ValidateJWT(req.RefreshToken, "refresh")
-	if err == nil {
-		err = Blacklist.Set(ctx, req.RefreshToken, userIDStr)
-		if err != nil {
-			return nil, errors.New("failed to blacklist refresh token: " + err.Error())
+	// Revoke refresh token if provided
+	if req.RefreshToken != "" {
+		token, err := jwtManager.ValidateJWT(req.RefreshToken, "refresh")
+		if err == nil {
+			jti := token.JwtID()
+			err = RevokedJTIs.Set(ctx, jti, userIDStr)
+			if err != nil {
+				return nil, errors.New("failed to revoke refresh token: " + err.Error())
+			}
+			_, err = databaseManager.Exec(ctx, `
+INSERT INTO revoked_tokens (jti, user_id, token_type, revoked_at, expires_at, reason)
+VALUES ($1, $2, $3, $4, $5, $6)`,
+				jti, userIDStr, "refresh", time.Now(), token.Expiration(), "signout")
+			if err != nil {
+				rlog.Error("failed to insert revoked token", "error", err)
+			}
 		}
 	}
-
 	// Delete session from database
-	_, err = databaseManager.Exec(ctx, `
-		DELETE FROM sessions WHERE access_token = $1 OR refresh_token = $2`,
-		req.AccessToken, req.RefreshToken)
+	_, err := databaseManager.Exec(ctx, `
+DELETE FROM sessions WHERE access_token_jti = $1 OR refresh_token_hash = $2`,
+		req.AccessToken, shared.HashToken(req.RefreshToken))
 	if err != nil {
 		return nil, errors.New("failed to delete session: " + err.Error())
 	}
@@ -390,27 +399,25 @@ func Me(ctx context.Context) (*dto.MeResponse, error) {
 		return nil, errors.New("unauthorized: no valid authentication token provided")
 	}
 	userIDStr := string(userID)
-
 	tx, err := databaseManager.Begin(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("failed to begin transaction: %w", err)
 	}
 	defer tx.Rollback()
-
 	var user entities.User
 	var session entities.Session
 	err = tx.QueryRow(ctx, `
-		SELECT
-			u.id, u.name, u.email, u.email_verified, u.image, u.role, u.banned, u.ban_reason, u.ban_expires,
-			u.two_factor_enabled, u.stripe_customer_id, u.timezone, u.locale, u.last_login_at,
-			u.created_at, u.updated_at,
-			s.id, s.user_id, s.access_token, s.refresh_token, s.ip_address, s.user_agent, s.impersonated_by,
-			s.active_organization_id, s.access_token_expires_at, s.refresh_token_expires_at, s.created_at, s.updated_at
-		FROM users u
-		LEFT JOIN sessions s ON u.id = s.user_id
-		WHERE u.id = $1
-		ORDER BY s.created_at DESC LIMIT 1
-	`, userIDStr).Scan(
+SELECT
+u.id, u.name, u.email, u.email_verified, u.image, u.role, u.banned, u.ban_reason, u.ban_expires,
+u.two_factor_enabled, u.stripe_customer_id, u.timezone, u.locale, u.last_login_at,
+u.created_at, u.updated_at,
+s.id, s.user_id, s.access_token_jti, s.refresh_token_hash, s.ip_address, s.user_agent, s.impersonated_by,
+s.active_organization_id, s.access_token_expires_at, s.refresh_token_expires_at, s.created_at, s.updated_at
+FROM users u
+LEFT JOIN sessions s ON u.id = s.user_id
+WHERE u.id = $1
+ORDER BY s.created_at DESC LIMIT 1
+`, userIDStr).Scan(
 		&user.Id, &user.Name, &user.Email, &user.EmailVerified, &user.Image, &user.Role, &user.Banned, &user.BanReason, &user.BanExpires,
 		&user.TwoFactorEnabled, &user.StripeCustomerId, &user.Timezone, &user.Locale, &user.LastLoginAt,
 		&user.CreatedAt, &user.UpdatedAt,
@@ -423,18 +430,16 @@ func Me(ctx context.Context) (*dto.MeResponse, error) {
 		}
 		return nil, fmt.Errorf("failed to fetch user and session: %w", err)
 	}
-
 	var organization *entities.Organization
 	var subscription *entities.Subscription
 	var planName string
 	var permissions []string
-
 	if session.ActiveOrganizationId != nil {
 		organization = &entities.Organization{}
 		err = tx.QueryRow(ctx, `
-			SELECT id, name, slug, image, timezone, locale, onboarding_completed, stripe_connect_status
-			FROM organizations WHERE id = $1
-		`, *session.ActiveOrganizationId).Scan(
+SELECT id, name, slug, image, timezone, locale, onboarding_completed, stripe_connect_status
+FROM organizations WHERE id = $1
+`, *session.ActiveOrganizationId).Scan(
 			&organization.Id, &organization.Name, &organization.Slug, &organization.Image, &organization.Timezone,
 			&organization.Locale, &organization.OnboardingCompleted, &organization.StripeConnectStatus,
 		)
@@ -445,11 +450,10 @@ func Me(ctx context.Context) (*dto.MeResponse, error) {
 				return nil, fmt.Errorf("failed to fetch organization: %w", err)
 			}
 		}
-
 		if organization != nil {
 			err = tx.QueryRow(ctx, `
-					SELECT permissions FROM members WHERE organization_id = $1 AND user_id = $2
-				`, session.ActiveOrganizationId, userIDStr).Scan(&permissions)
+SELECT permissions FROM members WHERE organization_id = $1 AND user_id = $2
+`, *session.ActiveOrganizationId, userIDStr).Scan(&permissions)
 			if err != nil {
 				if errors.Is(err, sqldb.ErrNoRows) {
 					permissions = []string{}
@@ -457,43 +461,39 @@ func Me(ctx context.Context) (*dto.MeResponse, error) {
 					return nil, fmt.Errorf("failed to fetch member permissions: %w", err)
 				}
 			}
-		}
-
-		subscription = &entities.Subscription{}
-		err = tx.QueryRow(ctx, `
-			SELECT
-				s.id, s.organization_id, s.plan_id, p.name, s.stripe_customer_id, s.stripe_subscription_id,
-				s.status, s.period_start, s.period_end, s.cancel_at_period_end, s.seats, s.trial_end,
-				s.created_at, s.updated_at
-			FROM subscriptions s
-			JOIN plans p ON p.id = s.plan_id
-			WHERE s.organization_id = $1
-			ORDER BY s.created_at DESC LIMIT 1
-		`, *session.ActiveOrganizationId).Scan(
-			&subscription.Id, &subscription.OrganizationId, &subscription.PlanId, &planName, &subscription.StripeCustomerId,
-			&subscription.StripeSubscriptionId, &subscription.Status, &subscription.PeriodStart, &subscription.PeriodEnd,
-			&subscription.CancelAtPeriodEnd, &subscription.Seats, &subscription.TrialEnd, &subscription.CreatedAt, &subscription.UpdatedAt,
-		)
-		if err != nil {
-			if errors.Is(err, sqldb.ErrNoRows) {
-				subscription = nil
-			} else {
-				return nil, fmt.Errorf("failed to fetch subscription: %w", err)
+			subscription = &entities.Subscription{}
+			err = tx.QueryRow(ctx, `
+SELECT
+s.id, s.organization_id, s.plan_id, p.name, s.stripe_customer_id, s.stripe_subscription_id,
+s.status, s.period_start, s.period_end, s.cancel_at_period_end, s.seats, s.trial_end,
+s.created_at, s.updated_at
+FROM subscriptions s
+JOIN plans p ON p.id = s.plan_id
+WHERE s.organization_id = $1
+ORDER BY s.created_at DESC LIMIT 1
+`, *session.ActiveOrganizationId).Scan(
+				&subscription.Id, &subscription.OrganizationId, &subscription.PlanId, &planName, &subscription.StripeCustomerId,
+				&subscription.StripeSubscriptionId, &subscription.Status, &subscription.PeriodStart, &subscription.PeriodEnd,
+				&subscription.CancelAtPeriodEnd, &subscription.Seats, &subscription.TrialEnd, &subscription.CreatedAt, &subscription.UpdatedAt,
+			)
+			if err != nil {
+				if errors.Is(err, sqldb.ErrNoRows) {
+					subscription = nil
+				} else {
+					return nil, fmt.Errorf("failed to fetch subscription: %w", err)
+				}
 			}
 		}
 	}
-
 	if session.Id != "" {
 		err = Sessions.Set(ctx, session.Id, userIDStr)
 		if err != nil {
 			rlog.Error("failed to cache session", "session_id", session.Id, "error", err)
 		}
 	}
-
 	if err := tx.Commit(); err != nil {
 		return nil, fmt.Errorf("failed to commit transaction: %w", err)
 	}
-
 	var orgDTO *dto.MeOrganization
 	if organization != nil {
 		orgDTO = &dto.MeOrganization{
@@ -507,7 +507,6 @@ func Me(ctx context.Context) (*dto.MeResponse, error) {
 			StripeConnectStatus: organization.StripeConnectStatus,
 		}
 	}
-
 	var subDTO *dto.MeSubscription
 	if subscription != nil {
 		subDTO = &dto.MeSubscription{
@@ -520,7 +519,6 @@ func Me(ctx context.Context) (*dto.MeResponse, error) {
 			CancelAtPeriodEnd:  subscription.CancelAtPeriodEnd,
 		}
 	}
-
 	return &dto.MeResponse{
 		Code:    200,
 		Message: "user data retrieved successfully",
@@ -550,37 +548,43 @@ func RefreshToken(ctx context.Context, req *dto.RefreshTokenRequest) (*dto.Refre
 	if err := shared.ValidateStruct(req); err != nil {
 		return nil, err
 	}
-
 	// Extract user agent and IP address from request headers
 	ua := encore.CurrentRequest().Headers.Get("User-Agent")
 	ip := encore.CurrentRequest().Headers.Get("X-Forwarded-For")
-
-	// Check if token is blacklisted
-	if _, err := Blacklist.Get(ctx, req.RefreshToken); err == nil {
-		return nil, errors.New("refresh token is blacklisted")
-	}
-
-	// Validate the JWT token
+	// Check if token is blacklisted (by JTI)
 	validatedToken, err := jwtManager.ValidateJWT(req.RefreshToken, "refresh")
 	if err != nil {
 		return nil, errors.New("invalid refresh token: " + err.Error())
 	}
-
+	if _, err := RevokedJTIs.Get(ctx, validatedToken.JwtID()); err == nil {
+		return nil, errors.New("refresh token is revoked")
+	}
 	userId := validatedToken.Subject()
 	hashedRefreshToken := shared.HashToken(req.RefreshToken)
 	var session entities.Session
 	err = databaseManager.QueryRow(ctx, `
-		SELECT id, user_id, access_token_jti, refresh_token_hash, access_token_expires_at, refresh_token_expires_at
-		FROM sessions WHERE refresh_token_hash = $1`, hashedRefreshToken).Scan(
+SELECT id, user_id, access_token_jti, refresh_token_hash, access_token_expires_at, refresh_token_expires_at, token_family
+FROM sessions WHERE refresh_token_hash = $1`, hashedRefreshToken).Scan(
 		&session.Id, &session.UserId, &session.AccessTokenJti, &session.RefreshTokenHash,
-		&session.AccessTokenExpiresAt, &session.RefreshTokenExpiresAt)
+		&session.AccessTokenExpiresAt, &session.RefreshTokenExpiresAt, &session.TokenFamily)
 	if err != nil {
 		if err == sqldb.ErrNoRows {
 			return nil, errors.New("invalid refresh token")
 		}
 		return nil, errors.New("failed to fetch session: " + err.Error())
 	}
-
+	// Detect token reuse
+	var isReused bool
+	var familyUserId string
+	var shouldInvalidate bool
+	err = databaseManager.QueryRow(ctx, `SELECT * FROM detect_token_reuse($1, $2)`, hashedRefreshToken, session.TokenFamily).Scan(&isReused, &familyUserId, &shouldInvalidate)
+	if err != nil {
+		return nil, errors.New("failed to check token reuse: " + err.Error())
+	}
+	if isReused {
+		return nil, errors.New("token reuse detected, please login again")
+	}
+	// Generate new tokens
 	accessToken, err := jwtManager.GenerateJWT(userId, "access", nil)
 	if err != nil {
 		return nil, errors.New("failed to generate access token: " + err.Error())
@@ -589,22 +593,38 @@ func RefreshToken(ctx context.Context, req *dto.RefreshTokenRequest) (*dto.Refre
 	if err != nil {
 		return nil, errors.New("failed to generate refresh token: " + err.Error())
 	}
-
+	accessTokenPayload, err := jwtManager.ValidateJWT(accessToken, "access")
+	if err != nil {
+		return nil, errors.New("failed to parse access token: " + err.Error())
+	}
 	hashedRefreshToken = shared.HashToken(refreshToken)
-
+	// Insert new token hash to the same family
 	_, err = databaseManager.Exec(ctx, `
-		UPDATE sessions SET ip_address = $1, user_agent = $2, access_token = $3, refresh_token = $4, access_token_expires_at = $5, refresh_token_expires_at = $6, updated_at = $7
-		WHERE id = $8`,
-		&ip, &ua, accessToken, refreshToken, time.Now().Add(15*time.Minute), time.Now().Add(30*24*time.Hour), time.Now(), session.Id)
+        INSERT INTO token_hashes (token_family, token_hash, user_id, expires_at)
+        VALUES ($1, $2, $3, $4)`,
+		session.TokenFamily, hashedRefreshToken, userId, time.Now().Add(30*24*time.Hour))
+	if err != nil {
+		return nil, errors.New("failed to create new token hash: " + err.Error())
+	}
+	// Update family rotation count
+	_, err = databaseManager.Exec(ctx, `
+UPDATE refresh_token_families SET rotation_count = rotation_count + 1, last_rotation_at = $1, updated_at = $2 WHERE family_id = $3`,
+		time.Now(), time.Now(), session.TokenFamily)
+	if err != nil {
+		return nil, errors.New("failed to update token family: " + err.Error())
+	}
+	// Update session
+	_, err = databaseManager.Exec(ctx, `
+UPDATE sessions SET ip_address = $1, user_agent = $2, access_token_jti = $3, refresh_token_hash = $4, access_token_expires_at = $5, refresh_token_expires_at = $6, updated_at = $7
+WHERE id = $8`,
+		ip, ua, accessTokenPayload.JwtID(), hashedRefreshToken, time.Now().Add(15*time.Minute), time.Now().Add(30*24*time.Hour), time.Now(), session.Id)
 	if err != nil {
 		return nil, errors.New("failed to update session: " + err.Error())
 	}
-
-	err = Sessions.Set(ctx, session.Id, session.UserId)
+	err = Sessions.Set(ctx, session.Id, userId)
 	if err != nil {
 		return nil, errors.New("failed to cache session: " + err.Error())
 	}
-
 	return &dto.RefreshTokenResponse{
 		AccessToken:  accessToken,
 		RefreshToken: refreshToken,
@@ -617,10 +637,9 @@ func ForgetPassword(ctx context.Context, req *dto.ForgetPasswordRequest) (*dto.F
 	if err := shared.ValidateStruct(req); err != nil {
 		return nil, errors.New("invalid request: " + err.Error())
 	}
-
 	var userID string
 	err := databaseManager.QueryRow(ctx, `
-		SELECT id FROM users WHERE email = $1`, req.Email).Scan(&userID)
+SELECT id FROM users WHERE email = $1`, req.Email).Scan(&userID)
 	if err != nil {
 		if err == sqldb.ErrNoRows {
 			return &dto.ForgetPasswordResponse{
@@ -630,10 +649,9 @@ func ForgetPassword(ctx context.Context, req *dto.ForgetPasswordRequest) (*dto.F
 		}
 		return nil, errors.New("failed to find user: " + err.Error())
 	}
-
 	var count int
 	err = databaseManager.QueryRow(ctx, `
-		SELECT COUNT(*) FROM accounts WHERE user_id = $1 AND provider = $2`,
+SELECT COUNT(*) FROM accounts WHERE user_id = $1 AND provider = $2`,
 		userID, "email").Scan(&count)
 	if err != nil {
 		return nil, errors.New("failed to check account: " + err.Error())
@@ -644,24 +662,34 @@ func ForgetPassword(ctx context.Context, req *dto.ForgetPasswordRequest) (*dto.F
 			Message: "reset password link sent successfully",
 		}, nil
 	}
-
 	token, err := shared.GenerateRandomToken(32)
 	if err != nil {
 		return nil, errors.New("failed to generate reset token: " + err.Error())
 	}
-
-	verificationID := uuid.New().String()
+	verificationID := uuid.NewString()
 	expiresAt := time.Now().Add(15 * time.Minute)
 	_, err = databaseManager.Exec(ctx, `
-		INSERT INTO verifications (id, identifier, value, expires_at, created_at, updated_at)
-		VALUES ($1, $2, $3, $4, $5, $6)`,
+INSERT INTO verifications (id, identifier, value, expires_at, created_at, updated_at)
+VALUES ($1, $2, $3, $4, $5, $6)`,
 		verificationID, req.Email, token, expiresAt, time.Now(), time.Now())
 	if err != nil {
 		return nil, errors.New("failed to create verification: " + err.Error())
 	}
-
-	rlog.Info("Reset password link sent to %s: %s", req.Email, token)
-
+	// Publish reset notification
+	_, err = shared.IncomingNotificationEventManager.Publish(ctx, &entities.IncomingNotificationEvent{
+		Id:        uuid.NewString(),
+		UserId:    userID,
+		Type:      "email",
+		Category:  "system",
+		Title:     "Password Reset",
+		Message:   "Your password reset code is: " + token,
+		Priority:  5,
+		CreatedAt: shared.Ptr(time.Now()),
+		UpdatedAt: shared.Ptr(time.Now()),
+	})
+	if err != nil {
+		rlog.Error("failed to publish reset notification", "error", err)
+	}
 	return &dto.ForgetPasswordResponse{
 		Code:    200,
 		Message: "reset password link sent successfully",
@@ -673,17 +701,15 @@ func ResetPassword(ctx context.Context, req *dto.ResetPasswordRequest) (*dto.Res
 	if err := shared.ValidateStruct(req); err != nil {
 		return nil, errors.New("invalid request: " + err.Error())
 	}
-
 	tx, err := databaseManager.Begin(ctx)
 	if err != nil {
 		return nil, errors.New("failed to begin transaction: " + err.Error())
 	}
 	defer tx.Rollback()
-
 	var verification entities.Verification
 	err = tx.QueryRow(ctx, `
-		SELECT id, identifier, value, expires_at
-		FROM verifications WHERE value = $1`, req.Token).Scan(
+SELECT id, identifier, value, expires_at
+FROM verifications WHERE value = $1`, req.Token).Scan(
 		&verification.Id, &verification.Identifier, &verification.Value, &verification.ExpiresAt)
 	if err != nil {
 		if err == sqldb.ErrNoRows {
@@ -691,24 +717,21 @@ func ResetPassword(ctx context.Context, req *dto.ResetPasswordRequest) (*dto.Res
 		}
 		return nil, errors.New("failed to fetch verification: " + err.Error())
 	}
-
 	if verification.ExpiresAt.Before(time.Now()) {
 		return nil, errors.New("reset token has expired")
 	}
-
 	var userID string
 	err = tx.QueryRow(ctx, `
-		SELECT id FROM users WHERE email = $1`, verification.Identifier).Scan(&userID)
+SELECT id FROM users WHERE email = $1`, verification.Identifier).Scan(&userID)
 	if err != nil {
 		if err == sqldb.ErrNoRows {
 			return nil, errors.New("user not found")
 		}
 		return nil, errors.New("failed to fetch user: " + err.Error())
 	}
-
 	var accountID string
 	err = tx.QueryRow(ctx, `
-		SELECT id FROM accounts WHERE user_id = $1 AND provider = $2`,
+SELECT id FROM accounts WHERE user_id = $1 AND provider = $2`,
 		userID, "email").Scan(&accountID)
 	if err != nil {
 		if err == sqldb.ErrNoRows {
@@ -716,28 +739,31 @@ func ResetPassword(ctx context.Context, req *dto.ResetPasswordRequest) (*dto.Res
 		}
 		return nil, errors.New("failed to fetch account: " + err.Error())
 	}
-
 	hashedPassword, err := shared.HashPassword(req.Password)
 	if err != nil {
 		return nil, errors.New("failed to hash password: " + err.Error())
 	}
-
 	_, err = tx.Exec(ctx, `
-		UPDATE accounts SET password = $1, updated_at = $2 WHERE id = $3`,
+UPDATE accounts SET password = $1, updated_at = $2 WHERE id = $3`,
 		hashedPassword, time.Now(), accountID)
 	if err != nil {
 		return nil, errors.New("failed to update password: " + err.Error())
 	}
-
 	_, err = tx.Exec(ctx, `DELETE FROM verifications WHERE id = $1`, verification.Id)
 	if err != nil {
 		return nil, errors.New("failed to delete verification: " + err.Error())
 	}
-
 	if err := tx.Commit(); err != nil {
 		return nil, errors.New("failed to commit transaction: " + err.Error())
 	}
-
+	// Log password change
+	_, err = databaseManager.Exec(ctx, `
+INSERT INTO security_events (id, user_id, event_type, risk_score)
+VALUES ($1, $2, 'password_changed', $3)`,
+		uuid.NewString(), userID, 30)
+	if err != nil {
+		rlog.Error("failed to log password change", "error", err)
+	}
 	return &dto.ResetPasswordResponse{
 		Code:    200,
 		Message: "password reset successfully",
@@ -749,22 +775,19 @@ func ChangePassword(ctx context.Context, req *dto.ChangePasswordRequest) (*dto.C
 	if err := shared.ValidateStruct(req); err != nil {
 		return nil, errors.New("invalid request: " + err.Error())
 	}
-
 	userID, _ := auth.UserID()
 	if userID == "" {
 		return nil, errors.New("unauthorized")
 	}
-
 	tx, err := databaseManager.Begin(ctx)
 	if err != nil {
 		return nil, errors.New("failed to begin transaction: " + err.Error())
 	}
 	defer tx.Rollback()
-
 	var account entities.Account
 	err = tx.QueryRow(ctx, `
-		SELECT id, user_id, provider, password
-		FROM accounts WHERE user_id = $1 AND provider = $2`,
+SELECT id, user_id, provider, password
+FROM accounts WHERE user_id = $1 AND provider = $2`,
 		userID, "email").Scan(&account.Id, &account.UserId, &account.Provider, &account.Password)
 	if err != nil {
 		if err == sqldb.ErrNoRows {
@@ -772,27 +795,30 @@ func ChangePassword(ctx context.Context, req *dto.ChangePasswordRequest) (*dto.C
 		}
 		return nil, errors.New("failed to fetch account: " + err.Error())
 	}
-
 	if err = shared.ComparePassword(*account.Password, req.CurrentPassword); err != nil {
 		return nil, errors.New("current password is incorrect")
 	}
-
 	hashedPassword, err := shared.HashPassword(req.NewPassword)
 	if err != nil {
 		return nil, errors.New("failed to hash new password: " + err.Error())
 	}
-
 	_, err = tx.Exec(ctx, `
-		UPDATE accounts SET password = $1, updated_at = $2 WHERE id = $3`,
+UPDATE accounts SET password = $1, updated_at = $2 WHERE id = $3`,
 		hashedPassword, time.Now(), account.Id)
 	if err != nil {
 		return nil, errors.New("failed to update password: " + err.Error())
 	}
-
 	if err := tx.Commit(); err != nil {
 		return nil, errors.New("failed to commit transaction: " + err.Error())
 	}
-
+	// Log password change
+	_, err = databaseManager.Exec(ctx, `
+INSERT INTO security_events (id, user_id, event_type, risk_score)
+VALUES ($1, $2, 'password_changed', $3)`,
+		uuid.NewString(), string(userID), 30)
+	if err != nil {
+		rlog.Error("failed to log password change", "error", err)
+	}
 	return &dto.ChangePasswordResponse{
 		Code:    200,
 		Message: "password changed successfully",
@@ -804,8 +830,7 @@ func SignInMagicLink(ctx context.Context, req *dto.SignInMagicLinkRequest) (*dto
 	if err := shared.ValidateStruct(req); err != nil {
 		return nil, err
 	}
-
-	//Check if verification code has been sent
+	// Check if verification code has been sent
 	var exists bool
 	err := databaseManager.QueryRow(ctx,
 		`SELECT EXISTS(
@@ -825,22 +850,19 @@ func SignInMagicLink(ctx context.Context, req *dto.SignInMagicLinkRequest) (*dto
 			Message: "the magic link has been sent recently with the same email",
 		}, nil
 	}
-
 	token, err := shared.GenerateRandomToken(32)
 	if err != nil {
 		return nil, errors.New("failed to generate verification token: " + err.Error())
 	}
-
-	verificationID := uuid.New().String()
+	verificationID := uuid.NewString()
 	expiresAt := time.Now().Add(15 * time.Minute)
 	_, err = databaseManager.Exec(ctx, `
-		INSERT INTO verifications (id, identifier, value, expires_at, created_at, updated_at)
-		VALUES ($1, $2, $3, $4, $5, $6)`,
+INSERT INTO verifications (id, identifier, value, expires_at, created_at, updated_at)
+VALUES ($1, $2, $3, $4, $5, $6)`,
 		verificationID, req.Email, token, expiresAt, time.Now(), time.Now())
 	if err != nil {
 		return nil, errors.New("failed to create verification: " + err.Error())
 	}
-
 	notificationEvent := &entities.IncomingNotificationEvent{
 		Id:        uuid.NewString(),
 		Category:  "email",
@@ -854,9 +876,7 @@ func SignInMagicLink(ctx context.Context, req *dto.SignInMagicLinkRequest) (*dto
 		rlog.Error("Failed to publish event", "err", err)
 		return nil, errors.New("failed to publish event: " + err.Error())
 	}
-
 	rlog.Info("Magic link sent to %s: %s", req.Email, token)
-
 	return &dto.SignInMagicLinkResponse{
 		Code:    200,
 		Message: "magic link has been sent",
@@ -868,21 +888,19 @@ func MagicLinkVerify(ctx context.Context, req *dto.MagicLinkVerifyRequest) (*dto
 	if err := shared.ValidateStruct(req); err != nil {
 		return nil, err
 	}
-
 	// Extract user agent and IP address from request headers
 	ua := encore.CurrentRequest().Headers.Get("User-Agent")
 	ip := encore.CurrentRequest().Headers.Get("X-Forwarded-For")
-
+	deviceFingerprint := shared.HashToken(ua + ip + secrets.Issuer)
 	tx, err := databaseManager.Begin(ctx)
 	if err != nil {
 		return nil, errors.New("failed to begin transaction: " + err.Error())
 	}
 	defer tx.Rollback()
-
 	var verification entities.Verification
 	err = tx.QueryRow(ctx, `
-		SELECT id, identifier, value, expires_at
-		FROM verifications WHERE value = $1`, req.Token).Scan(
+SELECT id, identifier, value, expires_at
+FROM verifications WHERE value = $1`, req.Token).Scan(
 		&verification.Id, &verification.Identifier, &verification.Value, &verification.ExpiresAt)
 	if err != nil {
 		if err == sqldb.ErrNoRows {
@@ -890,20 +908,18 @@ func MagicLinkVerify(ctx context.Context, req *dto.MagicLinkVerifyRequest) (*dto
 		}
 		return nil, errors.New("failed to fetch verification: " + err.Error())
 	}
-
 	if verification.ExpiresAt.Before(time.Now()) {
 		return nil, errors.New("verification token has expired")
 	}
-
 	var user entities.User
 	err = tx.QueryRow(ctx, `
-		SELECT id, name, email, email_verified, image, role, banned, ban_reason, ban_expires, two_factor_enabled, stripe_customer_id, created_at, updated_at
-		FROM users WHERE email = $1`, verification.Identifier).Scan(
+SELECT id, name, email, email_verified, image, role, banned, ban_reason, ban_expires, two_factor_enabled, stripe_customer_id, created_at, updated_at
+FROM users WHERE email = $1`, verification.Identifier).Scan(
 		&user.Id, &user.Name, &user.Email, &user.EmailVerified, &user.Image, &user.Role,
 		&user.Banned, &user.BanReason, &user.BanExpires, &user.TwoFactorEnabled, &user.StripeCustomerId, &user.CreatedAt, &user.UpdatedAt)
 	if err != nil {
 		if err == sqldb.ErrNoRows {
-			userID := uuid.New().String()
+			userID := uuid.NewString()
 			user = entities.User{
 				Id:            userID,
 				Email:         verification.Identifier,
@@ -912,17 +928,16 @@ func MagicLinkVerify(ctx context.Context, req *dto.MagicLinkVerifyRequest) (*dto
 				UpdatedAt:     shared.Ptr(time.Now()),
 			}
 			_, err = tx.Exec(ctx, `
-				INSERT INTO users (id, name, email, email_verified, created_at, updated_at)
-				VALUES ($1, $2, $3, $4, $5, $6)`,
+INSERT INTO users (id, name, email, email_verified, created_at, updated_at)
+VALUES ($1, $2, $3, $4, $5, $6)`,
 				user.Id, user.Name, user.Email, user.EmailVerified, user.CreatedAt, user.UpdatedAt)
 			if err != nil {
 				return nil, errors.New("failed to create user: " + err.Error())
 			}
-
-			accountID := uuid.New().String()
+			accountID := uuid.NewString()
 			_, err = tx.Exec(ctx, `
-				INSERT INTO accounts (id, provider, user_id, created_at, updated_at)
-				VALUES ($1, $2, $3, $4, $5)`,
+INSERT INTO accounts (id, provider, user_id, created_at, updated_at)
+VALUES ($1, $2, $3, $4, $5)`,
 				accountID, "magic_link", user.Id, time.Now(), time.Now())
 			if err != nil {
 				return nil, errors.New("failed to create account: " + err.Error())
@@ -931,16 +946,13 @@ func MagicLinkVerify(ctx context.Context, req *dto.MagicLinkVerifyRequest) (*dto
 			return nil, errors.New("failed to fetch user: " + err.Error())
 		}
 	}
-
 	if user.Banned != nil && *user.Banned {
 		return nil, errors.New("user is banned")
 	}
-
 	_, err = tx.Exec(ctx, `DELETE FROM verifications WHERE id = $1`, verification.Id)
 	if err != nil {
 		return nil, errors.New("failed to delete verification: " + err.Error())
 	}
-
 	accessToken, err := jwtManager.GenerateJWT(user.Id, "access", nil)
 	if err != nil {
 		return nil, errors.New("failed to generate access token: " + err.Error())
@@ -949,15 +961,35 @@ func MagicLinkVerify(ctx context.Context, req *dto.MagicLinkVerifyRequest) (*dto
 	if err != nil {
 		return nil, errors.New("failed to generate refresh token: " + err.Error())
 	}
-
-	sessionID := uuid.New().String()
+	accessTokenPayload, err := jwtManager.ValidateJWT(accessToken, "access")
+	if err != nil {
+		return nil, errors.New("failed to parse access token: " + err.Error())
+	}
+	hashedRefreshToken := shared.HashToken(refreshToken)
+	familyId := uuid.NewString()
+	_, err = tx.Exec(ctx, `
+        INSERT INTO refresh_token_families (family_id, user_id, device_fingerprint)
+        VALUES ($1, $2, $3)`, familyId, user.Id, deviceFingerprint)
+	if err != nil {
+		return nil, errors.New("failed to create token family: " + err.Error())
+	}
+	_, err = tx.Exec(ctx, `
+        INSERT INTO token_hashes (token_family, token_hash, user_id, expires_at)
+        VALUES ($1, $2, $3, $4)`,
+		familyId, hashedRefreshToken, user.Id, time.Now().Add(30*24*time.Hour))
+	if err != nil {
+		return nil, errors.New("failed to create token hash: " + err.Error())
+	}
+	sessionID := uuid.NewString()
 	session := &entities.Session{
 		Id:                    sessionID,
 		UserId:                user.Id,
 		IpAddress:             &ip,
 		UserAgent:             &ua,
-		AccessTokenJti:        accessToken,
-		RefreshTokenHash:      refreshToken,
+		AccessTokenJti:        accessTokenPayload.JwtID(),
+		RefreshTokenHash:      hashedRefreshToken,
+		DeviceFingerprint:     &deviceFingerprint,
+		TokenFamily:           familyId,
 		AccessTokenExpiresAt:  shared.Ptr(time.Now().Add(15 * time.Minute)),
 		RefreshTokenExpiresAt: shared.Ptr(time.Now().Add(30 * 24 * time.Hour)),
 		CreatedAt:             shared.Ptr(time.Now()),
@@ -968,18 +1000,15 @@ func MagicLinkVerify(ctx context.Context, req *dto.MagicLinkVerifyRequest) (*dto
 		return nil, errors.New("failed to cache session: " + err.Error())
 	}
 	_, err = tx.Exec(ctx, `
-		INSERT INTO sessions (id, user_id, ip_address, user_agent, access_token, refresh_token, access_token_expires_at, refresh_token_expires_at, created_at, updated_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
-		session.Id, session.UserId, session.IpAddress, session.UserAgent, session.AccessTokenJti, session.RefreshTokenHash,
-		session.AccessTokenExpiresAt, session.RefreshTokenExpiresAt, session.CreatedAt, session.UpdatedAt)
+INSERT INTO sessions (id, user_id, ip_address, user_agent, access_token_jti, refresh_token_hash, device_fingerprint, token_family, access_token_expires_at, refresh_token_expires_at, created_at, updated_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
+		session.Id, session.UserId, session.IpAddress, session.UserAgent, session.AccessTokenJti, session.RefreshTokenHash, session.DeviceFingerprint, session.TokenFamily, session.AccessTokenExpiresAt, session.RefreshTokenExpiresAt, session.CreatedAt, session.UpdatedAt)
 	if err != nil {
 		return nil, errors.New("failed to create session: " + err.Error())
 	}
-
 	if err := tx.Commit(); err != nil {
 		return nil, errors.New("failed to commit transaction: " + err.Error())
 	}
-
 	return &dto.MagicLinkVerifyResponse{
 		AccessToken:  accessToken,
 		RefreshToken: refreshToken,
@@ -992,12 +1021,10 @@ func SignInSocial(ctx context.Context, req *dto.SignInSocialRequest) (*dto.SignI
 	if err := shared.ValidateStruct(req); err != nil {
 		return nil, err
 	}
-
 	redirectURL, err := oauthManager.OAuthGetAuthURL(req.Provider)
 	if err != nil {
 		return nil, err
 	}
-
 	return &dto.SignInSocialResponse{
 		Code:        200,
 		Message:     "redirect url to social provider",
@@ -1010,31 +1037,28 @@ func SignInSocialCallback(ctx context.Context, provider string, req *dto.SignInS
 	if err := shared.ValidateStruct(req); err != nil {
 		return nil, err
 	}
-
 	// Extract user agent and IP address from request headers
 	ua := encore.CurrentRequest().Headers.Get("User-Agent")
 	ip := encore.CurrentRequest().Headers.Get("X-Forwarded-For")
-
+	deviceFingerprint := shared.HashToken(ua + ip + secrets.Issuer)
 	userInformation, err := oauthManager.OAuthCallback(provider, req.Code)
 	if err != nil {
 		return nil, err
 	}
-
 	tx, err := databaseManager.Begin(ctx)
 	if err != nil {
 		return nil, errors.New("failed to begin transaction: " + err.Error())
 	}
 	defer tx.Rollback()
-
 	var user entities.User
 	err = tx.QueryRow(ctx, `
-		SELECT u.id, u.name, u.email, u.email_verified
-		FROM users u
-		JOIN accounts a ON u.id = a.user_id
-		WHERE a.provider = $1 AND a.provider_id = $2`, provider, userInformation.Id).Scan(&user.Id, &user.Name, &user.Email, &user.EmailVerified)
+SELECT u.id, u.name, u.email, u.email_verified
+FROM users u
+JOIN accounts a ON u.id = a.user_id
+WHERE a.provider = $1 AND a.provider_id = $2`, provider, userInformation.Id).Scan(&user.Id, &user.Name, &user.Email, &user.EmailVerified)
 	if err != nil {
 		if errors.Is(err, sqldb.ErrNoRows) {
-			userID := uuid.New().String()
+			userID := uuid.NewString()
 			user = entities.User{
 				Id:            userID,
 				Name:          userInformation.Name,
@@ -1046,17 +1070,16 @@ func SignInSocialCallback(ctx context.Context, provider string, req *dto.SignInS
 				UpdatedAt:     shared.Ptr(time.Now()),
 			}
 			_, err = tx.Exec(ctx, `
-				INSERT INTO users (id, name, email, email_verified, image, last_login_at, created_at, updated_at)
-				VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+INSERT INTO users (id, name, email, email_verified, image, last_login_at, created_at, updated_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
 				user.Id, user.Name, user.Email, user.EmailVerified, user.Image, user.LastLoginAt, user.CreatedAt, user.UpdatedAt)
 			if err != nil {
 				return nil, errors.New("failed to create user: " + err.Error())
 			}
-
-			accountID := uuid.New().String()
+			accountID := uuid.NewString()
 			_, err = tx.Exec(ctx, `
-				INSERT INTO accounts (id, provider, provider_id, user_id, access_token, refresh_token, created_at, updated_at)
-				VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+INSERT INTO accounts (id, provider, provider_id, user_id, access_token, refresh_token, created_at, updated_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
 				accountID, provider, userInformation.Id, user.Id, userInformation.TokenInformation.AccessToken, userInformation.TokenInformation.RefreshToken, time.Now(), time.Now())
 			if err != nil {
 				return nil, errors.New("failed to create account: " + err.Error())
@@ -1065,7 +1088,6 @@ func SignInSocialCallback(ctx context.Context, provider string, req *dto.SignInS
 			return nil, errors.New("failed to fetch user: " + err.Error())
 		}
 	}
-
 	accessToken, err := jwtManager.GenerateJWT(user.Id, "access", nil)
 	if err != nil {
 		return nil, errors.New("failed to generate access token: " + err.Error())
@@ -1074,32 +1096,50 @@ func SignInSocialCallback(ctx context.Context, provider string, req *dto.SignInS
 	if err != nil {
 		return nil, errors.New("failed to generate refresh token: " + err.Error())
 	}
-
-	sessionID := uuid.New().String()
+	accessTokenPayload, err := jwtManager.ValidateJWT(accessToken, "access")
+	if err != nil {
+		return nil, errors.New("failed to parse access token: " + err.Error())
+	}
+	hashedRefreshToken := shared.HashToken(refreshToken)
+	familyId := uuid.NewString()
+	_, err = tx.Exec(ctx, `
+        INSERT INTO refresh_token_families (family_id, user_id, device_fingerprint)
+        VALUES ($1, $2, $3)`, familyId, user.Id, deviceFingerprint)
+	if err != nil {
+		return nil, errors.New("failed to create token family: " + err.Error())
+	}
+	_, err = tx.Exec(ctx, `
+        INSERT INTO token_hashes (token_family, token_hash, user_id, expires_at)
+        VALUES ($1, $2, $3, $4)`,
+		familyId, hashedRefreshToken, user.Id, time.Now().Add(30*24*time.Hour))
+	if err != nil {
+		return nil, errors.New("failed to create token hash: " + err.Error())
+	}
+	sessionID := uuid.NewString()
 	session := &entities.Session{
 		Id:                    sessionID,
 		UserId:                user.Id,
 		IpAddress:             &ip,
 		UserAgent:             &ua,
-		AccessTokenJti:        accessToken,
-		RefreshTokenHash:      refreshToken,
+		AccessTokenJti:        accessTokenPayload.JwtID(),
+		RefreshTokenHash:      hashedRefreshToken,
+		DeviceFingerprint:     &deviceFingerprint,
+		TokenFamily:           familyId,
 		AccessTokenExpiresAt:  shared.Ptr(time.Now().Add(15 * time.Minute)),
 		RefreshTokenExpiresAt: shared.Ptr(time.Now().Add(30 * 24 * time.Hour)),
 		CreatedAt:             shared.Ptr(time.Now()),
 		UpdatedAt:             shared.Ptr(time.Now()),
 	}
 	_, err = tx.Exec(ctx, `
-		INSERT INTO sessions (id, user_id, ip_address, user_agent, access_token_jti, refresh_token_hash, access_token_expires_at, refresh_token_expires_at, created_at, updated_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
-		sessionID, user.Id, session.IpAddress, session.UserAgent, session.AccessTokenJti, session.RefreshTokenHash, session.AccessTokenExpiresAt, session.RefreshTokenExpiresAt, session.CreatedAt, session.UpdatedAt)
+INSERT INTO sessions (id, user_id, ip_address, user_agent, access_token_jti, refresh_token_hash, device_fingerprint, token_family, access_token_expires_at, refresh_token_expires_at, created_at, updated_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
+		sessionID, user.Id, session.IpAddress, session.UserAgent, session.AccessTokenJti, session.RefreshTokenHash, session.DeviceFingerprint, session.TokenFamily, session.AccessTokenExpiresAt, session.RefreshTokenExpiresAt, session.CreatedAt, session.UpdatedAt)
 	if err != nil {
 		return nil, errors.New("failed to create session: " + err.Error())
 	}
-
 	if err := tx.Commit(); err != nil {
 		return nil, errors.New("failed to commit transaction: " + err.Error())
 	}
-
 	return &dto.SignInSocialCallbackResponse{
 		AccessToken:  accessToken,
 		RefreshToken: refreshToken,
@@ -1113,20 +1153,18 @@ func GetOrganizations(ctx context.Context) (*dto.GetOrganizationsResponse, error
 	if userID == "" {
 		return nil, errors.New("unauthorized")
 	}
-
 	rows, err := databaseManager.Query(ctx, `
-		SELECT o.id, o.name, o.slug, o.image, o.website, o.phone, o.address, o.timezone, o.locale,
-		       o.stripe_customer_id, o.stripe_account_id, o.stripe_connect_status, o.stripe_connect_details_submitted,
-		       o.stripe_connect_charges_enabled, o.stripe_connect_payouts_enabled, o.stripe_connect_onboarded_at,
-		       o.onboarding_completed, o.onboarding_step, o.metadata, o.settings, o.created_at, o.updated_at
-		FROM organizations o
-		JOIN members m ON o.id = m.organization_id
-		WHERE m.user_id = $1 AND o.deleted_at IS NULL`, userID)
+SELECT o.id, o.name, o.slug, o.image, o.website, o.phone, o.address, o.timezone, o.locale,
+       o.stripe_customer_id, o.stripe_account_id, o.stripe_connect_status, o.stripe_connect_details_submitted,
+       o.stripe_connect_charges_enabled, o.stripe_connect_payouts_enabled, o.stripe_connect_onboarded_at,
+       o.onboarding_completed, o.onboarding_step, o.metadata, o.settings, o.created_at, o.updated_at
+FROM organizations o
+JOIN members m ON o.id = m.organization_id
+WHERE m.user_id = $1 AND o.deleted_at IS NULL`, userID)
 	if err != nil {
 		return nil, errors.New("failed to fetch organizations: " + err.Error())
 	}
 	defer rows.Close()
-
 	organizations := []*entities.Organization{}
 	for rows.Next() {
 		var org entities.Organization
@@ -1139,7 +1177,6 @@ func GetOrganizations(ctx context.Context) (*dto.GetOrganizationsResponse, error
 		}
 		organizations = append(organizations, &org)
 	}
-
 	return &dto.GetOrganizationsResponse{
 		Code:          200,
 		Message:       "organizations retrieved successfully",
@@ -1153,10 +1190,9 @@ func GetOrganization(ctx context.Context, organizationId string) (*dto.GetOrgani
 	if userID == "" {
 		return nil, errors.New("unauthorized")
 	}
-
 	var count int
 	err := databaseManager.QueryRow(ctx, `
-		SELECT COUNT(*) FROM members WHERE user_id = $1 AND organization_id = $2`,
+SELECT COUNT(*) FROM members WHERE user_id = $1 AND organization_id = $2`,
 		userID, organizationId).Scan(&count)
 	if err != nil {
 		return nil, errors.New("failed to verify membership: " + err.Error())
@@ -1164,14 +1200,13 @@ func GetOrganization(ctx context.Context, organizationId string) (*dto.GetOrgani
 	if count == 0 {
 		return nil, errors.New("user is not a member of the organization")
 	}
-
 	var org entities.Organization
 	err = databaseManager.QueryRow(ctx, `
-		SELECT id, name, slug, image, website, phone, address, timezone, locale,
-		       stripe_customer_id, stripe_account_id, stripe_connect_status, stripe_connect_details_submitted,
-		       stripe_connect_charges_enabled, stripe_connect_payouts_enabled, stripe_connect_onboarded_at,
-		       onboarding_completed, onboarding_step, metadata, settings, created_at, updated_at
-		FROM organizations WHERE id = $1 AND deleted_at IS NULL`, organizationId).Scan(
+SELECT id, name, slug, image, website, phone, address, timezone, locale,
+       stripe_customer_id, stripe_account_id, stripe_connect_status, stripe_connect_details_submitted,
+       stripe_connect_charges_enabled, stripe_connect_payouts_enabled, stripe_connect_onboarded_at,
+       onboarding_completed, onboarding_step, metadata, settings, created_at, updated_at
+FROM organizations WHERE id = $1 AND deleted_at IS NULL`, organizationId).Scan(
 		&org.Id, &org.Name, &org.Slug, &org.Image, &org.Website, &org.Phone, &org.Address, &org.Timezone, &org.Locale,
 		&org.StripeCustomerId, &org.StripeAccountId, &org.StripeConnectStatus, &org.StripeConnectDetailsSubmitted,
 		&org.StripeConnectChargesEnabled, &org.StripeConnectPayoutsEnabled, &org.StripeConnectOnboardedAt,
@@ -1182,7 +1217,6 @@ func GetOrganization(ctx context.Context, organizationId string) (*dto.GetOrgani
 		}
 		return nil, errors.New("failed to fetch organization: " + err.Error())
 	}
-
 	return &dto.GetOrganizationResponse{
 		Code:         200,
 		Message:      "organization retrieved successfully",
@@ -1199,13 +1233,11 @@ func CreateOrganization(ctx context.Context, req *dto.CreateOrganizationRequest)
 	if userID == "" {
 		return nil, errors.New("unauthorized")
 	}
-
 	tx, err := databaseManager.Begin(ctx)
 	if err != nil {
 		return nil, errors.New("failed to begin transaction: " + err.Error())
 	}
 	defer tx.Rollback()
-
 	var count int
 	err = tx.QueryRow(ctx, "SELECT COUNT(*) FROM organizations WHERE slug = $1", req.Slug).Scan(&count)
 	if err != nil {
@@ -1214,8 +1246,7 @@ func CreateOrganization(ctx context.Context, req *dto.CreateOrganizationRequest)
 	if count > 0 {
 		return nil, errors.New("slug already exists")
 	}
-
-	orgID := uuid.New().String()
+	orgID := uuid.NewString()
 	org := &entities.Organization{
 		Id:        orgID,
 		Name:      req.Name,
@@ -1224,26 +1255,23 @@ func CreateOrganization(ctx context.Context, req *dto.CreateOrganizationRequest)
 		UpdatedAt: shared.Ptr(time.Now()),
 	}
 	_, err = tx.Exec(ctx, `
-		INSERT INTO organizations (id, name, slug, created_at, updated_at)
-		VALUES ($1, $2, $3, $4, $5)`,
+INSERT INTO organizations (id, name, slug, created_at, updated_at)
+VALUES ($1, $2, $3, $4, $5)`,
 		org.Id, org.Name, org.Slug, org.CreatedAt, org.UpdatedAt)
 	if err != nil {
 		return nil, errors.New("failed to create organization: " + err.Error())
 	}
-
-	memberID := uuid.New().String()
+	memberID := uuid.NewString()
 	_, err = tx.Exec(ctx, `
-		INSERT INTO members (id, organization_id, user_id, role, created_at, updated_at)
-		VALUES ($1, $2, $3, $4, $5, $6)`,
+INSERT INTO members (id, organization_id, user_id, role, created_at, updated_at)
+VALUES ($1, $2, $3, $4, $5, $6)`,
 		memberID, orgID, userID, "owner", time.Now(), time.Now())
 	if err != nil {
 		return nil, errors.New("failed to create member: " + err.Error())
 	}
-
 	if err := tx.Commit(); err != nil {
 		return nil, errors.New("failed to commit transaction: " + err.Error())
 	}
-
 	return &dto.CreateOrganizationResponse{
 		Code:    201,
 		Message: "organization created successfully",
@@ -1259,16 +1287,14 @@ func UpdateOrganization(ctx context.Context, organizationId string, req *dto.Upd
 	if userID == "" {
 		return nil, errors.New("unauthorized")
 	}
-
 	tx, err := databaseManager.Begin(ctx)
 	if err != nil {
 		return nil, errors.New("failed to begin transaction: " + err.Error())
 	}
 	defer tx.Rollback()
-
 	var role string
 	err = tx.QueryRow(ctx, `
-		SELECT role FROM members WHERE user_id = $1 AND organization_id = $2`,
+SELECT role FROM members WHERE user_id = $1 AND organization_id = $2`,
 		userID, organizationId).Scan(&role)
 	if err != nil {
 		if err == sqldb.ErrNoRows {
@@ -1279,11 +1305,10 @@ func UpdateOrganization(ctx context.Context, organizationId string, req *dto.Upd
 	if role != "admin" && role != "owner" {
 		return nil, errors.New("only admins or owners can update organizations")
 	}
-
 	if req.Slug != "" {
 		var count int
 		err = tx.QueryRow(ctx, `
-			SELECT COUNT(*) FROM organizations WHERE slug = $1 AND id != $2`,
+SELECT COUNT(*) FROM organizations WHERE slug = $1 AND id != $2`,
 			req.Slug, organizationId).Scan(&count)
 		if err != nil {
 			return nil, errors.New("failed to check slug: " + err.Error())
@@ -1292,19 +1317,16 @@ func UpdateOrganization(ctx context.Context, organizationId string, req *dto.Upd
 			return nil, errors.New("slug already exists")
 		}
 	}
-
 	_, err = tx.Exec(ctx, `
-		UPDATE organizations SET name = $1, slug = $2, image = $3, website = $4, phone = $5, address = $6, timezone = $7, locale = $8, metadata = $9, settings = $10, updated_at = $11
-		WHERE id = $12`,
+UPDATE organizations SET name = $1, slug = $2, image = $3, website = $4, phone = $5, address = $6, timezone = $7, locale = $8, metadata = $9, settings = $10, updated_at = $11
+WHERE id = $12`,
 		req.Name, req.Slug, req.Image, req.Website, req.Phone, req.Address, req.Timezone, req.Locale, req.Metadata, req.Settings, time.Now(), organizationId)
 	if err != nil {
 		return nil, errors.New("failed to update organization: " + err.Error())
 	}
-
 	if err := tx.Commit(); err != nil {
 		return nil, errors.New("failed to commit transaction: " + err.Error())
 	}
-
 	return &dto.UpdateOrganizationResponse{
 		Code:    200,
 		Message: "organization updated successfully",
@@ -1317,16 +1339,14 @@ func DeleteOrganization(ctx context.Context, organizationId string) (*dto.Delete
 	if userID == "" {
 		return nil, errors.New("unauthorized")
 	}
-
 	tx, err := databaseManager.Begin(ctx)
 	if err != nil {
 		return nil, errors.New("failed to begin transaction: " + err.Error())
 	}
 	defer tx.Rollback()
-
 	var role string
 	err = tx.QueryRow(ctx, `
-		SELECT role FROM members WHERE user_id = $1 AND organization_id = $2`,
+SELECT role FROM members WHERE user_id = $1 AND organization_id = $2`,
 		userID, organizationId).Scan(&role)
 	if err != nil {
 		if err == sqldb.ErrNoRows {
@@ -1337,16 +1357,13 @@ func DeleteOrganization(ctx context.Context, organizationId string) (*dto.Delete
 	if role != "admin" && role != "owner" {
 		return nil, errors.New("only admins or owners can delete organizations")
 	}
-
 	_, err = tx.Exec(ctx, `DELETE FROM organizations WHERE id = $1`, organizationId)
 	if err != nil {
 		return nil, errors.New("failed to delete organization: " + err.Error())
 	}
-
 	if err := tx.Commit(); err != nil {
 		return nil, errors.New("failed to commit transaction: " + err.Error())
 	}
-
 	return &dto.DeleteOrganizationResponse{
 		Code:    200,
 		Message: "organization deleted successfully",
@@ -1359,10 +1376,9 @@ func GetInvitations(ctx context.Context, organizationId string) (*dto.GetInvitat
 	if userID == "" {
 		return nil, errors.New("unauthorized")
 	}
-
 	var role string
 	err := databaseManager.QueryRow(ctx, `
-		SELECT role FROM members WHERE user_id = $1 AND organization_id = $2`,
+SELECT role FROM members WHERE user_id = $1 AND organization_id = $2`,
 		userID, organizationId).Scan(&role)
 	if err != nil {
 		if err == sqldb.ErrNoRows {
@@ -1373,15 +1389,13 @@ func GetInvitations(ctx context.Context, organizationId string) (*dto.GetInvitat
 	if role != "admin" && role != "owner" {
 		return nil, errors.New("only admins or owners can get invitations")
 	}
-
 	rows, err := databaseManager.Query(ctx, `
-		SELECT id, organization_id, inviter_id, email, role, status, token, expires_at, accepted_at, created_at, updated_at
-		FROM invitations WHERE organization_id = $1 AND deleted_at IS NULL`, organizationId)
+SELECT id, organization_id, inviter_id, email, role, status, token, expires_at, accepted_at, created_at, updated_at
+FROM invitations WHERE organization_id = $1 AND deleted_at IS NULL`, organizationId)
 	if err != nil {
 		return nil, errors.New("failed to fetch invitations: " + err.Error())
 	}
 	defer rows.Close()
-
 	invitations := []*entities.Invitation{}
 	for rows.Next() {
 		var inv entities.Invitation
@@ -1391,7 +1405,6 @@ func GetInvitations(ctx context.Context, organizationId string) (*dto.GetInvitat
 		}
 		invitations = append(invitations, &inv)
 	}
-
 	return &dto.GetInvitationsResponse{
 		Code:        200,
 		Message:     "invitations retrieved successfully",
@@ -1404,21 +1417,18 @@ func CreateInvitation(ctx context.Context, organizationId string, req *dto.Creat
 	if err := shared.ValidateStruct(req); err != nil {
 		return nil, err
 	}
-
 	userID, _ := auth.UserID()
 	if userID == "" {
 		return nil, errors.New("unauthorized")
 	}
-
 	tx, err := databaseManager.Begin(ctx)
 	if err != nil {
 		return nil, errors.New("failed to begin transaction: " + err.Error())
 	}
 	defer tx.Rollback()
-
 	var role string
 	err = tx.QueryRow(ctx, `
-		SELECT role FROM members WHERE user_id = $1 AND organization_id = $2`,
+SELECT role FROM members WHERE user_id = $1 AND organization_id = $2`,
 		userID, organizationId).Scan(&role)
 	if err != nil {
 		if err == sqldb.ErrNoRows {
@@ -1429,12 +1439,11 @@ func CreateInvitation(ctx context.Context, organizationId string, req *dto.Creat
 	if role != "admin" && role != "owner" {
 		return nil, errors.New("only admins and owners can create invitations")
 	}
-
 	var count int
 	err = tx.QueryRow(ctx, `
-		SELECT COUNT(*) FROM members m
-		JOIN users u ON m.user_id = u.id
-		WHERE m.organization_id = $1 AND u.email = $2 AND m.deleted_at IS NULL`,
+SELECT COUNT(*) FROM members m
+JOIN users u ON m.user_id = u.id
+WHERE m.organization_id = $1 AND u.email = $2 AND m.deleted_at IS NULL`,
 		organizationId, req.Email).Scan(&count)
 	if err != nil {
 		return nil, errors.New("failed to check membership: " + err.Error())
@@ -1442,8 +1451,7 @@ func CreateInvitation(ctx context.Context, organizationId string, req *dto.Creat
 	if count > 0 {
 		return nil, errors.New("user is already a member")
 	}
-
-	invitationID := uuid.New().String()
+	invitationID := uuid.NewString()
 	token, _ := shared.GenerateRandomToken(32)
 	invitation := &entities.Invitation{
 		Id:             invitationID,
@@ -1458,17 +1466,15 @@ func CreateInvitation(ctx context.Context, organizationId string, req *dto.Creat
 		UpdatedAt:      shared.Ptr(time.Now()),
 	}
 	_, err = tx.Exec(ctx, `
-		INSERT INTO invitations (id, organization_id, inviter_id, email, role, status, token, expires_at, created_at, updated_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+INSERT INTO invitations (id, organization_id, inviter_id, email, role, status, token, expires_at, created_at, updated_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
 		invitation.Id, invitation.OrganizationId, invitation.InviterId, invitation.Email, invitation.Role, invitation.Status, invitation.Token, invitation.ExpiresAt, invitation.CreatedAt, invitation.UpdatedAt)
 	if err != nil {
 		return nil, errors.New("failed to create invitation: " + err.Error())
 	}
-
 	if err := tx.Commit(); err != nil {
 		return nil, errors.New("failed to commit transaction: " + err.Error())
 	}
-
 	return &dto.CreateInvitationResponse{
 		Code:       201,
 		Message:    "invitation created successfully",
@@ -1482,17 +1488,15 @@ func AcceptInvitation(ctx context.Context, organizationId string, invitationId s
 	if userID == "" {
 		return nil, errors.New("unauthorized")
 	}
-
 	tx, err := databaseManager.Begin(ctx)
 	if err != nil {
 		return nil, errors.New("failed to begin transaction: " + err.Error())
 	}
 	defer tx.Rollback()
-
 	var invitation entities.Invitation
 	err = tx.QueryRow(ctx, `
-		SELECT id, organization_id, inviter_id, email, role, status, token, expires_at
-		FROM invitations WHERE id = $1 AND organization_id = $2 AND deleted_at IS NULL`,
+SELECT id, organization_id, inviter_id, email, role, status, token, expires_at
+FROM invitations WHERE id = $1 AND organization_id = $2 AND deleted_at IS NULL`,
 		invitationId, organizationId).Scan(
 		&invitation.Id, &invitation.OrganizationId, &invitation.InviterId, &invitation.Email, &invitation.Role, &invitation.Status, &invitation.Token, &invitation.ExpiresAt)
 	if err != nil {
@@ -1501,14 +1505,12 @@ func AcceptInvitation(ctx context.Context, organizationId string, invitationId s
 		}
 		return nil, errors.New("failed to fetch invitation: " + err.Error())
 	}
-
 	if invitation.Status != "pending" {
 		return nil, errors.New("invitation is not pending")
 	}
 	if invitation.ExpiresAt.Before(time.Now()) {
 		return nil, errors.New("invitation has expired")
 	}
-
 	var userEmail string
 	err = tx.QueryRow(ctx, "SELECT email FROM users WHERE id = $1", userID).Scan(&userEmail)
 	if err != nil {
@@ -1517,10 +1519,9 @@ func AcceptInvitation(ctx context.Context, organizationId string, invitationId s
 	if userEmail != invitation.Email {
 		return nil, errors.New("user email does not match invitation")
 	}
-
 	var count int
 	err = tx.QueryRow(ctx, `
-		SELECT COUNT(*) FROM members WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL`,
+SELECT COUNT(*) FROM members WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL`,
 		userID, organizationId).Scan(&count)
 	if err != nil {
 		return nil, errors.New("failed to check membership: " + err.Error())
@@ -1528,27 +1529,23 @@ func AcceptInvitation(ctx context.Context, organizationId string, invitationId s
 	if count > 0 {
 		return nil, errors.New("user is already a member")
 	}
-
 	_, err = tx.Exec(ctx, `
-		UPDATE invitations SET status = 'accepted', accepted_at = $1, updated_at = $2 WHERE id = $3`,
+UPDATE invitations SET status = 'accepted', accepted_at = $1, updated_at = $2 WHERE id = $3`,
 		time.Now(), time.Now(), invitation.Id)
 	if err != nil {
 		return nil, errors.New("failed to update invitation: " + err.Error())
 	}
-
-	memberID := uuid.New().String()
+	memberID := uuid.NewString()
 	_, err = tx.Exec(ctx, `
-		INSERT INTO members (id, organization_id, user_id, role, created_at, updated_at)
-		VALUES ($1, $2, $3, $4, $5, $6)`,
+INSERT INTO members (id, organization_id, user_id, role, created_at, updated_at)
+VALUES ($1, $2, $3, $4, $5, $6)`,
 		memberID, organizationId, userID, invitation.Role, time.Now(), time.Now())
 	if err != nil {
 		return nil, errors.New("failed to create member: " + err.Error())
 	}
-
 	if err := tx.Commit(); err != nil {
 		return nil, errors.New("failed to commit transaction: " + err.Error())
 	}
-
 	return &dto.AcceptInvitationResponse{
 		Code:    200,
 		Message: "invitation accepted successfully",
@@ -1561,16 +1558,14 @@ func CancelInvitation(ctx context.Context, organizationId string, invitationId s
 	if userID == "" {
 		return nil, errors.New("unauthorized")
 	}
-
 	tx, err := databaseManager.Begin(ctx)
 	if err != nil {
 		return nil, errors.New("failed to begin transaction: " + err.Error())
 	}
 	defer tx.Rollback()
-
 	var role string
 	err = tx.QueryRow(ctx, `
-		SELECT role FROM members WHERE user_id = $1 AND organization_id = $2`,
+SELECT role FROM members WHERE user_id = $1 AND organization_id = $2`,
 		userID, organizationId).Scan(&role)
 	if err != nil {
 		if err == sqldb.ErrNoRows {
@@ -1581,10 +1576,9 @@ func CancelInvitation(ctx context.Context, organizationId string, invitationId s
 	if role != "admin" && role != "owner" {
 		return nil, errors.New("only admins or owners can cancel invitations")
 	}
-
 	var status string
 	err = tx.QueryRow(ctx, `
-		SELECT status FROM invitations WHERE id = $1 AND organization_id = $2 AND deleted_at IS NULL`,
+SELECT status FROM invitations WHERE id = $1 AND organization_id = $2 AND deleted_at IS NULL`,
 		invitationId, organizationId).Scan(&status)
 	if err != nil {
 		if err == sqldb.ErrNoRows {
@@ -1595,18 +1589,15 @@ func CancelInvitation(ctx context.Context, organizationId string, invitationId s
 	if status != "pending" {
 		return nil, errors.New("invitation is not pending")
 	}
-
 	_, err = tx.Exec(ctx, `
-		UPDATE invitations SET status = 'cancelled', updated_at = $1 WHERE id = $2`,
+UPDATE invitations SET status = 'cancelled', updated_at = $1 WHERE id = $2`,
 		time.Now(), invitationId)
 	if err != nil {
 		return nil, errors.New("failed to cancel invitation: " + err.Error())
 	}
-
 	if err := tx.Commit(); err != nil {
 		return nil, errors.New("failed to commit transaction: " + err.Error())
 	}
-
 	return &dto.CancelInvitationResponse{
 		Code:    200,
 		Message: "invitation cancelled successfully",
@@ -1619,17 +1610,15 @@ func RejectInvitation(ctx context.Context, organizationId string, invitationId s
 	if userID == "" {
 		return nil, errors.New("unauthorized")
 	}
-
 	tx, err := databaseManager.Begin(ctx)
 	if err != nil {
 		return nil, errors.New("failed to begin transaction: " + err.Error())
 	}
 	defer tx.Rollback()
-
 	var invitation entities.Invitation
 	err = tx.QueryRow(ctx, `
-		SELECT id, organization_id, inviter_id, email, role, status, token, expires_at
-		FROM invitations WHERE id = $1 AND organization_id = $2 AND deleted_at IS NULL`,
+SELECT id, organization_id, inviter_id, email, role, status, token, expires_at
+FROM invitations WHERE id = $1 AND organization_id = $2 AND deleted_at IS NULL`,
 		invitationId, organizationId).Scan(
 		&invitation.Id, &invitation.OrganizationId, &invitation.InviterId, &invitation.Email, &invitation.Role, &invitation.Status, &invitation.Token, &invitation.ExpiresAt)
 	if err != nil {
@@ -1638,14 +1627,12 @@ func RejectInvitation(ctx context.Context, organizationId string, invitationId s
 		}
 		return nil, errors.New("failed to fetch invitation: " + err.Error())
 	}
-
 	if invitation.Status != "pending" {
 		return nil, errors.New("invitation is not pending")
 	}
 	if invitation.ExpiresAt.Before(time.Now()) {
 		return nil, errors.New("invitation has expired")
 	}
-
 	var userEmail string
 	err = tx.QueryRow(ctx, "SELECT email FROM users WHERE id = $1", userID).Scan(&userEmail)
 	if err != nil {
@@ -1654,18 +1641,15 @@ func RejectInvitation(ctx context.Context, organizationId string, invitationId s
 	if userEmail != invitation.Email {
 		return nil, errors.New("user email does not match invitation")
 	}
-
 	_, err = tx.Exec(ctx, `
-		UPDATE invitations SET status = 'declined', updated_at = $1 WHERE id = $2`,
+UPDATE invitations SET status = 'declined', updated_at = $1 WHERE id = $2`,
 		time.Now(), invitation.Id)
 	if err != nil {
 		return nil, errors.New("failed to reject invitation: " + err.Error())
 	}
-
 	if err := tx.Commit(); err != nil {
 		return nil, errors.New("failed to commit transaction: " + err.Error())
 	}
-
 	return &dto.RejectInvitationResponse{
 		Code:    200,
 		Message: "invitation rejected successfully",
@@ -1678,10 +1662,9 @@ func GetMembers(ctx context.Context, organizationId string) (*dto.GetMembersResp
 	if userID == "" {
 		return nil, errors.New("unauthorized")
 	}
-
 	var count int
 	err := databaseManager.QueryRow(ctx, `
-		SELECT COUNT(*) FROM members WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL`,
+SELECT COUNT(*) FROM members WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL`,
 		userID, organizationId).Scan(&count)
 	if err != nil {
 		return nil, errors.New("failed to verify membership: " + err.Error())
@@ -1689,18 +1672,16 @@ func GetMembers(ctx context.Context, organizationId string) (*dto.GetMembersResp
 	if count == 0 {
 		return nil, errors.New("user is not a member of the organization")
 	}
-
 	rows, err := databaseManager.Query(ctx, `
-		SELECT m.id, m.organization_id, m.user_id, m.role, m.permissions, m.created_at, m.updated_at,
-		       u.name, u.email, u.image
-		FROM members m
-		JOIN users u ON m.user_id = u.id
-		WHERE m.organization_id = $1 AND m.deleted_at IS NULL`, organizationId)
+SELECT m.id, m.organization_id, m.user_id, m.role, m.permissions, m.created_at, m.updated_at,
+       u.name, u.email, u.image
+FROM members m
+JOIN users u ON m.user_id = u.id
+WHERE m.organization_id = $1 AND m.deleted_at IS NULL`, organizationId)
 	if err != nil {
 		return nil, errors.New("failed to fetch members: " + err.Error())
 	}
 	defer rows.Close()
-
 	members := []*entities.Member{}
 	for rows.Next() {
 		var member entities.Member
@@ -1711,7 +1692,6 @@ func GetMembers(ctx context.Context, organizationId string) (*dto.GetMembersResp
 		}
 		members = append(members, &member)
 	}
-
 	return &dto.GetMembersResponse{
 		Code:    200,
 		Message: "members retrieved successfully",
@@ -1725,16 +1705,14 @@ func DeleteMember(ctx context.Context, organizationId string, memberId string) (
 	if userID == "" {
 		return nil, errors.New("unauthorized")
 	}
-
 	tx, err := databaseManager.Begin(ctx)
 	if err != nil {
 		return nil, errors.New("failed to begin transaction: " + err.Error())
 	}
 	defer tx.Rollback()
-
 	var role string
 	err = tx.QueryRow(ctx, `
-		SELECT role FROM members WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL`,
+SELECT role FROM members WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL`,
 		userID, organizationId).Scan(&role)
 	if err != nil {
 		if err == sqldb.ErrNoRows {
@@ -1745,10 +1723,9 @@ func DeleteMember(ctx context.Context, organizationId string, memberId string) (
 	if role != "admin" && role != "owner" {
 		return nil, errors.New("only admins or owners can delete members")
 	}
-
 	var memberUserID string
 	err = tx.QueryRow(ctx, `
-		SELECT user_id FROM members WHERE id = $1 AND organization_id = $2 AND deleted_at IS NULL`,
+SELECT user_id FROM members WHERE id = $1 AND organization_id = $2 AND deleted_at IS NULL`,
 		memberId, organizationId).Scan(&memberUserID)
 	if err != nil {
 		if err == sqldb.ErrNoRows {
@@ -1756,20 +1733,16 @@ func DeleteMember(ctx context.Context, organizationId string, memberId string) (
 		}
 		return nil, errors.New("failed to fetch member: " + err.Error())
 	}
-
 	if memberUserID == string(userID) {
 		return nil, errors.New("cannot delete yourself")
 	}
-
 	_, err = tx.Exec(ctx, `DELETE FROM members WHERE id = $1`, memberId)
 	if err != nil {
 		return nil, errors.New("failed to delete member: " + err.Error())
 	}
-
 	if err := tx.Commit(); err != nil {
 		return nil, errors.New("failed to commit transaction: " + err.Error())
 	}
-
 	return &dto.DeleteMemberResponse{
 		Code:    200,
 		Message: "member deleted successfully",
@@ -1781,21 +1754,18 @@ func UpdateMemberRole(ctx context.Context, organizationId string, memberId strin
 	if err := shared.ValidateStruct(req); err != nil {
 		return nil, err
 	}
-
 	userID, _ := auth.UserID()
 	if userID == "" {
 		return nil, errors.New("unauthorized")
 	}
-
 	tx, err := databaseManager.Begin(ctx)
 	if err != nil {
 		return nil, errors.New("failed to begin transaction: " + err.Error())
 	}
 	defer tx.Rollback()
-
 	var role string
 	err = tx.QueryRow(ctx, `
-		SELECT role FROM members WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL`,
+SELECT role FROM members WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL`,
 		userID, organizationId).Scan(&role)
 	if err != nil {
 		if err == sqldb.ErrNoRows {
@@ -1806,11 +1776,10 @@ func UpdateMemberRole(ctx context.Context, organizationId string, memberId strin
 	if role != "admin" && role != "owner" {
 		return nil, errors.New("only admins or owners can update member roles")
 	}
-
 	var member entities.Member
 	err = tx.QueryRow(ctx, `
-		SELECT id, organization_id, user_id, role, permissions, created_at, updated_at
-		FROM members WHERE id = $1 AND organization_id = $2 AND deleted_at IS NULL`,
+SELECT id, organization_id, user_id, role, permissions, created_at, updated_at
+FROM members WHERE id = $1 AND organization_id = $2 AND deleted_at IS NULL`,
 		memberId, organizationId).Scan(
 		&member.Id, &member.OrganizationId, &member.UserId, &member.Role, &member.Permissions, &member.CreatedAt, &member.UpdatedAt)
 	if err != nil {
@@ -1819,18 +1788,15 @@ func UpdateMemberRole(ctx context.Context, organizationId string, memberId strin
 		}
 		return nil, errors.New("failed to fetch member: " + err.Error())
 	}
-
 	_, err = tx.Exec(ctx, `
-		UPDATE members SET role = $1, updated_at = $2 WHERE id = $3`,
+UPDATE members SET role = $1, updated_at = $2 WHERE id = $3`,
 		req.Role, time.Now(), member.Id)
 	if err != nil {
 		return nil, errors.New("failed to update member role: " + err.Error())
 	}
-
 	if err := tx.Commit(); err != nil {
 		return nil, errors.New("failed to commit transaction: " + err.Error())
 	}
-
 	return &dto.UpdateMemberRoleResponse{
 		Code:    200,
 		Message: "member role updated successfully",
@@ -1842,15 +1808,13 @@ func SwitchOrganization(ctx context.Context, req *dto.SwitchOrganizationRequest)
 	if err := shared.ValidateStruct(req); err != nil {
 		return nil, errors.New("invalid request: " + err.Error())
 	}
-
 	userID, _ := auth.UserID()
 	if userID == "" {
 		return nil, errors.New("unauthorized")
 	}
-
 	var count int
 	err := databaseManager.QueryRow(ctx, `
-		SELECT COUNT(*) FROM members WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL`,
+SELECT COUNT(*) FROM members WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL`,
 		userID, req.OrganizationId).Scan(&count)
 	if err != nil {
 		return nil, errors.New("failed to verify membership: " + err.Error())
@@ -1858,14 +1822,12 @@ func SwitchOrganization(ctx context.Context, req *dto.SwitchOrganizationRequest)
 	if count == 0 {
 		return nil, errors.New("user is not a member of the organization")
 	}
-
 	_, err = databaseManager.Exec(ctx, `
-		UPDATE sessions SET active_organization_id = $1, updated_at = $2 WHERE user_id = $3`,
+UPDATE sessions SET active_organization_id = $1, updated_at = $2 WHERE user_id = $3`,
 		req.OrganizationId, time.Now(), userID)
 	if err != nil {
 		return nil, errors.New("failed to switch organization: " + err.Error())
 	}
-
 	return &dto.SwitchOrganizationResponse{
 		Code:    200,
 		Message: "organization switched successfully",
@@ -1877,10 +1839,9 @@ func SendEmailVerification(ctx context.Context, req *dto.SendEmailVerificationRe
 	if err := shared.ValidateStruct(req); err != nil {
 		return nil, errors.New("invalid request: " + err.Error())
 	}
-
 	var count int
 	err := databaseManager.QueryRow(ctx, `
-		SELECT COUNT(*) FROM users WHERE email = $1`,
+SELECT COUNT(*) FROM users WHERE email = $1`,
 		req.Email).Scan(&count)
 	if err != nil {
 		return nil, errors.New("failed to check email: " + err.Error())
@@ -1888,10 +1849,9 @@ func SendEmailVerification(ctx context.Context, req *dto.SendEmailVerificationRe
 	if count == 0 {
 		return nil, errors.New("email not registered")
 	}
-
 	var verified bool
 	err = databaseManager.QueryRow(ctx, `
-		SELECT email_verified FROM users WHERE email = $1`,
+SELECT email_verified FROM users WHERE email = $1`,
 		req.Email).Scan(&verified)
 	if err != nil {
 		return nil, errors.New("failed to check verification status: " + err.Error())
@@ -1899,10 +1859,9 @@ func SendEmailVerification(ctx context.Context, req *dto.SendEmailVerificationRe
 	if verified {
 		return nil, errors.New("email already verified")
 	}
-
 	var existing bool
 	err = databaseManager.QueryRow(ctx, `
-		SELECT EXISTS (SELECT 1 FROM verifications WHERE identifier = $1 AND expires_at > NOW())`,
+SELECT EXISTS (SELECT 1 FROM verifications WHERE identifier = $1 AND expires_at > NOW())`,
 		req.Email).Scan(&existing)
 	if err != nil {
 		return nil, errors.New("failed to check existing verifications: " + err.Error())
@@ -1910,24 +1869,34 @@ func SendEmailVerification(ctx context.Context, req *dto.SendEmailVerificationRe
 	if existing {
 		return nil, errors.New("verification email already sent")
 	}
-
 	token, err := shared.GenerateRandomToken(32)
 	if err != nil {
 		return nil, errors.New("failed to generate verification token: " + err.Error())
 	}
-
-	verificationID := uuid.New().String()
+	verificationID := uuid.NewString()
 	expiresAt := time.Now().Add(15 * time.Minute)
 	_, err = databaseManager.Exec(ctx, `
-		INSERT INTO verifications (id, identifier, value, expires_at, created_at, updated_at)
-		VALUES ($1, $2, $3, $4, $5, $6)`,
+INSERT INTO verifications (id, identifier, value, expires_at, created_at, updated_at)
+VALUES ($1, $2, $3, $4, $5, $6)`,
 		verificationID, req.Email, token, expiresAt, time.Now(), time.Now())
 	if err != nil {
 		return nil, errors.New("failed to create verification: " + err.Error())
 	}
-
-	rlog.Info("Verification email sent to %s: %s", req.Email, token)
-
+	// Publish verification notification
+	_, err = shared.IncomingNotificationEventManager.Publish(ctx, &entities.IncomingNotificationEvent{
+		Id:        uuid.NewString(),
+		UserId:    "", // Find user ID if needed
+		Type:      "email",
+		Category:  "system",
+		Title:     "Email Verification",
+		Message:   "Your verification code is: " + token,
+		Priority:  5,
+		CreatedAt: shared.Ptr(time.Now()),
+		UpdatedAt: shared.Ptr(time.Now()),
+	})
+	if err != nil {
+		rlog.Error("failed to publish verification notification", "error", err)
+	}
 	return &dto.SendEmailVerificationResponse{
 		Code:    200,
 		Message: "verification email sent successfully",
@@ -1939,17 +1908,15 @@ func VerifyEmail(ctx context.Context, req *dto.VerifyEmailRequest) (*dto.VerifyE
 	if err := shared.ValidateStruct(req); err != nil {
 		return nil, errors.New("invalid request: " + err.Error())
 	}
-
 	tx, err := databaseManager.Begin(ctx)
 	if err != nil {
 		return nil, errors.New("failed to begin transaction: " + err.Error())
 	}
 	defer tx.Rollback()
-
 	var verification entities.Verification
 	err = tx.QueryRow(ctx, `
-		SELECT id, identifier, value, expires_at
-		FROM verifications WHERE value = $1`, req.Token).Scan(
+SELECT id, identifier, value, expires_at
+FROM verifications WHERE value = $1`, req.Token).Scan(
 		&verification.Id, &verification.Identifier, &verification.Value, &verification.ExpiresAt)
 	if err != nil {
 		if err == sqldb.ErrNoRows {
@@ -1957,27 +1924,22 @@ func VerifyEmail(ctx context.Context, req *dto.VerifyEmailRequest) (*dto.VerifyE
 		}
 		return nil, errors.New("failed to fetch verification: " + err.Error())
 	}
-
 	if verification.ExpiresAt.Before(time.Now()) {
 		return nil, errors.New("verification token has expired")
 	}
-
 	_, err = tx.Exec(ctx, `
-		UPDATE users SET email_verified = true, updated_at = $1 WHERE email = $2`,
+UPDATE users SET email_verified = true, updated_at = $1 WHERE email = $2`,
 		time.Now(), verification.Identifier)
 	if err != nil {
 		return nil, errors.New("failed to verify email: " + err.Error())
 	}
-
 	_, err = tx.Exec(ctx, `DELETE FROM verifications WHERE id = $1`, verification.Id)
 	if err != nil {
 		return nil, errors.New("failed to delete verification: " + err.Error())
 	}
-
 	if err := tx.Commit(); err != nil {
 		return nil, errors.New("failed to commit transaction: " + err.Error())
 	}
-
 	return &dto.VerifyEmailResponse{
 		Code:    200,
 		Message: "email verified successfully",
@@ -1990,15 +1952,13 @@ func GetSessions(ctx context.Context) (*dto.GetSessionsResponse, error) {
 	if userID == "" {
 		return nil, errors.New("unauthorized")
 	}
-
 	rows, err := databaseManager.Query(ctx, `
-		SELECT id, user_id, access_token, refresh_token, ip_address, user_agent, impersonated_by, active_organization_id, access_token_expires_at, refresh_token_expires_at, last_activity_at, created_at, updated_at
-		FROM sessions WHERE user_id = $1 AND deleted_at IS NULL`, userID)
+SELECT id, user_id, access_token_jti, refresh_token_hash, ip_address, user_agent, impersonated_by, active_organization_id, access_token_expires_at, refresh_token_expires_at, last_activity_at, created_at, updated_at
+FROM sessions WHERE user_id = $1 AND deleted_at IS NULL`, userID)
 	if err != nil {
 		return nil, errors.New("failed to fetch sessions: " + err.Error())
 	}
 	defer rows.Close()
-
 	sessions := []*entities.Session{}
 	for rows.Next() {
 		var session entities.Session
@@ -2008,7 +1968,6 @@ func GetSessions(ctx context.Context) (*dto.GetSessionsResponse, error) {
 		}
 		sessions = append(sessions, &session)
 	}
-
 	return &dto.GetSessionsResponse{
 		Code:     200,
 		Message:  "sessions retrieved successfully",
@@ -2022,10 +1981,9 @@ func DeleteSession(ctx context.Context, sessionId string) (*dto.DeleteSessionRes
 	if userID == "" {
 		return nil, errors.New("unauthorized")
 	}
-
 	var sessionUserID string
 	err := databaseManager.QueryRow(ctx, `
-		SELECT user_id FROM sessions WHERE id = $1 AND deleted_at IS NULL`, sessionId).Scan(&sessionUserID)
+SELECT user_id FROM sessions WHERE id = $1 AND deleted_at IS NULL`, sessionId).Scan(&sessionUserID)
 	if err != nil {
 		if err == sqldb.ErrNoRows {
 			return nil, errors.New("session not found")
@@ -2035,27 +1993,24 @@ func DeleteSession(ctx context.Context, sessionId string) (*dto.DeleteSessionRes
 	if sessionUserID != string(userID) {
 		return nil, errors.New("session not owned by user")
 	}
-
-	var accessToken, refreshToken string
+	var accessTokenJti, refreshTokenHash string
 	err = databaseManager.QueryRow(ctx, `
-		SELECT access_token, refresh_token FROM sessions WHERE id = $1`, sessionId).Scan(&accessToken, &refreshToken)
+SELECT access_token_jti, refresh_token_hash FROM sessions WHERE id = $1`, sessionId).Scan(&accessTokenJti, &refreshTokenHash)
 	if err != nil {
 		return nil, errors.New("failed to fetch tokens: " + err.Error())
 	}
-	err = Blacklist.Set(ctx, accessToken, string(userID))
+	err = RevokedJTIs.Set(ctx, accessTokenJti, string(userID))
 	if err != nil {
-		return nil, errors.New("failed to blacklist access token: " + err.Error())
+		return nil, errors.New("failed to revoke access token: " + err.Error())
 	}
-	err = Blacklist.Set(ctx, refreshToken, string(userID))
+	err = RevokedJTIs.Set(ctx, refreshTokenHash, string(userID))
 	if err != nil {
-		return nil, errors.New("failed to blacklist refresh token: " + err.Error())
+		return nil, errors.New("failed to revoke refresh token: " + err.Error())
 	}
-
 	_, err = databaseManager.Exec(ctx, `DELETE FROM sessions WHERE id = $1`, sessionId)
 	if err != nil {
 		return nil, errors.New("failed to delete session: " + err.Error())
 	}
-
 	return &dto.DeleteSessionResponse{
 		Code:    200,
 		Message: "session deleted successfully",
@@ -2067,18 +2022,15 @@ func EnableTwoFactor(ctx context.Context, req *dto.EnableTwoFactorRequest) (*dto
 	if err := shared.ValidateStruct(req); err != nil {
 		return nil, errors.New("invalid request: " + err.Error())
 	}
-
 	userID, _ := auth.UserID()
 	if userID == "" {
 		return nil, errors.New("unauthorized")
 	}
-
 	tx, err := databaseManager.Begin(ctx)
 	if err != nil {
 		return nil, errors.New("failed to begin transaction: " + err.Error())
 	}
 	defer tx.Rollback()
-
 	var count int
 	err = tx.QueryRow(ctx, `SELECT COUNT(*) FROM two_factor WHERE user_id = $1`, userID).Scan(&count)
 	if err != nil {
@@ -2087,7 +2039,6 @@ func EnableTwoFactor(ctx context.Context, req *dto.EnableTwoFactorRequest) (*dto
 	if count > 0 {
 		return nil, errors.New("2FA already enabled")
 	}
-
 	secret, err := totp.Generate(totp.GenerateOpts{
 		Issuer:      "SaaS Booking Platform",
 		AccountName: string(userID),
@@ -2095,11 +2046,9 @@ func EnableTwoFactor(ctx context.Context, req *dto.EnableTwoFactorRequest) (*dto
 	if err != nil {
 		return nil, errors.New("failed to generate TOTP secret: " + err.Error())
 	}
-
 	if !totp.Validate(req.Code, secret.Secret()) {
 		return nil, errors.New("invalid TOTP code")
 	}
-
 	backupCodes := make([]string, 10)
 	for i := range backupCodes {
 		code, err := shared.GenerateRandomToken(8)
@@ -2108,25 +2057,21 @@ func EnableTwoFactor(ctx context.Context, req *dto.EnableTwoFactorRequest) (*dto
 		}
 		backupCodes[i] = code
 	}
-
-	twoFactorID := uuid.New().String()
+	twoFactorID := uuid.NewString()
 	_, err = tx.Exec(ctx, `
-		INSERT INTO two_factor (id, user_id, secret, backup_codes, created_at, updated_at)
-		VALUES ($1, $2, $3, $4, $5, $6)`,
+INSERT INTO two_factor (id, user_id, secret, backup_codes, created_at, updated_at)
+VALUES ($1, $2, $3, $4, $5, $6)`,
 		twoFactorID, userID, secret.Secret(), strings.Join(backupCodes, ","), time.Now(), time.Now())
 	if err != nil {
 		return nil, errors.New("failed to enable 2FA: " + err.Error())
 	}
-
 	_, err = tx.Exec(ctx, `UPDATE users SET two_factor_enabled = true, updated_at = $1 WHERE id = $2`, time.Now(), userID)
 	if err != nil {
 		return nil, errors.New("failed to update user: " + err.Error())
 	}
-
 	if err := tx.Commit(); err != nil {
 		return nil, errors.New("failed to commit transaction: " + err.Error())
 	}
-
 	return &dto.EnableTwoFactorResponse{
 		Code:        200,
 		Message:     "two factor enabled successfully",
@@ -2141,13 +2086,11 @@ func DisableTwoFactor(ctx context.Context) (*dto.DisableTwoFactorResponse, error
 	if userID == "" {
 		return nil, errors.New("unauthorized")
 	}
-
 	tx, err := databaseManager.Begin(ctx)
 	if err != nil {
 		return nil, errors.New("failed to begin transaction: " + err.Error())
 	}
 	defer tx.Rollback()
-
 	var count int
 	err = tx.QueryRow(ctx, `SELECT COUNT(*) FROM two_factor WHERE user_id = $1`, userID).Scan(&count)
 	if err != nil {
@@ -2156,21 +2099,17 @@ func DisableTwoFactor(ctx context.Context) (*dto.DisableTwoFactorResponse, error
 	if count == 0 {
 		return nil, errors.New("2FA not enabled")
 	}
-
 	_, err = tx.Exec(ctx, `DELETE FROM two_factor WHERE user_id = $1`, userID)
 	if err != nil {
 		return nil, errors.New("failed to disable 2FA: " + err.Error())
 	}
-
 	_, err = tx.Exec(ctx, `UPDATE users SET two_factor_enabled = false, updated_at = $1 WHERE id = $2`, time.Now(), userID)
 	if err != nil {
 		return nil, errors.New("failed to update user: " + err.Error())
 	}
-
 	if err := tx.Commit(); err != nil {
 		return nil, errors.New("failed to commit transaction: " + err.Error())
 	}
-
 	return &dto.DisableTwoFactorResponse{
 		Code:    200,
 		Message: "two factor disabled successfully",
@@ -2182,16 +2121,14 @@ func VerifyTwoFactor(ctx context.Context, req *dto.VerifyTwoFactorRequest) (*dto
 	if err := shared.ValidateStruct(req); err != nil {
 		return nil, errors.New("invalid request: " + err.Error())
 	}
-
 	userID, _ := auth.UserID()
 	if userID == "" {
 		return nil, errors.New("unauthorized")
 	}
-
 	var twoFactor entities.TwoFactor
 	err := databaseManager.QueryRow(ctx, `
-		SELECT id, user_id, secret, backup_codes
-		FROM two_factor WHERE user_id = $1`, userID).Scan(
+SELECT id, user_id, secret, backup_codes
+FROM two_factor WHERE user_id = $1`, userID).Scan(
 		&twoFactor.Id, &twoFactor.UserId, &twoFactor.Secret, &twoFactor.BackupCodes)
 	if err != nil {
 		if err == sqldb.ErrNoRows {
@@ -2199,7 +2136,6 @@ func VerifyTwoFactor(ctx context.Context, req *dto.VerifyTwoFactorRequest) (*dto
 		}
 		return nil, errors.New("failed to fetch 2FA details: " + err.Error())
 	}
-
 	if !totp.Validate(req.Code, twoFactor.Secret) {
 		backupCodes := twoFactor.BackupCodes
 		found := false
@@ -2214,13 +2150,12 @@ func VerifyTwoFactor(ctx context.Context, req *dto.VerifyTwoFactorRequest) (*dto
 			return nil, errors.New("invalid 2FA code")
 		}
 		_, err = databaseManager.Exec(ctx, `
-			UPDATE two_factor SET backup_codes = $1, updated_at = $2 WHERE id = $3`,
+UPDATE two_factor SET backup_codes = $1, updated_at = $2 WHERE id = $3`,
 			strings.Join(backupCodes, ","), time.Now(), twoFactor.Id)
 		if err != nil {
 			return nil, errors.New("failed to update backup codes: " + err.Error())
 		}
 	}
-
 	return &dto.VerifyTwoFactorResponse{
 		Code:    200,
 		Message: "2FA verified successfully",
@@ -2233,7 +2168,6 @@ func GenerateBackupCodes(ctx context.Context) (*dto.GenerateBackupCodesResponse,
 	if userID == "" {
 		return nil, errors.New("unauthorized")
 	}
-
 	var twoFactorID string
 	err := databaseManager.QueryRow(ctx, `SELECT id FROM two_factor WHERE user_id = $1`, userID).Scan(&twoFactorID)
 	if err != nil {
@@ -2242,7 +2176,6 @@ func GenerateBackupCodes(ctx context.Context) (*dto.GenerateBackupCodesResponse,
 		}
 		return nil, errors.New("failed to check 2FA status: " + err.Error())
 	}
-
 	backupCodes := make([]string, 10)
 	for i := range backupCodes {
 		code, err := shared.GenerateRandomToken(8)
@@ -2251,14 +2184,12 @@ func GenerateBackupCodes(ctx context.Context) (*dto.GenerateBackupCodesResponse,
 		}
 		backupCodes[i] = code
 	}
-
 	_, err = databaseManager.Exec(ctx, `
-		UPDATE two_factor SET backup_codes = $1, updated_at = $2 WHERE id = $3`,
+UPDATE two_factor SET backup_codes = $1, updated_at = $2 WHERE id = $3`,
 		strings.Join(backupCodes, ","), time.Now(), twoFactorID)
 	if err != nil {
 		return nil, errors.New("failed to update backup codes: " + err.Error())
 	}
-
 	return &dto.GenerateBackupCodesResponse{
 		Code:        200,
 		Message:     "backup codes generated successfully",
