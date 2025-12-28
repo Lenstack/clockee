@@ -140,8 +140,8 @@ func CreateAgent(ctx context.Context, request *dto.CreateAgentRequest) (*dto.Cre
 	}, nil
 }
 
-//encore:api auth method=POST path=/agents
-func GetAgent(ctx context.Context, request *dto.GetAgentRequest) (*dto.GetAgentResponse, error) {
+//encore:api auth method=POST path=/agents/:agentId
+func GetAgent(ctx context.Context, agentId string, request *dto.GetAgentRequest) (*dto.GetAgentResponse, error) {
 	userID, ok := auth.UserID()
 	if !ok || userID == "" {
 		return nil, errors.New("unauthorized")
