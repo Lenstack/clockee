@@ -140,6 +140,18 @@ func CreateAgent(ctx context.Context, request *dto.CreateAgentRequest) (*dto.Cre
 	}, nil
 }
 
+//encore:api auth method=POST path=/agents
+func GetAgent(ctx context.Context, request *dto.GetAgentRequest) (*dto.GetAgentResponse, error) {
+	userID, ok := auth.UserID()
+	if !ok || userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+	return &dto.GetAgentResponse{
+		Code:    200,
+		Message: "agent retrieved successfully",
+	}, nil
+}
+
 //encore:api auth raw method=POST path=/agents/:agentId/upload-knowledge-base
 func UploadAgentKnowledgeBase(w http.ResponseWriter, req *http.Request) {
 	userID, ok := auth.UserID()
