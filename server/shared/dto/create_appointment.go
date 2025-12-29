@@ -7,7 +7,7 @@ import (
 
 type CreateAppointmentRequest struct {
 	OrganizationId   string            `json:"organization_id"`
-	Type             string            `json:"type"`
+	Type             AppointmentType   `json:"type"`
 	CustomerId       string            `json:"customer_id"`
 	StaffId          string            `json:"staff_id,omitempty"`
 	ServiceId        string            `json:"service_id"`
@@ -43,3 +43,14 @@ type RecurringPattern struct {
 	EndDate         *time.Time `json:"end_date,omitempty"`
 	OccurrenceCount *int       `json:"occurrence_count,omitempty"`
 }
+
+type AppointmentType string
+
+const (
+	AppointmentTypeOneOnOne   AppointmentType = "one_on_one"
+	AppointmentTypeGroup      AppointmentType = "group"
+	AppointmentTypeRoundRobin AppointmentType = "round_robin"
+	AppointmentTypeCollective AppointmentType = "collective"
+	AppointmentTypeOneOff     AppointmentType = "one_off"
+	AppointmentTypePoll       AppointmentType = "meeting_poll"
+)

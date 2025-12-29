@@ -20,17 +20,6 @@ var (
 	cacheManager    = cache.NewCluster("cache-scheduling", cache.ClusterConfig{EvictionPolicy: cache.AllKeysLRU})
 )
 
-type AppointmentType string
-
-const (
-	AppointmentTypeOneOnOne   AppointmentType = "one_on_one"
-	AppointmentTypeGroup      AppointmentType = "group"
-	AppointmentTypeRoundRobin AppointmentType = "round_robin"
-	AppointmentTypeCollective AppointmentType = "collective"
-	AppointmentTypeOneOff     AppointmentType = "one_off"
-	AppointmentTypePoll       AppointmentType = "meeting_poll"
-)
-
 //encore:api auth raw method=GET path=/ws/appointments
 func AppointmentStream(w http.ResponseWriter, r *http.Request) {
 	userID, _ := auth.UserID()
