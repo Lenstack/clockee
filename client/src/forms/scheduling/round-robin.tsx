@@ -17,8 +17,8 @@ import { toast } from "sonner";
 
 const RoundRobinSchema = z.object({
   appointment_type: z.literal("round_robin"),
-  customer_id: z.string().uuid(),
-  service_id: z.string().uuid(),
+  customer_id: z.string(),
+  service_id: z.string(),
   title: z.string().min(2),
   start_time: z.string(),
   timezone: z.string(),

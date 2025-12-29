@@ -17,8 +17,8 @@ import { toast } from "sonner";
 
 const MeetingPollSchema = z.object({
   appointment_type: z.literal("meeting_poll"),
-  customer_id: z.string().uuid(),
-  service_id: z.string().uuid(),
+  customer_id: z.string(),
+  service_id: z.string(),
   title: z.string(),
   timezone: z.string(),
   poll_config: z.object({

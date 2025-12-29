@@ -17,9 +17,9 @@ import { toast } from "sonner";
 
 const OneOffMettingSchema = z.object({
   appointment_type: z.literal("one_off"),
-  customer_id: z.string().uuid(),
-  service_id: z.string().uuid(),
-  staff_id: z.string().uuid(),
+  customer_id: z.string(),
+  service_id: z.string(),
+  staff_id: z.string(),
   title: z.string(),
   start_time: z.string(),
   end_time: z.string(),

@@ -17,8 +17,8 @@ import { toast } from "sonner";
 
 const CollectiveSchema = z.object({
   appointment_type: z.literal("collective"),
-  customer_id: z.string().uuid(),
-  service_id: z.string().uuid(),
+  customer_id: z.string(),
+  service_id: z.string(),
   title: z.string(),
   start_time: z.string(),
   timezone: z.string(),
