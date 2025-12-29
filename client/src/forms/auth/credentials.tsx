@@ -27,7 +27,7 @@ const CredentialsSignInFormSchema = z.object({
   }),
 });
 
-export const CredentialSignInForm = () => {
+export const CredentialsSignInForm = () => {
   const router = useRouter();
 
   const form = useForm<z.infer<typeof CredentialsSignInFormSchema>>({
