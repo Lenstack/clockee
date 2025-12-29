@@ -56,6 +56,7 @@ func GetAppointments(ctx context.Context, req *dto.GetAppointmentsRequest) (*dto
 		Code:         200,
 		Message:      "appointments retrieved successfully",
 		Appointments: []*entities.Appointment{},
+		PageResponse: req.BuildResponse(100),
 	}, nil
 }
 
