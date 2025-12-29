@@ -7,7 +7,7 @@ import (
 
 type CreateAppointmentRequest struct {
 	OrganizationId   string            `json:"organization_id"`
-	Type             AppointmentType   `json:"type"`
+	Type             AppointmentType   `json:"type" validate:"required,oneof=one_on_one group round_robin collective one_off meeting_poll"`
 	CustomerId       string            `json:"customer_id"`
 	StaffId          string            `json:"staff_id,omitempty"`
 	ServiceId        string            `json:"service_id"`
