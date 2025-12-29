@@ -1,7 +1,7 @@
 import { AppHeader } from "@/components/app-header";
 import { AppSidebar } from "@/components/app-sidebar";
 import { Card, CardContent } from "@/components/ui/card";
-import { CreateOrganizationForm } from "@/forms/create-organization";
+import { CreateOrganizationForm } from "@/forms/organizations/create";
 import { Building } from "lucide-react";
 
 export default function CreateOrganizationPage() {
