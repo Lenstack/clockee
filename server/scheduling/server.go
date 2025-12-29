@@ -122,10 +122,13 @@ func GetServices(ctx context.Context, req *dto.GetServicesRequest) (*dto.GetServ
 		return nil, errors.New("unauthorized")
 	}
 
+	req.PageRequest.Normalize()
+
 	return &dto.GetServicesResponse{
-		Code:     200,
-		Message:  "services retrieved successfully",
-		Services: []*entities.Service{},
+		Code:         200,
+		Message:      "services retrieved successfully",
+		Services:     []*entities.Service{},
+		PageResponse: req.BuildResponse(100),
 	}, nil
 }
 
@@ -189,10 +192,13 @@ func GetResources(ctx context.Context, req *dto.GetResourcesRequest) (*dto.GetRe
 		return nil, errors.New("unauthorized")
 	}
 
+	req.PageRequest.Normalize()
+
 	return &dto.GetResourcesResponse{
-		Code:      200,
-		Message:   "resource retrieved successfully",
-		Resources: []*entities.Resource{},
+		Code:         200,
+		Message:      "resource retrieved successfully",
+		Resources:    []*entities.Resource{},
+		PageResponse: req.BuildResponse(100),
 	}, nil
 }
 
@@ -256,10 +262,13 @@ func GetWaitlists(ctx context.Context, req *dto.GetWaitlistsRequest) (*dto.GetWa
 		return nil, errors.New("unauthorized")
 	}
 
+	req.PageRequest.Normalize()
+
 	return &dto.GetWaitlistsResponse{
-		Code:      200,
-		Message:   "waitlist retrieved successfully",
-		Waitlists: []*entities.Waitlist{},
+		Code:         200,
+		Message:      "waitlist retrieved successfully",
+		Waitlists:    []*entities.Waitlist{},
+		PageResponse: req.BuildResponse(100),
 	}, nil
 }
 
@@ -323,10 +332,13 @@ func GetAvailabilities(ctx context.Context, req *dto.GetAvailabilitiesRequest) (
 		return nil, errors.New("unauthorized")
 	}
 
+	req.PageRequest.Normalize()
+
 	return &dto.GetAvailabilitiesResponse{
 		Code:           200,
 		Message:        "availabilities retrieved successfully",
 		Availabilities: []*entities.Availability{},
+		PageResponse:   req.BuildResponse(100),
 	}, nil
 }
 
@@ -390,10 +402,13 @@ func GetPromoCodes(ctx context.Context, req *dto.GetPromoCodesRequest) (*dto.Get
 		return nil, errors.New("unauthorized")
 	}
 
+	req.PageRequest.Normalize()
+
 	return &dto.GetPromoCodesResponse{
-		Code:       200,
-		Message:    "promo codes retrieved successfully",
-		PromoCodes: []*entities.PromoCode{},
+		Code:         200,
+		Message:      "promo codes retrieved successfully",
+		PromoCodes:   []*entities.PromoCode{},
+		PageResponse: req.BuildResponse(100),
 	}, nil
 }
 
@@ -457,10 +472,13 @@ func GetMeetingPolls(ctx context.Context, req *dto.GetMeetingPollsRequest) (*dto
 		return nil, errors.New("unauthorized")
 	}
 
+	req.PageRequest.Normalize()
+
 	return &dto.GetMeetingPollsResponse{
 		Code:         200,
 		Message:      "meeting polls retrieved successfully",
 		MeetingPolls: []*entities.MeetingPoll{},
+		PageResponse: req.BuildResponse(100),
 	}, nil
 }
 
@@ -524,10 +542,13 @@ func GetStaffs(ctx context.Context, req *dto.GetStaffsRequest) (*dto.GetStaffsRe
 		return nil, errors.New("unauthorized")
 	}
 
+	req.PageRequest.Normalize()
+
 	return &dto.GetStaffsResponse{
-		Code:    200,
-		Message: "staffs retrieved successfully",
-		Staffs:  []*entities.Staff{},
+		Code:         200,
+		Message:      "staffs retrieved successfully",
+		Staffs:       []*entities.Staff{},
+		PageResponse: req.BuildResponse(100),
 	}, nil
 }
 
@@ -590,10 +611,14 @@ func GetCustomers(ctx context.Context, req *dto.GetCustomersRequest) (*dto.GetCu
 	if userID == "" {
 		return nil, errors.New("unauthorized")
 	}
+
+	req.PageRequest.Normalize()
+
 	return &dto.GetCustomersResponse{
-		Code:      200,
-		Message:   "customers retrieved successfully",
-		Customers: []*entities.Customer{},
+		Code:         200,
+		Message:      "customers retrieved successfully",
+		Customers:    []*entities.Customer{},
+		PageResponse: req.BuildResponse(100),
 	}, nil
 }
 
@@ -652,10 +677,14 @@ func GetStaffPools(ctx context.Context, req *dto.GetStaffPoolsRequest) (*dto.Get
 	if userID == "" {
 		return nil, errors.New("unauthorized")
 	}
+
+	req.PageRequest.Normalize()
+
 	return &dto.GetStaffPoolsResponse{
-		Code:       200,
-		Message:    "staff pools retrieved successfully",
-		StaffPools: []*entities.StaffPool{},
+		Code:         200,
+		Message:      "staff pools retrieved successfully",
+		StaffPools:   []*entities.StaffPool{},
+		PageResponse: req.BuildResponse(100),
 	}, nil
 }
 
@@ -738,10 +767,14 @@ func GetAvailabilityExceptions(ctx context.Context, req *dto.GetAvailabilityExce
 	if userID == "" {
 		return nil, errors.New("unauthorized")
 	}
+
+	req.PageRequest.Normalize()
+
 	return &dto.GetAvailabilityExceptionsResponse{
 		Code:                   200,
 		Message:                "availability exceptions retrieved successfully",
 		AvailabilityExceptions: []*entities.AvailabilityException{},
+		PageResponse:           req.BuildResponse(100),
 	}, nil
 }
 
@@ -800,10 +833,14 @@ func GetBookingPages(ctx context.Context, req *dto.GetBookingPagesRequest) (*dto
 	if userID == "" {
 		return nil, errors.New("unauthorized")
 	}
+
+	req.PageRequest.Normalize()
+
 	return &dto.GetBookingPagesResponse{
 		Code:         200,
 		Message:      "booking pages retrieved successfully",
 		BookingPages: []*entities.BookingPage{},
+		PageResponse: req.BuildResponse(100),
 	}, nil
 }
 
@@ -983,10 +1020,14 @@ func GetAppointmentAttendees(ctx context.Context, id string, req *dto.GetAppoint
 	if userID == "" {
 		return nil, errors.New("unauthorized")
 	}
+
+	req.PageRequest.Normalize()
+
 	return &dto.GetAppointmentAttendeesResponse{
 		Code:                 200,
 		Message:              "appointment attendees retrieved successfully",
 		AppointmentAttendees: []*entities.AppointmentAttendee{},
+		PageResponse:         req.BuildResponse(100),
 	}, nil
 }
 
@@ -1020,10 +1061,14 @@ func GetWaitlistEntries(ctx context.Context, id string, req *dto.GetWaitlistEntr
 	if userID == "" {
 		return nil, errors.New("unauthorized")
 	}
+
+	req.PageRequest.Normalize()
+
 	return &dto.GetWaitlistEntriesResponse{
 		Code:            200,
 		Message:         "waitlist entries retrieved successfully",
 		WaitlistEntries: []*entities.Waitlist{},
+		PageResponse:    req.BuildResponse(100),
 	}, nil
 }
 
@@ -1070,10 +1115,14 @@ func GetMeetingPollOptions(ctx context.Context, id string, req *dto.GetMeetingPo
 	if userID == "" {
 		return nil, errors.New("unauthorized")
 	}
+
+	req.PageRequest.Normalize()
+
 	return &dto.GetMeetingPollOptionsResponse{
-		Code:        200,
-		Message:     "meeting poll options retrieved successfully",
-		PollOptions: []*entities.MeetingPollOption{},
+		Code:         200,
+		Message:      "meeting poll options retrieved successfully",
+		PollOptions:  []*entities.MeetingPollOption{},
+		PageResponse: req.BuildResponse(100),
 	}, nil
 }
 
@@ -1119,10 +1168,14 @@ func GetMeetingPollParticipants(ctx context.Context, id string, req *dto.GetMeet
 	if userID == "" {
 		return nil, errors.New("unauthorized")
 	}
+
+	req.PageRequest.Normalize()
+
 	return &dto.GetMeetingPollParticipantsResponse{
 		Code:                    200,
 		Message:                 "meeting poll participants retrieved successfully",
 		MeetingPollParticipants: []*entities.MeetingPollParticipant{},
+		PageResponse:            req.BuildResponse(100),
 	}, nil
 }
 
@@ -1168,10 +1221,14 @@ func GetMeetingPollVotes(ctx context.Context, id string, req *dto.GetMeetingPoll
 	if userID == "" {
 		return nil, errors.New("unauthorized")
 	}
+
+	req.PageRequest.Normalize()
+
 	return &dto.GetMeetingPollVotesResponse{
 		Code:             200,
 		Message:          "meeting poll votes retrieved successfully",
 		MeetingPollVotes: []*entities.PollVote{},
+		PageResponse:     req.BuildResponse(100),
 	}, nil
 }
 
@@ -1193,10 +1250,14 @@ func GetForms(ctx context.Context, req *dto.GetFormsRequest) (*dto.GetFormsRespo
 	if userID == "" {
 		return nil, errors.New("unauthorized")
 	}
+
+	req.PageRequest.Normalize()
+
 	return &dto.GetFormsResponse{
-		Code:    200,
-		Message: "forms retrieved successfully",
-		Forms:   []*entities.Form{},
+		Code:         200,
+		Message:      "forms retrieved successfully",
+		Forms:        []*entities.Form{},
+		PageResponse: req.BuildResponse(100),
 	}, nil
 }
 
@@ -1267,10 +1328,14 @@ func GetFormSubmissions(ctx context.Context, id string, req *dto.GetFormSubmissi
 	if userID == "" {
 		return nil, errors.New("unauthorized")
 	}
+
+	req.PageRequest.Normalize()
+
 	return &dto.GetFormSubmissionsResponse{
 		Code:            200,
 		Message:         "form submissions retrieved successfully",
 		FormSubmissions: []*entities.FormSubmission{},
+		PageResponse:    req.BuildResponse(100),
 	}, nil
 }
 
@@ -1292,10 +1357,14 @@ func GetBusinessRules(ctx context.Context, req *dto.GetBusinessRulesRequest) (*d
 	if userID == "" {
 		return nil, errors.New("unauthorized")
 	}
+
+	req.PageRequest.Normalize()
+
 	return &dto.GetBusinessRulesResponse{
 		Code:          200,
 		Message:       "business rules retrieved successfully",
 		BusinessRules: []*entities.BusinessRule{},
+		PageResponse:  req.BuildResponse(100),
 	}, nil
 }
 
@@ -1354,10 +1423,14 @@ func GetAvailableTimes(ctx context.Context, req *dto.GetAvailableTimesRequest) (
 	if userID == "" {
 		return nil, errors.New("unauthorized")
 	}
+
+	req.PageRequest.Normalize()
+
 	return &dto.GetAvailableTimesResponse{
 		Code:           200,
 		Message:        "available times retrieved successfully",
 		AvailableTimes: []*entities.AvailableTime{},
+		PageResponse:   req.BuildResponse(100),
 	}, nil
 }
 
@@ -1367,10 +1440,14 @@ func GetBusyTimes(ctx context.Context, id string, req *dto.GetBusyTimesRequest) 
 	if userID == "" {
 		return nil, errors.New("unauthorized")
 	}
+
+	req.PageRequest.Normalize()
+
 	return &dto.GetBusyTimesResponse{
-		Code:      200,
-		Message:   "busy times retrieved successfully",
-		BusyTimes: []*entities.BusyTime{},
+		Code:         200,
+		Message:      "busy times retrieved successfully",
+		BusyTimes:    []*entities.BusyTime{},
+		PageResponse: req.BuildResponse(100),
 	}, nil
 }
 
@@ -1380,10 +1457,14 @@ func GetWebhooks(ctx context.Context, req *dto.GetWebhooksRequest) (*dto.GetWebh
 	if userID == "" {
 		return nil, errors.New("unauthorized")
 	}
+
+	req.PageRequest.Normalize()
+
 	return &dto.GetWebhooksResponse{
-		Code:     200,
-		Message:  "webhooks retrieved successfully",
-		Webhooks: []*entities.Webhook{},
+		Code:         200,
+		Message:      "webhooks retrieved successfully",
+		Webhooks:     []*entities.Webhook{},
+		PageResponse: req.BuildResponse(100),
 	}, nil
 }
 
