@@ -58,7 +58,7 @@ export const ConversationsContainer = ({
       {/* Right panel — 80% on md+ */}
       <div className="hidden md:flex py-32 p-4 md:basis-4/5 justify-center items-center">
         {conversationSelected ? (
-          <ConversationChat />
+          <ConversationChat messages={[]} />
         ) : (
           <div className="h-full flex items-center justify-center">
             <Empty>
