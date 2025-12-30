@@ -10,7 +10,7 @@ import {
 } from "@/components/ui/empty";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { ConversationList } from "@/containers/conversation-list";
+import { ConversationList } from "@/containers/conversations/list";
 import { MessageCircle, Plus, Search } from "lucide-react";
 
 export default function ConversationsPage() {
