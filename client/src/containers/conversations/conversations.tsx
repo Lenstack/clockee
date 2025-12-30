@@ -47,7 +47,7 @@ export const ConversationsContainer = ({
       </div>
 
       {/* Right panel — 80% on md+ */}
-      <div className="py-32 p-4 md:basis-4/5 flex justify-center items-center">
+      <div className="hidden md:flex py-32 p-4 md:basis-4/5 justify-center items-center">
         <Empty>
           <EmptyHeader>
             <EmptyMedia variant="icon">

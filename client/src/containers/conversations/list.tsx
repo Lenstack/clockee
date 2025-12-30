@@ -6,7 +6,7 @@ export const ConversationList = ({
   conversations: any[];
 }) => {
   return (
-    <div className="flex flex-col h-80 md:h-16">
+    <div className="flex flex-col md:h-16">
       {conversations.map((conversation) => (
         <div
           key={conversation.id}
