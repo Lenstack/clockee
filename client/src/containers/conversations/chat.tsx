@@ -55,7 +55,7 @@ export const ConversationChat = ({ messages }: { messages: any[] }) => {
 
           <Input
             placeholder="Type / for commands"
-            className="rounded-full border-0 focus-visible:ring-0"
+            className="rounded-full border-0 focus-visible:ring-0 bg-background dark:bg-background"
           />
 
           <Button variant="secondary" size="icon" className="rounded-full">
