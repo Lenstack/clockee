@@ -1,49 +1,39 @@
 import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
+import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
-import { ArrowLeft, ArrowUp, Globe, Paperclip } from "lucide-react";
+import { ArrowLeft, ArrowUp, Globe, Paperclip, Mic } from "lucide-react";
 
 export const ConversationChat = ({ messages }: { messages: any[] }) => {
   return (
-    <div className="w-full h-full flex flex-col">
-      {/* Mobile Header with Back Button */}
-      <div className="md:hidden flex items-center gap-3 p-4 border-b border-[#2a2a2a]">
-        <Button
-          size="icon"
-          variant="ghost"
-          className="text-white hover:bg-[#1a1a1a]"
-        >
-          <ArrowLeft className="w-5 h-5" />
+    <div className="flex h-full w-full flex-col justify-between">
+      {/* Mobile Header */}
+      <div className="flex items-center gap-3 border-b px-4 py-3">
+        <Button variant="secondary" size="icon" className="rounded-full">
+          <ArrowLeft className="h-5 w-5" />
         </Button>
-        <h2 className="text-white text-lg font-medium">Conversation</h2>
+        <h2 className="text-base font-medium">Conversation</h2>
       </div>
 
-      {/* Messages Area */}
-      <div className="flex-1 overflow-y-auto space-y-6">
+      {/* Messages */}
+      <div className="flex-1 space-y-6 overflow-y-auto px-4 py-6">
         {messages.map((message) => (
           <div
             key={message.id}
             className={cn(
-              "flex gap-3 max-w-3xl",
-              message.role === "user" ? "ml-auto flex-row-reverse" : "",
+              "flex max-w-3xl gap-3",
+              message.role === "user" && "ml-auto flex-row-reverse",
             )}
           >
-            <div
-              className={cn(
-                "w-8 h-8 rounded-full flex items-center justify-center shrink-0",
-                message.role === "assistant"
-                  ? "bg-[#1a1a1a] text-white"
-                  : "bg-[#2a2a2a] text-white",
-              )}
-            >
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border text-xs font-medium">
               {message.role === "assistant" ? "AI" : "U"}
             </div>
+
             <div
               className={cn(
-                "rounded-lg px-4 py-3 text-sm",
+                "rounded-lg px-4 py-3 text-sm leading-relaxed",
                 message.role === "assistant"
-                  ? "bg-[#1a1a1a] text-[#e5e5e5]"
-                  : "bg-[#2a2a2a] text-white",
+                  ? "bg-muted text-muted-foreground"
+                  : "bg-primary text-primary-foreground",
               )}
             >
               {message.content}
@@ -52,8 +42,29 @@ export const ConversationChat = ({ messages }: { messages: any[] }) => {
         ))}
       </div>
 
-      {/* Input Area matching second image design */}
-      <div className="border-t"></div>
+      {/* Input Bar */}
+      <div className="flex items-center gap-2 rounded-full border px-3 py-2">
+        <Button variant="secondary" size="icon" className="rounded-full">
+          <Globe className="h-4 w-4" />
+        </Button>
+
+        <Button variant="secondary" size="icon" className="rounded-full">
+          <Paperclip className="h-4 w-4" />
+        </Button>
+
+        <Input
+          placeholder="Type / for commands"
+          className="rounded-full border-0 focus-visible:ring-0"
+        />
+
+        <Button variant="secondary" size="icon" className="rounded-full">
+          <Mic className="h-4 w-4" />
+        </Button>
+
+        <Button size="icon" className="rounded-full">
+          <ArrowUp className="h-4 w-4" />
+        </Button>
+      </div>
     </div>
   );
 };
