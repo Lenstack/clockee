@@ -16,7 +16,11 @@ import { ConversationList } from "@/containers/conversations/list";
 import { MessageCircle, Plus, Search } from "lucide-react";
 import { useState } from "react";
 
-export const Conversations = () => {
+export const ConversationsContainer = ({
+  conversations,
+}: {
+  conversations: any[];
+}) => {
   const [conversationSelected, setConversationSelected] = useState(null);
 
   return (
@@ -38,38 +42,7 @@ export const Conversations = () => {
 
         {/* Scrollable list */}
         <ScrollArea className="flex-1">
-          <ConversationList
-            conversations={[
-              {
-                id: "1",
-                title: "Conversation 1",
-                lastMessage: "Hello",
-                lastMessageAt: new Date(),
-                participants: [
-                  {
-                    id: "1",
-                    name: "John Doe",
-                    email: "john.doe@example.com",
-                    avatarUrl: "https://example.com/avatar.jpg",
-                  },
-                ],
-              },
-              {
-                id: "2",
-                title: "Conversation 2",
-                lastMessage: "Hi",
-                lastMessageAt: new Date(),
-                participants: [
-                  {
-                    id: "2",
-                    name: "Jane Doe",
-                    email: "jane.doe@example.com",
-                    avatarUrl: "https://example.com/avatar.jpg",
-                  },
-                ],
-              },
-            ]}
-          />
+          <ConversationList conversations={conversations} />
         </ScrollArea>
       </div>
 
