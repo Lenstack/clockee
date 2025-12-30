@@ -45,8 +45,8 @@ export const ConversationChat = ({ messages }: { messages: any[] }) => {
               className={cn(
                 "rounded-lg px-4 py-3 text-sm leading-relaxed",
                 message.role === "assistant"
-                  ? "bg-muted text-muted-foreground"
-                  : "bg-primary text-primary-foreground",
+                  ? "bg-secondary text-secondary-foreground"
+                  : "bg-foreground text-primary-foreground",
               )}
             >
               {message.content}
