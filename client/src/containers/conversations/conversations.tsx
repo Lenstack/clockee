@@ -21,7 +21,11 @@ export const ConversationsContainer = ({
 }: {
   conversations: any[];
 }) => {
-  const [conversationSelected, setConversationSelected] = useState(null);
+  const [conversationSelected, setConversationSelected] = useState("");
+
+  const onSelectConversation = (conversationId: string) => {
+    setConversationSelected(conversationId);
+  };
 
   return (
     <>
@@ -42,7 +46,11 @@ export const ConversationsContainer = ({
 
         {/* Scrollable list */}
         <ScrollArea className="flex-1">
-          <ConversationList conversations={conversations} />
+          <ConversationList
+            conversations={conversations}
+            conversationSelected={conversationSelected}
+            onSelectConversation={onSelectConversation}
+          />
         </ScrollArea>
       </div>
 
