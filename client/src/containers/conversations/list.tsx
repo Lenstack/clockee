@@ -11,7 +11,7 @@ export const ConversationList = ({
         <div
           key={conversation.id}
           onClick={() => console.log("Clicked")}
-          className="p-4 cursor-pointer hover:bg-muted/50"
+          className="border-b p-4 cursor-pointer hover:bg-muted/50"
         >
           {conversation.title}
         </div>
