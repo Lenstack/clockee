@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/empty";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { ConversationChat } from "@/containers/conversations/chat";
 import { ConversationList } from "@/containers/conversations/list";
 import { MessageCircle, Plus, Search } from "lucide-react";
 import { useState } from "react";
@@ -56,23 +57,29 @@ export const ConversationsContainer = ({
 
       {/* Right panel — 80% on md+ */}
       <div className="hidden md:flex py-32 p-4 md:basis-4/5 justify-center items-center">
-        <Empty>
-          <EmptyHeader>
-            <EmptyMedia variant="icon">
-              <MessageCircle />
-            </EmptyMedia>
-            <EmptyTitle>No conversation selected</EmptyTitle>
-            <EmptyDescription>
-              Select a conversation to view its details.
-            </EmptyDescription>
-          </EmptyHeader>
-          <EmptyContent>
-            <Button variant="outline" size="sm">
-              <Plus className="w-4 h-4" />
-              Create Conversation
-            </Button>
-          </EmptyContent>
-        </Empty>
+        {conversationSelected ? (
+          <ConversationChat />
+        ) : (
+          <div className="h-full flex items-center justify-center">
+            <Empty>
+              <EmptyHeader>
+                <EmptyMedia variant="icon">
+                  <MessageCircle />
+                </EmptyMedia>
+                <EmptyTitle>No conversation selected</EmptyTitle>
+                <EmptyDescription>
+                  Select a conversation to start chatting.
+                </EmptyDescription>
+              </EmptyHeader>
+              <EmptyContent>
+                <Button variant="outline" size="sm">
+                  <Plus className="w-4 h-4" />
+                  Create Conversation
+                </Button>
+              </EmptyContent>
+            </Empty>
+          </div>
+        )}
       </div>
     </>
   );
