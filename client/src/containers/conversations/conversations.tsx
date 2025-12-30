@@ -28,6 +28,36 @@ export const ConversationsContainer = ({
     setConversationSelected(conversationId);
   };
 
+  const messages = [
+    {
+      id: "1",
+      role: "assistant",
+      content: "Hello! How can I help you today?",
+    },
+    {
+      id: "2",
+      role: "user",
+      content: "Can you explain how this chat UI works?",
+    },
+    {
+      id: "3",
+      role: "assistant",
+      content:
+        "Sure. Messages are rendered from an array, and their alignment and styling change based on the role (user vs assistant).",
+    },
+    {
+      id: "4",
+      role: "user",
+      content: "That makes sense. Can I customize the styles?",
+    },
+    {
+      id: "5",
+      role: "assistant",
+      content:
+        "Yes. You can modify the Tailwind classes or extend them conditionally using your `cn` utility.",
+    },
+  ];
+
   return (
     <>
       {/* Left panel — 20% on md+ */}
@@ -58,7 +88,7 @@ export const ConversationsContainer = ({
       {/* Right panel — 80% on md+ */}
       <div className="hidden md:flex md:basis-4/5 justify-center items-center">
         {conversationSelected ? (
-          <ConversationChat messages={[]} />
+          <ConversationChat messages={messages} />
         ) : (
           <div className="h-full flex items-center justify-center">
             <Empty>
