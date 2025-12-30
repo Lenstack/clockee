@@ -5,9 +5,9 @@ import { ArrowLeft, ArrowUp, Globe, Paperclip, Mic } from "lucide-react";
 
 export const ConversationChat = ({ messages }: { messages: any[] }) => {
   return (
-    <div className="flex h-full w-full flex-col justify-between">
+    <div className="flex h-full w-full flex-col justify-between p-4">
       {/* Header */}
-      <div className="flex items-center gap-3 border-b px-4 py-3">
+      <div className="flex items-center gap-3">
         <Button variant="secondary" size="icon" className="rounded-full">
           <ArrowLeft className="h-5 w-5" />
         </Button>
@@ -43,7 +43,7 @@ export const ConversationChat = ({ messages }: { messages: any[] }) => {
       </div>
 
       {/* Input Bar */}
-      <div className="px-4 py-3">
+      <div>
         <div className="flex items-center gap-2 rounded-full border px-3 py-2">
           <Button variant="secondary" size="icon" className="rounded-full">
             <Globe className="h-4 w-4" />
