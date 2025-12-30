@@ -19,7 +19,7 @@ export const ConversationChat = ({ messages }: { messages: any[] }) => {
       </div>
 
       {/* Messages Area */}
-      <div className="flex-1 overflow-y-auto p-4 md:p-8 space-y-6">
+      <div className="flex-1 overflow-y-auto space-y-6">
         {messages.map((message) => (
           <div
             key={message.id}
@@ -53,42 +53,7 @@ export const ConversationChat = ({ messages }: { messages: any[] }) => {
       </div>
 
       {/* Input Area matching second image design */}
-      <div className="p-4 md:p-6 border-t border-[#2a2a2a]">
-        <div className="max-w-3xl mx-auto">
-          <div className="bg-[#1a1a1a] rounded-2xl border border-[#2a2a2a] p-4">
-            {/* Add Context Button */}
-            <button className="flex items-center gap-2 text-[#888] hover:text-white transition-colors mb-3">
-              <Paperclip className="w-4 h-4" />
-              <span className="text-sm">Add context</span>
-            </button>
-
-            {/* Text Input */}
-            <Textarea
-              placeholder="Ask, search, or make anything..."
-              className="bg-transparent border-0 text-white placeholder:text-[#666] resize-none min-h-15 focus-visible:ring-0 p-0 text-base"
-            />
-
-            {/* Bottom Controls */}
-            <div className="flex items-center justify-between mt-4 pt-3 border-t border-[#2a2a2a]">
-              <div className="flex items-center gap-4">
-                <button className="text-[#888] hover:text-white transition-colors text-sm">
-                  Auto
-                </button>
-                <button className="flex items-center gap-2 text-[#888] hover:text-white transition-colors text-sm">
-                  <Globe className="w-4 h-4" />
-                  <span>All Sources</span>
-                </button>
-              </div>
-              <Button
-                size="icon"
-                className="bg-white hover:bg-gray-200 text-black rounded-full w-8 h-8 disabled:opacity-50 disabled:bg-[#2a2a2a] disabled:text-[#666]"
-              >
-                <ArrowUp className="w-4 h-4" />
-              </Button>
-            </div>
-          </div>
-        </div>
-      </div>
+      <div className="border-t"></div>
     </div>
   );
 };
