@@ -1,3 +1,5 @@
+"use client";
+
 import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
 import {
@@ -12,8 +14,11 @@ import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { ConversationList } from "@/containers/conversations/list";
 import { MessageCircle, Plus, Search } from "lucide-react";
+import { useState } from "react";
 
 export const Conversations = () => {
+  const [conversationSelected, setConversationSelected] = useState(null);
+
   return (
     <>
       {/* Left panel — 20% on md+ */}
