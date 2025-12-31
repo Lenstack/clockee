@@ -1,7 +1,15 @@
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
-import { ArrowLeft, ArrowUp, Globe, Paperclip, Mic } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowUp,
+  Paperclip,
+  Mic,
+  Bot,
+  Cog,
+  History,
+} from "lucide-react";
 
 export const ConversationChat = ({ messages }: { messages: any[] }) => {
   return (
@@ -16,13 +24,10 @@ export const ConversationChat = ({ messages }: { messages: any[] }) => {
         </div>
         <div className="flex items-center gap-2">
           <Button variant="outline" size="icon" className="rounded-full">
-            <Globe className="h-4 w-4" />
+            <History className="h-4 w-4" />
           </Button>
           <Button variant="outline" size="icon" className="rounded-full">
-            <Paperclip className="h-4 w-4" />
-          </Button>
-          <Button variant="outline" size="icon" className="rounded-full">
-            <Mic className="h-4 w-4" />
+            <Cog className="h-4 w-4" />
           </Button>
         </div>
       </div>
@@ -59,7 +64,7 @@ export const ConversationChat = ({ messages }: { messages: any[] }) => {
       <div className="px-4 py-6">
         <div className="flex items-center gap-2 rounded-full border px-3 py-2">
           <Button variant="outline" size="icon" className="rounded-full">
-            <Globe className="h-4 w-4" />
+            <Bot className="h-4 w-4" />
           </Button>
 
           <Button variant="outline" size="icon" className="rounded-full">
