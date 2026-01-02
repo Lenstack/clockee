@@ -28,6 +28,10 @@ export const ConversationsContainer = ({
     setConversationSelected(conversationId);
   };
 
+  const unSelectConversation = () => {
+    setConversationSelected("");
+  };
+
   const messages = [
     {
       id: "1",
@@ -88,7 +92,10 @@ export const ConversationsContainer = ({
       {/* Right panel — 80% on md+ */}
       <div className="hidden md:flex md:basis-4/5 justify-center items-center">
         {conversationSelected ? (
-          <ConversationChat messages={messages} />
+          <ConversationChat
+            messages={messages}
+            unSelectConversation={unSelectConversation}
+          />
         ) : (
           <div className="h-full flex items-center justify-center">
             <Empty>

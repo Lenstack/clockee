@@ -1,3 +1,4 @@
+"use client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
@@ -11,13 +12,24 @@ import {
   History,
 } from "lucide-react";
 
-export const ConversationChat = ({ messages }: { messages: any[] }) => {
+export const ConversationChat = ({
+  messages,
+  unSelectConversation,
+}: {
+  messages: any[];
+  unSelectConversation: () => void;
+}) => {
   return (
     <div className="flex h-full w-full flex-col justify-between">
       {/* Header */}
       <div className="flex items-center justify-between px-4 py-4 border-b">
         <div className="flex items-center gap-2">
-          <Button variant="outline" size="icon" className="rounded-full">
+          <Button
+            variant="outline"
+            size="icon"
+            className="rounded-full"
+            onClick={unSelectConversation}
+          >
             <ArrowLeft className="h-5 w-5" />
           </Button>
           <h2 className="text-base font-medium">Conversation</h2>
