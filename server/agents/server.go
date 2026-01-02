@@ -30,7 +30,7 @@ var secrets struct {
 }
 
 var (
-	summarizerAgent, err = shared.NewDynamicAgent(
+	summarizerAgent, _ = shared.NewDynamicAgent(
 		shared.AgentWithModel(secrets.AIModel),
 		shared.AgentWithAPIKey(secrets.AIAPIKey),
 		shared.AgentWithName("DocumentSummarizer"),
