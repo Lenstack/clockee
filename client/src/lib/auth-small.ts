@@ -895,6 +895,9 @@ export class Auth {
   get usage() {
     return this.authenticatedClient.usage;
   }
+  get integrations() {
+    return this.authenticatedClient.integrations;
+  }
 }
 
 /* ============================================================================
