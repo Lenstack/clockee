@@ -25,11 +25,6 @@ export async function signOutAction() {
   redirect(PUBLIC_ROUTES.SIGN_IN);
 }
 
-export async function refreshTokenAction() {
-  const auth = await Auth.create();
-  return;
-}
-
 export async function verifyMagicLinkAction(token: string) {
   const auth = await Auth.create();
   return await auth.verifyMagicLink(token);
