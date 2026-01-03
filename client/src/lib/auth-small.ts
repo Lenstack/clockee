@@ -1,7 +1,6 @@
 import Client, { dto } from "@/generated/client";
 import { getIronSession } from "iron-session";
 import { cookies } from "next/headers";
-import { cache } from "react";
 
 // ========== Session Configuration ==========
 
@@ -43,7 +42,6 @@ class IronSessionTokenManager implements TokenManager {
   constructor(private readonly writable: boolean = true) {}
 
   async getTokens(): Promise<SessionData | null> {
-    // Always get fresh session data
     const session = await getSession();
     if (
       typeof session.accessToken !== "string" ||
@@ -91,16 +89,21 @@ class IronSessionTokenManager implements TokenManager {
 
 // ========== Authenticated Client ==========
 
+// Global refresh lock to prevent multiple simultaneous refreshes
+const refreshLocks = new Map<string, Promise<void>>();
+
 export class Auth {
   private readonly publicClient: Client;
   private readonly authenticatedClient: Client;
   private readonly tokenManager: TokenManager;
   private readonly baseURL: string;
   private readonly writable: boolean;
-  private refreshPromise: Promise<void> | null = null;
+  private lockKey: string;
 
-  private constructor(writable: boolean = true) {
+  constructor(writable: boolean = true) {
     this.writable = writable;
+    this.lockKey = `auth-lock-${Math.random()}`; // Unique key per instance
+
     this.baseURL =
       process.env.NODE_ENV === "production"
         ? `https://prod-clockee-3m52.encr.app`
@@ -110,7 +113,6 @@ export class Auth {
     this.publicClient = new Client(this.baseURL, {});
     this.authenticatedClient = new Client(this.baseURL, {
       auth: async () => {
-        // Always get fresh token - this is called on every API request
         await this.ensureValidToken();
         const session = await this.tokenManager.getTokens();
         return session?.accessToken;
@@ -120,32 +122,32 @@ export class Auth {
 
   /**
    * Creates a writable Auth instance (can modify session)
-   * Uses React cache to ensure single instance per request
+   * NOTE: Removed cache() to prevent stale token issues
    */
-  static create = cache(async (): Promise<Auth> => {
+  static async create(): Promise<Auth> {
     return new Auth(true);
-  });
+  }
 
   /**
    * Creates a read-only Auth instance (cannot modify session)
-   * Uses React cache to ensure single instance per request
+   * NOTE: Removed cache() to prevent stale token issues
    */
-  static createReadOnly = cache(async (): Promise<Auth> => {
+  static async createReadOnly(): Promise<Auth> {
     return new Auth(false);
-  });
+  }
 
   /**
    * Ensures we have a valid access token, refreshing if necessary
-   * Always fetches fresh session data
+   * Uses global lock to prevent multiple simultaneous refresh attempts
    */
   private async ensureValidToken(): Promise<void> {
-    // If refresh is already in progress, wait for it
-    if (this.refreshPromise) {
-      await this.refreshPromise;
+    // Check if a refresh is already in progress globally
+    const existingLock = refreshLocks.get(this.lockKey);
+    if (existingLock) {
+      await existingLock;
       return;
     }
 
-    // Always get fresh session data
     const session = await this.tokenManager.getTokens();
     if (!session) {
       throw new Error("Not authenticated");
@@ -166,17 +168,18 @@ export class Auth {
 
     // In read-only mode, throw error but don't try to refresh
     if (!this.writable) {
-      // Token is expired in read-only mode
-      // We can't refresh, so we inform the user they need to sign in again
-      throw new Error("Not authenticated");
+      throw new Error("Not authenticated - token expired in read-only mode");
     }
 
-    // Start refresh process
-    this.refreshPromise = this.refreshToken(session.refreshToken);
+    // Create refresh promise and store it globally
+    const refreshPromise = this.refreshToken(session.refreshToken);
+    refreshLocks.set(this.lockKey, refreshPromise);
+
     try {
-      await this.refreshPromise;
+      await refreshPromise;
     } finally {
-      this.refreshPromise = null;
+      // Clean up the lock
+      refreshLocks.delete(this.lockKey);
     }
   }
 
@@ -185,9 +188,13 @@ export class Auth {
    */
   private async refreshToken(refreshToken: string): Promise<void> {
     try {
+      console.log("[Auth] Refreshing token...");
+
       const response = await this.publicClient.authentication.RefreshToken({
         refresh_token: refreshToken,
       });
+
+      console.log("[Auth] Token refreshed successfully");
 
       await this.tokenManager.storeTokens(
         response.access_token,
@@ -195,30 +202,43 @@ export class Auth {
         response.expires_at,
       );
     } catch (error) {
-      // Clear tokens on refresh failure (only if writable)
+      console.error("[Auth] Token refresh failed:", error);
+
+      // Clear tokens on refresh failure
       try {
         await this.tokenManager.clearTokens();
-      } catch {
-        // Ignore clear errors in read-only mode
+      } catch (clearError) {
+        console.error("[Auth] Failed to clear tokens:", clearError);
       }
+
       throw new Error("Token refresh failed. Please sign in again.");
     }
   }
 
   /**
    * Check if user is authenticated with a valid token
-   * Always fetches fresh session data
    */
   async isAuthenticated(): Promise<boolean> {
     try {
-      // Always get fresh session data
       const session = await this.tokenManager.getTokens();
       if (!session) {
         return false;
       }
 
       // Check if token is expired (with 60 second buffer)
-      return session.expiresAt * 1000 - Date.now() - 60000 > 0;
+      const isValid = session.expiresAt * 1000 - Date.now() - 60000 > 0;
+
+      // If token is expired and we're in writable mode, try to refresh
+      if (!isValid && this.writable && session.refreshToken) {
+        try {
+          await this.ensureValidToken();
+          return true;
+        } catch {
+          return false;
+        }
+      }
+
+      return isValid;
     } catch {
       return false;
     }
@@ -278,7 +298,6 @@ export class Auth {
   }
 
   async signOut() {
-    // Get fresh session data for sign out
     const session = await this.tokenManager.getTokens();
     if (session) {
       try {
