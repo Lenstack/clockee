@@ -201,8 +201,7 @@ export class Auth {
       }
 
       // Check if token is expired (with 60 second buffer)
-      const expiresIn = session.expiresAt - Date.now() - 60000;
-      return expiresIn > 0;
+      return session.expiresAt * 1000 - Date.now() - 60000 > 0;
     } catch {
       return false;
     }
