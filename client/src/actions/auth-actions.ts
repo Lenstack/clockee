@@ -251,5 +251,5 @@ export async function cancelInvitationAction(
 
 export async function getUserAction() {
   const auth = await Auth.create();
-  return await auth.getUser();
+  return await auth.authentication.Me();
 }
