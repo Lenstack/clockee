@@ -15,7 +15,7 @@ import Link from "next/link";
 
 export default async function OrganizationsPage() {
   const auth = await Auth.createReadOnly();
-  const { organizations } = await auth.authentication.GetOrganizations();
+  const { organizations } = await auth.getOrganizations();
 
   return (
     <div>
