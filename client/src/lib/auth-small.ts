@@ -62,6 +62,12 @@ class IronSessionTokenManager implements TokenManager {
     refreshToken: string,
     expiresAt: number,
   ): Promise<void> {
+    if (!this.writable) {
+      throw new Error(
+        "storeTokens may only be called from a Server Action (writable Auth). " +
+          "Use a server action to sign in / persist tokens.",
+      );
+    }
     const session = await getSession();
     session.accessToken = accessToken;
     session.refreshToken = refreshToken;
@@ -71,9 +77,11 @@ class IronSessionTokenManager implements TokenManager {
 
   async clearTokens(): Promise<void> {
     if (!this.writable) {
-      // In read-only mode, we can't clear tokens
-      // Just skip the operation silently
-      return;
+      // Explicit failure instead of silent skip — helps debugging
+      throw new Error(
+        "clearTokens may only be called from a Server Action (writable Auth). " +
+          "Use a server action to sign out / clear tokens.",
+      );
     }
     const session = await getSession();
     session.destroy();
@@ -140,7 +148,7 @@ export class Auth {
     }
 
     // Add 60 second buffer to prevent edge cases
-    const expiresIn = session.expiresAt - Date.now() - 60000;
+    const expiresIn = session.expiresAt * 1000 - Date.now() - 60000;
 
     // Token is still valid
     if (expiresIn > 0) {
