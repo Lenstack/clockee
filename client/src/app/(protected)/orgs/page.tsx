@@ -1,3 +1,4 @@
+import { getOrganizationsAction } from "@/actions/auth-actions";
 import { AppHeader } from "@/components/app-header";
 import { Button } from "@/components/ui/button";
 import {
@@ -9,13 +10,11 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty";
 import { OrgsList } from "@/containers/orgs-list";
-import { Auth } from "@/lib/auth-small";
 import { Pen, Plus } from "lucide-react";
 import Link from "next/link";
 
 export default async function OrganizationsPage() {
-  const auth = await Auth.createReadOnly();
-  const { organizations } = await auth.getOrganizations();
+  const { organizations } = await getOrganizationsAction();
 
   return (
     <div>
