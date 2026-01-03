@@ -22,6 +22,7 @@ const sessionOptions = {
   },
 };
 
+// Always get fresh session - never cache this
 async function getSession() {
   return getIronSession<SessionData>(await cookies(), sessionOptions);
 }
@@ -42,6 +43,7 @@ class IronSessionTokenManager implements TokenManager {
   constructor(private readonly writable: boolean = true) {}
 
   async getTokens(): Promise<SessionData | null> {
+    // Always get fresh session data
     const session = await getSession();
     if (
       typeof session.accessToken !== "string" ||
@@ -77,7 +79,6 @@ class IronSessionTokenManager implements TokenManager {
 
   async clearTokens(): Promise<void> {
     if (!this.writable) {
-      // Explicit failure instead of silent skip — helps debugging
       throw new Error(
         "clearTokens may only be called from a Server Action (writable Auth). " +
           "Use a server action to sign out / clear tokens.",
@@ -109,6 +110,7 @@ export class Auth {
     this.publicClient = new Client(this.baseURL, {});
     this.authenticatedClient = new Client(this.baseURL, {
       auth: async () => {
+        // Always get fresh token - this is called on every API request
         await this.ensureValidToken();
         const session = await this.tokenManager.getTokens();
         return session?.accessToken;
@@ -134,6 +136,7 @@ export class Auth {
 
   /**
    * Ensures we have a valid access token, refreshing if necessary
+   * Always fetches fresh session data
    */
   private async ensureValidToken(): Promise<void> {
     // If refresh is already in progress, wait for it
@@ -142,6 +145,7 @@ export class Auth {
       return;
     }
 
+    // Always get fresh session data
     const session = await this.tokenManager.getTokens();
     if (!session) {
       throw new Error("Not authenticated");
@@ -157,7 +161,6 @@ export class Auth {
 
     // Ensure we have a refresh token before attempting refresh
     if (!session.refreshToken) {
-      await this.tokenManager.clearTokens();
       throw new Error("No refresh token available. Please sign in again.");
     }
 
@@ -193,16 +196,22 @@ export class Auth {
       );
     } catch (error) {
       // Clear tokens on refresh failure (only if writable)
-      await this.tokenManager.clearTokens();
+      try {
+        await this.tokenManager.clearTokens();
+      } catch {
+        // Ignore clear errors in read-only mode
+      }
       throw new Error("Token refresh failed. Please sign in again.");
     }
   }
 
   /**
    * Check if user is authenticated with a valid token
+   * Always fetches fresh session data
    */
   async isAuthenticated(): Promise<boolean> {
     try {
+      // Always get fresh session data
       const session = await this.tokenManager.getTokens();
       if (!session) {
         return false;
@@ -269,6 +278,7 @@ export class Auth {
   }
 
   async signOut() {
+    // Get fresh session data for sign out
     const session = await this.tokenManager.getTokens();
     if (session) {
       try {
