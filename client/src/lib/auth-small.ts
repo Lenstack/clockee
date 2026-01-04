@@ -10,35 +10,59 @@ interface SessionData {
 
 interface TokenManager {
   getTokens(): Promise<SessionData | null>;
-  storeTokens(
-    accessToken: string,
-    refreshToken: string,
-    expiresAt: number,
-  ): Promise<void>;
+  storeTokens(data: SessionData): Promise<void>;
   clearTokens(): Promise<void>;
+}
+
+interface RefreshStrategy {
+  shouldRefresh(session: SessionData): boolean;
+  isExpired(session: SessionData): boolean;
+  getTimeLeftMs(session: SessionData): number;
 }
 
 // ========== Constants ==========
 const COOKIE_NAME = process.env.COOKIE_NAME || "app_session";
-const TOKEN_REFRESH_BUFFER_MS = 300_000; // 5 minutes (50% of 10min token life)
+const TOKEN_REFRESH_BUFFER_SECONDS = 300; // 5 minutes
+const REFRESH_COOLDOWN_MS = 30_000; // 30 seconds minimum between refreshes
 const COOKIE_MAX_AGE_SECONDS = 2_592_000; // 30 days
+const TOKEN_GRACE_PERIOD_SECONDS = 30; // Extra buffer to prevent edge cases
 
-// ========== Encryption Utilities (Edge-Compatible) ==========
+// ========== Encryption Layer (Singleton Pattern) ==========
 class CookieEncryption {
+  private static keyCache: CryptoKey | null = null;
+  private static keyPromise: Promise<CryptoKey> | null = null;
+
   private static async getKey(): Promise<CryptoKey> {
-    const secret = process.env.SESSION_SECRET;
-    if (!secret) {
-      throw new Error("SESSION_SECRET environment variable is required");
-    }
-    const encoder = new TextEncoder();
-    const keyMaterial = encoder.encode(secret.padEnd(32).slice(0, 32));
-    return crypto.subtle.importKey(
-      "raw",
-      keyMaterial,
-      { name: "AES-GCM", length: 256 },
-      false,
-      ["encrypt", "decrypt"],
-    );
+    // Return cached key if available
+    if (this.keyCache) return this.keyCache;
+
+    // Return existing promise if key derivation is in progress
+    if (this.keyPromise) return this.keyPromise;
+
+    // Start new key derivation
+    this.keyPromise = (async () => {
+      const secret = process.env.SESSION_SECRET;
+      if (!secret) {
+        throw new Error("SESSION_SECRET environment variable is required");
+      }
+
+      const encoder = new TextEncoder();
+      const keyMaterial = encoder.encode(secret.padEnd(32).slice(0, 32));
+
+      const key = await crypto.subtle.importKey(
+        "raw",
+        keyMaterial,
+        { name: "AES-GCM", length: 256 },
+        false,
+        ["encrypt", "decrypt"],
+      );
+
+      this.keyCache = key;
+      this.keyPromise = null;
+      return key;
+    })();
+
+    return this.keyPromise;
   }
 
   static async encrypt(data: SessionData): Promise<string> {
@@ -47,14 +71,18 @@ class CookieEncryption {
       const encoder = new TextEncoder();
       const dataStr = JSON.stringify(data);
       const iv = crypto.getRandomValues(new Uint8Array(12));
+
       const encrypted = await crypto.subtle.encrypt(
         { name: "AES-GCM", iv },
         key,
         encoder.encode(dataStr),
       );
+
+      // Combine IV + encrypted data
       const combined = new Uint8Array(iv.length + encrypted.byteLength);
       combined.set(iv, 0);
       combined.set(new Uint8Array(encrypted), iv.length);
+
       return btoa(String.fromCharCode(...combined));
     } catch (error) {
       console.error("[CookieEncryption] Encryption failed:", error);
@@ -68,16 +96,21 @@ class CookieEncryption {
       const combined = Uint8Array.from(atob(encryptedData), (c) =>
         c.charCodeAt(0),
       );
+
       const iv = combined.slice(0, 12);
       const encrypted = combined.slice(12);
+
       const decrypted = await crypto.subtle.decrypt(
         { name: "AES-GCM", iv },
         key,
         encrypted,
       );
+
       const decoder = new TextDecoder();
       const dataStr = decoder.decode(decrypted);
-      const data = JSON.parse(dataStr);
+      const data = JSON.parse(dataStr) as SessionData;
+
+      // Validate structure
       if (
         typeof data.accessToken !== "string" ||
         typeof data.refreshToken !== "string" ||
@@ -85,6 +118,7 @@ class CookieEncryption {
       ) {
         throw new Error("Invalid session data structure");
       }
+
       return data;
     } catch (error) {
       console.error("[CookieEncryption] Decryption failed:", error);
@@ -93,50 +127,82 @@ class CookieEncryption {
   }
 }
 
-// ========== Token Manager Implementation ==========
+// ========== Token Refresh Strategy (Strategy Pattern) ==========
+class TokenRefreshStrategy implements RefreshStrategy {
+  constructor(
+    private readonly bufferSeconds: number = TOKEN_REFRESH_BUFFER_SECONDS,
+    private readonly gracePeriodSeconds: number = TOKEN_GRACE_PERIOD_SECONDS,
+  ) {}
+
+  shouldRefresh(session: SessionData): boolean {
+    const timeLeftSeconds = this.getTimeLeftSeconds(session);
+    return timeLeftSeconds <= this.bufferSeconds + this.gracePeriodSeconds;
+  }
+
+  isExpired(session: SessionData): boolean {
+    return this.getTimeLeftSeconds(session) <= 0;
+  }
+
+  getTimeLeftMs(session: SessionData): number {
+    return this.getTimeLeftSeconds(session) * 1000;
+  }
+
+  private getTimeLeftSeconds(session: SessionData): number {
+    return session.expiresAt - Math.floor(Date.now() / 1000);
+  }
+}
+
+// ========== Token Manager (Repository Pattern) ==========
 class SecureCookieTokenManager implements TokenManager {
-  private session: SessionData | null | undefined = undefined; // undefined = not loaded
+  private sessionCache: SessionData | null | undefined = undefined;
 
   constructor(private readonly writable: boolean = true) {}
 
   async getTokens(): Promise<SessionData | null> {
-    if (this.session !== undefined) {
-      return this.session ?? null;
+    // Return cached value if already loaded
+    if (this.sessionCache !== undefined) {
+      return this.sessionCache;
     }
 
     try {
       const cookieStore = await cookies();
       const sessionCookie = cookieStore.get(COOKIE_NAME);
+
       if (!sessionCookie?.value) {
-        this.session = null;
+        this.sessionCache = null;
         return null;
       }
-      this.session = await CookieEncryption.decrypt(sessionCookie.value);
-      return this.session;
+
+      this.sessionCache = await CookieEncryption.decrypt(sessionCookie.value);
+      return this.sessionCache;
     } catch (error) {
       console.error("[TokenManager] Failed to retrieve tokens:", error);
-      this.session = null;
+      this.sessionCache = null;
       return null;
     }
   }
 
-  async storeTokens(
-    accessToken: string,
-    refreshToken: string,
-    expiresAt: number,
-  ): Promise<void> {
+  async storeTokens(data: SessionData): Promise<void> {
     this.assertWritable("storeTokens");
-    const data: SessionData = { accessToken, refreshToken, expiresAt };
-    this.session = data;
+
+    // Update cache
+    this.sessionCache = data;
+
     try {
       const encrypted = await CookieEncryption.encrypt(data);
       const cookieStore = await cookies();
+
       cookieStore.set(COOKIE_NAME, encrypted, {
         httpOnly: true,
         secure: process.env.NODE_ENV === "production",
         sameSite: "lax",
         maxAge: COOKIE_MAX_AGE_SECONDS,
         path: "/",
+      });
+
+      console.log("[TokenManager] Tokens stored successfully", {
+        expiresAt: data.expiresAt,
+        currentTime: Math.floor(Date.now() / 1000),
       });
     } catch (error) {
       console.error("[TokenManager] Failed to store tokens:", error);
@@ -146,13 +212,19 @@ class SecureCookieTokenManager implements TokenManager {
 
   async clearTokens(): Promise<void> {
     this.assertWritable("clearTokens");
-    this.session = null;
+    this.sessionCache = null;
+
     try {
       const cookieStore = await cookies();
       cookieStore.delete(COOKIE_NAME);
+      console.log("[TokenManager] Tokens cleared");
     } catch (error) {
       console.error("[TokenManager] Failed to clear tokens:", error);
     }
+  }
+
+  invalidateCache(): void {
+    this.sessionCache = undefined;
   }
 
   private assertWritable(operation: string): void {
@@ -165,20 +237,74 @@ class SecureCookieTokenManager implements TokenManager {
   }
 }
 
-// ========== Auth Class ==========
+// ========== Token Refresh Coordinator (Singleton per instance) ==========
+class RefreshCoordinator {
+  private refreshPromise: Promise<SessionData> | null = null;
+  private lastRefreshTime: number = 0;
+
+  constructor(private readonly cooldownMs: number = REFRESH_COOLDOWN_MS) {}
+
+  async executeRefresh(
+    refreshFn: () => Promise<SessionData>,
+  ): Promise<SessionData> {
+    // If refresh is already in progress, wait for it
+    if (this.refreshPromise) {
+      console.log("[RefreshCoordinator] Refresh in progress, waiting...");
+      return this.refreshPromise;
+    }
+
+    // Check cooldown period
+    const timeSinceLastRefresh = Date.now() - this.lastRefreshTime;
+    if (timeSinceLastRefresh < this.cooldownMs) {
+      throw new Error(
+        `Refresh cooldown active. Wait ${Math.ceil((this.cooldownMs - timeSinceLastRefresh) / 1000)}s`,
+      );
+    }
+
+    // Execute refresh
+    this.refreshPromise = refreshFn()
+      .then((session) => {
+        this.lastRefreshTime = Date.now();
+        return session;
+      })
+      .finally(() => {
+        this.refreshPromise = null;
+      });
+
+    return this.refreshPromise;
+  }
+
+  isRefreshing(): boolean {
+    return this.refreshPromise !== null;
+  }
+
+  canRefresh(): boolean {
+    const timeSinceLastRefresh = Date.now() - this.lastRefreshTime;
+    return timeSinceLastRefresh >= this.cooldownMs;
+  }
+}
+
+// ========== Auth Service (Facade Pattern) ==========
 export class Auth {
   private readonly publicClient: Client;
   private readonly authenticatedClient: Client;
   private readonly tokenManager: TokenManager;
+  private readonly refreshStrategy: RefreshStrategy;
+  private readonly refreshCoordinator: RefreshCoordinator;
   private readonly baseURL: string;
   private readonly writable: boolean;
-  private refreshing: Promise<void> | null = null;
 
   private constructor(writable: boolean) {
     this.writable = writable;
     this.baseURL = this.getBaseURL();
     this.tokenManager = new SecureCookieTokenManager(writable);
+    this.refreshStrategy = new TokenRefreshStrategy();
+    this.refreshCoordinator = new RefreshCoordinator();
+
+    // Public client for unauthenticated requests
     this.publicClient = new Client(this.baseURL, {});
+
+    // Authenticated client with automatic token injection
     this.authenticatedClient = new Client(this.baseURL, {
       auth: async () => this.getAuthToken(),
     });
@@ -206,47 +332,65 @@ export class Auth {
     return session?.accessToken;
   }
 
-  private async performRefresh(refreshToken: string): Promise<void> {
-    console.log("[Auth] Calling refresh endpoint...");
+  private async performRefresh(session: SessionData): Promise<SessionData> {
+    console.log("[Auth] Executing token refresh...");
+
     try {
       const response = await this.publicClient.authentication.RefreshToken({
-        refresh_token: refreshToken,
+        refresh_token: session.refreshToken,
       });
 
-      // Validate the response
+      // Validate response
       const now = Math.floor(Date.now() / 1000);
       if (response.expires_at <= now) {
         throw new Error("Received expired access token from server");
       }
 
-      console.log("[Auth] Token refreshed successfully", {
+      const newSession: SessionData = {
+        accessToken: response.access_token,
+        refreshToken: response.refresh_token,
         expiresAt: response.expires_at,
-        currentTime: now,
+      };
+
+      await this.tokenManager.storeTokens(newSession);
+
+      console.log("[Auth] Token refresh successful", {
+        expiresAt: response.expires_at,
         timeUntilExpiry: response.expires_at - now,
       });
 
-      await this.tokenManager.storeTokens(
-        response.access_token,
-        response.refresh_token,
-        response.expires_at,
-      );
+      return newSession;
     } catch (error: any) {
-      // If refresh token is invalid/expired, clear session
+      // Handle invalid/expired refresh token
       if (error?.status === 401 || error?.status === 403) {
-        console.error("[Auth] Refresh token expired or invalid");
+        console.error("[Auth] Refresh token invalid/expired");
         await this.tokenManager.clearTokens();
         throw new Error("Session expired. Please sign in again.");
       }
+
       console.error("[Auth] Token refresh failed:", error);
       throw error;
     }
   }
 
   private async ensureValidToken(): Promise<void> {
-    let session = await this.tokenManager.getTokens();
+    // If refresh is already in progress, wait for it
+    if (this.refreshCoordinator.isRefreshing()) {
+      console.log("[Auth] Waiting for ongoing refresh...");
+      await this.refreshCoordinator
+        .executeRefresh(() =>
+          Promise.reject(new Error("Should not reach here")),
+        )
+        .catch(() => {
+          // Ignore error, just wait for completion
+        });
+    }
+
+    // Get current session (always fresh from cookies)
+    const session = await this.tokenManager.getTokens();
 
     if (!session) {
-      console.log("[Auth] Not authenticated");
+      console.log("[Auth] No active session");
       return;
     }
 
@@ -254,62 +398,52 @@ export class Auth {
       throw new Error("No refresh token available. Please sign in again.");
     }
 
-    // Convert stored seconds to milliseconds for comparison
-    const expiresAtMs = session.expiresAt * 1000;
-    const timeLeftMs = expiresAtMs - Date.now();
+    const isExpired = this.refreshStrategy.isExpired(session);
+    const shouldRefresh = this.refreshStrategy.shouldRefresh(session);
 
-    // Read-only mode: no refresh allowed
-    if (!this.writable && timeLeftMs <= TOKEN_REFRESH_BUFFER_MS) {
-      throw new Error("Authentication expired in read-only mode");
-    }
-
-    // Token really expired → must refresh successfully
-    if (timeLeftMs <= 0) {
-      console.log("[Auth] Token expired, forcing refresh");
-      if (!this.refreshing) {
-        this.refreshing = this.performRefresh(session.refreshToken).finally(
-          () => {
-            this.refreshing = null;
-          },
-        );
-      }
-      await this.refreshing;
-      // Reload session after forced refresh
-      session = await this.tokenManager.getTokens();
-      if (!session || session.expiresAt * 1000 <= Date.now()) {
-        throw new Error("Failed to refresh expired token");
-      }
-      return;
-    }
-
-    // Token still valid but near expiry → proactive refresh (best effort)
-    if (timeLeftMs <= TOKEN_REFRESH_BUFFER_MS) {
+    // Token is still valid and doesn't need refresh
+    if (!shouldRefresh && !isExpired) {
+      const timeLeft = this.refreshStrategy.getTimeLeftMs(session);
       console.log(
-        `[Auth] Token near expiry (${Math.floor(timeLeftMs / 1000)}s remaining), attempting proactive refresh`,
+        `[Auth] Token valid (${Math.floor(timeLeft / 1000)}s remaining)`,
       );
-      if (!this.refreshing) {
-        this.refreshing = (async () => {
-          try {
-            await this.performRefresh(session.refreshToken);
-          } catch (error) {
-            console.error(
-              "[Auth] Proactive refresh failed, continuing with current valid token:",
-              error,
-            );
-            // Ignore error — current token is still valid
-          }
-        })().finally(() => {
-          this.refreshing = null;
-        });
-      }
-      await this.refreshing;
       return;
     }
 
-    // Token fully valid
-    console.log(
-      `[Auth] Token is valid (${Math.floor(timeLeftMs / 1000)}s remaining), no refresh needed`,
-    );
+    // Read-only mode cannot refresh
+    if (!this.writable) {
+      if (isExpired) {
+        throw new Error("Token expired in read-only mode");
+      }
+      throw new Error("Token near expiry in read-only mode");
+    }
+
+    // Check cooldown for proactive refresh
+    if (!isExpired && !this.refreshCoordinator.canRefresh()) {
+      const timeLeft = this.refreshStrategy.getTimeLeftMs(session);
+      console.log(
+        `[Auth] Token near expiry but in cooldown period (${Math.floor(timeLeft / 1000)}s remaining)`,
+      );
+      return;
+    }
+
+    // Execute refresh
+    try {
+      await this.refreshCoordinator.executeRefresh(() =>
+        this.performRefresh(session),
+      );
+    } catch (error) {
+      // If token is expired, propagate error
+      if (isExpired) {
+        throw error;
+      }
+
+      // For proactive refresh, log but continue with current token
+      console.warn(
+        "[Auth] Proactive refresh failed, continuing with current token:",
+        error,
+      );
+    }
   }
 
   // ========== Public API ==========
@@ -318,22 +452,33 @@ export class Auth {
       const session = await this.tokenManager.getTokens();
       if (!session) return false;
 
-      // Convert stored seconds to milliseconds
-      const timeLeftMs = session.expiresAt * 1000 - Date.now();
-      if (timeLeftMs > 0) return true;
+      // Check if token is still valid
+      if (!this.refreshStrategy.isExpired(session)) {
+        return true;
+      }
 
+      // Try to refresh if possible
       if (this.writable && session.refreshToken) {
         try {
           await this.ensureValidToken();
-          return true;
+          const refreshedSession = await this.tokenManager.getTokens();
+          return (
+            refreshedSession !== null &&
+            !this.refreshStrategy.isExpired(refreshedSession)
+          );
         } catch {
           return false;
         }
       }
+
       return false;
     } catch {
       return false;
     }
+  }
+
+  async getCurrentSession(): Promise<SessionData | null> {
+    return this.tokenManager.getTokens();
   }
 
   // ========== Authentication Methods ==========
@@ -343,11 +488,13 @@ export class Auth {
 
   async signIn(params: dto.SignInRequest) {
     const response = await this.publicClient.authentication.SignIn(params);
-    await this.tokenManager.storeTokens(
-      response.access_token,
-      response.refresh_token,
-      response.expires_at,
-    );
+
+    await this.tokenManager.storeTokens({
+      accessToken: response.access_token,
+      refreshToken: response.refresh_token,
+      expiresAt: response.expires_at,
+    });
+
     return response;
   }
 
@@ -359,11 +506,13 @@ export class Auth {
     const response = await this.publicClient.authentication.MagicLinkVerify({
       token,
     });
-    await this.tokenManager.storeTokens(
-      response.access_token,
-      response.refresh_token,
-      response.expires_at,
-    );
+
+    await this.tokenManager.storeTokens({
+      accessToken: response.access_token,
+      refreshToken: response.refresh_token,
+      expiresAt: response.expires_at,
+    });
+
     return response;
   }
 
@@ -380,16 +529,19 @@ export class Auth {
         provider,
         params,
       );
-    await this.tokenManager.storeTokens(
-      response.access_token,
-      response.refresh_token,
-      response.expires_at,
-    );
+
+    await this.tokenManager.storeTokens({
+      accessToken: response.access_token,
+      refreshToken: response.refresh_token,
+      expiresAt: response.expires_at,
+    });
+
     return response;
   }
 
   async signOut() {
     const session = await this.tokenManager.getTokens();
+
     try {
       if (session) {
         await this.publicClient.authentication.SignOut({
