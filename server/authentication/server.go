@@ -328,17 +328,10 @@ VALUES ($1, $2, 'login_success', $3, $4, $5, $6)`,
 		rlog.Error("failed to publish sign-in notification", "error", err)
 	}
 
-	// Set Session Cookie
-	sessionCookie, err := cookieManager.SetCookie(shared.CookieSecure{})
-	if err != nil {
-		rlog.Error("failed to set session cookie", "error", err)
-	}
-
 	return &dto.SignInResponse{
 		AccessToken:  accessToken,
 		RefreshToken: refreshToken,
 		ExpiresAt:    time.Now().Add(15 * time.Minute).Unix(),
-		Session:      sessionCookie,
 	}, nil
 }
 
