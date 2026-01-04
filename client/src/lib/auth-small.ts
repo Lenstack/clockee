@@ -87,10 +87,10 @@ class IronSessionTokenManager implements TokenManager {
   }
 }
 
-// ========== Authenticated Client ==========
-
-// Global refresh lock to prevent multiple simultaneous refreshes
-const refreshLocks = new Map<string, Promise<void>>();
+// ========== Global Refresh Lock ==========
+// This MUST be truly global across all Auth instances to prevent duplicate refreshes
+// Key is the refresh token itself - this ensures all instances wait for the same refresh
+const globalRefreshLocks = new Map<string, Promise<void>>();
 
 export class Auth {
   private readonly publicClient: Client;
@@ -98,11 +98,9 @@ export class Auth {
   private readonly tokenManager: TokenManager;
   private readonly baseURL: string;
   private readonly writable: boolean;
-  private lockKey: string;
 
   constructor(writable: boolean = true) {
     this.writable = writable;
-    this.lockKey = `auth-lock-${Math.random()}`; // Unique key per instance
 
     this.baseURL =
       process.env.NODE_ENV === "production"
@@ -122,7 +120,6 @@ export class Auth {
 
   /**
    * Creates a writable Auth instance (can modify session)
-   * NOTE: Removed cache() to prevent stale token issues
    */
   static async create(): Promise<Auth> {
     return new Auth(true);
@@ -130,7 +127,6 @@ export class Auth {
 
   /**
    * Creates a read-only Auth instance (cannot modify session)
-   * NOTE: Removed cache() to prevent stale token issues
    */
   static async createReadOnly(): Promise<Auth> {
     return new Auth(false);
@@ -138,16 +134,9 @@ export class Auth {
 
   /**
    * Ensures we have a valid access token, refreshing if necessary
-   * Uses global lock to prevent multiple simultaneous refresh attempts
+   * Uses GLOBAL lock with refresh token as key to prevent duplicate refreshes
    */
   private async ensureValidToken(): Promise<void> {
-    // Check if a refresh is already in progress globally
-    const existingLock = refreshLocks.get(this.lockKey);
-    if (existingLock) {
-      await existingLock;
-      return;
-    }
-
     const session = await this.tokenManager.getTokens();
     if (!session) {
       throw new Error("Not authenticated");
@@ -171,47 +160,66 @@ export class Auth {
       throw new Error("Not authenticated - token expired in read-only mode");
     }
 
-    // Create refresh promise and store it globally
-    const refreshPromise = this.refreshToken(session.refreshToken);
-    refreshLocks.set(this.lockKey, refreshPromise);
+    // Use the refresh token itself as the lock key
+    // This ensures ALL Auth instances wait for the same refresh operation
+    const lockKey = session.refreshToken;
+
+    // Check if a refresh is already in progress for THIS specific refresh token
+    const existingLock = globalRefreshLocks.get(lockKey);
+    if (existingLock) {
+      console.log("[Auth] Refresh already in progress, waiting...");
+      await existingLock;
+      console.log("[Auth] Refresh completed by another request");
+      return;
+    }
+
+    // Create new refresh promise
+    console.log("[Auth] Starting token refresh...");
+    const refreshPromise = this.performRefresh(session.refreshToken);
+
+    // Store it globally with the refresh token as key
+    globalRefreshLocks.set(lockKey, refreshPromise);
 
     try {
       await refreshPromise;
     } finally {
-      // Clean up the lock
-      refreshLocks.delete(this.lockKey);
+      // Clean up the lock after refresh completes (success or failure)
+      globalRefreshLocks.delete(lockKey);
+      console.log("[Auth] Refresh lock released");
     }
   }
 
   /**
-   * Refreshes the access token using the refresh token
+   * Performs the actual token refresh
+   * This should only be called once per refresh token due to the global lock
    */
-  private async refreshToken(refreshToken: string): Promise<void> {
+  private async performRefresh(refreshToken: string): Promise<void> {
     try {
-      console.log("[Auth] Refreshing token...");
+      console.log("[Auth] Calling refresh endpoint...");
 
       const response = await this.publicClient.authentication.RefreshToken({
         refresh_token: refreshToken,
       });
 
-      console.log("[Auth] Token refreshed successfully");
+      console.log("[Auth] Token refreshed successfully, storing new tokens...");
 
       await this.tokenManager.storeTokens(
         response.access_token,
         response.refresh_token,
         response.expires_at,
       );
+
+      console.log("[Auth] New tokens stored");
     } catch (error) {
       console.error("[Auth] Token refresh failed:", error);
 
       // Clear tokens on refresh failure
       try {
         await this.tokenManager.clearTokens();
+        console.log("[Auth] Tokens cleared after refresh failure");
       } catch (clearError) {
         console.error("[Auth] Failed to clear tokens:", clearError);
       }
-
-      throw new Error("Token refresh failed. Please sign in again.");
     }
   }
 
