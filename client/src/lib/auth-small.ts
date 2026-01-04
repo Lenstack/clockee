@@ -19,7 +19,7 @@ interface TokenManager {
 }
 
 // ========== Constants ==========
-const COOKIE_NAME = "app_session";
+const COOKIE_NAME = process.env.COOKIE_NAME || "app_session";
 const TOKEN_REFRESH_BUFFER_MS = 600_000; // 10 minutes
 const COOKIE_MAX_AGE_SECONDS = 2_592_000; // 30 days
 
