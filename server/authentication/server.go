@@ -32,6 +32,8 @@ var secrets struct {
 	SigningKid               string
 	Issuer                   string
 	Audience                 string
+	CookieHashKey            string
+	CookieBlockKey           string
 }
 
 var (
@@ -44,6 +46,7 @@ var (
 	cacheManager    = cache.NewCluster("cache-sessions", cache.ClusterConfig{EvictionPolicy: cache.AllKeysLRU})
 	oauthManager    = shared.NewOAuthClient(shared.OAuthWithProviders(*googleOAuthProvider, *discordOAuthProvider))
 	jwtManager      = shared.NewJWTClient(shared.JWTWithSigningPrivateKeyPEM(secrets.SigningPrivPEM), shared.JWTWithIssuer(secrets.Issuer), shared.JWTWithAudience(secrets.Audience), shared.JWTWithSigningKid(secrets.SigningKid))
+	CookieManager   = shared.NewCookieManager(shared.CMWithHashKey(secrets.CookieHashKey), shared.CMWithBlockKey(secrets.CookieBlockKey))
 )
 
 var (
