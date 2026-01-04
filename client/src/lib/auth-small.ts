@@ -26,7 +26,7 @@ interface TokenManager {
 
 const COOKIE_NAME = "app_session";
 const REFRESH_LOCK_DURATION_MS = 10_000; // 10 seconds
-const TOKEN_REFRESH_BUFFER_MS = 60_000; // 60 seconds
+const TOKEN_REFRESH_BUFFER_MS = 600_000; // 10 minutes
 const COOKIE_MAX_AGE_SECONDS = 2_592_000; // 30 days
 const REFRESH_RETRY_ATTEMPTS = 3;
 const INITIAL_BACKOFF_MS = 200;
