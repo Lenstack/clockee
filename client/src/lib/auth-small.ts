@@ -223,7 +223,8 @@ export class Auth {
     let session = await this.tokenManager.getTokens();
 
     if (!session) {
-      throw new Error("Not authenticated");
+      console.log("[Auth] Not authenticated");
+      return;
     }
 
     if (!session.refreshToken) {
