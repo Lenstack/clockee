@@ -360,15 +360,17 @@ export class Auth {
 
   async signOut() {
     const session = await this.tokenManager.getTokens();
-    if (session) {
-      try {
+    try {
+      if (session) {
         await this.publicClient.authentication.SignOut({
           access_token: session.accessToken,
           refresh_token: session.refreshToken,
         });
-      } finally {
-        await this.tokenManager.clearTokens();
       }
+    } catch (error) {
+      console.error("[Auth] Backend signOut failed:", error);
+    } finally {
+      await this.tokenManager.clearTokens();
     }
   }
 
