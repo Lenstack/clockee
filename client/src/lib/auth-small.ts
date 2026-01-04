@@ -1,19 +1,14 @@
 import Client, { dto } from "@/generated/client";
 import { cookies } from "next/headers";
 
-// ========== Simple Cookie-Based Session (Edge Compatible) ==========
+// ========== Types ==========
 
 interface SessionData {
   accessToken: string;
   refreshToken: string;
   expiresAt: number;
-  refreshLock?: number; // Timestamp when refresh was initiated
+  refreshLock?: number;
 }
-
-const COOKIE_NAME = "app_session";
-const REFRESH_LOCK_DURATION = 10000; // 10 seconds
-
-// ========== Token Manager ==========
 
 interface TokenManager {
   getTokens(): Promise<SessionData | null>;
@@ -27,37 +22,124 @@ interface TokenManager {
   releaseRefreshLock(): Promise<void>;
 }
 
-class CookieTokenManager implements TokenManager {
-  constructor(private readonly writable: boolean = true) {}
+// ========== Constants ==========
 
-  async getTokens(): Promise<SessionData | null> {
-    const cookieStore = await cookies();
-    const sessionCookie = cookieStore.get(COOKIE_NAME);
+const COOKIE_NAME = "app_session";
+const REFRESH_LOCK_DURATION_MS = 10_000; // 10 seconds
+const TOKEN_REFRESH_BUFFER_MS = 60_000; // 60 seconds
+const COOKIE_MAX_AGE_SECONDS = 2_592_000; // 30 days
+const REFRESH_RETRY_ATTEMPTS = 3;
+const INITIAL_BACKOFF_MS = 200;
 
-    if (!sessionCookie?.value) {
-      return null;
+// ========== Encryption Utilities (Edge-Compatible) ==========
+
+class CookieEncryption {
+  private static async getKey(): Promise<CryptoKey> {
+    const secret = process.env.SESSION_SECRET;
+    if (!secret) {
+      throw new Error("SESSION_SECRET environment variable is required");
     }
 
-    try {
-      const data = JSON.parse(sessionCookie.value);
+    // Use the secret directly as key material
+    const encoder = new TextEncoder();
+    const keyMaterial = encoder.encode(secret.padEnd(32).slice(0, 32));
 
+    return crypto.subtle.importKey(
+      "raw",
+      keyMaterial,
+      { name: "AES-GCM", length: 256 },
+      false,
+      ["encrypt", "decrypt"],
+    );
+  }
+
+  static async encrypt(data: SessionData): Promise<string> {
+    try {
+      const key = await this.getKey();
+      const encoder = new TextEncoder();
+      const dataStr = JSON.stringify(data);
+
+      // Generate random IV (96 bits for AES-GCM)
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+
+      // Encrypt
+      const encrypted = await crypto.subtle.encrypt(
+        { name: "AES-GCM", iv },
+        key,
+        encoder.encode(dataStr),
+      );
+
+      // Combine IV + encrypted data
+      const combined = new Uint8Array(iv.length + encrypted.byteLength);
+      combined.set(iv, 0);
+      combined.set(new Uint8Array(encrypted), iv.length);
+
+      // Base64 encode for cookie storage
+      return btoa(String.fromCharCode(...combined));
+    } catch (error) {
+      console.error("[CookieEncryption] Encryption failed:", error);
+      throw new Error("Failed to encrypt session data");
+    }
+  }
+
+  static async decrypt(encryptedData: string): Promise<SessionData> {
+    try {
+      const key = await this.getKey();
+
+      // Base64 decode
+      const combined = Uint8Array.from(atob(encryptedData), (c) =>
+        c.charCodeAt(0),
+      );
+
+      // Extract IV and encrypted data
+      const iv = combined.slice(0, 12);
+      const encrypted = combined.slice(12);
+
+      // Decrypt
+      const decrypted = await crypto.subtle.decrypt(
+        { name: "AES-GCM", iv },
+        key,
+        encrypted,
+      );
+
+      const decoder = new TextDecoder();
+      const dataStr = decoder.decode(decrypted);
+      const data = JSON.parse(dataStr);
+
+      // Validate structure
       if (
         typeof data.accessToken !== "string" ||
         typeof data.refreshToken !== "string" ||
         typeof data.expiresAt !== "number"
       ) {
+        throw new Error("Invalid session data structure");
+      }
+
+      return data;
+    } catch (error) {
+      console.error("[CookieEncryption] Decryption failed:", error);
+      throw new Error("Failed to decrypt session data");
+    }
+  }
+}
+
+// ========== Token Manager Implementation ==========
+
+class SecureCookieTokenManager implements TokenManager {
+  constructor(private readonly writable: boolean = true) {}
+
+  async getTokens(): Promise<SessionData | null> {
+    try {
+      const cookieStore = await cookies();
+      const sessionCookie = cookieStore.get(COOKIE_NAME);
+
+      if (!sessionCookie?.value) {
         return null;
       }
 
-      return {
-        accessToken: data.accessToken,
-        refreshToken: data.refreshToken,
-        expiresAt: data.expiresAt,
-        refreshLock:
-          typeof data.refreshLock === "number" ? data.refreshLock : undefined,
-      };
+      return await CookieEncryption.decrypt(sessionCookie.value);
     } catch (error) {
-      console.error("[TokenManager] Failed to parse session cookie:", error);
+      console.error("[TokenManager] Failed to retrieve tokens:", error);
       return null;
     }
   }
@@ -67,40 +149,44 @@ class CookieTokenManager implements TokenManager {
     refreshToken: string,
     expiresAt: number,
   ): Promise<void> {
-    if (!this.writable) {
-      throw new Error(
-        "storeTokens may only be called from a Server Action (writable Auth).",
-      );
+    this.assertWritable("storeTokens");
+
+    try {
+      const session = await this.getTokens();
+
+      const data: SessionData = {
+        accessToken,
+        refreshToken,
+        expiresAt,
+        refreshLock: session?.refreshLock,
+      };
+
+      const encrypted = await CookieEncryption.encrypt(data);
+      const cookieStore = await cookies();
+
+      cookieStore.set(COOKIE_NAME, encrypted, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === "production",
+        sameSite: "lax",
+        maxAge: COOKIE_MAX_AGE_SECONDS,
+        path: "/",
+      });
+    } catch (error) {
+      console.error("[TokenManager] Failed to store tokens:", error);
+      throw new Error("Failed to store authentication tokens");
     }
-
-    const session = await this.getTokens();
-
-    const data: SessionData = {
-      accessToken,
-      refreshToken,
-      expiresAt,
-      refreshLock: session?.refreshLock, // Preserve lock if exists
-    };
-
-    const cookieStore = await cookies();
-    cookieStore.set(COOKIE_NAME, JSON.stringify(data), {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
-      maxAge: 60 * 60 * 24 * 30, // 30 days
-      path: "/",
-    });
   }
 
   async clearTokens(): Promise<void> {
-    if (!this.writable) {
-      throw new Error(
-        "clearTokens may only be called from a Server Action (writable Auth).",
-      );
-    }
+    this.assertWritable("clearTokens");
 
-    const cookieStore = await cookies();
-    cookieStore.delete(COOKIE_NAME);
+    try {
+      const cookieStore = await cookies();
+      cookieStore.delete(COOKIE_NAME);
+    } catch (error) {
+      console.error("[TokenManager] Failed to clear tokens:", error);
+      throw new Error("Failed to clear authentication tokens");
+    }
   }
 
   async acquireRefreshLock(): Promise<boolean> {
@@ -108,46 +194,46 @@ class CookieTokenManager implements TokenManager {
       return false;
     }
 
-    const session = await this.getTokens();
-    if (!session) {
-      return false;
-    }
-
-    const now = Date.now();
-
-    // Check if there's an existing lock
-    if (session.refreshLock) {
-      // If lock is older than REFRESH_LOCK_DURATION, consider it stale and acquire
-      if (now - session.refreshLock > REFRESH_LOCK_DURATION) {
-        console.log("[Auth] Stale lock detected, acquiring...");
-      } else {
-        // Lock is still active
-        console.log("[Auth] Active lock detected, cannot acquire");
+    try {
+      const session = await this.getTokens();
+      if (!session) {
         return false;
       }
-    }
 
-    // Acquire lock by setting timestamp
-    try {
+      const now = Date.now();
+
+      // Check existing lock
+      if (session.refreshLock) {
+        const lockAge = now - session.refreshLock;
+
+        if (lockAge < REFRESH_LOCK_DURATION_MS) {
+          console.log("[Auth] Active lock exists, cannot acquire");
+          return false;
+        }
+
+        console.log("[Auth] Stale lock detected, will acquire");
+      }
+
+      // Set lock
       const data: SessionData = {
-        accessToken: session.accessToken,
-        refreshToken: session.refreshToken,
-        expiresAt: session.expiresAt,
+        ...session,
         refreshLock: now,
       };
 
+      const encrypted = await CookieEncryption.encrypt(data);
       const cookieStore = await cookies();
-      cookieStore.set(COOKIE_NAME, JSON.stringify(data), {
+
+      cookieStore.set(COOKIE_NAME, encrypted, {
         httpOnly: true,
         secure: process.env.NODE_ENV === "production",
         sameSite: "lax",
-        maxAge: 60 * 60 * 24 * 30,
+        maxAge: COOKIE_MAX_AGE_SECONDS,
         path: "/",
       });
 
       return true;
     } catch (error) {
-      console.error("[Auth] Failed to acquire lock:", error);
+      console.error("[Auth] Failed to acquire refresh lock:", error);
       return false;
     }
   }
@@ -157,29 +243,40 @@ class CookieTokenManager implements TokenManager {
       return;
     }
 
-    const session = await this.getTokens();
-    if (!session) {
-      return;
+    try {
+      const session = await this.getTokens();
+      if (!session) {
+        return;
+      }
+
+      // Remove lock
+      const { refreshLock, ...dataWithoutLock } = session;
+      const encrypted = await CookieEncryption.encrypt(dataWithoutLock);
+      const cookieStore = await cookies();
+
+      cookieStore.set(COOKIE_NAME, encrypted, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === "production",
+        sameSite: "lax",
+        maxAge: COOKIE_MAX_AGE_SECONDS,
+        path: "/",
+      });
+    } catch (error) {
+      console.error("[Auth] Failed to release refresh lock:", error);
     }
+  }
 
-    // Remove lock
-    const data: SessionData = {
-      accessToken: session.accessToken,
-      refreshToken: session.refreshToken,
-      expiresAt: session.expiresAt,
-      // refreshLock is omitted, effectively removing it
-    };
-
-    const cookieStore = await cookies();
-    cookieStore.set(COOKIE_NAME, JSON.stringify(data), {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
-      maxAge: 60 * 60 * 24 * 30,
-      path: "/",
-    });
+  private assertWritable(operation: string): void {
+    if (!this.writable) {
+      throw new Error(
+        `${operation} may only be called from a Server Action. ` +
+          "Use a server action to modify authentication state.",
+      );
+    }
   }
 }
+
+// ========== Auth Class ==========
 
 export class Auth {
   private readonly publicClient: Client;
@@ -188,24 +285,17 @@ export class Auth {
   private readonly baseURL: string;
   private readonly writable: boolean;
 
-  constructor(writable: boolean = true) {
+  private constructor(writable: boolean) {
     this.writable = writable;
-
-    this.baseURL =
-      process.env.NODE_ENV === "production"
-        ? `https://prod-clockee-3m52.encr.app`
-        : process.env.BACKEND_URL || "http://localhost:4000";
-
-    this.tokenManager = new CookieTokenManager(writable);
+    this.baseURL = this.getBaseURL();
+    this.tokenManager = new SecureCookieTokenManager(writable);
     this.publicClient = new Client(this.baseURL, {});
     this.authenticatedClient = new Client(this.baseURL, {
-      auth: async () => {
-        await this.ensureValidToken();
-        const session = await this.tokenManager.getTokens();
-        return session?.accessToken;
-      },
+      auth: async () => this.getAuthToken(),
     });
   }
+
+  // ========== Factory Methods ==========
 
   static async create(): Promise<Auth> {
     return new Auth(true);
@@ -215,122 +305,111 @@ export class Auth {
     return new Auth(false);
   }
 
-  /**
-   * Ensures we have a valid access token, refreshing if necessary
-   * Uses cookie-based optimistic locking for Edge Runtime compatibility
-   */
+  // ========== Private Helpers ==========
+
+  private getBaseURL(): string {
+    return process.env.NODE_ENV === "production"
+      ? "https://prod-clockee-3m52.encr.app"
+      : process.env.BACKEND_URL || "http://localhost:4000";
+  }
+
+  private async getAuthToken(): Promise<string | undefined> {
+    await this.ensureValidToken();
+    const session = await this.tokenManager.getTokens();
+    return session?.accessToken;
+  }
+
+  private isTokenExpired(expiresAt: number): boolean {
+    const expiresAtMs = expiresAt * 1000;
+    const now = Date.now();
+    return expiresAtMs - now - TOKEN_REFRESH_BUFFER_MS <= 0;
+  }
+
   private async ensureValidToken(): Promise<void> {
     const session = await this.tokenManager.getTokens();
+
     if (!session) {
       throw new Error("Not authenticated");
     }
 
-    // Check if another request is currently refreshing
-    if (session.refreshLock) {
-      const lockAge = Date.now() - session.refreshLock;
-
-      console.log("[Auth] Refresh lock detected:", {
-        lockAge: Math.floor(lockAge / 1000) + "s",
-        isStale: lockAge >= REFRESH_LOCK_DURATION,
-      });
-
-      // If lock is recent (< 10s), wait and retry
-      if (lockAge < REFRESH_LOCK_DURATION) {
-        console.log("[Auth] Active refresh in progress, waiting...");
-
-        // Wait a bit and check again (exponential backoff)
-        await this.waitForRefresh(3); // Try 3 times
-
-        // After waiting, re-check token validity
-        const updatedSession = await this.tokenManager.getTokens();
-        if (updatedSession) {
-          const buffer = 60000; // 60 second buffer
-          const updatedExpiresIn =
-            updatedSession.expiresAt * 1000 - Date.now() - buffer;
-          if (updatedExpiresIn > 0) {
-            console.log("[Auth] Token refreshed by another request");
-            return;
-          }
-        }
-
-        console.log(
-          "[Auth] Token still invalid after waiting, will attempt refresh",
-        );
-      } else {
-        console.log("[Auth] Lock is stale, will attempt to acquire");
-      }
-    }
-
-    // Calculate expiration (token expires_at is in seconds, convert to ms)
-    const expiresAtMs = session.expiresAt * 1000;
-    const now = Date.now();
-    const buffer = 60000; // 60 second buffer
-    const expiresIn = expiresAtMs - now - buffer;
-
-    console.log("[Auth] Token check:", {
-      expiresAt: new Date(expiresAtMs).toISOString(),
-      now: new Date(now).toISOString(),
-      expiresInSeconds: Math.floor(expiresIn / 1000),
-      needsRefresh: expiresIn <= 0,
-    });
-
-    // Token is still valid
-    if (expiresIn > 0) {
-      console.log("[Auth] Token is valid, no refresh needed");
-      return;
-    }
-
-    // Ensure we have a refresh token
     if (!session.refreshToken) {
       throw new Error("No refresh token available. Please sign in again.");
     }
 
-    // In read-only mode, throw error
-    if (!this.writable) {
-      throw new Error("Not authenticated - token expired in read-only mode");
+    // Handle existing refresh lock
+    if (await this.shouldWaitForExistingRefresh(session)) {
+      return;
     }
 
-    // Try to acquire lock
+    // Check if token needs refresh
+    if (!this.isTokenExpired(session.expiresAt)) {
+      console.log("[Auth] Token is valid, no refresh needed");
+      return;
+    }
+
+    // Read-only mode cannot refresh
+    if (!this.writable) {
+      throw new Error("Authentication expired in read-only mode");
+    }
+
+    // Acquire lock and refresh
+    await this.performLockedRefresh(session.refreshToken);
+  }
+
+  private async shouldWaitForExistingRefresh(
+    session: SessionData,
+  ): Promise<boolean> {
+    if (!session.refreshLock) {
+      return false;
+    }
+
+    const lockAge = Date.now() - session.refreshLock;
+
+    console.log("[Auth] Refresh lock detected", {
+      lockAgeSeconds: Math.floor(lockAge / 1000),
+      isStale: lockAge >= REFRESH_LOCK_DURATION_MS,
+    });
+
+    if (lockAge >= REFRESH_LOCK_DURATION_MS) {
+      console.log("[Auth] Lock is stale, will attempt refresh");
+      return false;
+    }
+
+    console.log("[Auth] Active refresh in progress, waiting...");
+    await this.waitForRefresh();
+
+    // Verify token is now valid
+    const updatedSession = await this.tokenManager.getTokens();
+    if (updatedSession && !this.isTokenExpired(updatedSession.expiresAt)) {
+      console.log("[Auth] Token refreshed by another request");
+      return true;
+    }
+
+    console.log("[Auth] Token still invalid after waiting");
+    return false;
+  }
+
+  private async performLockedRefresh(refreshToken: string): Promise<void> {
     const acquired = await this.tokenManager.acquireRefreshLock();
 
     if (!acquired) {
       console.log(
-        "[Auth] Could not acquire refresh lock, waiting for other request...",
+        "[Auth] Could not acquire lock, waiting for other request...",
       );
-      await this.waitForRefresh(3);
+      await this.waitForRefresh();
       return;
     }
 
     try {
       console.log("[Auth] Lock acquired, refreshing token...");
-      await this.performRefresh(session.refreshToken);
+      await this.refreshTokens(refreshToken);
     } finally {
       await this.tokenManager.releaseRefreshLock();
       console.log("[Auth] Refresh lock released");
     }
   }
 
-  /**
-   * Wait for another request to complete the refresh
-   */
-  private async waitForRefresh(maxRetries: number): Promise<void> {
-    for (let i = 0; i < maxRetries; i++) {
-      // Exponential backoff: 200ms, 400ms, 800ms
-      const delay = 200 * Math.pow(2, i);
-      await new Promise((resolve) => setTimeout(resolve, delay));
-
-      const session = await this.tokenManager.getTokens();
-      if (!session?.refreshLock) {
-        // Lock released, refresh complete
-        return;
-      }
-    }
-  }
-
-  /**
-   * Performs the actual token refresh
-   */
-  private async performRefresh(refreshToken: string): Promise<void> {
+  private async refreshTokens(refreshToken: string): Promise<void> {
     try {
       console.log("[Auth] Calling refresh endpoint...");
 
@@ -338,28 +417,42 @@ export class Auth {
         refresh_token: refreshToken,
       });
 
-      console.log("[Auth] Token refreshed successfully, storing new tokens...");
+      console.log("[Auth] Token refreshed successfully");
 
       await this.tokenManager.storeTokens(
         response.access_token,
         response.refresh_token,
         response.expires_at,
       );
-
-      console.log("[Auth] New tokens stored");
     } catch (error) {
       console.error("[Auth] Token refresh failed:", error);
-
-      try {
-        await this.tokenManager.clearTokens();
-        console.log("[Auth] Tokens cleared after refresh failure");
-      } catch (clearError) {
-        console.error("[Auth] Failed to clear tokens:", clearError);
-      }
-
+      await this.handleRefreshFailure();
       throw error;
     }
   }
+
+  private async handleRefreshFailure(): Promise<void> {
+    try {
+      await this.tokenManager.clearTokens();
+      console.log("[Auth] Tokens cleared after refresh failure");
+    } catch (clearError) {
+      console.error("[Auth] Failed to clear tokens:", clearError);
+    }
+  }
+
+  private async waitForRefresh(): Promise<void> {
+    for (let attempt = 0; attempt < REFRESH_RETRY_ATTEMPTS; attempt++) {
+      const delay = INITIAL_BACKOFF_MS * Math.pow(2, attempt);
+      await new Promise((resolve) => setTimeout(resolve, delay));
+
+      const session = await this.tokenManager.getTokens();
+      if (!session?.refreshLock) {
+        return;
+      }
+    }
+  }
+
+  // ========== Public API ==========
 
   async isAuthenticated(): Promise<boolean> {
     try {
@@ -368,9 +461,11 @@ export class Auth {
         return false;
       }
 
-      const isValid = session.expiresAt * 1000 - Date.now() - 60000 > 0;
+      if (!this.isTokenExpired(session.expiresAt)) {
+        return true;
+      }
 
-      if (!isValid && this.writable && session.refreshToken) {
+      if (this.writable && session.refreshToken) {
         try {
           await this.ensureValidToken();
           return true;
@@ -379,13 +474,13 @@ export class Auth {
         }
       }
 
-      return isValid;
+      return false;
     } catch {
       return false;
     }
   }
 
-  // ========== Auth Methods ==========
+  // ========== Authentication Methods ==========
 
   async signUp(params: dto.SignUpRequest) {
     return this.publicClient.authentication.SignUp(params);
@@ -452,6 +547,8 @@ export class Auth {
     }
   }
 
+  // ========== Password Management ==========
+
   async changePassword(params: dto.ChangePasswordRequest) {
     return this.authenticatedClient.authentication.ChangePassword(params);
   }
@@ -472,6 +569,8 @@ export class Auth {
     return this.publicClient.authentication.VerifyEmail(params);
   }
 
+  // ========== Two-Factor Authentication ==========
+
   async enableTwoFactor(params: dto.EnableTwoFactorRequest) {
     return this.authenticatedClient.authentication.EnableTwoFactor(params);
   }
@@ -488,6 +587,8 @@ export class Auth {
     return this.authenticatedClient.authentication.GenerateBackupCodes();
   }
 
+  // ========== Session Management ==========
+
   async getSessions() {
     return this.authenticatedClient.authentication.GetSessions();
   }
@@ -495,6 +596,8 @@ export class Auth {
   async deleteSession(id: string) {
     return this.authenticatedClient.authentication.DeleteSession(id);
   }
+
+  // ========== Organization Management ==========
 
   async createOrganization(params: dto.CreateOrganizationRequest) {
     return this.authenticatedClient.authentication.CreateOrganization(params);
@@ -523,6 +626,8 @@ export class Auth {
     return this.authenticatedClient.authentication.SwitchOrganization(params);
   }
 
+  // ========== Member Management ==========
+
   async getMembers(orgId: string) {
     return this.authenticatedClient.authentication.GetMembers(orgId);
   }
@@ -545,6 +650,8 @@ export class Auth {
       memberId,
     );
   }
+
+  // ========== Invitation Management ==========
 
   async createInvitation(orgId: string, params: dto.CreateInvitationRequest) {
     return this.authenticatedClient.authentication.CreateInvitation(
@@ -577,6 +684,8 @@ export class Auth {
       invitationId,
     );
   }
+
+  // ========== Service Accessors ==========
 
   get agents() {
     return this.authenticatedClient.agents;
