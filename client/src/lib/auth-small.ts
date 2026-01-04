@@ -206,64 +206,80 @@ export class Auth {
     return session?.accessToken;
   }
 
-  private isTokenExpired(expiresAt: number): boolean {
-    const expiresAtMs = expiresAt * 1000;
-    const now = Date.now();
-    return expiresAtMs - now - TOKEN_REFRESH_BUFFER_MS <= 0;
+  private async performRefresh(refreshToken: string): Promise<void> {
+    console.log("[Auth] Calling refresh endpoint...");
+    const response = await this.publicClient.authentication.RefreshToken({
+      refresh_token: refreshToken,
+    });
+    console.log("[Auth] Token refreshed successfully");
+    await this.tokenManager.storeTokens(
+      response.access_token,
+      response.refresh_token,
+      response.expires_at,
+    );
   }
 
   private async ensureValidToken(): Promise<void> {
-    const session = await this.tokenManager.getTokens();
+    let session = await this.tokenManager.getTokens();
 
     if (!session) {
       throw new Error("Not authenticated");
-    }
-
-    if (!this.isTokenExpired(session.expiresAt)) {
-      console.log("[Auth] Token is valid, no refresh needed");
-      return;
-    }
-
-    if (!this.writable) {
-      throw new Error("Authentication expired in read-only mode");
     }
 
     if (!session.refreshToken) {
       throw new Error("No refresh token available. Please sign in again.");
     }
 
-    // Serializa el refresh dentro de la misma instancia/request
-    if (this.refreshing) {
-      console.log("[Auth] Waiting for ongoing refresh in this request...");
+    const timeLeftMs = session.expiresAt * 1000 - Date.now();
+
+    // Read-only mode: no refresh allowed
+    if (!this.writable && timeLeftMs <= TOKEN_REFRESH_BUFFER_MS) {
+      throw new Error("Authentication expired in read-only mode");
+    }
+
+    // Token really expired → must refresh successfully
+    if (timeLeftMs <= 0) {
+      console.log("[Auth] Token expired, forcing refresh");
+      if (!this.refreshing) {
+        this.refreshing = this.performRefresh(session.refreshToken).finally(
+          () => {
+            this.refreshing = null;
+          },
+        );
+      }
+      await this.refreshing;
+      // Reload session after forced refresh
+      session = await this.tokenManager.getTokens();
+      if (!session || session.expiresAt * 1000 <= Date.now()) {
+        throw new Error("Failed to refresh expired token");
+      }
+      return;
+    }
+
+    // Token still valid but near expiry → proactive refresh (best effort)
+    if (timeLeftMs <= TOKEN_REFRESH_BUFFER_MS) {
+      console.log("[Auth] Token near expiry, attempting proactive refresh");
+      if (!this.refreshing) {
+        this.refreshing = (async () => {
+          try {
+            await this.performRefresh(session.refreshToken);
+          } catch (error) {
+            console.error(
+              "[Auth] Proactive refresh failed (likely due to race condition), continuing with current valid token:",
+              error,
+            );
+            // Ignore error — current token is still valid
+          }
+        })().finally(() => {
+          this.refreshing = null;
+        });
+      }
       await this.refreshing;
       return;
     }
 
-    console.log("[Auth] Starting token refresh...");
-    this.refreshing = this.refreshTokens(session.refreshToken).finally(() => {
-      this.refreshing = null;
-    });
-
-    await this.refreshing;
-  }
-
-  private async refreshTokens(refreshToken: string): Promise<void> {
-    try {
-      console.log("[Auth] Calling refresh endpoint...");
-      const response = await this.publicClient.authentication.RefreshToken({
-        refresh_token: refreshToken,
-      });
-      console.log("[Auth] Token refreshed successfully");
-      await this.tokenManager.storeTokens(
-        response.access_token,
-        response.refresh_token,
-        response.expires_at,
-      );
-    } catch (error) {
-      console.error("[Auth] Token refresh failed:", error);
-      // NO borramos los tokens aquí → otro request concurrente pudo haber tenido éxito
-      throw error;
-    }
+    // Token fully valid
+    console.log("[Auth] Token is valid, no refresh needed");
   }
 
   // ========== Public API ==========
@@ -272,7 +288,8 @@ export class Auth {
       const session = await this.tokenManager.getTokens();
       if (!session) return false;
 
-      if (!this.isTokenExpired(session.expiresAt)) return true;
+      const timeLeftMs = session.expiresAt * 1000 - Date.now();
+      if (timeLeftMs > 0) return true;
 
       if (this.writable && session.refreshToken) {
         try {
