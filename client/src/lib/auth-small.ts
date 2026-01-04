@@ -5,7 +5,7 @@ import { cookies } from "next/headers";
 interface SessionData {
   accessToken: string;
   refreshToken: string;
-  expiresAt: number;
+  expiresAt: number; // Unix timestamp in seconds
 }
 
 interface TokenManager {
@@ -20,7 +20,7 @@ interface TokenManager {
 
 // ========== Constants ==========
 const COOKIE_NAME = process.env.COOKIE_NAME || "app_session";
-const TOKEN_REFRESH_BUFFER_MS = 600_000; // 10 minutes
+const TOKEN_REFRESH_BUFFER_MS = 300_000; // 5 minutes (50% of 10min token life)
 const COOKIE_MAX_AGE_SECONDS = 2_592_000; // 30 days
 
 // ========== Encryption Utilities (Edge-Compatible) ==========
@@ -208,15 +208,38 @@ export class Auth {
 
   private async performRefresh(refreshToken: string): Promise<void> {
     console.log("[Auth] Calling refresh endpoint...");
-    const response = await this.publicClient.authentication.RefreshToken({
-      refresh_token: refreshToken,
-    });
-    console.log("[Auth] Token refreshed successfully");
-    await this.tokenManager.storeTokens(
-      response.access_token,
-      response.refresh_token,
-      response.expires_at,
-    );
+    try {
+      const response = await this.publicClient.authentication.RefreshToken({
+        refresh_token: refreshToken,
+      });
+
+      // Validate the response
+      const now = Math.floor(Date.now() / 1000);
+      if (response.expires_at <= now) {
+        throw new Error("Received expired access token from server");
+      }
+
+      console.log("[Auth] Token refreshed successfully", {
+        expiresAt: response.expires_at,
+        currentTime: now,
+        timeUntilExpiry: response.expires_at - now,
+      });
+
+      await this.tokenManager.storeTokens(
+        response.access_token,
+        response.refresh_token,
+        response.expires_at,
+      );
+    } catch (error: any) {
+      // If refresh token is invalid/expired, clear session
+      if (error?.status === 401 || error?.status === 403) {
+        console.error("[Auth] Refresh token expired or invalid");
+        await this.tokenManager.clearTokens();
+        throw new Error("Session expired. Please sign in again.");
+      }
+      console.error("[Auth] Token refresh failed:", error);
+      throw error;
+    }
   }
 
   private async ensureValidToken(): Promise<void> {
@@ -231,7 +254,9 @@ export class Auth {
       throw new Error("No refresh token available. Please sign in again.");
     }
 
-    const timeLeftMs = session.expiresAt * 1000 - Date.now();
+    // Convert stored seconds to milliseconds for comparison
+    const expiresAtMs = session.expiresAt * 1000;
+    const timeLeftMs = expiresAtMs - Date.now();
 
     // Read-only mode: no refresh allowed
     if (!this.writable && timeLeftMs <= TOKEN_REFRESH_BUFFER_MS) {
@@ -259,14 +284,16 @@ export class Auth {
 
     // Token still valid but near expiry → proactive refresh (best effort)
     if (timeLeftMs <= TOKEN_REFRESH_BUFFER_MS) {
-      console.log("[Auth] Token near expiry, attempting proactive refresh");
+      console.log(
+        `[Auth] Token near expiry (${Math.floor(timeLeftMs / 1000)}s remaining), attempting proactive refresh`,
+      );
       if (!this.refreshing) {
         this.refreshing = (async () => {
           try {
             await this.performRefresh(session.refreshToken);
           } catch (error) {
             console.error(
-              "[Auth] Proactive refresh failed (likely due to race condition), continuing with current valid token:",
+              "[Auth] Proactive refresh failed, continuing with current valid token:",
               error,
             );
             // Ignore error — current token is still valid
@@ -280,7 +307,9 @@ export class Auth {
     }
 
     // Token fully valid
-    console.log("[Auth] Token is valid, no refresh needed");
+    console.log(
+      `[Auth] Token is valid (${Math.floor(timeLeftMs / 1000)}s remaining), no refresh needed`,
+    );
   }
 
   // ========== Public API ==========
@@ -289,6 +318,7 @@ export class Auth {
       const session = await this.tokenManager.getTokens();
       if (!session) return false;
 
+      // Convert stored seconds to milliseconds
       const timeLeftMs = session.expiresAt * 1000 - Date.now();
       if (timeLeftMs > 0) return true;
 
