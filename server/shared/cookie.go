@@ -76,3 +76,15 @@ func (cm *CookieManager) SetCookies(cs []CookieSecure) ([]string, error) {
 	}
 	return cookies, nil
 }
+
+func (cm *CookieManager) SetCookie(c CookieSecure) (string, error) {
+	encoded, err := cm.client.Encode(c.Name, c.Value)
+	if err != nil {
+		return "", err
+	}
+
+	cookie := fmt.Sprintf("%s=%s; Path=%s; Domain=%s; Secure=%t; HttpOnly=%t; SameSite=%v; Expires=%s Max-Age=%d",
+		c.Name, encoded, c.Path, c.Domain, c.Secure, c.HttpOnly, c.SameSite, c.Expires.Format(time.RFC1123), c.Expires.UTC().Unix())
+
+	return cookie, nil
+}
