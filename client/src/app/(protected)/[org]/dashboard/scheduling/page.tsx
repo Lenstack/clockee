@@ -98,7 +98,9 @@ export default function SchedulingPage() {
             </CardDescription>
           </CardHeader>
           <CardFooter className="flex justify-end text-muted-foreground">
-            <User className="h-4 w-4" />
+            <Button variant="secondary" size="icon">
+              <User className="h-4 w-4" />
+            </Button>
           </CardFooter>
         </Card>
 
@@ -110,7 +112,9 @@ export default function SchedulingPage() {
             </CardDescription>
           </CardHeader>
           <CardFooter className="flex justify-end text-muted-foreground">
-            <Users className="h-4 w-4" />
+            <Button variant="secondary" size="icon">
+              <Users className="h-4 w-4" />
+            </Button>
           </CardFooter>
         </Card>
 
@@ -122,7 +126,9 @@ export default function SchedulingPage() {
             </CardDescription>
           </CardHeader>
           <CardFooter className="flex justify-end text-muted-foreground">
-            <Shuffle className="h-4 w-4" />
+            <Button variant="secondary" size="icon">
+              <Shuffle className="h-4 w-4" />
+            </Button>
           </CardFooter>
         </Card>
 
@@ -134,7 +140,9 @@ export default function SchedulingPage() {
             </CardDescription>
           </CardHeader>
           <CardFooter className="flex justify-end text-muted-foreground">
-            <UsersRound className="h-4 w-4" />
+            <Button variant="secondary" size="icon">
+              <UsersRound className="h-4 w-4" />
+            </Button>
           </CardFooter>
         </Card>
 
@@ -146,7 +154,9 @@ export default function SchedulingPage() {
             </CardDescription>
           </CardHeader>
           <CardFooter className="flex justify-end text-muted-foreground">
-            <CalendarClock className="h-4 w-4" />
+            <Button variant="secondary" size="icon">
+              <CalendarClock className="h-4 w-4" />
+            </Button>
           </CardFooter>
         </Card>
 
@@ -158,7 +168,9 @@ export default function SchedulingPage() {
             </CardDescription>
           </CardHeader>
           <CardFooter className="flex justify-end text-muted-foreground">
-            <ListChecks className="h-4 w-4" />
+            <Button variant="secondary" size="icon">
+              <ListChecks className="h-4 w-4" />
+            </Button>
           </CardFooter>
         </Card>
       </div>
