@@ -11,6 +11,11 @@ import (
 	"github.com/lestrrat-go/jwx/v2/jwt"
 )
 
+const (
+	JWTAccessTTL  = 10 * time.Minute
+	JWTRefreshTTL = 14 * 24 * time.Hour
+)
+
 // RevocationChecker checks if a token (via jti) has been revoked.
 type IJWTRevocationChecker interface {
 	IsRevoked(jti string) bool
@@ -42,10 +47,10 @@ type JWTClient struct {
 // NewJWTClient creates a new JWTClient with sensible defaults.
 func NewJWTClient(options ...JWTClientOption) *JWTClient {
 	client := &JWTClient{
-		signingAlg: jwa.ES256,           // Default: ECDSA P-256 (recommended)
-		clockSkew:  5 * time.Second,     // Generous but safe
-		accessTTL:  10 * time.Minute,    // Short-lived access tokens
-		refreshTTL: 14 * 24 * time.Hour, // Refresh up to 14 days
+		signingAlg: jwa.ES256,       // Default: ECDSA P-256 (recommended)
+		clockSkew:  5 * time.Second, // Generous but safe
+		accessTTL:  JWTAccessTTL,    // Short-lived access tokens
+		refreshTTL: JWTRefreshTTL,   // Refresh up to 14 days
 	}
 
 	for _, opt := range options {
