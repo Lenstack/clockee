@@ -60,7 +60,9 @@ export default function LocationsPage() {
             <CardDescription>Chapinero · GMT-5</CardDescription>
           </CardHeader>
           <CardFooter className="flex justify-end text-muted-foreground">
-            <MapPin className="h-4 w-4" />
+            <Button variant="secondary" size="icon">
+              <MapPin className="h-4 w-4" />
+            </Button>
           </CardFooter>
         </Card>
 
@@ -71,7 +73,9 @@ export default function LocationsPage() {
             <CardDescription>El Poblado · GMT-5</CardDescription>
           </CardHeader>
           <CardFooter className="flex justify-end text-muted-foreground">
-            <MapPin className="h-4 w-4" />
+            <Button variant="secondary" size="icon">
+              <MapPin className="h-4 w-4" />
+            </Button>
           </CardFooter>
         </Card>
 
@@ -82,7 +86,9 @@ export default function LocationsPage() {
             <CardDescription>Online services worldwide</CardDescription>
           </CardHeader>
           <CardFooter className="flex justify-end text-muted-foreground">
-            <Globe className="h-4 w-4" />
+            <Button variant="secondary" size="icon">
+              <Globe className="h-4 w-4" />
+            </Button>
           </CardFooter>
         </Card>
       </div>
