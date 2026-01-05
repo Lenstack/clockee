@@ -69,7 +69,7 @@ export default function ServicesPage() {
         </ButtonGroup>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+      <div className="grid grid-cols-1 gap-2 md:grid-cols-3">
         {/* One-time Service */}
         <Card className="shadow-none">
           <CardHeader>
