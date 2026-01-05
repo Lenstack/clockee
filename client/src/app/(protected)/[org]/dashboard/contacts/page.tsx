@@ -1,6 +1,13 @@
 import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
 import {
+  Card,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+  CardFooter,
+} from "@/components/ui/card";
+import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuGroup,
@@ -16,7 +23,9 @@ import {
 import {
   CloudDownload,
   CloudUpload,
+  Cone,
   Contact,
+  Phone,
   Plus,
   Search,
 } from "lucide-react";
@@ -59,7 +68,52 @@ export default function ContactsPage() {
           </DropdownMenu>
         </ButtonGroup>
       </div>
-      <div></div>
+      <div className="grid grid-cols-1 gap-2 md:grid-cols-3">
+        <Card className="shadow-none">
+          <CardHeader>
+            <CardTitle>Juan Pérez</CardTitle>
+            <CardDescription className="flex items-center gap-2">
+              <Phone className="h-4 w-4" />
+              +57 321 010 1010
+            </CardDescription>
+          </CardHeader>
+          <CardFooter className="flex justify-end text-muted-foreground">
+            <Button variant="secondary" size="icon">
+              <Cone className="h-4 w-4" />
+            </Button>
+          </CardFooter>
+        </Card>
+
+        <Card className="shadow-none">
+          <CardHeader>
+            <CardTitle>María González</CardTitle>
+            <CardDescription className="flex items-center gap-2">
+              <Phone className="h-4 w-4" />
+              +57 300 456 7890
+            </CardDescription>
+          </CardHeader>
+          <CardFooter className="flex justify-end text-muted-foreground">
+            <Button variant="secondary" size="icon">
+              <Cone className="h-4 w-4" />
+            </Button>
+          </CardFooter>
+        </Card>
+
+        <Card className="shadow-none">
+          <CardHeader>
+            <CardTitle>Carlos Ramírez</CardTitle>
+            <CardDescription className="flex items-center gap-2">
+              <Phone className="h-4 w-4" />
+              +57 315 998 2233
+            </CardDescription>
+          </CardHeader>
+          <CardFooter className="flex justify-end text-muted-foreground">
+            <Button variant="secondary" size="icon">
+              <Cone className="h-4 w-4" />
+            </Button>
+          </CardFooter>
+        </Card>
+      </div>
     </div>
   );
 }
