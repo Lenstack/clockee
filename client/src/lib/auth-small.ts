@@ -6,12 +6,14 @@ interface SessionData {
   accessToken: string;
   refreshToken: string;
   expiresAt: number; // Unix timestamp in seconds
+  version: number; // Track session versions to detect stale sessions
 }
 
 interface TokenManager {
   getTokens(): Promise<SessionData | null>;
   storeTokens(data: SessionData): Promise<void>;
   clearTokens(): Promise<void>;
+  invalidateCache(): void;
 }
 
 interface RefreshStrategy {
@@ -108,7 +110,7 @@ class CookieEncryption {
 
       const decoder = new TextDecoder();
       const dataStr = decoder.decode(decrypted);
-      const data = JSON.parse(dataStr) as SessionData;
+      const data = JSON.parse(dataStr) as Partial<SessionData>;
 
       // Validate structure
       if (
@@ -119,7 +121,13 @@ class CookieEncryption {
         throw new Error("Invalid session data structure");
       }
 
-      return data;
+      // Handle legacy sessions without version
+      return {
+        accessToken: data.accessToken,
+        refreshToken: data.refreshToken,
+        expiresAt: data.expiresAt,
+        version: data.version ?? 0,
+      };
     } catch (error) {
       console.error("[CookieEncryption] Decryption failed:", error);
       throw new Error("Failed to decrypt session data");
@@ -173,8 +181,9 @@ class SecureCookieTokenManager implements TokenManager {
         return null;
       }
 
-      this.sessionCache = await CookieEncryption.decrypt(sessionCookie.value);
-      return this.sessionCache;
+      const session = await CookieEncryption.decrypt(sessionCookie.value);
+      this.sessionCache = session;
+      return session;
     } catch (error) {
       console.error("[TokenManager] Failed to retrieve tokens:", error);
       this.sessionCache = null;
@@ -185,7 +194,8 @@ class SecureCookieTokenManager implements TokenManager {
   async storeTokens(data: SessionData): Promise<void> {
     this.assertWritable("storeTokens");
 
-    // Update cache
+    // CRITICAL: Update cache FIRST before writing cookie
+    // This ensures that any immediate subsequent reads see the new tokens
     this.sessionCache = data;
 
     try {
@@ -201,11 +211,14 @@ class SecureCookieTokenManager implements TokenManager {
       });
 
       console.log("[TokenManager] Tokens stored successfully", {
+        version: data.version,
         expiresAt: data.expiresAt,
         currentTime: Math.floor(Date.now() / 1000),
       });
     } catch (error) {
       console.error("[TokenManager] Failed to store tokens:", error);
+      // If cookie write fails, invalidate cache to force re-read
+      this.sessionCache = undefined;
       throw new Error("Failed to store authentication tokens");
     }
   }
@@ -241,16 +254,26 @@ class SecureCookieTokenManager implements TokenManager {
 class RefreshCoordinator {
   private refreshPromise: Promise<SessionData> | null = null;
   private lastRefreshTime: number = 0;
+  private currentVersion: number = 0;
 
   constructor(private readonly cooldownMs: number = REFRESH_COOLDOWN_MS) {}
 
   async executeRefresh(
+    currentSession: SessionData,
     refreshFn: () => Promise<SessionData>,
   ): Promise<SessionData> {
     // If refresh is already in progress, wait for it
     if (this.refreshPromise) {
       console.log("[RefreshCoordinator] Refresh in progress, waiting...");
       return this.refreshPromise;
+    }
+
+    // Check if this session is outdated (another refresh completed)
+    if (currentSession.version < this.currentVersion) {
+      console.log(
+        "[RefreshCoordinator] Session outdated, another refresh completed",
+      );
+      throw new Error("SESSION_OUTDATED");
     }
 
     // Check cooldown period
@@ -264,8 +287,14 @@ class RefreshCoordinator {
     // Execute refresh
     this.refreshPromise = refreshFn()
       .then((session) => {
+        this.currentVersion++;
         this.lastRefreshTime = Date.now();
-        return session;
+
+        // Assign new version to session
+        return {
+          ...session,
+          version: this.currentVersion,
+        };
       })
       .finally(() => {
         this.refreshPromise = null;
@@ -346,13 +375,13 @@ export class Auth {
         throw new Error("Received expired access token from server");
       }
 
+      // Note: version will be assigned by RefreshCoordinator
       const newSession: SessionData = {
         accessToken: response.access_token,
         refreshToken: response.refresh_token,
         expiresAt: response.expires_at,
+        version: 0, // Will be overwritten by executeRefresh
       };
-
-      await this.tokenManager.storeTokens(newSession);
 
       console.log("[Auth] Token refresh successful", {
         expiresAt: response.expires_at,
@@ -374,19 +403,30 @@ export class Auth {
   }
 
   private async ensureValidToken(): Promise<void> {
-    // If refresh is already in progress, wait for it
+    // If refresh is already in progress, wait for it to complete
     if (this.refreshCoordinator.isRefreshing()) {
-      console.log("[Auth] Waiting for ongoing refresh...");
-      await this.refreshCoordinator
-        .executeRefresh(() =>
-          Promise.reject(new Error("Should not reach here")),
-        )
-        .catch(() => {
-          // Ignore error, just wait for completion
-        });
+      console.log("[Auth] Waiting for ongoing refresh to complete...");
+      try {
+        // Wait for the refresh to complete by attempting to acquire the lock
+        // This will wait until the current refresh finishes
+        await this.refreshCoordinator.executeRefresh(
+          {
+            accessToken: "",
+            refreshToken: "",
+            expiresAt: 0,
+            version: -1,
+          },
+          () => Promise.reject(new Error("Should not execute")),
+        );
+      } catch {
+        // Ignore error, we just want to wait
+      }
+
+      // Invalidate cache to force reading the new session
+      this.tokenManager.invalidateCache();
     }
 
-    // Get current session (always fresh from cookies)
+    // Get current session (from cache or cookie)
     const session = await this.tokenManager.getTokens();
 
     if (!session) {
@@ -429,10 +469,30 @@ export class Auth {
 
     // Execute refresh
     try {
-      await this.refreshCoordinator.executeRefresh(() =>
-        this.performRefresh(session),
+      const newSession = await this.refreshCoordinator.executeRefresh(
+        session,
+        () => this.performRefresh(session),
       );
-    } catch (error) {
+
+      // Store new session (cache updated first, then cookie)
+      await this.tokenManager.storeTokens(newSession);
+    } catch (error: any) {
+      // If session is outdated, another request already refreshed
+      if (error.message === "SESSION_OUTDATED") {
+        console.log("[Auth] Session outdated, re-fetching updated session...");
+        this.tokenManager.invalidateCache();
+        const freshSession = await this.tokenManager.getTokens();
+
+        // Check if the fresh session is valid
+        if (freshSession && !this.refreshStrategy.isExpired(freshSession)) {
+          console.log("[Auth] Fresh session obtained, continuing...");
+          return;
+        }
+
+        // If still expired, let it propagate
+        throw new Error("Session expired. Please sign in again.");
+      }
+
       // If token is expired, propagate error
       if (isExpired) {
         throw error;
@@ -481,6 +541,10 @@ export class Auth {
     return this.tokenManager.getTokens();
   }
 
+  invalidateCache(): void {
+    this.tokenManager.invalidateCache();
+  }
+
   // ========== Authentication Methods ==========
   async signUp(params: dto.SignUpRequest) {
     return this.publicClient.authentication.SignUp(params);
@@ -493,6 +557,7 @@ export class Auth {
       accessToken: response.access_token,
       refreshToken: response.refresh_token,
       expiresAt: response.expires_at,
+      version: 1, // Initialize with version 1
     });
 
     return response;
@@ -511,6 +576,7 @@ export class Auth {
       accessToken: response.access_token,
       refreshToken: response.refresh_token,
       expiresAt: response.expires_at,
+      version: 1, // Initialize with version 1
     });
 
     return response;
@@ -534,6 +600,7 @@ export class Auth {
       accessToken: response.access_token,
       refreshToken: response.refresh_token,
       expiresAt: response.expires_at,
+      version: 1, // Initialize with version 1
     });
 
     return response;
@@ -628,7 +695,13 @@ export class Auth {
   }
 
   async switchOrganization(params: dto.SwitchOrganizationRequest) {
-    return this.authenticatedClient.authentication.SwitchOrganization(params);
+    const result =
+      await this.authenticatedClient.authentication.SwitchOrganization(params);
+
+    // Invalidate cache to force re-read if switch returns new tokens
+    this.invalidateCache();
+
+    return result;
   }
 
   // ========== Member Management ==========
