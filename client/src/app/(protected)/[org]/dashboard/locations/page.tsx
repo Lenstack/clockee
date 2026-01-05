@@ -1,6 +1,13 @@
 import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
 import {
+  Card,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+  CardFooter,
+} from "@/components/ui/card";
+import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuGroup,
@@ -13,7 +20,7 @@ import {
   InputGroupAddon,
   InputGroupInput,
 } from "@/components/ui/input-group";
-import { Map, Plus, Search } from "lucide-react";
+import { Globe, Map, MapPin, Plus, Search } from "lucide-react";
 
 export default function LocationsPage() {
   return (
@@ -45,7 +52,40 @@ export default function LocationsPage() {
           </DropdownMenu>
         </ButtonGroup>
       </div>
-      <div></div>
+      <div className="grid grid-cols-1 gap-2 md:grid-cols-3">
+        {/* Location 1 */}
+        <Card className="shadow-none">
+          <CardHeader>
+            <CardTitle>Bogotá, Colombia</CardTitle>
+            <CardDescription>Chapinero · GMT-5</CardDescription>
+          </CardHeader>
+          <CardFooter className="flex justify-end text-muted-foreground">
+            <MapPin className="h-4 w-4" />
+          </CardFooter>
+        </Card>
+
+        {/* Location 2 */}
+        <Card className="shadow-none">
+          <CardHeader>
+            <CardTitle>Medellín, Colombia</CardTitle>
+            <CardDescription>El Poblado · GMT-5</CardDescription>
+          </CardHeader>
+          <CardFooter className="flex justify-end text-muted-foreground">
+            <MapPin className="h-4 w-4" />
+          </CardFooter>
+        </Card>
+
+        {/* Location 3 */}
+        <Card className="shadow-none">
+          <CardHeader>
+            <CardTitle>Remote</CardTitle>
+            <CardDescription>Online services worldwide</CardDescription>
+          </CardHeader>
+          <CardFooter className="flex justify-end text-muted-foreground">
+            <Globe className="h-4 w-4" />
+          </CardFooter>
+        </Card>
+      </div>
     </div>
   );
 }
