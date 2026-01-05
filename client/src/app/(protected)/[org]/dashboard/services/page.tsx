@@ -70,7 +70,6 @@ export default function ServicesPage() {
       </div>
 
       <div className="grid grid-cols-1 gap-2 md:grid-cols-3">
-        {/* One-time Service */}
         <Card className="shadow-none">
           <CardHeader>
             <CardTitle>One-time Service</CardTitle>
@@ -85,7 +84,6 @@ export default function ServicesPage() {
           </CardFooter>
         </Card>
 
-        {/* Recurring Service */}
         <Card className="shadow-none">
           <CardHeader>
             <CardTitle>Recurring Service</CardTitle>
@@ -100,7 +98,6 @@ export default function ServicesPage() {
           </CardFooter>
         </Card>
 
-        {/* Subscription Service */}
         <Card className="shadow-none">
           <CardHeader>
             <CardTitle>Subscription Service</CardTitle>
