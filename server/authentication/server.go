@@ -14,6 +14,7 @@ import (
 	"encore.app/server/shared/entities"
 	"encore.dev"
 	"encore.dev/beta/auth"
+	"encore.dev/beta/errs"
 	"encore.dev/rlog"
 	"encore.dev/storage/cache"
 	"encore.dev/storage/sqldb"
@@ -564,9 +565,14 @@ ORDER BY s.created_at DESC LIMIT 1
 
 //encore:api public method=POST path=/refresh_token
 func RefreshToken(ctx context.Context, req *dto.RefreshTokenRequest) (*dto.RefreshTokenResponse, error) {
-	if err := shared.ValidateStruct(req); err != nil {
-		return nil, err
+
+	if req.RefreshToken == nil {
+		return nil, &errs.Error{
+			Code:    errs.Unauthenticated,
+			Message: "missing refresh token cookie",
+		}
 	}
+
 	// Extract user agent and IP address from request headers
 	ua := encore.CurrentRequest().Headers.Get("User-Agent")
 	ip := encore.CurrentRequest().Headers.Get("X-Forwarded-For")
