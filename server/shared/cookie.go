@@ -56,6 +56,14 @@ func NewCookieManager(options ...CookieManagerOption) *CookieManager {
 		option(cm)
 	}
 
+	// Validate keys
+	if len(cm.hashKey) < 32 {
+		panic(fmt.Sprintf("hash key must be at least 32 bytes, got %d bytes", len(cm.hashKey)))
+	}
+	if cm.blockKey != nil && len(cm.blockKey) != 16 && len(cm.blockKey) != 24 && len(cm.blockKey) != 32 {
+		panic(fmt.Sprintf("block key must be 16, 24, or 32 bytes, got %d bytes", len(cm.blockKey)))
+	}
+
 	// Re-create the SecureCookie client with possibly overridden keys
 	cm.client = securecookie.New(cm.hashKey, cm.blockKey)
 	if cm.client == nil {
