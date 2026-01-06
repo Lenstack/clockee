@@ -330,7 +330,7 @@ VALUES ($1, $2, 'login_success', $3, $4, $5, $6)`,
 	}
 
 	refreshCookie, err := cookieManager.SetCookie(shared.CookieSecure{
-		Name:     shared.JWTTokenTypeRefresh,
+		Name:     "refresh_token",
 		Value:    refreshToken,
 		Domain:   "localhost",
 		Path:     "/",
@@ -644,9 +644,24 @@ WHERE id = $8`,
 	if err != nil {
 		return nil, errors.New("failed to cache session: " + err.Error())
 	}
+
+	refreshCookie, err := cookieManager.SetCookie(shared.CookieSecure{
+		Name:     "refresh_token",
+		Value:    refreshToken,
+		Domain:   "localhost",
+		Path:     "/",
+		Expires:  time.Now().Add(shared.JWTRefreshTTL),
+		Secure:   true,
+		HttpOnly: true,
+		SameSite: http.SameSiteStrictMode,
+	})
+	if err != nil {
+		return nil, err
+	}
+
 	return &dto.RefreshTokenResponse{
 		AccessToken:  accessToken,
-		RefreshToken: refreshToken,
+		RefreshToken: refreshCookie,
 		ExpiresAt:    time.Now().Add(15 * time.Minute).Unix(),
 	}, nil
 }

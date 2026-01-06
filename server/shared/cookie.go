@@ -1,6 +1,8 @@
 package shared
 
 import (
+	"encoding/base64"
+	"fmt"
 	"net/http"
 	"time"
 
@@ -65,13 +67,21 @@ func NewCookieManager(options ...CookieManagerOption) *CookieManager {
 
 func CMWithHashKey(secureCookieHashKey string) CookieManagerOption {
 	return func(manager *CookieManager) {
-		manager.hashKey = []byte(secureCookieHashKey)
+		decoded, err := base64.StdEncoding.DecodeString(secureCookieHashKey)
+		if err != nil {
+			panic(fmt.Sprintf("invalid base64 COOKIE_HASH_KEY: %v", err))
+		}
+		manager.hashKey = []byte(decoded)
 	}
 }
 
 func CMWithBlockKey(secureCookieBlockKey string) CookieManagerOption {
 	return func(manager *CookieManager) {
-		manager.blockKey = []byte(secureCookieBlockKey)
+		decoded, err := base64.StdEncoding.DecodeString(secureCookieBlockKey)
+		if err != nil {
+			panic(fmt.Sprintf("invalid base64 COOKIE_BLOCK_KEY: %v", err))
+		}
+		manager.blockKey = []byte(decoded)
 	}
 }
 
