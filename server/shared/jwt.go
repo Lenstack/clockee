@@ -12,10 +12,8 @@ import (
 )
 
 const (
-	JWTTokenTypeAccess  = "access"
-	JWTTokenTypeRefresh = "refresh"
-	JWTAccessTTL        = 10 * time.Minute
-	JWTRefreshTTL       = 14 * 24 * time.Hour
+	JWTAccessTTL  = 10 * time.Minute
+	JWTRefreshTTL = 14 * 24 * time.Hour
 )
 
 // RevocationChecker checks if a token (via jti) has been revoked.
