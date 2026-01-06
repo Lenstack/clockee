@@ -572,19 +572,22 @@ ORDER BY s.created_at DESC LIMIT 1
 //encore:api public method=POST path=/refresh_token
 func RefreshToken(ctx context.Context, req *dto.RefreshTokenRequest) (*dto.RefreshTokenResponse, error) {
 
-	if req.RefreshToken == nil {
-		return nil, &errs.Error{
-			Code:    errs.Unauthenticated,
-			Message: "missing refresh token cookie",
-		}
-	}
+	fmt.Println("RefreshToken", req.RefreshToken.String())
 
 	// Extract user agent and IP address from request headers
 	ua := encore.CurrentRequest().Headers.Get("User-Agent")
 	ip := encore.CurrentRequest().Headers.Get("X-Forwarded-For")
+	// Extract request from context
+	request := encore.CurrentRequest()
+	httpReq := &http.Request{Header: request.Headers}
+
+	refreshTokenCookie, err := httpReq.Cookie("refresh_token")
+	if err != nil {
+		return nil, errors.New("refresh_token cookie missing")
+	}
 
 	// Decode refresh token from cookie
-	cookieRefreshTokenDecoded, err := cookieManager.ReadCookie(req.RefreshToken)
+	cookieRefreshTokenDecoded, err := cookieManager.ReadCookie(refreshTokenCookie)
 	if err != nil {
 		return nil, errors.New("invalid refresh token: " + err.Error())
 	}
