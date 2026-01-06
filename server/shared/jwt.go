@@ -129,9 +129,9 @@ func JWTWithSigningPrivateKeyPEM(pem string) JWTClientOption {
 func (c *JWTClient) GenerateJWT(sub string, tokenType string, customClaims map[string]any) (string, error) {
 	var ttl time.Duration
 	switch tokenType {
-	case JWTTokenTypeAccess:
+	case "access":
 		ttl = c.accessTTL
-	case JWTTokenTypeRefresh:
+	case "refresh":
 		ttl = c.refreshTTL
 	default:
 		return "", errors.New("invalid token type: must be 'access' or 'refresh'")
