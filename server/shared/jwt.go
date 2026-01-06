@@ -12,8 +12,10 @@ import (
 )
 
 const (
-	JWTAccessTTL  = 10 * time.Minute
-	JWTRefreshTTL = 14 * 24 * time.Hour
+	JWTTokenTypeAccess  = "access"
+	JWTTokenTypeRefresh = "refresh"
+	JWTAccessTTL        = 10 * time.Minute
+	JWTRefreshTTL       = 14 * 24 * time.Hour
 )
 
 // RevocationChecker checks if a token (via jti) has been revoked.
@@ -127,9 +129,9 @@ func JWTWithSigningPrivateKeyPEM(pem string) JWTClientOption {
 func (c *JWTClient) GenerateJWT(sub string, tokenType string, customClaims map[string]any) (string, error) {
 	var ttl time.Duration
 	switch tokenType {
-	case "access":
+	case JWTTokenTypeAccess:
 		ttl = c.accessTTL
-	case "refresh":
+	case JWTTokenTypeRefresh:
 		ttl = c.refreshTTL
 	default:
 		return "", errors.New("invalid token type: must be 'access' or 'refresh'")

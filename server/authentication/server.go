@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net"
+	"net/http"
 	"strings"
 	"time"
 
@@ -328,9 +329,23 @@ VALUES ($1, $2, 'login_success', $3, $4, $5, $6)`,
 		rlog.Error("failed to publish sign-in notification", "error", err)
 	}
 
+	refreshCookie, err := cookieManager.SetCookie(shared.CookieSecure{
+		Name:     shared.JWTTokenTypeRefresh,
+		Value:    refreshToken,
+		Domain:   "localhost",
+		Path:     "/",
+		Expires:  time.Now().Add(shared.JWTRefreshTTL),
+		Secure:   true,
+		HttpOnly: true,
+		SameSite: http.SameSiteStrictMode,
+	})
+	if err != nil {
+		return nil, err
+	}
+
 	return &dto.SignInResponse{
 		AccessToken:  accessToken,
-		RefreshToken: refreshToken,
+		RefreshToken: refreshCookie,
 		ExpiresAt:    time.Now().Add(15 * time.Minute).Unix(),
 	}, nil
 }
