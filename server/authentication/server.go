@@ -570,8 +570,15 @@ func RefreshToken(ctx context.Context, req *dto.RefreshTokenRequest) (*dto.Refre
 	// Extract user agent and IP address from request headers
 	ua := encore.CurrentRequest().Headers.Get("User-Agent")
 	ip := encore.CurrentRequest().Headers.Get("X-Forwarded-For")
+
+	// Decode refresh token from cookie
+	cookieRefreshTokenDecoded, err := cookieManager.ReadCookie(req.RefreshToken)
+	if err != nil {
+		return nil, errors.New("invalid refresh token: " + err.Error())
+	}
+
 	// Check if token is blacklisted (by JTI)
-	validatedToken, err := jwtManager.ValidateJWT(req.RefreshToken, "refresh")
+	validatedToken, err := jwtManager.ValidateJWT(cookieRefreshTokenDecoded, "refresh")
 	if err != nil {
 		return nil, errors.New("invalid refresh token: " + err.Error())
 	}
@@ -579,7 +586,7 @@ func RefreshToken(ctx context.Context, req *dto.RefreshTokenRequest) (*dto.Refre
 		return nil, errors.New("refresh token is revoked")
 	}
 	userId := validatedToken.Subject()
-	hashedRefreshToken := shared.HashToken(req.RefreshToken)
+	hashedRefreshToken := shared.HashToken(cookieRefreshTokenDecoded)
 	var session entities.Session
 	err = databaseManager.QueryRow(ctx, `
 SELECT id, user_id, access_token_jti, refresh_token_hash, access_token_expires_at, refresh_token_expires_at, token_family

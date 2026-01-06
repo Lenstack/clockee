@@ -1,7 +1,9 @@
 package dto
 
+import "net/http"
+
 type RefreshTokenRequest struct {
-	RefreshToken string `json:"refresh_token" validate:"required"`
+	RefreshToken *http.Cookie `cookie:"refresh_token"`
 }
 
 type RefreshTokenResponse struct {
