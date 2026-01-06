@@ -77,6 +77,9 @@ func CMWithHashKey(secureCookieHashKey string) CookieManagerOption {
 		if err != nil {
 			panic(fmt.Sprintf("invalid base64 COOKIE_HASH_KEY: %v", err))
 		}
+		if len(decoded) != 64 {
+			panic(fmt.Sprintf("COOKIE_HASH_KEY must be 64 bytes, got %d", len(decoded)))
+		}
 		manager.hashKey = decoded
 	}
 }
@@ -89,6 +92,9 @@ func CMWithBlockKey(secureCookieBlockKey string) CookieManagerOption {
 		decoded, err := base64.StdEncoding.DecodeString(secureCookieBlockKey)
 		if err != nil {
 			panic(fmt.Sprintf("invalid base64 COOKIE_BLOCK_KEY: %v", err))
+		}
+		if len(decoded) != 32 {
+			panic(fmt.Sprintf("COOKIE_BLOCK_KEY must be 32 bytes, got %d", len(decoded)))
 		}
 		manager.blockKey = decoded
 	}
