@@ -363,6 +363,22 @@ func SignOut(ctx context.Context, req *dto.SignOutRequest) (*dto.SignOutResponse
 	if err := shared.ValidateStruct(req); err != nil {
 		return nil, err
 	}
+
+	// Extract request from context
+	request := encore.CurrentRequest()
+	httpReq := &http.Request{Header: request.Headers}
+	// Extract refresh token cookie from request
+	refreshTokenCookie, err := httpReq.Cookie("refresh_token")
+	if err != nil {
+		return nil, errors.New("refresh_token cookie missing")
+	}
+
+	// Decode refresh token from cookie
+	cookieRefreshTokenDecoded, err := cookieManager.ReadCookie(refreshTokenCookie)
+	if err != nil {
+		return nil, errors.New("invalid refresh token: " + err.Error())
+	}
+
 	// Get authenticated user
 	userID, _ := auth.UserID()
 	if userID == "" {
@@ -388,8 +404,8 @@ VALUES ($1, $2, $3, $4, $5, $6)`,
 		}
 	}
 	// Revoke refresh token if provided
-	if req.RefreshToken != "" {
-		token, err := jwtManager.ValidateJWT(req.RefreshToken, "refresh")
+	if cookieRefreshTokenDecoded != "" {
+		token, err := jwtManager.ValidateJWT(cookieRefreshTokenDecoded, "refresh")
 		if err == nil {
 			jti := token.JwtID()
 			err = RevokedJTIs.Set(ctx, jti, userIDStr)
@@ -406,9 +422,9 @@ VALUES ($1, $2, $3, $4, $5, $6)`,
 		}
 	}
 	// Delete session from database
-	_, err := databaseManager.Exec(ctx, `
+	_, err = databaseManager.Exec(ctx, `
 DELETE FROM sessions WHERE access_token_jti = $1 OR refresh_token_hash = $2`,
-		req.AccessToken, shared.HashToken(req.RefreshToken))
+		req.AccessToken, shared.HashToken(cookieRefreshTokenDecoded))
 	if err != nil {
 		return nil, errors.New("failed to delete session: " + err.Error())
 	}
