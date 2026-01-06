@@ -38,16 +38,12 @@ type CookieManager struct {
 }
 
 func NewCookieManager(options ...CookieManagerOption) *CookieManager {
-	// Start with an empty CookieManager
 	cm := &CookieManager{}
 
-	// Apply options (including CMWithDefaultConfig if provided)
 	for _, option := range options {
 		option(cm)
 	}
 
-	// If no client was set by options, create one with the keys
-	// (handles case where custom keys were set but no default config)
 	if cm.client == nil {
 		if cm.hashKey == nil {
 			cm.hashKey = securecookie.GenerateRandomKey(64)
