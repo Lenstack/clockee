@@ -68,6 +68,9 @@ func CMWithDefaultConfig() CookieManagerOption {
 
 func CMWithHashKey(secureCookieHashKey string) CookieManagerOption {
 	return func(manager *CookieManager) {
+		if secureCookieHashKey == "" {
+			return
+		}
 		decoded, err := base64.StdEncoding.DecodeString(secureCookieHashKey)
 		if err != nil {
 			panic(fmt.Sprintf("invalid base64 COOKIE_HASH_KEY: %v", err))
@@ -78,11 +81,20 @@ func CMWithHashKey(secureCookieHashKey string) CookieManagerOption {
 
 func CMWithBlockKey(secureCookieBlockKey string) CookieManagerOption {
 	return func(manager *CookieManager) {
+		if secureCookieBlockKey == "" {
+			return
+		}
 		decoded, err := base64.StdEncoding.DecodeString(secureCookieBlockKey)
 		if err != nil {
 			panic(fmt.Sprintf("invalid base64 COOKIE_BLOCK_KEY: %v", err))
 		}
 		manager.blockKey = decoded
+	}
+}
+
+func CMNoEncryption() CookieManagerOption {
+	return func(manager *CookieManager) {
+		manager.blockKey = nil
 	}
 }
 
