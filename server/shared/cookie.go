@@ -22,6 +22,7 @@ type CookieSecure struct {
 	Value    string
 	Path     string
 	Domain   string
+	MaxAge   int
 	Expires  time.Time
 	Secure   bool
 	HttpOnly bool
