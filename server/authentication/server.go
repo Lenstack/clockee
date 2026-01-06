@@ -418,7 +418,7 @@ DELETE FROM sessions WHERE access_token_jti = $1 OR refresh_token_hash = $2`,
 	}, nil
 }
 
-//encore:api auth method=POST path=/me
+//encore:api auth method=GET path=/me
 func Me(ctx context.Context) (*dto.MeResponse, error) {
 	userID, _ := auth.UserID()
 	if userID == "" {
