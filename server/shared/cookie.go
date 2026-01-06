@@ -125,3 +125,18 @@ func (cm *CookieManager) ReadCookie(cookie *http.Cookie) (string, error) {
 	}
 	return value, nil
 }
+
+func (cm *CookieManager) DeleteCookie(c CookieSecure) (string, error) {
+	cookie := &http.Cookie{
+		Name:     c.Name,
+		Value:    "",
+		Path:     c.Path,
+		Domain:   c.Domain,
+		MaxAge:   -1,
+		Secure:   c.Secure,
+		HttpOnly: c.HttpOnly,
+		SameSite: c.SameSite,
+	}
+
+	return cookie.String(), nil
+}
