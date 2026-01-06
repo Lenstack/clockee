@@ -571,9 +571,6 @@ ORDER BY s.created_at DESC LIMIT 1
 
 //encore:api public method=POST path=/refresh_token
 func RefreshToken(ctx context.Context, req *dto.RefreshTokenRequest) (*dto.RefreshTokenResponse, error) {
-
-	fmt.Println("RefreshToken", req.RefreshToken.String())
-
 	// Extract user agent and IP address from request headers
 	ua := encore.CurrentRequest().Headers.Get("User-Agent")
 	ip := encore.CurrentRequest().Headers.Get("X-Forwarded-For")
