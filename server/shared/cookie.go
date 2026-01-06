@@ -73,6 +73,14 @@ func NewCookieManager(options ...CookieManagerOption) *CookieManager {
 	return cm
 }
 
+func CMDefaultConfig() *CookieManager {
+	return &CookieManager{
+		client:   securecookie.New(securecookie.GenerateRandomKey(64), securecookie.GenerateRandomKey(32)),
+		hashKey:  securecookie.GenerateRandomKey(64),
+		blockKey: securecookie.GenerateRandomKey(32),
+	}
+}
+
 func CMWithHashKey(secureCookieHashKey string) CookieManagerOption {
 	return func(manager *CookieManager) {
 		decoded, err := base64.StdEncoding.DecodeString(secureCookieHashKey)
