@@ -13,6 +13,8 @@ type ICookieManager interface {
 	SetCookie(CookieSecure) (string, error)
 	SetCookies([]CookieSecure) ([]string, error)
 	ReadCookie(*http.Cookie) (string, error)
+	DeleteCookie(CookieSecure) (string, error)
+	DeleteCookies([]CookieSecure) ([]string, error)
 }
 
 type CookieSecure struct {
