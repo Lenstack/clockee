@@ -1062,9 +1062,24 @@ VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
 	if err := tx.Commit(); err != nil {
 		return nil, errors.New("failed to commit transaction: " + err.Error())
 	}
+
+	refreshCookie, err := cookieManager.SetCookie(shared.CookieSecure{
+		Name:     "refresh_token",
+		Value:    refreshToken,
+		Domain:   "localhost",
+		Path:     "/",
+		Expires:  time.Now().Add(shared.JWTRefreshTTL),
+		Secure:   true,
+		HttpOnly: true,
+		SameSite: http.SameSiteStrictMode,
+	})
+	if err != nil {
+		return nil, err
+	}
+
 	return &dto.MagicLinkVerifyResponse{
 		AccessToken:  accessToken,
-		RefreshToken: refreshToken,
+		RefreshToken: refreshCookie,
 		ExpiresAt:    time.Now().Add(15 * time.Minute).Unix(),
 	}, nil
 }
