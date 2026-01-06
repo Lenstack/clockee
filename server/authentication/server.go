@@ -61,11 +61,17 @@ func AuthenticationHandler(ctx context.Context, access_token string) (auth.UID, 
 	// Validate the JWT token
 	token, err := jwtManager.ValidateJWT(access_token, "access")
 	if err != nil {
-		return "", err
+		return "", &errs.Error{
+			Code:    errs.Unauthenticated,
+			Message: "unauthenticated",
+		}
 	}
 	// Check if token JTI is revoked
 	if _, err := RevokedJTIs.Get(ctx, token.JwtID()); err == nil {
-		return "", errors.New("token is revoked")
+		return "", &errs.Error{
+			Code:    errs.Unauthenticated,
+			Message: "unauthenticated",
+		}
 	}
 	// Return the UserID as the auth.UID
 	return auth.UID(token.Subject()), nil
