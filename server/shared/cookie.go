@@ -35,49 +35,34 @@ type CookieManager struct {
 }
 
 func NewCookieManager(options ...CookieManagerOption) *CookieManager {
-	// Generate default random keys
-	hashKey := securecookie.GenerateRandomKey(64)
-	if hashKey == nil {
-		panic("failed to generate random hash key")
-	}
-	blockKey := securecookie.GenerateRandomKey(32)
-	if blockKey == nil {
-		panic("failed to generate random block key")
-	}
+	// Start with an empty CookieManager
+	cm := &CookieManager{}
 
-	cm := &CookieManager{
-		client:   securecookie.New(hashKey, blockKey),
-		hashKey:  hashKey,
-		blockKey: blockKey,
-	}
-
-	// Apply user-provided options (may override keys)
+	// Apply options (including CMWithDefaultConfig if provided)
 	for _, option := range options {
 		option(cm)
 	}
 
-	// Validate keys
-	if len(cm.hashKey) < 32 {
-		panic(fmt.Sprintf("hash key must be at least 32 bytes, got %d bytes", len(cm.hashKey)))
-	}
-	if cm.blockKey != nil && len(cm.blockKey) != 16 && len(cm.blockKey) != 24 && len(cm.blockKey) != 32 {
-		panic(fmt.Sprintf("block key must be 16, 24, or 32 bytes, got %d bytes", len(cm.blockKey)))
-	}
-
-	// Re-create the SecureCookie client with possibly overridden keys
-	cm.client = securecookie.New(cm.hashKey, cm.blockKey)
+	// If no client was set by options, create one with the keys
+	// (handles case where custom keys were set but no default config)
 	if cm.client == nil {
-		panic("invalid block key length (must be 16, 24, or 32 bytes if provided)")
+		if cm.hashKey == nil {
+			cm.hashKey = securecookie.GenerateRandomKey(64)
+		}
+		if cm.blockKey == nil {
+			cm.blockKey = securecookie.GenerateRandomKey(32)
+		}
+		cm.client = securecookie.New(cm.hashKey, cm.blockKey)
 	}
 
 	return cm
 }
 
-func CMDefaultConfig() *CookieManager {
-	return &CookieManager{
-		client:   securecookie.New(securecookie.GenerateRandomKey(64), securecookie.GenerateRandomKey(32)),
-		hashKey:  securecookie.GenerateRandomKey(64),
-		blockKey: securecookie.GenerateRandomKey(32),
+func CMWithDefaultConfig() CookieManagerOption {
+	return func(manager *CookieManager) {
+		manager.hashKey = securecookie.GenerateRandomKey(64)
+		manager.blockKey = securecookie.GenerateRandomKey(32)
+		manager.client = securecookie.New(manager.hashKey, manager.blockKey)
 	}
 }
 
