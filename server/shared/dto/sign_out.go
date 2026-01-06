@@ -1,8 +1,10 @@
 package dto
 
+import "net/http"
+
 type SignOutRequest struct {
-	AccessToken  string `json:"access_token" validate:"required"`
-	RefreshToken string `json:"refresh_token" validate:"required"`
+	AccessToken  string       `json:"access_token" validate:"required"`
+	RefreshToken *http.Cookie `cookie:"refresh_token"`
 }
 
 type SignOutResponse struct {
