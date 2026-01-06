@@ -123,6 +123,10 @@ func (cm *CookieManager) SetCookie(c CookieSecure) (string, error) {
 		SameSite: c.SameSite,
 	}
 
+	if !c.Expires.IsZero() {
+		cookie.MaxAge = int(time.Until(c.Expires).Seconds())
+	}
+
 	return cookie.String(), nil
 }
 
@@ -146,7 +150,7 @@ func (cm *CookieManager) ReadCookie(cookie *http.Cookie) (string, error) {
 	return value, nil
 }
 
-func (cm *CookieManager) DeleteCookie(c CookieSecure) (string, error) {
+func (cm *CookieManager) DeleteCookie(c CookieSecure) string {
 	cookie := &http.Cookie{
 		Name:     c.Name,
 		Value:    "",
@@ -158,17 +162,26 @@ func (cm *CookieManager) DeleteCookie(c CookieSecure) (string, error) {
 		SameSite: c.SameSite,
 	}
 
-	return cookie.String(), nil
+	return cookie.String()
 }
 
-func (cm *CookieManager) DeleteCookies(cs []CookieSecure) ([]string, error) {
+func (cm *CookieManager) DeleteCookies(cs []CookieSecure) []string {
 	var cookies []string
 	for _, c := range cs {
-		headerVal, err := cm.DeleteCookie(c)
-		if err != nil {
-			return nil, err
-		}
+		headerVal := cm.DeleteCookie(c)
 		cookies = append(cookies, headerVal)
 	}
-	return cookies, nil
+	return cookies
+}
+
+func DefaultCookie(name, value string) CookieSecure {
+	return CookieSecure{
+		Name:     name,
+		Value:    value,
+		Path:     "/",
+		Secure:   true,
+		HttpOnly: true,
+		SameSite: http.SameSiteLaxMode,
+		Expires:  time.Now().Add(24 * time.Hour),
+	}
 }
