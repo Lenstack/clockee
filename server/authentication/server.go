@@ -580,7 +580,7 @@ func RefreshToken(ctx context.Context, req *dto.RefreshTokenRequest) (*dto.Refre
 	// Extract request from context
 	request := encore.CurrentRequest()
 	httpReq := &http.Request{Header: request.Headers}
-
+	// Extract refresh token cookie from request
 	refreshTokenCookie, err := httpReq.Cookie("refresh_token")
 	if err != nil {
 		return nil, errors.New("refresh_token cookie missing")
