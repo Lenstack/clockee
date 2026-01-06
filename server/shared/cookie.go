@@ -140,3 +140,15 @@ func (cm *CookieManager) DeleteCookie(c CookieSecure) (string, error) {
 
 	return cookie.String(), nil
 }
+
+func (cm *CookieManager) DeleteCookies(cs []CookieSecure) ([]string, error) {
+	var cookies []string
+	for _, c := range cs {
+		headerVal, err := cm.DeleteCookie(c)
+		if err != nil {
+			return nil, err
+		}
+		cookies = append(cookies, headerVal)
+	}
+	return cookies, nil
+}
