@@ -114,6 +114,7 @@ func (cm *CookieManager) SetCookie(c CookieSecure) (string, error) {
 		Value:    encoded,
 		Path:     c.Path,
 		Domain:   c.Domain,
+		MaxAge:   c.MaxAge,
 		Expires:  c.Expires,
 		Secure:   c.Secure,
 		HttpOnly: c.HttpOnly,
