@@ -1,6 +1,6 @@
 "use server";
 
-import { Auth } from "@/lib/auth-small";
+import { Auth } from "@/lib/client";
 import { dto } from "@/generated/client";
 import { redirect } from "next/navigation";
 import { PUBLIC_ROUTES } from "@/constants/routes";
@@ -60,7 +60,7 @@ export async function signInMagicLinkAction(
 
 export async function isAuthenticatedAction() {
   const auth = await getAuth();
-  return await auth.isAuthenticated();
+  return await auth.validateSession();
 }
 
 /* ============================================================================
