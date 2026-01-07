@@ -340,7 +340,7 @@ VALUES ($1, $2, 'login_success', $3, $4, $5, $6)`,
 		{
 			Name:     "refresh_token",
 			Value:    refreshToken,
-			Path:     "/refresh",
+			Path:     "/refresh_token",
 			Secure:   false, // localhost http
 			HttpOnly: true,
 			SameSite: http.SameSiteStrictMode,
@@ -362,7 +362,7 @@ VALUES ($1, $2, 'login_success', $3, $4, $5, $6)`,
 			Secure:   false,
 			HttpOnly: false,
 			SameSite: http.SameSiteStrictMode,
-			Expires:  time.Now().Add(15 * time.Minute),
+			Expires:  time.Now().Add(shared.JWTAccessTTL),
 		},
 	})
 	if err != nil {
