@@ -172,7 +172,7 @@ func (cm *CookieManager) DeleteCookies(cs []CookieSecure) []string {
 	return cookies
 }
 
-func DefaultCookie(name, value string) CookieSecure {
+func DefaultCookie(name, value string, expires time.Time) CookieSecure {
 	return CookieSecure{
 		Name:     name,
 		Value:    value,
@@ -180,6 +180,7 @@ func DefaultCookie(name, value string) CookieSecure {
 		Secure:   true,
 		HttpOnly: true,
 		SameSite: http.SameSiteLaxMode,
-		Expires:  time.Now().Add(24 * time.Hour),
+		MaxAge:   24 * 60 * 60, // 24 horas en segundos
+		Expires:  expires,
 	}
 }
