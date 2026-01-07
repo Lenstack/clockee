@@ -180,7 +180,7 @@ func DefaultCookie(name, value string, expires time.Time) CookieSecure {
 		Secure:   true,
 		HttpOnly: true,
 		SameSite: http.SameSiteLaxMode,
-		MaxAge:   24 * 60 * 60, // 24 horas en segundos
+		MaxAge:   int(time.Until(expires).Seconds()),
 		Expires:  expires,
 	}
 }
