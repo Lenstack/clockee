@@ -29,7 +29,7 @@ export async function signUpAction(params: dto.SignUpRequest) {
 
 export async function signOutAction() {
   const auth = await getAuth();
-  await auth.signOut();
+  await auth.signOut({ access_token: "your_access_token" });
   redirect(PUBLIC_ROUTES.SIGN_IN);
 }
 
@@ -60,7 +60,7 @@ export async function signInMagicLinkAction(
 
 export async function isAuthenticatedAction() {
   const auth = await getAuth();
-  return await auth.validateSession();
+  return auth.isAuthenticated();
 }
 
 /* ============================================================================
@@ -254,5 +254,5 @@ export async function cancelInvitationAction(
 
 export async function getUserAction() {
   const auth = await getAuth();
-  return await auth.authentication.Me();
+  return await auth.me();
 }
