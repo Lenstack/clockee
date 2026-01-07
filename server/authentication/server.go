@@ -56,10 +56,23 @@ var (
 	RevokedJTIs = cache.NewStringKeyspace[string](cacheManager, cache.KeyspaceConfig{KeyPattern: "revoked/:key", DefaultExpiry: cache.ExpireIn(30 * 24 * time.Hour)})
 )
 
+type AuthenticationHandlerRequest struct {
+	AccessToken *http.Cookie `cookie:"access_token"`
+}
+
 //encore:authhandler
-func AuthenticationHandler(ctx context.Context, access_token string) (auth.UID, error) {
+func AuthenticationHandler(ctx context.Context, req *AuthenticationHandlerRequest) (auth.UID, error) {
+	// Decode access token from cookie
+	cookieAccessTokenDecoded, err := cookieManager.ReadCookie(req.AccessToken)
+	if err != nil {
+		return "", &errs.Error{
+			Code:    errs.Unauthenticated,
+			Message: "unauthenticated",
+		}
+	}
+
 	// Validate the JWT token
-	token, err := jwtManager.ValidateJWT(access_token, "access")
+	token, err := jwtManager.ValidateJWT(cookieAccessTokenDecoded, "access")
 	if err != nil {
 		return "", &errs.Error{
 			Code:    errs.Unauthenticated,
