@@ -1,12 +1,3 @@
-// src/lib/client.ts (or wherever you keep the wrapper)
-// Fully updated Auth wrapper
-// - Fixed TS2339 by always using new Headers()
-// - Full server action compatibility: optional cookie forwarding for session support in "use server"
-// - Temporary accessToken storage in server instances after refresh (works for single-action calls)
-// - Added async validateSession() for accurate auth check in both client & server
-// - All methods from your actions are now implemented
-// - Easy await Auth.create() – now accepts optional { cookieHeader } for server actions
-
 import Client, {
   Local,
   Environment,
