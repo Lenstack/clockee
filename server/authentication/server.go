@@ -389,24 +389,16 @@ VALUES ($1, $2, 'login_success', $3, $4, $5, $6)`,
 
 //encore:api auth method=POST path=/sign_out
 func SignOut(ctx context.Context, req *dto.SignOutRequest) (*dto.SignOutResponse, error) {
-	// Validate the request body
-	if err := shared.ValidateStruct(req); err != nil {
-		return nil, err
-	}
-
-	// Extract request from context
-	request := encore.CurrentRequest()
-	httpReq := &http.Request{Header: request.Headers}
-	// Extract refresh token cookie from request
-	refreshTokenCookie, err := httpReq.Cookie("refresh_token")
-	if err != nil {
-		return nil, errors.New("refresh_token cookie missing")
-	}
 
 	// Decode refresh token from cookie
-	cookieRefreshTokenDecoded, err := cookieManager.ReadCookie(refreshTokenCookie)
+	cookieRefreshTokenDecoded, err := cookieManager.ReadCookie(req.RefreshToken)
 	if err != nil {
 		return nil, errors.New("invalid refresh token: " + err.Error())
+	}
+	// Decode access token from cookie
+	cookieAccessTokenDecoded, err := cookieManager.ReadCookie(req.AccessToken)
+	if err != nil {
+		return nil, errors.New("invalid access token: " + err.Error())
 	}
 
 	// Get authenticated user
@@ -416,8 +408,8 @@ func SignOut(ctx context.Context, req *dto.SignOutRequest) (*dto.SignOutResponse
 	}
 	userIDStr := string(userID)
 	// Revoke access token if provided
-	if req.AccessToken != "" {
-		token, err := jwtManager.ValidateJWT(req.AccessToken, "access")
+	if cookieAccessTokenDecoded != "" {
+		token, err := jwtManager.ValidateJWT(cookieAccessTokenDecoded, "access")
 		if err == nil {
 			jti := token.JwtID()
 			err = RevokedJTIs.Set(ctx, jti, userIDStr)

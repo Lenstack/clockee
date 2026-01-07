@@ -3,7 +3,7 @@ package dto
 import "net/http"
 
 type SignOutRequest struct {
-	AccessToken  string       `json:"access_token" validate:"required"`
+	AccessToken  *http.Cookie `cookie:"access_token"`
 	RefreshToken *http.Cookie `cookie:"refresh_token"`
 }
 
