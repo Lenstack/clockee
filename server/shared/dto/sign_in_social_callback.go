@@ -7,7 +7,5 @@ type SignInSocialCallbackRequest struct {
 }
 
 type SignInSocialCallbackResponse struct {
-	AccessToken  string `json:"access_token"`
-	RefreshToken string `header:"set-cookie"`
-	ExpiresAt    int64  `json:"expires_at"`
+	Session []string `header:"set-cookie"`
 }

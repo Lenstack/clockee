@@ -1113,15 +1113,41 @@ VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
 		return nil, errors.New("failed to commit transaction: " + err.Error())
 	}
 
-	refreshCookie, err := cookieManager.SetCookie(shared.DefaultCookie("refresh_token", refreshToken, time.Now().Add(shared.JWTRefreshTTL)))
+	sessionCookies, err := cookieManager.SetCookies([]shared.CookieSecure{
+		{
+			Name:     "refresh_token",
+			Value:    refreshToken,
+			Path:     "/refresh_token",
+			Secure:   false, // localhost http
+			HttpOnly: true,
+			SameSite: http.SameSiteStrictMode,
+			Expires:  time.Now().Add(shared.JWTRefreshTTL),
+		},
+		{
+			Name:     "access_token",
+			Value:    accessToken,
+			Path:     "/",
+			Secure:   false,
+			HttpOnly: true,
+			SameSite: http.SameSiteLaxMode,
+			Expires:  time.Now().Add(shared.JWTAccessTTL),
+		},
+		{
+			Name:     "csrf_token",
+			Value:    uuid.NewString(),
+			Path:     "/",
+			Secure:   false,
+			HttpOnly: false,
+			SameSite: http.SameSiteStrictMode,
+			Expires:  time.Now().Add(shared.JWTAccessTTL),
+		},
+	})
 	if err != nil {
 		return nil, err
 	}
 
 	return &dto.MagicLinkVerifyResponse{
-		AccessToken:  accessToken,
-		RefreshToken: refreshCookie,
-		ExpiresAt:    time.Now().Add(15 * time.Minute).Unix(),
+		Session: sessionCookies,
 	}, nil
 }
 
@@ -1250,15 +1276,41 @@ VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
 		return nil, errors.New("failed to commit transaction: " + err.Error())
 	}
 
-	refreshCookie, err := cookieManager.SetCookie(shared.DefaultCookie("refresh_token", refreshToken, time.Now().Add(shared.JWTRefreshTTL)))
+	sessionCookies, err := cookieManager.SetCookies([]shared.CookieSecure{
+		{
+			Name:     "refresh_token",
+			Value:    refreshToken,
+			Path:     "/refresh_token",
+			Secure:   false, // localhost http
+			HttpOnly: true,
+			SameSite: http.SameSiteStrictMode,
+			Expires:  time.Now().Add(shared.JWTRefreshTTL),
+		},
+		{
+			Name:     "access_token",
+			Value:    accessToken,
+			Path:     "/",
+			Secure:   false,
+			HttpOnly: true,
+			SameSite: http.SameSiteLaxMode,
+			Expires:  time.Now().Add(shared.JWTAccessTTL),
+		},
+		{
+			Name:     "csrf_token",
+			Value:    uuid.NewString(),
+			Path:     "/",
+			Secure:   false,
+			HttpOnly: false,
+			SameSite: http.SameSiteStrictMode,
+			Expires:  time.Now().Add(shared.JWTAccessTTL),
+		},
+	})
 	if err != nil {
 		return nil, err
 	}
 
 	return &dto.SignInSocialCallbackResponse{
-		AccessToken:  accessToken,
-		RefreshToken: refreshCookie,
-		ExpiresAt:    time.Now().Add(15 * time.Minute).Unix(),
+		Session: sessionCookies,
 	}, nil
 }
 
