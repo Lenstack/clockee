@@ -29,7 +29,7 @@ export async function signUpAction(params: dto.SignUpRequest) {
 
 export async function signOutAction() {
   const auth = await getAuth();
-  await auth.signOut({ access_token: "your_access_token" });
+  await auth.signOut();
   redirect(PUBLIC_ROUTES.SIGN_IN);
 }
 

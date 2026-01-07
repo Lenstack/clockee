@@ -1,73 +1,132 @@
 import Client, { Local, dto } from "@/generated/client";
 
+type AuthState = {
+  accessToken?: string;
+  expiresAt?: number;
+};
+
 export class Auth {
   private client: Client;
+  private accessToken?: string;
+  private expiresAt?: number;
 
-  private constructor(client: Client) {
+  private constructor(client: Client, state?: AuthState) {
     this.client = client;
+    this.accessToken = state?.accessToken;
+    this.expiresAt = state?.expiresAt;
   }
 
   /* ============================================================================
    * Factory
    * ========================================================================== */
 
-  static async create(): Promise<Auth> {
-    const client = new Client(Local, {});
-    return new Auth(client);
+  static async create(state?: AuthState): Promise<Auth> {
+    const client = new Client(Local, {
+      auth: state?.accessToken,
+    });
+
+    return new Auth(client, state);
+  }
+
+  /* ============================================================================
+   * Internal helpers
+   * ========================================================================== */
+
+  async isAuthenticated(): Promise<boolean> {
+    if (!this.accessToken || !this.expiresAt) return false;
+    return Date.now() / 1000 < this.expiresAt;
+  }
+
+  private async ensureAuthenticated(): Promise<void> {
+    if (await this.isAuthenticated()) return;
+
+    const response = await this.client.authentication.RefreshToken({});
+
+    this.hydrateFromAuthResponse(response);
+  }
+
+  private hydrateFromAuthResponse(response: {
+    access_token: string;
+    expires_at: number;
+  }) {
+    this.accessToken = response.access_token;
+    this.expiresAt = response.expires_at;
+
+    this.client = new Client(Local, {
+      auth: this.accessToken,
+    });
   }
 
   /* ============================================================================
    * Authentication
    * ========================================================================== */
 
-  signIn(request: dto.SignInRequest) {
-    return this.client.authentication.SignIn(request);
+  async signIn(request: dto.SignInRequest) {
+    const response = await this.client.authentication.SignIn(request);
+
+    this.hydrateFromAuthResponse(response);
+    return response;
   }
 
-  signUp(request: dto.SignUpRequest) {
+  async signUp(request: dto.SignUpRequest) {
     return this.client.authentication.SignUp(request);
   }
 
-  signOut(request: dto.SignOutRequest) {
-    return this.client.authentication.SignOut(request);
+  async signOut() {
+    await this.ensureAuthenticated();
+
+    await this.client.authentication.SignOut({
+      access_token: this.accessToken || "",
+    });
+
+    this.accessToken = undefined;
+    this.expiresAt = undefined;
+    this.client = new Client(Local, {});
   }
 
-  verifyMagicLink(token: string) {
-    return this.client.authentication.MagicLinkVerify({ token });
+  async verifyMagicLink(token: string) {
+    const response = await this.client.authentication.MagicLinkVerify({
+      token,
+    });
+
+    this.hydrateFromAuthResponse(response);
+    return response;
   }
 
-  signInSocial(request: dto.SignInSocialRequest) {
-    return this.client.authentication.SignInSocial(request);
-  }
-
-  signInSocialCallback(
-    provider: string,
-    request: dto.SignInSocialCallbackRequest,
-  ) {
-    return this.client.authentication.SignInSocialCallback(provider, request);
-  }
-
-  signInMagicLink(request: dto.SignInMagicLinkRequest) {
+  async signInMagicLink(request: dto.SignInMagicLinkRequest) {
     return this.client.authentication.SignInMagicLink(request);
   }
 
-  isAuthenticated(): boolean {
-    return true;
+  async signInSocial(request: dto.SignInSocialRequest) {
+    return this.client.authentication.SignInSocial(request);
+  }
+
+  async signInSocialCallback(
+    provider: string,
+    request: dto.SignInSocialCallbackRequest,
+  ) {
+    const response = await this.client.authentication.SignInSocialCallback(
+      provider,
+      request,
+    );
+
+    this.hydrateFromAuthResponse(response);
+    return response;
   }
 
   /* ============================================================================
    * Password / Security
    * ========================================================================== */
 
-  changePassword(request: dto.ChangePasswordRequest) {
+  async changePassword(request: dto.ChangePasswordRequest) {
     return this.client.authentication.ChangePassword(request);
   }
 
-  forgetPassword(request: dto.ForgetPasswordRequest) {
+  async forgetPassword(request: dto.ForgetPasswordRequest) {
     return this.client.authentication.ForgetPassword(request);
   }
 
-  resetPassword(request: dto.ResetPasswordRequest) {
+  async resetPassword(request: dto.ResetPasswordRequest) {
     return this.client.authentication.ResetPassword(request);
   }
 
@@ -75,11 +134,11 @@ export class Auth {
    * Email Verification
    * ========================================================================== */
 
-  sendEmailVerification(request: dto.SendEmailVerificationRequest) {
+  async sendEmailVerification(request: dto.SendEmailVerificationRequest) {
     return this.client.authentication.SendEmailVerification(request);
   }
 
-  verifyEmail(request: dto.VerifyEmailRequest) {
+  async verifyEmail(request: dto.VerifyEmailRequest) {
     return this.client.authentication.VerifyEmail(request);
   }
 
@@ -87,19 +146,19 @@ export class Auth {
    * Two-Factor Authentication
    * ========================================================================== */
 
-  enableTwoFactor(request: dto.EnableTwoFactorRequest) {
+  async enableTwoFactor(request: dto.EnableTwoFactorRequest) {
     return this.client.authentication.EnableTwoFactor(request);
   }
 
-  disableTwoFactor() {
+  async disableTwoFactor() {
     return this.client.authentication.DisableTwoFactor();
   }
 
-  verifyTwoFactor(request: dto.VerifyTwoFactorRequest) {
+  async verifyTwoFactor(request: dto.VerifyTwoFactorRequest) {
     return this.client.authentication.VerifyTwoFactor(request);
   }
 
-  generateBackupCodes() {
+  async generateBackupCodes() {
     return this.client.authentication.GenerateBackupCodes();
   }
 
@@ -107,11 +166,13 @@ export class Auth {
    * Sessions
    * ========================================================================== */
 
-  getSessions() {
+  async getSessions() {
+    await this.ensureAuthenticated();
     return this.client.authentication.GetSessions();
   }
 
-  deleteSession(sessionId: string) {
+  async deleteSession(sessionId: string) {
+    await this.ensureAuthenticated();
     return this.client.authentication.DeleteSession(sessionId);
   }
 
@@ -119,33 +180,39 @@ export class Auth {
    * Organizations
    * ========================================================================== */
 
-  createOrganization(request: dto.CreateOrganizationRequest) {
+  async createOrganization(request: dto.CreateOrganizationRequest) {
+    await this.ensureAuthenticated();
     return this.client.authentication.CreateOrganization(request);
   }
 
-  getOrganizations() {
+  async getOrganizations() {
+    await this.ensureAuthenticated();
     return this.client.authentication.GetOrganizations();
   }
 
-  getOrganization(organizationId: string) {
+  async getOrganization(organizationId: string) {
+    await this.ensureAuthenticated();
     return this.client.authentication.GetOrganization(organizationId);
   }
 
-  updateOrganization(
+  async updateOrganization(
     organizationId: string,
     request: dto.UpdateOrganizationRequest,
   ) {
+    await this.ensureAuthenticated();
     return this.client.authentication.UpdateOrganization(
       organizationId,
       request,
     );
   }
 
-  deleteOrganization(organizationId: string) {
+  async deleteOrganization(organizationId: string) {
+    await this.ensureAuthenticated();
     return this.client.authentication.DeleteOrganization(organizationId);
   }
 
-  switchOrganization(request: dto.SwitchOrganizationRequest) {
+  async switchOrganization(request: dto.SwitchOrganizationRequest) {
+    await this.ensureAuthenticated();
     return this.client.authentication.SwitchOrganization(request);
   }
 
@@ -153,15 +220,17 @@ export class Auth {
    * Members
    * ========================================================================== */
 
-  getMembers(organizationId: string) {
+  async getMembers(organizationId: string) {
+    await this.ensureAuthenticated();
     return this.client.authentication.GetMembers(organizationId);
   }
 
-  updateMemberRole(
+  async updateMemberRole(
     organizationId: string,
     memberId: string,
     request: dto.UpdateMemberRoleRequest,
   ) {
+    await this.ensureAuthenticated();
     return this.client.authentication.UpdateMemberRole(
       organizationId,
       memberId,
@@ -169,7 +238,8 @@ export class Auth {
     );
   }
 
-  deleteMember(organizationId: string, memberId: string) {
+  async deleteMember(organizationId: string, memberId: string) {
+    await this.ensureAuthenticated();
     return this.client.authentication.DeleteMember(organizationId, memberId);
   }
 
@@ -177,32 +247,37 @@ export class Auth {
    * Invitations
    * ========================================================================== */
 
-  createInvitation(
+  async createInvitation(
     organizationId: string,
     request: dto.CreateInvitationRequest,
   ) {
+    await this.ensureAuthenticated();
     return this.client.authentication.CreateInvitation(organizationId, request);
   }
 
-  getInvitations(organizationId: string) {
+  async getInvitations(organizationId: string) {
+    await this.ensureAuthenticated();
     return this.client.authentication.GetInvitations(organizationId);
   }
 
-  acceptInvitation(organizationId: string, invitationId: string) {
+  async acceptInvitation(organizationId: string, invitationId: string) {
+    await this.ensureAuthenticated();
     return this.client.authentication.AcceptInvitation(
       organizationId,
       invitationId,
     );
   }
 
-  rejectInvitation(organizationId: string, invitationId: string) {
+  async rejectInvitation(organizationId: string, invitationId: string) {
+    await this.ensureAuthenticated();
     return this.client.authentication.RejectInvitation(
       organizationId,
       invitationId,
     );
   }
 
-  cancelInvitation(organizationId: string, invitationId: string) {
+  async cancelInvitation(organizationId: string, invitationId: string) {
+    await this.ensureAuthenticated();
     return this.client.authentication.CancelInvitation(
       organizationId,
       invitationId,
@@ -213,7 +288,8 @@ export class Auth {
    * User
    * ========================================================================== */
 
-  me() {
+  async me() {
+    await this.ensureAuthenticated();
     return this.client.authentication.Me();
   }
 }
