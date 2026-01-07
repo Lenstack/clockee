@@ -1,9 +1,9 @@
 import Client, {
-  Local,
-  Environment,
-  PreviewEnv,
   BaseURL,
   dto,
+  Environment,
+  Local,
+  PreviewEnv,
 } from "@/generated/client";
 
 interface ServerOptions {
