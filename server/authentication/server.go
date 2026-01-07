@@ -671,16 +671,7 @@ WHERE id = $8`,
 		return nil, errors.New("failed to cache session: " + err.Error())
 	}
 
-	refreshCookie, err := cookieManager.SetCookie(shared.CookieSecure{
-		Name:     "refresh_token",
-		Value:    refreshToken,
-		Domain:   "localhost",
-		Path:     "/",
-		Expires:  time.Now().Add(shared.JWTRefreshTTL),
-		Secure:   true,
-		HttpOnly: true,
-		SameSite: http.SameSiteStrictMode,
-	})
+	refreshCookie, err := cookieManager.SetCookie(shared.DefaultCookie("refresh_token", refreshToken, time.Now().Add(shared.JWTRefreshTTL)))
 	if err != nil {
 		return nil, err
 	}
@@ -1070,16 +1061,7 @@ VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
 		return nil, errors.New("failed to commit transaction: " + err.Error())
 	}
 
-	refreshCookie, err := cookieManager.SetCookie(shared.CookieSecure{
-		Name:     "refresh_token",
-		Value:    refreshToken,
-		Domain:   "localhost",
-		Path:     "/",
-		Expires:  time.Now().Add(shared.JWTRefreshTTL),
-		Secure:   true,
-		HttpOnly: true,
-		SameSite: http.SameSiteStrictMode,
-	})
+	refreshCookie, err := cookieManager.SetCookie(shared.DefaultCookie("refresh_token", refreshToken, time.Now().Add(shared.JWTRefreshTTL)))
 	if err != nil {
 		return nil, err
 	}
@@ -1216,16 +1198,7 @@ VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
 		return nil, errors.New("failed to commit transaction: " + err.Error())
 	}
 
-	refreshCookie, err := cookieManager.SetCookie(shared.CookieSecure{
-		Name:     "refresh_token",
-		Value:    refreshToken,
-		Domain:   "localhost",
-		Path:     "/",
-		Expires:  time.Now().Add(shared.JWTRefreshTTL),
-		Secure:   true,
-		HttpOnly: true,
-		SameSite: http.SameSiteStrictMode,
-	})
+	refreshCookie, err := cookieManager.SetCookie(shared.DefaultCookie("refresh_token", refreshToken, time.Now().Add(shared.JWTRefreshTTL)))
 	if err != nil {
 		return nil, err
 	}
