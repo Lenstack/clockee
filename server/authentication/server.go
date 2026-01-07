@@ -336,15 +336,41 @@ VALUES ($1, $2, 'login_success', $3, $4, $5, $6)`,
 		rlog.Error("failed to publish sign-in notification", "error", err)
 	}
 
-	refreshCookie, err := cookieManager.SetCookie(shared.DefaultCookie("refresh_token", refreshToken, time.Now().Add(shared.JWTRefreshTTL)))
+	sessionCookies, err := cookieManager.SetCookies([]shared.CookieSecure{
+		{
+			Name:     "refresh_token",
+			Value:    refreshToken,
+			Path:     "/refresh",
+			Secure:   false, // localhost http
+			HttpOnly: true,
+			SameSite: http.SameSiteStrictMode,
+			Expires:  time.Now().Add(shared.JWTRefreshTTL),
+		},
+		{
+			Name:     "access_token",
+			Value:    accessToken,
+			Path:     "/",
+			Secure:   false,
+			HttpOnly: true,
+			SameSite: http.SameSiteLaxMode,
+			Expires:  time.Now().Add(shared.JWTAccessTTL),
+		},
+		{
+			Name:     "csrf_token",
+			Value:    uuid.NewString(),
+			Path:     "/",
+			Secure:   false,
+			HttpOnly: false,
+			SameSite: http.SameSiteStrictMode,
+			Expires:  time.Now().Add(15 * time.Minute),
+		},
+	})
 	if err != nil {
 		return nil, err
 	}
 
 	return &dto.SignInResponse{
-		AccessToken:  accessToken,
-		RefreshToken: refreshCookie,
-		ExpiresAt:    time.Now().Add(15 * time.Minute).Unix(),
+		Session: sessionCookies,
 	}, nil
 }
 
