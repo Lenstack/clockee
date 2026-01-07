@@ -60,7 +60,7 @@ export async function signInMagicLinkAction(
 
 export async function isAuthenticatedAction() {
   const auth = await getAuth();
-  return auth.isAuthenticated();
+  return await auth.isAuthenticated();
 }
 
 /* ============================================================================
