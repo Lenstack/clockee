@@ -175,7 +175,7 @@ func (cm *CookieManager) DeleteCookies(cs []CookieSecure) []string {
 func (cm *CookieManager) DeleteCookiesFromNames(cs []string) []string {
 	var cookies []string
 	for _, name := range cs {
-		headerVal := cm.DeleteCookie(CookieSecure{Name: name})
+		headerVal := cm.DeleteCookie(CookieSecure{Name: name, Value: "", Path: "/", Domain: "", MaxAge: -1, Secure: true, HttpOnly: true, SameSite: http.SameSiteLaxMode})
 		cookies = append(cookies, headerVal)
 	}
 	return cookies
