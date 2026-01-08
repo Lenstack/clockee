@@ -90,7 +90,7 @@ func AuthenticationHandler(ctx context.Context, req *AuthenticationHandlerReques
 	return auth.UID(token.Subject()), nil
 }
 
-//encore:api public method=POST path=/sign_up
+//encore:api public method=POST path=/auth/sign_up
 func SignUp(ctx context.Context, req *dto.SignUpRequest) (*dto.SignUpResponse, error) {
 	// Validate request
 	if err := shared.ValidateStruct(req); err != nil {
@@ -177,7 +177,7 @@ VALUES ($1, $2, $3, $4, $5, $6)`,
 	}, nil
 }
 
-//encore:api public method=POST path=/sign_in
+//encore:api public method=POST path=/auth/sign_in
 func SignIn(ctx context.Context, req *dto.SignInRequest) (*dto.SignInResponse, error) {
 	// Validate the request body
 	if err := shared.ValidateStruct(req); err != nil {
@@ -353,7 +353,7 @@ VALUES ($1, $2, 'login_success', $3, $4, $5, $6)`,
 		{
 			Name:     "refresh_token",
 			Value:    refreshToken,
-			Path:     "/refresh_token",
+			Path:     "/auth",
 			Secure:   false, // localhost http
 			HttpOnly: true,
 			SameSite: http.SameSiteStrictMode,
@@ -387,16 +387,33 @@ VALUES ($1, $2, 'login_success', $3, $4, $5, $6)`,
 	}, nil
 }
 
-//encore:api auth method=POST path=/sign_out
+//encore:api auth method=POST path=/auth/sign_out
 func SignOut(ctx context.Context, req *dto.SignOutRequest) (*dto.SignOutResponse, error) {
 
+	// Extract request from context
+	request := encore.CurrentRequest()
+	httpReq := &http.Request{Header: request.Headers}
+
+	fmt.Printf("cookies %v\n", httpReq.Cookies())
+
+	// Extract refresh token cookie from request
+	refreshTokenCookie, err := httpReq.Cookie("refresh_token")
+	if err != nil {
+		return nil, errors.New("refresh_token cookie missing")
+	}
+
+	accessTokenCookie, err := httpReq.Cookie("access_token")
+	if err != nil {
+		return nil, errors.New("access_token cookie missing")
+	}
+
 	// Decode refresh token from cookie
-	cookieRefreshTokenDecoded, err := cookieManager.ReadCookie(req.RefreshToken)
+	cookieRefreshTokenDecoded, err := cookieManager.ReadCookie(refreshTokenCookie)
 	if err != nil {
 		return nil, errors.New("invalid refresh token: " + err.Error())
 	}
 	// Decode access token from cookie
-	cookieAccessTokenDecoded, err := cookieManager.ReadCookie(req.AccessToken)
+	cookieAccessTokenDecoded, err := cookieManager.ReadCookie(accessTokenCookie)
 	if err != nil {
 		return nil, errors.New("invalid access token: " + err.Error())
 	}
@@ -456,7 +473,7 @@ DELETE FROM sessions WHERE access_token_jti = $1 OR refresh_token_hash = $2`,
 	}, nil
 }
 
-//encore:api auth method=GET path=/me
+//encore:api auth method=GET path=/auth/me
 func Me(ctx context.Context) (*dto.MeResponse, error) {
 	userID, _ := auth.UserID()
 	if userID == "" {
@@ -607,7 +624,7 @@ ORDER BY s.created_at DESC LIMIT 1
 	}, nil
 }
 
-//encore:api public method=POST path=/refresh_token
+//encore:api public method=POST path=/auth/refresh_token
 func RefreshToken(ctx context.Context, req *dto.RefreshTokenRequest) (*dto.RefreshTokenResponse, error) {
 	// Extract user agent and IP address from request headers
 	ua := encore.CurrentRequest().Headers.Get("User-Agent")
@@ -740,7 +757,7 @@ WHERE id = $8`,
 	}, nil
 }
 
-//encore:api public method=POST path=/forget-password
+//encore:api public method=POST path=/auth/forget-password
 func ForgetPassword(ctx context.Context, req *dto.ForgetPasswordRequest) (*dto.ForgetPasswordResponse, error) {
 	if err := shared.ValidateStruct(req); err != nil {
 		return nil, errors.New("invalid request: " + err.Error())
@@ -804,7 +821,7 @@ VALUES ($1, $2, $3, $4, $5, $6)`,
 	}, nil
 }
 
-//encore:api public method=POST path=/reset-password
+//encore:api public method=POST path=/auth/reset-password
 func ResetPassword(ctx context.Context, req *dto.ResetPasswordRequest) (*dto.ResetPasswordResponse, error) {
 	if err := shared.ValidateStruct(req); err != nil {
 		return nil, errors.New("invalid request: " + err.Error())
@@ -878,7 +895,7 @@ VALUES ($1, $2, 'password_changed', $3)`,
 	}, nil
 }
 
-//encore:api auth method=POST path=/change-password
+//encore:api auth method=POST path=/auth/change-password
 func ChangePassword(ctx context.Context, req *dto.ChangePasswordRequest) (*dto.ChangePasswordResponse, error) {
 	if err := shared.ValidateStruct(req); err != nil {
 		return nil, errors.New("invalid request: " + err.Error())
@@ -933,7 +950,7 @@ VALUES ($1, $2, 'password_changed', $3)`,
 	}, nil
 }
 
-//encore:api public method=POST path=/sign_in/magic-link
+//encore:api public method=POST path=/auth/sign_in/magic-link
 func SignInMagicLink(ctx context.Context, req *dto.SignInMagicLinkRequest) (*dto.SignInMagicLinkResponse, error) {
 	if err := shared.ValidateStruct(req); err != nil {
 		return nil, err
@@ -991,7 +1008,7 @@ VALUES ($1, $2, $3, $4, $5, $6)`,
 	}, nil
 }
 
-//encore:api public method=POST path=/magic-link/verify
+//encore:api public method=POST path=/auth/magic-link/verify
 func MagicLinkVerify(ctx context.Context, req *dto.MagicLinkVerifyRequest) (*dto.MagicLinkVerifyResponse, error) {
 	if err := shared.ValidateStruct(req); err != nil {
 		return nil, err
@@ -1156,7 +1173,7 @@ VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
 	}, nil
 }
 
-//encore:api public method=POST path=/sign_in/social
+//encore:api public method=POST path=/auth/sign_in/social
 func SignInSocial(ctx context.Context, req *dto.SignInSocialRequest) (*dto.SignInSocialResponse, error) {
 	if err := shared.ValidateStruct(req); err != nil {
 		return nil, err
@@ -1172,7 +1189,7 @@ func SignInSocial(ctx context.Context, req *dto.SignInSocialRequest) (*dto.SignI
 	}, nil
 }
 
-//encore:api public method=GET path=/sign_in/social/callback/:provider
+//encore:api public method=GET path=/auth/sign_in/social/callback/:provider
 func SignInSocialCallback(ctx context.Context, provider string, req *dto.SignInSocialCallbackRequest) (*dto.SignInSocialCallbackResponse, error) {
 	if err := shared.ValidateStruct(req); err != nil {
 		return nil, err
@@ -1319,7 +1336,7 @@ VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
 	}, nil
 }
 
-//encore:api auth method=GET path=/organizations
+//encore:api auth method=GET path=/auth/organizations
 func GetOrganizations(ctx context.Context) (*dto.GetOrganizationsResponse, error) {
 	userID, _ := auth.UserID()
 	if userID == "" {
@@ -1356,7 +1373,7 @@ WHERE m.user_id = $1 AND o.deleted_at IS NULL`, userID)
 	}, nil
 }
 
-//encore:api auth method=GET path=/organizations/:organizationId
+//encore:api auth method=GET path=/auth/organizations/:organizationId
 func GetOrganization(ctx context.Context, organizationId string) (*dto.GetOrganizationResponse, error) {
 	userID, _ := auth.UserID()
 	if userID == "" {
@@ -1396,7 +1413,7 @@ FROM organizations WHERE id = $1 AND deleted_at IS NULL`, organizationId).Scan(
 	}, nil
 }
 
-//encore:api auth method=POST path=/organizations
+//encore:api auth method=POST path=/auth/organizations
 func CreateOrganization(ctx context.Context, req *dto.CreateOrganizationRequest) (*dto.CreateOrganizationResponse, error) {
 	if err := shared.ValidateStruct(req); err != nil {
 		return nil, err
@@ -1450,7 +1467,7 @@ VALUES ($1, $2, $3, $4, $5, $6)`,
 	}, nil
 }
 
-//encore:api auth method=PUT path=/organizations/:organizationId
+//encore:api auth method=PUT path=/auth/organizations/:organizationId
 func UpdateOrganization(ctx context.Context, organizationId string, req *dto.UpdateOrganizationRequest) (*dto.UpdateOrganizationResponse, error) {
 	if err := shared.ValidateStruct(req); err != nil {
 		return nil, err
@@ -1505,7 +1522,7 @@ WHERE id = $12`,
 	}, nil
 }
 
-//encore:api auth method=DELETE path=/organizations/:organizationId
+//encore:api auth method=DELETE path=/auth/organizations/:organizationId
 func DeleteOrganization(ctx context.Context, organizationId string) (*dto.DeleteOrganizationResponse, error) {
 	userID, _ := auth.UserID()
 	if userID == "" {
@@ -1542,7 +1559,7 @@ SELECT role FROM members WHERE user_id = $1 AND organization_id = $2`,
 	}, nil
 }
 
-//encore:api auth method=GET path=/organizations/:organizationId/invitations
+//encore:api auth method=GET path=/auth/organizations/:organizationId/invitations
 func GetInvitations(ctx context.Context, organizationId string) (*dto.GetInvitationsResponse, error) {
 	userID, _ := auth.UserID()
 	if userID == "" {
@@ -1584,7 +1601,7 @@ FROM invitations WHERE organization_id = $1 AND deleted_at IS NULL`, organizatio
 	}, nil
 }
 
-//encore:api auth method=POST path=/organizations/:organizationId/invitations
+//encore:api auth method=POST path=/auth/organizations/:organizationId/invitations
 func CreateInvitation(ctx context.Context, organizationId string, req *dto.CreateInvitationRequest) (*dto.CreateInvitationResponse, error) {
 	if err := shared.ValidateStruct(req); err != nil {
 		return nil, err
@@ -1654,7 +1671,7 @@ VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
 	}, nil
 }
 
-//encore:api auth method=POST path=/organizations/:organizationId/invitations/:invitationId/accept
+//encore:api auth method=POST path=/auth/organizations/:organizationId/invitations/:invitationId/accept
 func AcceptInvitation(ctx context.Context, organizationId string, invitationId string) (*dto.AcceptInvitationResponse, error) {
 	userID, _ := auth.UserID()
 	if userID == "" {
@@ -1724,7 +1741,7 @@ VALUES ($1, $2, $3, $4, $5, $6)`,
 	}, nil
 }
 
-//encore:api auth method=POST path=/organizations/:organizationId/invitations/:invitationId/cancel
+//encore:api auth method=POST path=/auth/organizations/:organizationId/invitations/:invitationId/cancel
 func CancelInvitation(ctx context.Context, organizationId string, invitationId string) (*dto.CancelInvitationResponse, error) {
 	userID, _ := auth.UserID()
 	if userID == "" {
@@ -1776,7 +1793,7 @@ UPDATE invitations SET status = 'cancelled', updated_at = $1 WHERE id = $2`,
 	}, nil
 }
 
-//encore:api auth method=POST path=/organizations/:organizationId/invitations/:invitationId/reject
+//encore:api auth method=POST path=/auth/organizations/:organizationId/invitations/:invitationId/reject
 func RejectInvitation(ctx context.Context, organizationId string, invitationId string) (*dto.RejectInvitationResponse, error) {
 	userID, _ := auth.UserID()
 	if userID == "" {
@@ -1828,7 +1845,7 @@ UPDATE invitations SET status = 'declined', updated_at = $1 WHERE id = $2`,
 	}, nil
 }
 
-//encore:api auth method=GET path=/organizations/:organizationId/members
+//encore:api auth method=GET path=/auth/organizations/:organizationId/members
 func GetMembers(ctx context.Context, organizationId string) (*dto.GetMembersResponse, error) {
 	userID, _ := auth.UserID()
 	if userID == "" {
@@ -1871,7 +1888,7 @@ WHERE m.organization_id = $1 AND m.deleted_at IS NULL`, organizationId)
 	}, nil
 }
 
-//encore:api auth method=DELETE path=/organizations/:organizationId/members/:memberId
+//encore:api auth method=DELETE path=/auth/organizations/:organizationId/members/:memberId
 func DeleteMember(ctx context.Context, organizationId string, memberId string) (*dto.DeleteMemberResponse, error) {
 	userID, _ := auth.UserID()
 	if userID == "" {
@@ -1921,7 +1938,7 @@ SELECT user_id FROM members WHERE id = $1 AND organization_id = $2 AND deleted_a
 	}, nil
 }
 
-//encore:api auth method=PATCH path=/organizations/:organizationId/members/:memberId/role
+//encore:api auth method=PATCH path=/auth/organizations/:organizationId/members/:memberId/role
 func UpdateMemberRole(ctx context.Context, organizationId string, memberId string, req *dto.UpdateMemberRoleRequest) (*dto.UpdateMemberRoleResponse, error) {
 	if err := shared.ValidateStruct(req); err != nil {
 		return nil, err
@@ -1975,7 +1992,7 @@ UPDATE members SET role = $1, updated_at = $2 WHERE id = $3`,
 	}, nil
 }
 
-//encore:api auth method=POST path=/switch-organization
+//encore:api auth method=POST path=/auth/switch-organization
 func SwitchOrganization(ctx context.Context, req *dto.SwitchOrganizationRequest) (*dto.SwitchOrganizationResponse, error) {
 	if err := shared.ValidateStruct(req); err != nil {
 		return nil, errors.New("invalid request: " + err.Error())
@@ -2006,7 +2023,7 @@ UPDATE sessions SET active_organization_id = $1, updated_at = $2 WHERE user_id =
 	}, nil
 }
 
-//encore:api public method=POST path=/send-email-verification
+//encore:api public method=POST path=/auth/send-email-verification
 func SendEmailVerification(ctx context.Context, req *dto.SendEmailVerificationRequest) (*dto.SendEmailVerificationResponse, error) {
 	if err := shared.ValidateStruct(req); err != nil {
 		return nil, errors.New("invalid request: " + err.Error())
@@ -2075,7 +2092,7 @@ VALUES ($1, $2, $3, $4, $5, $6)`,
 	}, nil
 }
 
-//encore:api public method=POST path=/verify-email
+//encore:api public method=POST path=/auth/verify-email
 func VerifyEmail(ctx context.Context, req *dto.VerifyEmailRequest) (*dto.VerifyEmailResponse, error) {
 	if err := shared.ValidateStruct(req); err != nil {
 		return nil, errors.New("invalid request: " + err.Error())
@@ -2118,7 +2135,7 @@ UPDATE users SET email_verified = true, updated_at = $1 WHERE email = $2`,
 	}, nil
 }
 
-//encore:api auth method=GET path=/sessions
+//encore:api auth method=GET path=/auth/sessions
 func GetSessions(ctx context.Context) (*dto.GetSessionsResponse, error) {
 	userID, _ := auth.UserID()
 	if userID == "" {
@@ -2147,7 +2164,7 @@ FROM sessions WHERE user_id = $1 AND deleted_at IS NULL`, userID)
 	}, nil
 }
 
-//encore:api auth method=DELETE path=/sessions/:sessionId
+//encore:api auth method=DELETE path=/auth/sessions/:sessionId
 func DeleteSession(ctx context.Context, sessionId string) (*dto.DeleteSessionResponse, error) {
 	userID, _ := auth.UserID()
 	if userID == "" {
@@ -2189,7 +2206,7 @@ SELECT access_token_jti, refresh_token_hash FROM sessions WHERE id = $1`, sessio
 	}, nil
 }
 
-//encore:api auth method=POST path=/two-factor/enable
+//encore:api auth method=POST path=/auth/two-factor/enable
 func EnableTwoFactor(ctx context.Context, req *dto.EnableTwoFactorRequest) (*dto.EnableTwoFactorResponse, error) {
 	if err := shared.ValidateStruct(req); err != nil {
 		return nil, errors.New("invalid request: " + err.Error())
@@ -2252,7 +2269,7 @@ VALUES ($1, $2, $3, $4, $5, $6)`,
 	}, nil
 }
 
-//encore:api auth method=POST path=/two-factor/disable
+//encore:api auth method=POST path=/auth/two-factor/disable
 func DisableTwoFactor(ctx context.Context) (*dto.DisableTwoFactorResponse, error) {
 	userID, _ := auth.UserID()
 	if userID == "" {
@@ -2288,7 +2305,7 @@ func DisableTwoFactor(ctx context.Context) (*dto.DisableTwoFactorResponse, error
 	}, nil
 }
 
-//encore:api auth method=POST path=/two-factor/verify
+//encore:api auth method=POST path=/auth/two-factor/verify
 func VerifyTwoFactor(ctx context.Context, req *dto.VerifyTwoFactorRequest) (*dto.VerifyTwoFactorResponse, error) {
 	if err := shared.ValidateStruct(req); err != nil {
 		return nil, errors.New("invalid request: " + err.Error())
@@ -2334,7 +2351,7 @@ UPDATE two_factor SET backup_codes = $1, updated_at = $2 WHERE id = $3`,
 	}, nil
 }
 
-//encore:api auth method=POST path=/two-factor/backup-codes
+//encore:api auth method=POST path=/auth/two-factor/backup-codes
 func GenerateBackupCodes(ctx context.Context) (*dto.GenerateBackupCodesResponse, error) {
 	userID, _ := auth.UserID()
 	if userID == "" {
