@@ -723,7 +723,7 @@ WHERE id = $8`,
 		{
 			Name:     "refresh_token",
 			Value:    refreshToken,
-			Path:     "/refresh_token",
+			Path:     "/auth",
 			Secure:   false, // localhost http
 			HttpOnly: true,
 			SameSite: http.SameSiteStrictMode,
@@ -1139,7 +1139,7 @@ VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
 		{
 			Name:     "refresh_token",
 			Value:    refreshToken,
-			Path:     "/refresh_token",
+			Path:     "/auth",
 			Secure:   false, // localhost http
 			HttpOnly: true,
 			SameSite: http.SameSiteStrictMode,
@@ -1302,7 +1302,7 @@ VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
 		{
 			Name:     "refresh_token",
 			Value:    refreshToken,
-			Path:     "/refresh_token",
+			Path:     "/auth",
 			Secure:   false, // localhost http
 			HttpOnly: true,
 			SameSite: http.SameSiteStrictMode,
