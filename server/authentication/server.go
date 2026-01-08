@@ -394,8 +394,6 @@ func SignOut(ctx context.Context, req *dto.SignOutRequest) (*dto.SignOutResponse
 	request := encore.CurrentRequest()
 	httpReq := &http.Request{Header: request.Headers}
 
-	fmt.Printf("cookies %v\n", httpReq.Cookies())
-
 	// Extract refresh token cookie from request
 	refreshTokenCookie, err := httpReq.Cookie("refresh_token")
 	if err != nil {
