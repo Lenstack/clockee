@@ -172,6 +172,15 @@ func (cm *CookieManager) DeleteCookies(cs []CookieSecure) []string {
 	return cookies
 }
 
+func (cm *CookieManager) DeleteCookiesFromNames(cs []string) []string {
+	var cookies []string
+	for _, name := range cs {
+		headerVal := cm.DeleteCookie(CookieSecure{Name: name})
+		cookies = append(cookies, headerVal)
+	}
+	return cookies
+}
+
 func DefaultCookie(name, value string, expires time.Time) CookieSecure {
 	return CookieSecure{
 		Name:     name,

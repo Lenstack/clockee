@@ -467,6 +467,10 @@ DELETE FROM sessions WHERE access_token_jti = $1 OR refresh_token_hash = $2`,
 	if err != nil {
 		return nil, errors.New("failed to delete session: " + err.Error())
 	}
+
+	// Delete cookies
+	cookieManager.DeleteCookiesFromNames([]string{"access_token", "refresh_token", "csrf_token"})
+
 	return &dto.SignOutResponse{
 		Code:    200,
 		Message: "sign out has been successful",
