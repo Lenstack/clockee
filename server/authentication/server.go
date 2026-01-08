@@ -44,11 +44,11 @@ var (
 )
 
 var (
-	databaseManager = sqldb.NewDatabase("clockee", sqldb.DatabaseConfig{Migrations: "./migrations"})
-	cacheManager    = cache.NewCluster("cache-sessions", cache.ClusterConfig{EvictionPolicy: cache.AllKeysLRU})
-	oauthManager    = shared.NewOAuthClient(shared.OAuthWithProviders(*googleOAuthProvider, *discordOAuthProvider))
-	jwtManager      = shared.NewJWTClient(shared.JWTWithSigningPrivateKeyPEM(secrets.SigningPrivPEM), shared.JWTWithIssuer(secrets.Issuer), shared.JWTWithAudience(secrets.Audience), shared.JWTWithSigningKid(secrets.SigningKid))
-	cookieManager   = shared.NewCookieManager()
+	databaseManager  = sqldb.NewDatabase("clockee", sqldb.DatabaseConfig{Migrations: "./migrations"})
+	cacheManager     = cache.NewCluster("cache-sessions", cache.ClusterConfig{EvictionPolicy: cache.AllKeysLRU})
+	oauthManager     = shared.NewOAuthClient(shared.OAuthWithProviders(*googleOAuthProvider, *discordOAuthProvider))
+	jwtManager       = shared.NewJWTClient(shared.JWTWithSigningPrivateKeyPEM(secrets.SigningPrivPEM), shared.JWTWithIssuer(secrets.Issuer), shared.JWTWithAudience(secrets.Audience), shared.JWTWithSigningKid(secrets.SigningKid))
+	cookieManager, _ = shared.NewCookieManager()
 )
 
 var (
@@ -469,7 +469,7 @@ DELETE FROM sessions WHERE access_token_jti = $1 OR refresh_token_hash = $2`,
 	}
 
 	// Delete cookies
-	sessionCookies := cookieManager.DeleteCookiesFromNames([]string{"access_token", "refresh_token", "csrf_token"})
+	sessionCookies := cookieManager.DeleteCookiesByNames([]string{"access_token", "refresh_token", "csrf_token"})
 
 	return &dto.SignOutResponse{
 		Code:    200,
