@@ -48,7 +48,7 @@ var (
 	cacheManager    = cache.NewCluster("cache-sessions", cache.ClusterConfig{EvictionPolicy: cache.AllKeysLRU})
 	oauthManager    = shared.NewOAuthClient(shared.OAuthWithProviders(*googleOAuthProvider, *discordOAuthProvider))
 	jwtManager      = shared.NewJWTClient(shared.JWTWithSigningPrivateKeyPEM(secrets.SigningPrivPEM), shared.JWTWithIssuer(secrets.Issuer), shared.JWTWithAudience(secrets.Audience), shared.JWTWithSigningKid(secrets.SigningKid))
-	cookieManager   = shared.NewCookieManager(shared.CMWithDefaultConfig())
+	cookieManager   = shared.NewCookieManager()
 )
 
 var (
@@ -353,7 +353,7 @@ VALUES ($1, $2, 'login_success', $3, $4, $5, $6)`,
 		{
 			Name:     "refresh_token",
 			Value:    refreshToken,
-			Path:     "/auth",
+			Path:     "/",
 			Secure:   false, // localhost http
 			HttpOnly: true,
 			SameSite: http.SameSiteStrictMode,
@@ -728,7 +728,7 @@ WHERE id = $8`,
 		{
 			Name:     "refresh_token",
 			Value:    refreshToken,
-			Path:     "/auth",
+			Path:     "/",
 			Secure:   false, // localhost http
 			HttpOnly: true,
 			SameSite: http.SameSiteStrictMode,
@@ -1144,7 +1144,7 @@ VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
 		{
 			Name:     "refresh_token",
 			Value:    refreshToken,
-			Path:     "/auth",
+			Path:     "/",
 			Secure:   false, // localhost http
 			HttpOnly: true,
 			SameSite: http.SameSiteStrictMode,
@@ -1307,7 +1307,7 @@ VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
 		{
 			Name:     "refresh_token",
 			Value:    refreshToken,
-			Path:     "/auth",
+			Path:     "/",
 			Secure:   false, // localhost http
 			HttpOnly: true,
 			SameSite: http.SameSiteStrictMode,
