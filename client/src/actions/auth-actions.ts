@@ -14,94 +14,55 @@ const getAuth = (accessToken = "") => {
  * Token Helpers
  * ========================================================================== */
 
-async function saveTokens(access_token: string, refresh_token: string) {
-  const cookieStore = await cookies();
-
-  cookieStore.set("access_token", access_token, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
-    path: "/",
-  });
-
-  cookieStore.set("refresh_token", refresh_token, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
-    path: "/",
-    maxAge: 60 * 60 * 24 * 30, // 30 days – adjust to match your backend
-  });
-}
-
-async function clearTokens() {
-  const cookieStore = await cookies();
-  cookieStore.delete("access_token");
-  cookieStore.delete("refresh_token");
-}
-
 /* ============================================================================
- * Auto Refresh Tokens
+ * Token Refresh Helper
  * ========================================================================== */
 
-export async function withTokenRefresh<T>(
-  callback: (auth: ReturnType<typeof getAuth>) => Promise<T>,
+async function withTokenRefresh<T>(
+  callback: (auth: ReturnType<typeof Auth>) => Promise<T>,
 ): Promise<T> {
   const cookieStore = await cookies();
-  let accessToken = cookieStore.get("access_token")?.value ?? "";
-  const refreshToken = cookieStore.get("refresh_token")?.value;
+  const accessToken = cookieStore.get("access_token")?.value;
 
-  // If no refresh token, user is not logged in → redirect to sign in
-  if (!refreshToken) {
-    redirect(PUBLIC_ROUTES.SIGN_IN);
+  if (!accessToken) {
+    throw new Error("No access token found");
   }
 
-  const execute = async (token: string) => {
-    const auth = getAuth(token);
-    return callback(auth);
-  };
+  const auth = getAuth(accessToken);
 
-  // Initial attempt with current access token
-  let result = await execute(accessToken);
+  try {
+    // Try the request with current token
+    return await callback(auth);
+  } catch (error: any) {
+    // If 401, try to refresh token and retry once
+    if (error?.response?.status === 401 || error?.code === 401) {
+      const refreshToken = cookieStore.get("refresh_token")?.value;
 
-  // Detect 401 (adjust if your API uses a different code/field)
-  const isUnauthorized = (res: any): boolean =>
-    res && typeof res === "object" && "code" in res && res.code === 401;
+      if (!refreshToken) {
+        throw new Error("No refresh token available for renewal");
+      }
 
-  if (isUnauthorized(result)) {
-    try {
-      // Refresh token request (no access token in header)
+      // Refresh the token
       const refreshAuth = getAuth();
-      const refreshResponse = await refreshAuth.authentication.RefreshToken({
+      const response = await refreshAuth.authentication.RefreshToken({
         refresh_token: refreshToken,
       });
 
-      if (refreshResponse.code === 200) {
-        const { access_token, refresh_token } = refreshResponse;
-        const newRefreshToken = refresh_token ?? refreshToken; // use new one if rotated
+      if (response.code === 200) {
+        const { access_token, refresh_token } = response;
+        const newCookieStore = await cookies();
+        newCookieStore.set("access_token", access_token);
+        newCookieStore.set("refresh_token", refresh_token);
 
-        await saveTokens(access_token, newRefreshToken);
-
-        // Retry original request
-        result = await execute(access_token);
-      } else {
-        // Refresh failed → logout
-        await clearTokens();
-        redirect(PUBLIC_ROUTES.SIGN_IN);
+        // Retry with new token
+        const newAuth = getAuth(access_token);
+        return await callback(newAuth);
       }
-    } catch (error) {
-      console.error("Token refresh failed:", error);
-      await clearTokens();
-      redirect(PUBLIC_ROUTES.SIGN_IN);
     }
 
-    // If still unauthorized after refresh → logout
-    if (isUnauthorized(result)) {
-      await clearTokens();
-      redirect(PUBLIC_ROUTES.SIGN_IN);
-    }
+    // If refresh failed or other error, throw original error
+    throw error;
   }
-
-  return result;
 }
 
 /* ============================================================================
@@ -113,7 +74,9 @@ export async function signInAction(params: dto.SignInRequest) {
   const response = await auth.authentication.SignIn(params);
   if (response.code === 200) {
     const { access_token, refresh_token } = response;
-    await saveTokens(access_token, refresh_token);
+    const cookieStore = await cookies();
+    cookieStore.set("access_token", access_token);
+    cookieStore.set("refresh_token", refresh_token);
   }
   return response;
 }
@@ -144,7 +107,9 @@ export async function signOutAction() {
   } catch (error) {
     console.error("Error during sign out:", error);
   } finally {
-    await clearTokens();
+    const cookieStore = await cookies();
+    cookieStore.delete("access_token");
+    cookieStore.delete("refresh_token");
     redirect(PUBLIC_ROUTES.SIGN_IN);
   }
 }
@@ -156,7 +121,9 @@ export async function magicLinkVerifyAction(
   const response = await auth.authentication.MagicLinkVerify(params);
   if (response.code === 200) {
     const { access_token, refresh_token } = response;
-    await saveTokens(access_token, refresh_token);
+    const cookieStore = await cookies();
+    cookieStore.set("access_token", access_token);
+    cookieStore.set("refresh_token", refresh_token);
   }
   return response;
 }
@@ -177,7 +144,9 @@ export async function signInSocialCallbackAction(
   );
   if (response.code === 200) {
     const { access_token, refresh_token } = response;
-    await saveTokens(access_token, refresh_token);
+    const cookieStore = await cookies();
+    cookieStore.set("access_token", access_token);
+    cookieStore.set("refresh_token", refresh_token);
   }
   return response;
 }
