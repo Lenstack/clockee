@@ -50,8 +50,8 @@ var (
 )
 
 var (
-	Sessions    = cache.NewStringKeyspace[string](cacheManager, cache.KeyspaceConfig{KeyPattern: "sessions/:key", DefaultExpiry: cache.ExpireIn(30 * 24 * time.Hour)})
-	RevokedJTIs = cache.NewStringKeyspace[string](cacheManager, cache.KeyspaceConfig{KeyPattern: "revoked/:key", DefaultExpiry: cache.ExpireIn(30 * 24 * time.Hour)})
+	sessionsCache    = cache.NewStringKeyspace[string](cacheManager, cache.KeyspaceConfig{KeyPattern: "sessions/:key", DefaultExpiry: cache.ExpireIn(30 * 24 * time.Hour)})
+	revokedJTIsCache = cache.NewStringKeyspace[string](cacheManager, cache.KeyspaceConfig{KeyPattern: "revoked/:key", DefaultExpiry: cache.ExpireIn(30 * 24 * time.Hour)})
 )
 
 //encore:authhandler
@@ -65,7 +65,7 @@ func AuthenticationHandler(ctx context.Context, access_token string) (auth.UID, 
 		}
 	}
 	// Check if token JTI is revoked
-	if _, err := RevokedJTIs.Get(ctx, token.JwtID()); err == nil {
+	if _, err := revokedJTIsCache.Get(ctx, token.JwtID()); err == nil {
 		return "", &errs.Error{
 			Code:    errs.Unauthenticated,
 			Message: "unauthenticated",
@@ -298,7 +298,7 @@ UPDATE users SET failed_login_count = 0, locked_until = NULL, last_failed_login_
 		CreatedAt:             shared.Ptr(time.Now()),
 		UpdatedAt:             shared.Ptr(time.Now()),
 	}
-	err = Sessions.Set(ctx, sessionID, session.UserId)
+	err = sessionsCache.Set(ctx, sessionID, session.UserId)
 	if err != nil {
 		return nil, errors.New("failed to cache session: " + err.Error())
 	}
@@ -356,7 +356,7 @@ func SignOut(ctx context.Context, req *dto.SignOutRequest) (*dto.SignOutResponse
 		token, err := jwtManager.ValidateJWT(req.AccessToken, "access")
 		if err == nil {
 			jti := token.JwtID()
-			err = RevokedJTIs.Set(ctx, jti, userIDStr)
+			err = revokedJTIsCache.Set(ctx, jti, userIDStr)
 			if err != nil {
 				return nil, errors.New("failed to revoke access token: " + err.Error())
 			}
@@ -374,7 +374,7 @@ VALUES ($1, $2, $3, $4, $5, $6)`,
 		token, err := jwtManager.ValidateJWT(req.RefreshToken, "refresh")
 		if err == nil {
 			jti := token.JwtID()
-			err = RevokedJTIs.Set(ctx, jti, userIDStr)
+			err = revokedJTIsCache.Set(ctx, jti, userIDStr)
 			if err != nil {
 				return nil, errors.New("failed to revoke refresh token: " + err.Error())
 			}
@@ -495,7 +495,7 @@ ORDER BY s.created_at DESC LIMIT 1
 		}
 	}
 	if session.Id != "" {
-		err = Sessions.Set(ctx, session.Id, userIDStr)
+		err = sessionsCache.Set(ctx, session.Id, userIDStr)
 		if err != nil {
 			rlog.Error("failed to cache session", "session_id", session.Id, "error", err)
 		}
@@ -563,7 +563,7 @@ func RefreshToken(ctx context.Context, req *dto.RefreshTokenRequest) (*dto.Refre
 	if err != nil {
 		return nil, errors.New("invalid refresh token: " + err.Error())
 	}
-	if _, err := RevokedJTIs.Get(ctx, validatedToken.JwtID()); err == nil {
+	if _, err := revokedJTIsCache.Get(ctx, validatedToken.JwtID()); err == nil {
 		return nil, errors.New("refresh token is revoked")
 	}
 	userId := validatedToken.Subject()
@@ -628,7 +628,7 @@ WHERE id = $8`,
 	if err != nil {
 		return nil, errors.New("failed to update session: " + err.Error())
 	}
-	err = Sessions.Set(ctx, session.Id, userId)
+	err = sessionsCache.Set(ctx, session.Id, userId)
 	if err != nil {
 		return nil, errors.New("failed to cache session: " + err.Error())
 	}
@@ -1005,7 +1005,7 @@ VALUES ($1, $2, $3, $4, $5)`,
 		CreatedAt:             shared.Ptr(time.Now()),
 		UpdatedAt:             shared.Ptr(time.Now()),
 	}
-	err = Sessions.Set(ctx, sessionID, session.UserId)
+	err = sessionsCache.Set(ctx, sessionID, session.UserId)
 	if err != nil {
 		return nil, errors.New("failed to cache session: " + err.Error())
 	}
@@ -2015,11 +2015,11 @@ SELECT access_token_jti, refresh_token_hash FROM sessions WHERE id = $1`, sessio
 	if err != nil {
 		return nil, errors.New("failed to fetch tokens: " + err.Error())
 	}
-	err = RevokedJTIs.Set(ctx, accessTokenJti, string(userID))
+	err = revokedJTIsCache.Set(ctx, accessTokenJti, string(userID))
 	if err != nil {
 		return nil, errors.New("failed to revoke access token: " + err.Error())
 	}
-	err = RevokedJTIs.Set(ctx, refreshTokenHash, string(userID))
+	err = revokedJTIsCache.Set(ctx, refreshTokenHash, string(userID))
 	if err != nil {
 		return nil, errors.New("failed to revoke refresh token: " + err.Error())
 	}
