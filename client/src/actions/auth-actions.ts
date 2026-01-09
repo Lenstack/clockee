@@ -11,7 +11,9 @@ import { cookies } from "next/headers";
  * ========================================================================== */
 
 async function getAuth() {
-  return Auth;
+  const cookieStore = await cookies();
+  let accessToken = cookieStore.get("access_token")?.value;
+  return Auth(accessToken || "");
 }
 
 /* ============================================================================
@@ -20,7 +22,16 @@ async function getAuth() {
 
 export async function signInAction(params: dto.SignInRequest) {
   const auth = await getAuth();
-  return await auth.authentication.SignIn(params);
+  const response = await auth.authentication.SignIn(params);
+
+  if (response.code === 200) {
+    const { access_token, refresh_token } = response;
+    const cookieStore = await cookies();
+    cookieStore.set("access_token", access_token);
+    cookieStore.set("refresh_token", refresh_token);
+  }
+
+  return response;
 }
 
 export async function signUpAction(params: dto.SignUpRequest) {
@@ -34,7 +45,7 @@ export async function signOutAction(params: dto.SignOutRequest) {
   redirect(PUBLIC_ROUTES.SIGN_IN);
 }
 
-export async function MagicLinkVerifyAction(
+export async function magicLinkVerifyAction(
   params: dto.MagicLinkVerifyRequest,
 ) {
   const auth = await getAuth();
@@ -68,7 +79,8 @@ export async function isAuthenticatedAction() {
   if (!accessToken) return false;
 
   try {
-    await Auth.authentication.Me();
+    const auth = await getAuth();
+    await auth.authentication.Me();
     return true;
   } catch {
     return false;
