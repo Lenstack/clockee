@@ -48,28 +48,12 @@ export default class Client {
 
 
     /**
-     * @deprecated This constructor is deprecated, and you should move to using BaseURL with an Options object
-     */
-    constructor(target: string, token?: string)
-
-    /**
      * Creates a Client for calling the public and authenticated APIs of your Encore application.
      *
      * @param target  The target which the client should be configured to use. See Local and Environment for options.
      * @param options Options for the client
      */
-    constructor(target: BaseURL, options?: ClientOptions)
-    constructor(target: string | BaseURL = "prod", options?: string | ClientOptions) {
-
-        // Convert the old constructor parameters to a BaseURL object and a ClientOptions object
-        if (!target.startsWith("http://") && !target.startsWith("https://")) {
-            target = Environment(target)
-        }
-
-        if (typeof options === "string") {
-            options = { auth: options }
-        }
-
+    constructor(target: BaseURL, options?: ClientOptions) {
         this.target = target
         this.options = options ?? {}
         const base = new BaseClient(this.target, this.options)
@@ -112,15 +96,6 @@ export interface ClientOptions {
 
     /** Default RequestInit to be used for the client */
     requestInit?: Omit<RequestInit, "headers"> & { headers?: Record<string, string> }
-
-    /**
-     * Allows you to set the auth token to be used for each request
-     * either by passing in a static token string or by passing in a function
-     * which returns the auth token.
-     *
-     * These tokens will be sent as bearer tokens in the Authorization header.
-     */
-    auth?: string | AuthDataGenerator
 }
 
 export namespace agents {
@@ -161,6 +136,8 @@ export namespace agents {
 }
 
 export namespace authentication {
+    export interface AuthenticationHandlerRequest {
+    }
 
     export class ServiceClient {
         private baseClient: BaseClient
@@ -205,178 +182,178 @@ export namespace authentication {
 
         public async AcceptInvitation(organizationId: string, invitationId: string): Promise<dto.AcceptInvitationResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/organizations/${encodeURIComponent(organizationId)}/invitations/${encodeURIComponent(invitationId)}/accept`)
+            const resp = await this.baseClient.callTypedAPI("POST", `/auth/organizations/${encodeURIComponent(organizationId)}/invitations/${encodeURIComponent(invitationId)}/accept`)
             return await resp.json() as dto.AcceptInvitationResponse
         }
 
         public async CancelInvitation(organizationId: string, invitationId: string): Promise<dto.CancelInvitationResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/organizations/${encodeURIComponent(organizationId)}/invitations/${encodeURIComponent(invitationId)}/cancel`)
+            const resp = await this.baseClient.callTypedAPI("POST", `/auth/organizations/${encodeURIComponent(organizationId)}/invitations/${encodeURIComponent(invitationId)}/cancel`)
             return await resp.json() as dto.CancelInvitationResponse
         }
 
         public async ChangePassword(params: dto.ChangePasswordRequest): Promise<dto.ChangePasswordResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/change-password`, JSON.stringify(params))
+            const resp = await this.baseClient.callTypedAPI("POST", `/auth/change-password`, JSON.stringify(params))
             return await resp.json() as dto.ChangePasswordResponse
         }
 
         public async CreateInvitation(organizationId: string, params: dto.CreateInvitationRequest): Promise<dto.CreateInvitationResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/organizations/${encodeURIComponent(organizationId)}/invitations`, JSON.stringify(params))
+            const resp = await this.baseClient.callTypedAPI("POST", `/auth/organizations/${encodeURIComponent(organizationId)}/invitations`, JSON.stringify(params))
             return await resp.json() as dto.CreateInvitationResponse
         }
 
         public async CreateOrganization(params: dto.CreateOrganizationRequest): Promise<dto.CreateOrganizationResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/organizations`, JSON.stringify(params))
+            const resp = await this.baseClient.callTypedAPI("POST", `/auth/organizations`, JSON.stringify(params))
             return await resp.json() as dto.CreateOrganizationResponse
         }
 
         public async DeleteMember(organizationId: string, memberId: string): Promise<dto.DeleteMemberResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("DELETE", `/organizations/${encodeURIComponent(organizationId)}/members/${encodeURIComponent(memberId)}`)
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/auth/organizations/${encodeURIComponent(organizationId)}/members/${encodeURIComponent(memberId)}`)
             return await resp.json() as dto.DeleteMemberResponse
         }
 
         public async DeleteOrganization(organizationId: string): Promise<dto.DeleteOrganizationResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("DELETE", `/organizations/${encodeURIComponent(organizationId)}`)
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/auth/organizations/${encodeURIComponent(organizationId)}`)
             return await resp.json() as dto.DeleteOrganizationResponse
         }
 
         public async DeleteSession(sessionId: string): Promise<dto.DeleteSessionResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("DELETE", `/sessions/${encodeURIComponent(sessionId)}`)
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/auth/sessions/${encodeURIComponent(sessionId)}`)
             return await resp.json() as dto.DeleteSessionResponse
         }
 
         public async DisableTwoFactor(): Promise<dto.DisableTwoFactorResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/two-factor/disable`)
+            const resp = await this.baseClient.callTypedAPI("POST", `/auth/two-factor/disable`)
             return await resp.json() as dto.DisableTwoFactorResponse
         }
 
         public async EnableTwoFactor(params: dto.EnableTwoFactorRequest): Promise<dto.EnableTwoFactorResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/two-factor/enable`, JSON.stringify(params))
+            const resp = await this.baseClient.callTypedAPI("POST", `/auth/two-factor/enable`, JSON.stringify(params))
             return await resp.json() as dto.EnableTwoFactorResponse
         }
 
         public async ForgetPassword(params: dto.ForgetPasswordRequest): Promise<dto.ForgetPasswordResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/forget-password`, JSON.stringify(params))
+            const resp = await this.baseClient.callTypedAPI("POST", `/auth/forget-password`, JSON.stringify(params))
             return await resp.json() as dto.ForgetPasswordResponse
         }
 
         public async GenerateBackupCodes(): Promise<dto.GenerateBackupCodesResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/two-factor/backup-codes`)
+            const resp = await this.baseClient.callTypedAPI("POST", `/auth/two-factor/backup-codes`)
             return await resp.json() as dto.GenerateBackupCodesResponse
         }
 
         public async GetInvitations(organizationId: string): Promise<dto.GetInvitationsResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/organizations/${encodeURIComponent(organizationId)}/invitations`)
+            const resp = await this.baseClient.callTypedAPI("GET", `/auth/organizations/${encodeURIComponent(organizationId)}/invitations`)
             return await resp.json() as dto.GetInvitationsResponse
         }
 
         public async GetMembers(organizationId: string): Promise<dto.GetMembersResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/organizations/${encodeURIComponent(organizationId)}/members`)
+            const resp = await this.baseClient.callTypedAPI("GET", `/auth/organizations/${encodeURIComponent(organizationId)}/members`)
             return await resp.json() as dto.GetMembersResponse
         }
 
         public async GetOrganization(organizationId: string): Promise<dto.GetOrganizationResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/organizations/${encodeURIComponent(organizationId)}`)
+            const resp = await this.baseClient.callTypedAPI("GET", `/auth/organizations/${encodeURIComponent(organizationId)}`)
             return await resp.json() as dto.GetOrganizationResponse
         }
 
         public async GetOrganizations(): Promise<dto.GetOrganizationsResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/organizations`)
+            const resp = await this.baseClient.callTypedAPI("GET", `/auth/organizations`)
             return await resp.json() as dto.GetOrganizationsResponse
         }
 
         public async GetSessions(): Promise<dto.GetSessionsResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/sessions`)
+            const resp = await this.baseClient.callTypedAPI("GET", `/auth/sessions`)
             return await resp.json() as dto.GetSessionsResponse
         }
 
         public async MagicLinkVerify(params: dto.MagicLinkVerifyRequest): Promise<dto.MagicLinkVerifyResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/magic-link/verify`, JSON.stringify(params))
+            const resp = await this.baseClient.callTypedAPI("POST", `/auth/magic-link/verify`, JSON.stringify(params))
 
             //Populate the return object from the JSON body and received headers
             const rtn = await resp.json() as dto.MagicLinkVerifyResponse
             // Skip set-cookie header in browser context as browsers doesn't have access to read it
             if (!BROWSER) {
-                rtn.RefreshToken = mustBeSet("Header `set-cookie`", resp.headers.get("set-cookie"))
+                rtn.Session = mustBeSet("Header `set-cookie`", resp.headers.get("set-cookie"))
             }
             return rtn
         }
 
         public async Me(): Promise<dto.MeResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/me`)
+            const resp = await this.baseClient.callTypedAPI("GET", `/auth/me`)
             return await resp.json() as dto.MeResponse
         }
 
         public async RefreshToken(params: dto.RefreshTokenRequest): Promise<dto.RefreshTokenResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/refresh_token`)
+            const resp = await this.baseClient.callTypedAPI("POST", `/auth/refresh_token`)
 
             //Populate the return object from the JSON body and received headers
             const rtn = await resp.json() as dto.RefreshTokenResponse
             // Skip set-cookie header in browser context as browsers doesn't have access to read it
             if (!BROWSER) {
-                rtn.RefreshToken = mustBeSet("Header `set-cookie`", resp.headers.get("set-cookie"))
+                rtn.Session = mustBeSet("Header `set-cookie`", resp.headers.get("set-cookie"))
             }
             return rtn
         }
 
         public async RejectInvitation(organizationId: string, invitationId: string): Promise<dto.RejectInvitationResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/organizations/${encodeURIComponent(organizationId)}/invitations/${encodeURIComponent(invitationId)}/reject`)
+            const resp = await this.baseClient.callTypedAPI("POST", `/auth/organizations/${encodeURIComponent(organizationId)}/invitations/${encodeURIComponent(invitationId)}/reject`)
             return await resp.json() as dto.RejectInvitationResponse
         }
 
         public async ResetPassword(params: dto.ResetPasswordRequest): Promise<dto.ResetPasswordResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/reset-password`, JSON.stringify(params))
+            const resp = await this.baseClient.callTypedAPI("POST", `/auth/reset-password`, JSON.stringify(params))
             return await resp.json() as dto.ResetPasswordResponse
         }
 
         public async SendEmailVerification(params: dto.SendEmailVerificationRequest): Promise<dto.SendEmailVerificationResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/send-email-verification`, JSON.stringify(params))
+            const resp = await this.baseClient.callTypedAPI("POST", `/auth/send-email-verification`, JSON.stringify(params))
             return await resp.json() as dto.SendEmailVerificationResponse
         }
 
         public async SignIn(params: dto.SignInRequest): Promise<dto.SignInResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/sign_in`, JSON.stringify(params))
+            const resp = await this.baseClient.callTypedAPI("POST", `/auth/sign_in`, JSON.stringify(params))
 
             //Populate the return object from the JSON body and received headers
             const rtn = await resp.json() as dto.SignInResponse
             // Skip set-cookie header in browser context as browsers doesn't have access to read it
             if (!BROWSER) {
-                rtn.RefreshToken = mustBeSet("Header `set-cookie`", resp.headers.get("set-cookie"))
+                rtn.Session = mustBeSet("Header `set-cookie`", resp.headers.get("set-cookie"))
             }
             return rtn
         }
 
         public async SignInMagicLink(params: dto.SignInMagicLinkRequest): Promise<dto.SignInMagicLinkResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/sign_in/magic-link`, JSON.stringify(params))
+            const resp = await this.baseClient.callTypedAPI("POST", `/auth/sign_in/magic-link`, JSON.stringify(params))
             return await resp.json() as dto.SignInMagicLinkResponse
         }
 
         public async SignInSocial(params: dto.SignInSocialRequest): Promise<dto.SignInSocialResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/sign_in/social`, JSON.stringify(params))
+            const resp = await this.baseClient.callTypedAPI("POST", `/auth/sign_in/social`, JSON.stringify(params))
             return await resp.json() as dto.SignInSocialResponse
         }
 
@@ -389,56 +366,63 @@ export namespace authentication {
             })
 
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/sign_in/social/callback/${encodeURIComponent(provider)}`, undefined, {query})
+            const resp = await this.baseClient.callTypedAPI("GET", `/auth/sign_in/social/callback/${encodeURIComponent(provider)}`, undefined, {query})
 
             //Populate the return object from the JSON body and received headers
             const rtn = await resp.json() as dto.SignInSocialCallbackResponse
             // Skip set-cookie header in browser context as browsers doesn't have access to read it
             if (!BROWSER) {
-                rtn.RefreshToken = mustBeSet("Header `set-cookie`", resp.headers.get("set-cookie"))
+                rtn.Session = mustBeSet("Header `set-cookie`", resp.headers.get("set-cookie"))
             }
             return rtn
         }
 
         public async SignOut(params: dto.SignOutRequest): Promise<dto.SignOutResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/sign_out`, JSON.stringify(params))
-            return await resp.json() as dto.SignOutResponse
+            const resp = await this.baseClient.callTypedAPI("POST", `/auth/sign_out`)
+
+            //Populate the return object from the JSON body and received headers
+            const rtn = await resp.json() as dto.SignOutResponse
+            // Skip set-cookie header in browser context as browsers doesn't have access to read it
+            if (!BROWSER) {
+                rtn.Session = mustBeSet("Header `set-cookie`", resp.headers.get("set-cookie"))
+            }
+            return rtn
         }
 
         public async SignUp(params: dto.SignUpRequest): Promise<dto.SignUpResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/sign_up`, JSON.stringify(params))
+            const resp = await this.baseClient.callTypedAPI("POST", `/auth/sign_up`, JSON.stringify(params))
             return await resp.json() as dto.SignUpResponse
         }
 
         public async SwitchOrganization(params: dto.SwitchOrganizationRequest): Promise<dto.SwitchOrganizationResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/switch-organization`, JSON.stringify(params))
+            const resp = await this.baseClient.callTypedAPI("POST", `/auth/switch-organization`, JSON.stringify(params))
             return await resp.json() as dto.SwitchOrganizationResponse
         }
 
         public async UpdateMemberRole(organizationId: string, memberId: string, params: dto.UpdateMemberRoleRequest): Promise<dto.UpdateMemberRoleResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("PATCH", `/organizations/${encodeURIComponent(organizationId)}/members/${encodeURIComponent(memberId)}/role`, JSON.stringify(params))
+            const resp = await this.baseClient.callTypedAPI("PATCH", `/auth/organizations/${encodeURIComponent(organizationId)}/members/${encodeURIComponent(memberId)}/role`, JSON.stringify(params))
             return await resp.json() as dto.UpdateMemberRoleResponse
         }
 
         public async UpdateOrganization(organizationId: string, params: dto.UpdateOrganizationRequest): Promise<dto.UpdateOrganizationResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("PUT", `/organizations/${encodeURIComponent(organizationId)}`, JSON.stringify(params))
+            const resp = await this.baseClient.callTypedAPI("PUT", `/auth/organizations/${encodeURIComponent(organizationId)}`, JSON.stringify(params))
             return await resp.json() as dto.UpdateOrganizationResponse
         }
 
         public async VerifyEmail(params: dto.VerifyEmailRequest): Promise<dto.VerifyEmailResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/verify-email`, JSON.stringify(params))
+            const resp = await this.baseClient.callTypedAPI("POST", `/auth/verify-email`, JSON.stringify(params))
             return await resp.json() as dto.VerifyEmailResponse
         }
 
         public async VerifyTwoFactor(params: dto.VerifyTwoFactorRequest): Promise<dto.VerifyTwoFactorResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/two-factor/verify`, JSON.stringify(params))
+            const resp = await this.baseClient.callTypedAPI("POST", `/auth/two-factor/verify`, JSON.stringify(params))
             return await resp.json() as dto.VerifyTwoFactorResponse
         }
     }
@@ -2680,9 +2664,7 @@ export namespace dto {
     }
 
     export interface MagicLinkVerifyResponse {
-        "access_token": string
-        RefreshToken: string
-        "expires_at": number
+        Session: string[]
     }
 
     export interface MarkAllNotificationReadResponse {
@@ -2765,9 +2747,7 @@ export namespace dto {
     }
 
     export interface RefreshTokenResponse {
-        "access_token": string
-        RefreshToken: string
-        "expires_at": number
+        Session: string[]
     }
 
     export interface RefundRequest {
@@ -2822,9 +2802,7 @@ export namespace dto {
     }
 
     export interface SignInResponse {
-        "access_token": string
-        RefreshToken: string
-        "expires_at": number
+        Session: string[]
     }
 
     export interface SignInSocialCallbackRequest {
@@ -2834,9 +2812,7 @@ export namespace dto {
     }
 
     export interface SignInSocialCallbackResponse {
-        "access_token": string
-        RefreshToken: string
-        "expires_at": number
+        Session: string[]
     }
 
     export interface SignInSocialRequest {
@@ -2850,12 +2826,12 @@ export namespace dto {
     }
 
     export interface SignOutRequest {
-        "access_token": string
     }
 
     export interface SignOutResponse {
         code: number
         message: string
+        Session: string[]
     }
 
     export interface SignUpRequest {
@@ -3994,11 +3970,6 @@ type CallParameters = Omit<RequestInit, "method" | "body" | "headers"> & {
     query?: Record<string, string | string[]>
 }
 
-// AuthDataGenerator is a function that returns a new instance of the authentication data required by this API
-export type AuthDataGenerator = () =>
-  | string
-  | Promise<string | undefined>
-  | undefined;
 
 // A fetcher is the prototype for the inbuilt Fetch function
 export type Fetcher = typeof fetch;
@@ -4010,7 +3981,6 @@ class BaseClient {
     readonly fetcher: Fetcher
     readonly headers: Record<string, string>
     readonly requestInit: Omit<RequestInit, "headers"> & { headers?: Record<string, string> }
-    readonly authGenerator?: AuthDataGenerator
 
     constructor(baseURL: string, options: ClientOptions) {
         this.baseURL = baseURL
@@ -4030,40 +4000,9 @@ class BaseClient {
         } else {
             this.fetcher = boundFetch
         }
-
-        // Setup an authentication data generator using the auth data token option
-        if (options.auth !== undefined) {
-            const auth = options.auth
-            if (typeof auth === "function") {
-                this.authGenerator = auth
-            } else {
-                this.authGenerator = () => auth
-            }
-        }
     }
 
     async getAuthData(): Promise<CallParameters | undefined> {
-        let authData: string | undefined;
-
-        // If authorization data generator is present, call it and add the returned data to the request
-        if (this.authGenerator) {
-            const mayBePromise = this.authGenerator();
-            if (mayBePromise instanceof Promise) {
-                authData = await mayBePromise;
-            } else {
-                authData = mayBePromise;
-            }
-        }
-
-        if (authData) {
-            const data: CallParameters = {};
-
-            data.headers = {};
-            data.headers["Authorization"] = "Bearer " + authData;
-
-            return data;
-        }
-
         return undefined;
     }
 

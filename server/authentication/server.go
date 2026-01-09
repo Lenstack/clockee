@@ -495,7 +495,7 @@ SELECT
 u.id, u.name, u.email, u.email_verified, u.image, u.role, u.banned, u.ban_reason, u.ban_expires,
 u.two_factor_enabled, u.stripe_customer_id, u.timezone, u.locale, u.last_login_at,
 u.created_at, u.updated_at,
-s.id, s.user_id, s.access_token_jti, s.refresh_token_hash, s.ip_address, s.user_agent, s.impersonated_by,
+s.id, s.user_id, s.access_token_jti, s.refresh_token_hash, s.ip_address, s.user_agent,
 s.active_organization_id, s.access_token_expires_at, s.refresh_token_expires_at, s.created_at, s.updated_at
 FROM users u
 LEFT JOIN sessions s ON u.id = s.user_id
@@ -505,7 +505,7 @@ ORDER BY s.created_at DESC LIMIT 1
 		&user.Id, &user.Name, &user.Email, &user.EmailVerified, &user.Image, &user.Role, &user.Banned, &user.BanReason, &user.BanExpires,
 		&user.TwoFactorEnabled, &user.StripeCustomerId, &user.Timezone, &user.Locale, &user.LastLoginAt,
 		&user.CreatedAt, &user.UpdatedAt,
-		&session.Id, &session.UserId, &session.AccessTokenJti, &session.RefreshTokenHash, &session.IpAddress, &session.UserAgent, &session.ImpersonatedBy,
+		&session.Id, &session.UserId, &session.AccessTokenJti, &session.RefreshTokenHash, &session.IpAddress, &session.UserAgent,
 		&session.ActiveOrganizationId, &session.AccessTokenExpiresAt, &session.RefreshTokenExpiresAt, &session.CreatedAt, &session.UpdatedAt,
 	)
 	if err != nil {
