@@ -32,7 +32,7 @@ async function refreshAccessToken(): Promise<string | null> {
         httpOnly: true,
         secure: process.env.NODE_ENV === "production",
         sameSite: "lax",
-        maxAge: 60 * 60 * 24 * 7, // 7 días
+        maxAge: 60 * 10, // 10 minutos
       });
 
       if (response.refresh_token) {
@@ -40,7 +40,7 @@ async function refreshAccessToken(): Promise<string | null> {
           httpOnly: true,
           secure: process.env.NODE_ENV === "production",
           sameSite: "lax",
-          maxAge: 60 * 60 * 24 * 30, // 30 días
+          maxAge: 60 * 60 * 24 * 14, // 14 dias
         });
       }
 
