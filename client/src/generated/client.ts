@@ -48,12 +48,28 @@ export default class Client {
 
 
     /**
+     * @deprecated This constructor is deprecated, and you should move to using BaseURL with an Options object
+     */
+    constructor(target: string, token?: string)
+
+    /**
      * Creates a Client for calling the public and authenticated APIs of your Encore application.
      *
      * @param target  The target which the client should be configured to use. See Local and Environment for options.
      * @param options Options for the client
      */
-    constructor(target: BaseURL, options?: ClientOptions) {
+    constructor(target: BaseURL, options?: ClientOptions)
+    constructor(target: string | BaseURL = "prod", options?: string | ClientOptions) {
+
+        // Convert the old constructor parameters to a BaseURL object and a ClientOptions object
+        if (!target.startsWith("http://") && !target.startsWith("https://")) {
+            target = Environment(target)
+        }
+
+        if (typeof options === "string") {
+            options = { auth: options }
+        }
+
         this.target = target
         this.options = options ?? {}
         const base = new BaseClient(this.target, this.options)
@@ -96,6 +112,15 @@ export interface ClientOptions {
 
     /** Default RequestInit to be used for the client */
     requestInit?: Omit<RequestInit, "headers"> & { headers?: Record<string, string> }
+
+    /**
+     * Allows you to set the auth token to be used for each request
+     * either by passing in a static token string or by passing in a function
+     * which returns the auth token.
+     *
+     * These tokens will be sent as bearer tokens in the Authorization header.
+     */
+    auth?: string | AuthDataGenerator
 }
 
 export namespace agents {
@@ -136,8 +161,6 @@ export namespace agents {
 }
 
 export namespace authentication {
-    export interface AuthenticationHandlerRequest {
-    }
 
     export class ServiceClient {
         private baseClient: BaseClient
@@ -285,14 +308,7 @@ export namespace authentication {
         public async MagicLinkVerify(params: dto.MagicLinkVerifyRequest): Promise<dto.MagicLinkVerifyResponse> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/auth/magic-link/verify`, JSON.stringify(params))
-
-            //Populate the return object from the JSON body and received headers
-            const rtn = await resp.json() as dto.MagicLinkVerifyResponse
-            // Skip set-cookie header in browser context as browsers doesn't have access to read it
-            if (!BROWSER) {
-                rtn.Session = mustBeSet("Header `set-cookie`", resp.headers.get("set-cookie"))
-            }
-            return rtn
+            return await resp.json() as dto.MagicLinkVerifyResponse
         }
 
         public async Me(): Promise<dto.MeResponse> {
@@ -303,15 +319,8 @@ export namespace authentication {
 
         public async RefreshToken(params: dto.RefreshTokenRequest): Promise<dto.RefreshTokenResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/auth/refresh_token`)
-
-            //Populate the return object from the JSON body and received headers
-            const rtn = await resp.json() as dto.RefreshTokenResponse
-            // Skip set-cookie header in browser context as browsers doesn't have access to read it
-            if (!BROWSER) {
-                rtn.Session = mustBeSet("Header `set-cookie`", resp.headers.get("set-cookie"))
-            }
-            return rtn
+            const resp = await this.baseClient.callTypedAPI("POST", `/auth/refresh_token`, JSON.stringify(params))
+            return await resp.json() as dto.RefreshTokenResponse
         }
 
         public async RejectInvitation(organizationId: string, invitationId: string): Promise<dto.RejectInvitationResponse> {
@@ -335,14 +344,7 @@ export namespace authentication {
         public async SignIn(params: dto.SignInRequest): Promise<dto.SignInResponse> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/auth/sign_in`, JSON.stringify(params))
-
-            //Populate the return object from the JSON body and received headers
-            const rtn = await resp.json() as dto.SignInResponse
-            // Skip set-cookie header in browser context as browsers doesn't have access to read it
-            if (!BROWSER) {
-                rtn.Session = mustBeSet("Header `set-cookie`", resp.headers.get("set-cookie"))
-            }
-            return rtn
+            return await resp.json() as dto.SignInResponse
         }
 
         public async SignInMagicLink(params: dto.SignInMagicLinkRequest): Promise<dto.SignInMagicLinkResponse> {
@@ -367,27 +369,13 @@ export namespace authentication {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/auth/sign_in/social/callback/${encodeURIComponent(provider)}`, undefined, {query})
-
-            //Populate the return object from the JSON body and received headers
-            const rtn = await resp.json() as dto.SignInSocialCallbackResponse
-            // Skip set-cookie header in browser context as browsers doesn't have access to read it
-            if (!BROWSER) {
-                rtn.Session = mustBeSet("Header `set-cookie`", resp.headers.get("set-cookie"))
-            }
-            return rtn
+            return await resp.json() as dto.SignInSocialCallbackResponse
         }
 
         public async SignOut(params: dto.SignOutRequest): Promise<dto.SignOutResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/auth/sign_out`)
-
-            //Populate the return object from the JSON body and received headers
-            const rtn = await resp.json() as dto.SignOutResponse
-            // Skip set-cookie header in browser context as browsers doesn't have access to read it
-            if (!BROWSER) {
-                rtn.Session = mustBeSet("Header `set-cookie`", resp.headers.get("set-cookie"))
-            }
-            return rtn
+            const resp = await this.baseClient.callTypedAPI("POST", `/auth/sign_out`, JSON.stringify(params))
+            return await resp.json() as dto.SignOutResponse
         }
 
         public async SignUp(params: dto.SignUpRequest): Promise<dto.SignUpResponse> {
@@ -2666,7 +2654,9 @@ export namespace dto {
     export interface MagicLinkVerifyResponse {
         code: number
         message: string
-        Session: string[]
+        "access_token": string
+        "refresh_token": string
+        "expires_at": number
     }
 
     export interface MarkAllNotificationReadResponse {
@@ -2746,10 +2736,15 @@ export namespace dto {
     }
 
     export interface RefreshTokenRequest {
+        "refresh_token": string
     }
 
     export interface RefreshTokenResponse {
-        Session: string[]
+        code: number
+        message: string
+        "access_token": string
+        "refresh_token": string
+        "expires_at": number
     }
 
     export interface RefundRequest {
@@ -2806,7 +2801,9 @@ export namespace dto {
     export interface SignInResponse {
         code: number
         message: string
-        Session: string[]
+        "access_token": string
+        "refresh_token": string
+        "expires_at": number
     }
 
     export interface SignInSocialCallbackRequest {
@@ -2818,7 +2815,9 @@ export namespace dto {
     export interface SignInSocialCallbackResponse {
         code: number
         message: string
-        Session: string[]
+        "access_token": string
+        "refresh_token": string
+        "expires_at": number
     }
 
     export interface SignInSocialRequest {
@@ -2832,12 +2831,13 @@ export namespace dto {
     }
 
     export interface SignOutRequest {
+        "access_token": string
+        "refresh_token": string
     }
 
     export interface SignOutResponse {
         code: number
         message: string
-        Session: string[]
     }
 
     export interface SignUpRequest {
@@ -3691,70 +3691,6 @@ export namespace entities {
     }
 }
 
-export namespace http {
-    /**
-     * A Cookie represents an HTTP cookie as sent in the Set-Cookie header of an
-     * HTTP response or the Cookie header of an HTTP request.
-     * 
-     * See https://tools.ietf.org/html/rfc6265 for details.
-     */
-    export interface Cookie {
-        Name: string
-        Value: string
-        /**
-         * indicates whether the Value was originally quoted
-         */
-        Quoted: boolean
-
-        /**
-         * optional
-         */
-        Path: string
-
-        /**
-         * optional
-         */
-        Domain: string
-
-        /**
-         * optional
-         */
-        Expires: string
-
-        /**
-         * for reading cookies only
-         */
-        RawExpires: string
-
-        /**
-         * MaxAge=0 means no 'Max-Age' attribute specified.
-         * MaxAge<0 means delete cookie now, equivalently 'Max-Age: 0'
-         * MaxAge>0 means Max-Age attribute present and given in seconds
-         */
-        MaxAge: number
-
-        Secure: boolean
-        HttpOnly: boolean
-        SameSite: SameSite
-        Partitioned: boolean
-        Raw: string
-        /**
-         * Raw text of unparsed attribute-value pairs
-         */
-        Unparsed: string[]
-    }
-
-    /**
-     * SameSite allows a server to define a cookie attribute making it impossible for
-     * the browser to send this cookie along with cross-site requests. The main
-     * goal is to mitigate the risk of cross-origin information leakage, and provide
-     * some protection against cross-site request forgery attacks.
-     * 
-     * See https://tools.ietf.org/html/draft-ietf-httpbis-cookie-same-site-00 for details.
-     */
-    export type SameSite = number
-}
-
 // JSONValue represents an arbitrary JSON value.
 export type JSONValue = string | number | boolean | null | JSONValue[] | {[key: string]: JSONValue}
 
@@ -3780,21 +3716,6 @@ function makeRecord<K extends string | number | symbol, V>(record: Record<K, V |
         }
     }
     return record as Record<K, V>
-}
-
-
-// mustBeSet will throw an APIError with the Data Loss code if value is null or undefined
-function mustBeSet<A>(field: string, value: A | null | undefined): A {
-    if (value === null || value === undefined) {
-        throw new APIError(
-            500,
-            {
-                code: ErrCode.DataLoss,
-                message: `${field} was unexpectedly ${value}`, // ${value} will create the string "null" or "undefined"
-            },
-        )
-    }
-    return value
 }
 
 function encodeWebSocketHeaders(headers: Record<string, string>) {
@@ -3976,6 +3897,11 @@ type CallParameters = Omit<RequestInit, "method" | "body" | "headers"> & {
     query?: Record<string, string | string[]>
 }
 
+// AuthDataGenerator is a function that returns a new instance of the authentication data required by this API
+export type AuthDataGenerator = () =>
+  | string
+  | Promise<string | undefined>
+  | undefined;
 
 // A fetcher is the prototype for the inbuilt Fetch function
 export type Fetcher = typeof fetch;
@@ -3987,6 +3913,7 @@ class BaseClient {
     readonly fetcher: Fetcher
     readonly headers: Record<string, string>
     readonly requestInit: Omit<RequestInit, "headers"> & { headers?: Record<string, string> }
+    readonly authGenerator?: AuthDataGenerator
 
     constructor(baseURL: string, options: ClientOptions) {
         this.baseURL = baseURL
@@ -4006,9 +3933,40 @@ class BaseClient {
         } else {
             this.fetcher = boundFetch
         }
+
+        // Setup an authentication data generator using the auth data token option
+        if (options.auth !== undefined) {
+            const auth = options.auth
+            if (typeof auth === "function") {
+                this.authGenerator = auth
+            } else {
+                this.authGenerator = () => auth
+            }
+        }
     }
 
     async getAuthData(): Promise<CallParameters | undefined> {
+        let authData: string | undefined;
+
+        // If authorization data generator is present, call it and add the returned data to the request
+        if (this.authGenerator) {
+            const mayBePromise = this.authGenerator();
+            if (mayBePromise instanceof Promise) {
+                authData = await mayBePromise;
+            } else {
+                authData = mayBePromise;
+            }
+        }
+
+        if (authData) {
+            const data: CallParameters = {};
+
+            data.headers = {};
+            data.headers["Authorization"] = "Bearer " + authData;
+
+            return data;
+        }
+
         return undefined;
     }
 
