@@ -20,6 +20,7 @@ import {
   InputGroupAddon,
   InputGroupInput,
 } from "@/components/ui/input-group";
+import { Switch } from "@/components/ui/switch";
 import {
   Bot,
   Brain,
@@ -71,13 +72,18 @@ export default function AgentsPage() {
       </div>
       <div className="grid grid-cols-1 gap-2 md:grid-cols-4">
         <Card className="shadow-none">
-          <CardHeader>
-            <CardTitle>Sales Consulting Agent</CardTitle>
-            <CardDescription>
-              This agent is designed to provide sales consulting services to
-              clients. It can help clients identify their target market, develop
-              a sales strategy, and execute sales campaigns.
-            </CardDescription>
+          <CardHeader className="flex justify-between gap-4">
+            <div className="flex flex-col gap-2">
+              <CardTitle>Sales Consulting Agent</CardTitle>
+              <CardDescription>
+                This agent is designed to provide sales consulting services to
+                clients. It can help clients identify their target market,
+                develop a sales strategy, and execute sales campaigns.
+              </CardDescription>
+            </div>
+            <div className="flex flex-col gap-2">
+              <Switch />
+            </div>
           </CardHeader>
           <CardFooter className="flex justify-between gap-2 text-muted-foreground">
             <div className="flex gap-2">
