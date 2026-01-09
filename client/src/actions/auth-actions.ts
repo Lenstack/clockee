@@ -63,9 +63,9 @@ export async function signInMagicLinkAction(
 
 export async function isAuthenticatedAction() {
   const cookieStore = await cookies();
-  const csrfToken = cookieStore.get("csrf_token");
+  const accessToken = cookieStore.get("access_token");
 
-  if (!csrfToken) return false;
+  if (!accessToken) return false;
 
   try {
     await Auth.authentication.Me();
