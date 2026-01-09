@@ -110,14 +110,14 @@ async function saveTokens(access_token: string, refresh_token: string) {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax",
-    maxAge: 60 * 60 * 24 * 7, // 7 días
+    maxAge: 10 * 60, // 10 minutos
   });
 
   cookieStore.set("refresh_token", refresh_token, {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax",
-    maxAge: 60 * 60 * 24 * 30, // 30 días
+    maxAge: 60 * 60 * 24 * 14, // 14 días
   });
 }
 
