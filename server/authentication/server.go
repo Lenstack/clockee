@@ -340,7 +340,7 @@ VALUES ($1, $2, 'login_success', $3, $4, $5, $6)`,
 		Message:      "Sign in has been successful",
 		AccessToken:  accessToken,
 		RefreshToken: refreshToken,
-		ExpiresAt:    time.Now().Add(shared.JWTAccessTTL).Format(time.RFC3339),
+		ExpiresAt:    time.Now().Add(shared.JWTAccessTTL).Unix(),
 	}, nil
 }
 
@@ -639,7 +639,7 @@ WHERE id = $8`,
 		Message:      "refresh token issued successfully",
 		AccessToken:  accessToken,
 		RefreshToken: refreshToken,
-		ExpiresAt:    time.Now().Add(shared.JWTAccessTTL).Format(time.RFC3339),
+		ExpiresAt:    time.Now().Add(shared.JWTAccessTTL).Unix(),
 	}, nil
 }
 
@@ -1026,7 +1026,7 @@ VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
 		Message:      "Sign in has been successful",
 		AccessToken:  accessToken,
 		RefreshToken: refreshToken,
-		ExpiresAt:    time.Now().Add(shared.JWTAccessTTL).Format(time.RFC3339),
+		ExpiresAt:    time.Now().Add(shared.JWTAccessTTL).Unix(),
 	}, nil
 }
 
@@ -1160,7 +1160,7 @@ VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
 		Message:      "Sign in has been successful",
 		AccessToken:  accessToken,
 		RefreshToken: refreshToken,
-		ExpiresAt:    time.Now().Add(shared.JWTAccessTTL).Format(time.RFC3339),
+		ExpiresAt:    time.Now().Add(shared.JWTAccessTTL).Unix(),
 	}, nil
 }
 
