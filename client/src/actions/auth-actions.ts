@@ -4,6 +4,7 @@ import { Auth } from "@/lib/client";
 import { dto } from "@/generated/client";
 import { redirect } from "next/navigation";
 import { PUBLIC_ROUTES } from "@/constants/routes";
+import { cookies } from "next/headers";
 
 /* ============================================================================
  * Create Auth Instance
@@ -61,7 +62,17 @@ export async function signInMagicLinkAction(
 }
 
 export async function isAuthenticatedAction() {
-  return true;
+  const cookieStore = await cookies();
+  const csrfToken = cookieStore.get("csrf_token");
+
+  if (!csrfToken) return false;
+
+  try {
+    await Auth.authentication.Me();
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 /* ============================================================================
