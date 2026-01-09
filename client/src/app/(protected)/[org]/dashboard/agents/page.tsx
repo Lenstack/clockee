@@ -21,13 +21,18 @@ import {
   InputGroupInput,
 } from "@/components/ui/input-group";
 import {
-  Banknote,
   Bot,
+  Brain,
   Copy,
-  CreditCard,
-  Landmark,
+  Cpu,
+  FileText,
+  MessageSquare,
+  Play,
   Plus,
   Search,
+  Settings,
+  Shield,
+  Wrench,
 } from "lucide-react";
 
 export default function AgentsPage() {
@@ -77,27 +82,30 @@ export default function AgentsPage() {
           <CardFooter className="flex justify-between gap-2 text-muted-foreground">
             <div className="flex gap-2">
               <Button variant="secondary" size="icon">
-                <CreditCard className="h-4 w-4" />
+                <Wrench className="h-4 w-4" />
               </Button>
               <Button variant="secondary" size="icon">
-                <CreditCard className="h-4 w-4" />
+                <FileText className="h-4 w-4" />
               </Button>
               <Button variant="secondary" size="icon">
-                <CreditCard className="h-4 w-4" />
+                <MessageSquare className="h-4 w-4" />
+              </Button>
+              <Button variant="secondary" size="icon">
+                <Cpu className="h-4 w-4" />
               </Button>
             </div>
             <div className="flex gap-2">
               <Button variant="secondary" size="icon">
-                <CreditCard className="h-4 w-4" />
+                <Play className="h-4 w-4" />
               </Button>
               <Button variant="secondary" size="icon">
-                <CreditCard className="h-4 w-4" />
+                <Brain className="h-4 w-4" />
               </Button>
               <Button variant="secondary" size="icon">
-                <CreditCard className="h-4 w-4" />
+                <Shield className="h-4 w-4" />
               </Button>
               <Button variant="secondary" size="icon">
-                <CreditCard className="h-4 w-4" />
+                <Settings className="h-4 w-4" />
               </Button>
             </div>
           </CardFooter>
