@@ -130,13 +130,12 @@ export async function signOutAction() {
     const refreshToken = cookieStore.get("refresh_token")?.value;
 
     if (accessToken && refreshToken) {
-      // Optional: revoke refresh token server-side if your API supports it
-      // Example endpoint (adjust name if different – e.g. RevokeToken, Logout)
-      // If no such endpoint exists, just comment this block out
       try {
         const auth = getAuth(accessToken);
-        // await auth.authentication.Logout({ refresh_token: refreshToken });
-        // or await auth.authentication.RevokeToken({ refresh_token: refreshToken });
+        await auth.authentication.SignOut({
+          access_token: accessToken,
+          refresh_token: refreshToken,
+        });
       } catch (error) {
         console.error("Error revoking token on backend:", error);
         // Continue with local logout even if revoke fails
