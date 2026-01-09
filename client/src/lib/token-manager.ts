@@ -7,11 +7,11 @@ import { PUBLIC_ROUTES } from "@/constants/routes";
 export const TOKEN_CONFIG = {
   ACCESS_TOKEN: {
     name: "access_token",
-    maxAge: 60 * 60 * 24 * 7, // 7 days
+    maxAge: 10 * 60, // 10 minutes
   },
   REFRESH_TOKEN: {
     name: "refresh_token",
-    maxAge: 60 * 60 * 24 * 30, // 30 days
+    maxAge: 14 * 24 * 60 * 60, // 14 days
   },
 } as const;
 
