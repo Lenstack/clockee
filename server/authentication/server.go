@@ -383,6 +383,8 @@ VALUES ($1, $2, 'login_success', $3, $4, $5, $6)`,
 	}
 
 	return &dto.SignInResponse{
+		Code:    http.StatusOK,
+		Message: "Sign in has been successful",
 		Session: sessionCookies,
 	}, nil
 }
@@ -1172,6 +1174,8 @@ VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
 	}
 
 	return &dto.MagicLinkVerifyResponse{
+		Code:    http.StatusOK,
+		Message: "Sign in has been successful",
 		Session: sessionCookies,
 	}, nil
 }
@@ -1335,6 +1339,8 @@ VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
 	}
 
 	return &dto.SignInSocialCallbackResponse{
+		Code:    http.StatusOK,
+		Message: "Sign in has been successful",
 		Session: sessionCookies,
 	}, nil
 }

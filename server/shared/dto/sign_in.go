@@ -7,5 +7,7 @@ type SignInRequest struct {
 }
 
 type SignInResponse struct {
+	Code    int      `json:"code"`
+	Message string   `json:"message"`
 	Session []string `header:"set-cookie"`
 }
