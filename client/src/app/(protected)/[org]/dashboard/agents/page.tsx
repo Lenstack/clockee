@@ -67,18 +67,26 @@ export default function AgentsPage() {
       <div className="grid grid-cols-1 gap-2 md:grid-cols-4">
         <Card className="shadow-none">
           <CardHeader>
-            <CardTitle>Sales Consulting Services</CardTitle>
+            <CardTitle>Sales Consulting Agent</CardTitle>
             <CardDescription>
               This agent is designed to provide sales consulting services to
               clients. It can help clients identify their target market, develop
               a sales strategy, and execute sales campaigns.
             </CardDescription>
           </CardHeader>
-          <CardFooter className="flex justify-end gap-2 text-muted-foreground">
+          <CardFooter className="flex justify-between gap-2 text-muted-foreground">
             <div className="flex gap-2">
               <Button variant="secondary" size="icon">
                 <CreditCard className="h-4 w-4" />
               </Button>
+              <Button variant="secondary" size="icon">
+                <CreditCard className="h-4 w-4" />
+              </Button>
+              <Button variant="secondary" size="icon">
+                <CreditCard className="h-4 w-4" />
+              </Button>
+            </div>
+            <div className="flex gap-2">
               <Button variant="secondary" size="icon">
                 <CreditCard className="h-4 w-4" />
               </Button>
