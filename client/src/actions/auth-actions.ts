@@ -332,7 +332,7 @@ export async function switchOrganizationAction(
 }
 
 /* ============================================================================
- * Members (with auto-refresh)
+ * Members
  * ========================================================================== */
 
 export async function getMembersAction(organizationId: string) {
@@ -365,7 +365,7 @@ export async function deleteMemberAction(
 }
 
 /* ============================================================================
- * Invitations (with auto-refresh)
+ * Invitations
  * ========================================================================== */
 
 export async function createInvitationAction(
@@ -420,7 +420,7 @@ export async function cancelInvitationAction(
 }
 
 /* ============================================================================
- * User (with auto-refresh)
+ * User
  * ========================================================================== */
 
 export async function getUserAction() {
