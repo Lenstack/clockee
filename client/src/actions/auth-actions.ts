@@ -49,7 +49,16 @@ export async function magicLinkVerifyAction(
   params: dto.MagicLinkVerifyRequest,
 ) {
   const auth = await getAuth();
-  return await auth.authentication.MagicLinkVerify(params);
+  const response = await auth.authentication.MagicLinkVerify(params);
+
+  if (response.code === 200) {
+    const { access_token, refresh_token } = response;
+    const cookieStore = await cookies();
+    cookieStore.set("access_token", access_token);
+    cookieStore.set("refresh_token", refresh_token);
+  }
+
+  return response;
 }
 
 export async function signInSocialAction(params: dto.SignInSocialRequest) {
@@ -62,7 +71,19 @@ export async function signInSocialCallbackAction(
   request: dto.SignInSocialCallbackRequest,
 ) {
   const auth = await getAuth();
-  return await auth.authentication.SignInSocialCallback(provider, request);
+  const response = await auth.authentication.SignInSocialCallback(
+    provider,
+    request,
+  );
+
+  if (response.code === 200) {
+    const { access_token, refresh_token } = response;
+    const cookieStore = await cookies();
+    cookieStore.set("access_token", access_token);
+    cookieStore.set("refresh_token", refresh_token);
+  }
+
+  return response;
 }
 
 export async function signInMagicLinkAction(
