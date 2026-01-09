@@ -1,6 +1,13 @@
 import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
 import {
+  Card,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuGroup,
@@ -13,7 +20,15 @@ import {
   InputGroupAddon,
   InputGroupInput,
 } from "@/components/ui/input-group";
-import { Bot, Copy, Plus, Search } from "lucide-react";
+import {
+  Banknote,
+  Bot,
+  Copy,
+  CreditCard,
+  Landmark,
+  Plus,
+  Search,
+} from "lucide-react";
 
 export default function AgentsPage() {
   return (
@@ -49,7 +64,35 @@ export default function AgentsPage() {
           </DropdownMenu>
         </ButtonGroup>
       </div>
-      <div></div>
+      <div className="grid grid-cols-1 gap-2 md:grid-cols-4">
+        <Card className="shadow-none">
+          <CardHeader>
+            <CardTitle>Sales Consulting Services</CardTitle>
+            <CardDescription>
+              This agent is designed to provide sales consulting services to
+              clients. It can help clients identify their target market, develop
+              a sales strategy, and execute sales campaigns.
+            </CardDescription>
+          </CardHeader>
+          <CardFooter className="flex justify-end gap-2 text-muted-foreground">
+            <Button variant="secondary" size="icon">
+              <CreditCard className="h-4 w-4" />
+            </Button>
+            <Button variant="secondary" size="icon">
+              <CreditCard className="h-4 w-4" />
+            </Button>
+            <Button variant="secondary" size="icon">
+              <CreditCard className="h-4 w-4" />
+            </Button>
+            <Button variant="secondary" size="icon">
+              <CreditCard className="h-4 w-4" />
+            </Button>
+            <Button variant="secondary" size="icon">
+              <CreditCard className="h-4 w-4" />
+            </Button>
+          </CardFooter>
+        </Card>
+      </div>
     </div>
   );
 }
