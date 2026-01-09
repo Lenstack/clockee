@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"net"
-	"net/http"
 	"strings"
 	"time"
 
@@ -336,7 +335,7 @@ VALUES ($1, $2, 'login_success', $3, $4, $5, $6)`,
 	}
 
 	return &dto.SignInResponse{
-		Code:         http.StatusOK,
+		Code:         200,
 		Message:      "Sign in has been successful",
 		AccessToken:  accessToken,
 		RefreshToken: refreshToken,
@@ -1022,7 +1021,7 @@ VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
 	}
 
 	return &dto.MagicLinkVerifyResponse{
-		Code:         http.StatusOK,
+		Code:         200,
 		Message:      "Sign in has been successful",
 		AccessToken:  accessToken,
 		RefreshToken: refreshToken,
@@ -1156,7 +1155,7 @@ VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
 	}
 
 	return &dto.SignInSocialCallbackResponse{
-		Code:         http.StatusOK,
+		Code:         200,
 		Message:      "Sign in has been successful",
 		AccessToken:  accessToken,
 		RefreshToken: refreshToken,
