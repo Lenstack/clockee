@@ -33,8 +33,6 @@ var secrets struct {
 	SigningKid               string
 	Issuer                   string
 	Audience                 string
-	CookieHashKey            string
-	CookieBlockKey           string
 }
 
 var (
