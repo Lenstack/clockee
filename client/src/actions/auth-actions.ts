@@ -148,12 +148,21 @@ export async function signUpAction(params: dto.SignUpRequest) {
   return await auth.authentication.SignUp(params);
 }
 
-export async function signOutAction(params: dto.SignOutRequest) {
+export async function signOutAction() {
   try {
-    // Intenta cerrar sesión en el servidor con auto-refresh
-    await withTokenRefresh(async (auth) => {
-      return await auth.authentication.SignOut(params);
-    });
+    const cookieStore = await cookies();
+    const accessToken = cookieStore.get("access_token")?.value;
+    const refreshToken = cookieStore.get("refresh_token")?.value;
+
+    if (accessToken && refreshToken) {
+      // Intenta cerrar sesión en el servidor con auto-refresh
+      await withTokenRefresh(async (auth) => {
+        return await auth.authentication.SignOut({
+          access_token: accessToken,
+          refresh_token: refreshToken,
+        });
+      });
+    }
   } catch (error) {
     console.error("Error during sign out:", error);
   } finally {
