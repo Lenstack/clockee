@@ -75,21 +75,23 @@ export default function AgentsPage() {
             </CardDescription>
           </CardHeader>
           <CardFooter className="flex justify-end gap-2 text-muted-foreground">
-            <Button variant="secondary" size="icon">
-              <CreditCard className="h-4 w-4" />
-            </Button>
-            <Button variant="secondary" size="icon">
-              <CreditCard className="h-4 w-4" />
-            </Button>
-            <Button variant="secondary" size="icon">
-              <CreditCard className="h-4 w-4" />
-            </Button>
-            <Button variant="secondary" size="icon">
-              <CreditCard className="h-4 w-4" />
-            </Button>
-            <Button variant="secondary" size="icon">
-              <CreditCard className="h-4 w-4" />
-            </Button>
+            <div className="flex gap-2">
+              <Button variant="secondary" size="icon">
+                <CreditCard className="h-4 w-4" />
+              </Button>
+              <Button variant="secondary" size="icon">
+                <CreditCard className="h-4 w-4" />
+              </Button>
+              <Button variant="secondary" size="icon">
+                <CreditCard className="h-4 w-4" />
+              </Button>
+              <Button variant="secondary" size="icon">
+                <CreditCard className="h-4 w-4" />
+              </Button>
+              <Button variant="secondary" size="icon">
+                <CreditCard className="h-4 w-4" />
+              </Button>
+            </div>
           </CardFooter>
         </Card>
       </div>
