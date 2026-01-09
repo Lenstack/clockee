@@ -10,7 +10,10 @@ import { cookies } from "next/headers";
  * Token Refresh Logic
  * ========================================================================== */
 
-async function refreshAccessToken(): Promise<string | null> {
+async function refreshAccessToken(): Promise<{
+  access_token: string;
+  refresh_token?: string;
+} | null> {
   try {
     const cookieStore = await cookies();
     const refreshToken = cookieStore.get("refresh_token")?.value;
@@ -27,24 +30,10 @@ async function refreshAccessToken(): Promise<string | null> {
     });
 
     if (response.code === 200 && response.access_token) {
-      // Actualiza las cookies con los nuevos tokens
-      cookieStore.set("access_token", response.access_token, {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === "production",
-        sameSite: "lax",
-        maxAge: 60 * 10, // 10 minutos
-      });
-
-      if (response.refresh_token) {
-        cookieStore.set("refresh_token", response.refresh_token, {
-          httpOnly: true,
-          secure: process.env.NODE_ENV === "production",
-          sameSite: "lax",
-          maxAge: 60 * 60 * 24 * 14, // 14 dias
-        });
-      }
-
-      return response.access_token;
+      return {
+        access_token: response.access_token,
+        refresh_token: response.refresh_token,
+      };
     }
 
     return null;
@@ -78,12 +67,31 @@ async function withTokenRefresh<T>(
 
     if (isUnauthorized) {
       console.log("Token expired, attempting refresh...");
-      const newToken = await refreshAccessToken();
+      const tokens = await refreshAccessToken();
 
-      if (newToken) {
+      if (tokens) {
         console.log("Token refreshed successfully, retrying action...");
+
+        // Actualiza las cookies con los nuevos tokens
+        const cookieStore = await cookies();
+        cookieStore.set("access_token", tokens.access_token, {
+          httpOnly: true,
+          secure: process.env.NODE_ENV === "production",
+          sameSite: "lax",
+          maxAge: 60 * 10, // 10 minutos
+        });
+
+        if (tokens.refresh_token) {
+          cookieStore.set("refresh_token", tokens.refresh_token, {
+            httpOnly: true,
+            secure: process.env.NODE_ENV === "production",
+            sameSite: "lax",
+            maxAge: 60 * 60 * 24 * 14, // 14 dias
+          });
+        }
+
         // Reintenta la acción con el nuevo token
-        const auth = Auth(newToken);
+        const auth = Auth(tokens.access_token);
         return await action(auth);
       } else {
         console.log("Refresh failed, redirecting to login...");
