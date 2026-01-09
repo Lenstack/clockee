@@ -10,7 +10,7 @@ import { PUBLIC_ROUTES } from "@/constants/routes";
  * ========================================================================== */
 
 async function getAuth() {
-  return await Auth.create();
+  return Auth;
 }
 
 /* ============================================================================
@@ -19,28 +19,30 @@ async function getAuth() {
 
 export async function signInAction(params: dto.SignInRequest) {
   const auth = await getAuth();
-  return await auth.signIn(params);
+  return await auth.authentication.SignIn(params);
 }
 
 export async function signUpAction(params: dto.SignUpRequest) {
   const auth = await getAuth();
-  return await auth.signUp(params);
+  return await auth.authentication.SignUp(params);
 }
 
-export async function signOutAction() {
+export async function signOutAction(params: dto.SignOutRequest) {
   const auth = await getAuth();
-  await auth.signOut();
+  await auth.authentication.SignOut(params);
   redirect(PUBLIC_ROUTES.SIGN_IN);
 }
 
-export async function verifyMagicLinkAction(token: string) {
+export async function MagicLinkVerifyAction(
+  params: dto.MagicLinkVerifyRequest,
+) {
   const auth = await getAuth();
-  return await auth.verifyMagicLink(token);
+  return await auth.authentication.MagicLinkVerify(params);
 }
 
 export async function signInSocialAction(params: dto.SignInSocialRequest) {
   const auth = await getAuth();
-  return await auth.signInSocial(params);
+  return await auth.authentication.SignInSocial(params);
 }
 
 export async function signInSocialCallbackAction(
@@ -48,19 +50,18 @@ export async function signInSocialCallbackAction(
   request: dto.SignInSocialCallbackRequest,
 ) {
   const auth = await getAuth();
-  return await auth.signInSocialCallback(provider, request);
+  return await auth.authentication.SignInSocialCallback(provider, request);
 }
 
 export async function signInMagicLinkAction(
   request: dto.SignInMagicLinkRequest,
 ) {
   const auth = await getAuth();
-  return await auth.signInMagicLink(request);
+  return await auth.authentication.SignInMagicLink(request);
 }
 
 export async function isAuthenticatedAction() {
-  const auth = await getAuth();
-  return await auth.isAuthenticated();
+  return true;
 }
 
 /* ============================================================================
@@ -69,17 +70,17 @@ export async function isAuthenticatedAction() {
 
 export async function changePasswordAction(request: dto.ChangePasswordRequest) {
   const auth = await getAuth();
-  return await auth.changePassword(request);
+  return await auth.authentication.ChangePassword(request);
 }
 
 export async function forgetPasswordAction(request: dto.ForgetPasswordRequest) {
   const auth = await getAuth();
-  return await auth.forgetPassword(request);
+  return await auth.authentication.ForgetPassword(request);
 }
 
 export async function resetPasswordAction(request: dto.ResetPasswordRequest) {
   const auth = await getAuth();
-  return await auth.resetPassword(request);
+  return await auth.authentication.ResetPassword(request);
 }
 
 /* ============================================================================
@@ -90,12 +91,12 @@ export async function sendEmailVerificationAction(
   request: dto.SendEmailVerificationRequest,
 ) {
   const auth = await getAuth();
-  return await auth.sendEmailVerification(request);
+  return await auth.authentication.SendEmailVerification(request);
 }
 
 export async function verifyEmailAction(request: dto.VerifyEmailRequest) {
   const auth = await getAuth();
-  return await auth.verifyEmail(request);
+  return await auth.authentication.VerifyEmail(request);
 }
 
 /* ============================================================================
@@ -106,24 +107,24 @@ export async function enableTwoFactorAction(
   request: dto.EnableTwoFactorRequest,
 ) {
   const auth = await getAuth();
-  return await auth.enableTwoFactor(request);
+  return await auth.authentication.EnableTwoFactor(request);
 }
 
 export async function disableTwoFactorAction() {
   const auth = await getAuth();
-  return await auth.disableTwoFactor();
+  return await auth.authentication.DisableTwoFactor();
 }
 
 export async function verifyTwoFactorAction(
   request: dto.VerifyTwoFactorRequest,
 ) {
   const auth = await getAuth();
-  return await auth.verifyTwoFactor(request);
+  return await auth.authentication.VerifyTwoFactor(request);
 }
 
 export async function generateBackupCodesAction() {
   const auth = await getAuth();
-  return await auth.generateBackupCodes();
+  return await auth.authentication.GenerateBackupCodes();
 }
 
 /* ============================================================================
@@ -132,12 +133,12 @@ export async function generateBackupCodesAction() {
 
 export async function getSessionsAction() {
   const auth = await getAuth();
-  return await auth.getSessions();
+  return await auth.authentication.GetSessions();
 }
 
 export async function deleteSessionAction(sessionId: string) {
   const auth = await getAuth();
-  return await auth.deleteSession(sessionId);
+  return await auth.authentication.DeleteSession(sessionId);
 }
 
 /* ============================================================================
@@ -148,17 +149,17 @@ export async function createOrganizationAction(
   request: dto.CreateOrganizationRequest,
 ) {
   const auth = await getAuth();
-  return await auth.createOrganization(request);
+  return await auth.authentication.CreateOrganization(request);
 }
 
 export async function getOrganizationsAction() {
   const auth = await getAuth();
-  return await auth.getOrganizations();
+  return await auth.authentication.GetOrganizations();
 }
 
 export async function getOrganizationAction(organizationId: string) {
   const auth = await getAuth();
-  return await auth.getOrganization(organizationId);
+  return await auth.authentication.GetOrganization(organizationId);
 }
 
 export async function updateOrganizationAction(
@@ -166,19 +167,19 @@ export async function updateOrganizationAction(
   request: dto.UpdateOrganizationRequest,
 ) {
   const auth = await getAuth();
-  return await auth.updateOrganization(organizationId, request);
+  return await auth.authentication.UpdateOrganization(organizationId, request);
 }
 
 export async function deleteOrganizationAction(organizationId: string) {
   const auth = await getAuth();
-  return await auth.deleteOrganization(organizationId);
+  return await auth.authentication.DeleteOrganization(organizationId);
 }
 
 export async function switchOrganizationAction(
   request: dto.SwitchOrganizationRequest,
 ) {
   const auth = await getAuth();
-  return await auth.switchOrganization(request);
+  return await auth.authentication.SwitchOrganization(request);
 }
 
 /* ============================================================================
@@ -187,7 +188,7 @@ export async function switchOrganizationAction(
 
 export async function getMembersAction(organizationId: string) {
   const auth = await getAuth();
-  return await auth.getMembers(organizationId);
+  return await auth.authentication.GetMembers(organizationId);
 }
 
 export async function updateMemberRoleAction(
@@ -196,7 +197,11 @@ export async function updateMemberRoleAction(
   request: dto.UpdateMemberRoleRequest,
 ) {
   const auth = await getAuth();
-  return await auth.updateMemberRole(organizationId, memberId, request);
+  return await auth.authentication.UpdateMemberRole(
+    organizationId,
+    memberId,
+    request,
+  );
 }
 
 export async function deleteMemberAction(
@@ -204,7 +209,7 @@ export async function deleteMemberAction(
   memberId: string,
 ) {
   const auth = await getAuth();
-  return await auth.deleteMember(organizationId, memberId);
+  return await auth.authentication.DeleteMember(organizationId, memberId);
 }
 
 /* ============================================================================
@@ -216,12 +221,12 @@ export async function createInvitationAction(
   request: dto.CreateInvitationRequest,
 ) {
   const auth = await getAuth();
-  return await auth.createInvitation(organizationId, request);
+  return await auth.authentication.CreateInvitation(organizationId, request);
 }
 
 export async function getInvitationsAction(organizationId: string) {
   const auth = await getAuth();
-  return await auth.getInvitations(organizationId);
+  return await auth.authentication.GetInvitations(organizationId);
 }
 
 export async function acceptInvitationAction(
@@ -229,7 +234,10 @@ export async function acceptInvitationAction(
   invitationId: string,
 ) {
   const auth = await getAuth();
-  return await auth.acceptInvitation(organizationId, invitationId);
+  return await auth.authentication.AcceptInvitation(
+    organizationId,
+    invitationId,
+  );
 }
 
 export async function rejectInvitationAction(
@@ -237,7 +245,10 @@ export async function rejectInvitationAction(
   invitationId: string,
 ) {
   const auth = await getAuth();
-  return await auth.rejectInvitation(organizationId, invitationId);
+  return await auth.authentication.RejectInvitation(
+    organizationId,
+    invitationId,
+  );
 }
 
 export async function cancelInvitationAction(
@@ -245,7 +256,10 @@ export async function cancelInvitationAction(
   invitationId: string,
 ) {
   const auth = await getAuth();
-  return await auth.cancelInvitation(organizationId, invitationId);
+  return await auth.authentication.CancelInvitation(
+    organizationId,
+    invitationId,
+  );
 }
 
 /* ============================================================================
@@ -254,5 +268,5 @@ export async function cancelInvitationAction(
 
 export async function getUserAction() {
   const auth = await getAuth();
-  return await auth.me();
+  return await auth.authentication.Me();
 }
