@@ -44,11 +44,10 @@ var (
 )
 
 var (
-	databaseManager  = sqldb.NewDatabase("clockee", sqldb.DatabaseConfig{Migrations: "./migrations"})
-	cacheManager     = cache.NewCluster("cache-sessions", cache.ClusterConfig{EvictionPolicy: cache.AllKeysLRU})
-	oauthManager     = shared.NewOAuthClient(shared.OAuthWithProviders(*googleOAuthProvider, *discordOAuthProvider))
-	jwtManager       = shared.NewJWTClient(shared.JWTWithSigningPrivateKeyPEM(secrets.SigningPrivPEM), shared.JWTWithIssuer(secrets.Issuer), shared.JWTWithAudience(secrets.Audience), shared.JWTWithSigningKid(secrets.SigningKid))
-	cookieManager, _ = shared.NewCookieManager()
+	databaseManager = sqldb.NewDatabase("clockee", sqldb.DatabaseConfig{Migrations: "./migrations"})
+	cacheManager    = cache.NewCluster("cache-sessions", cache.ClusterConfig{EvictionPolicy: cache.AllKeysLRU})
+	oauthManager    = shared.NewOAuthClient(shared.OAuthWithProviders(*googleOAuthProvider, *discordOAuthProvider))
+	jwtManager      = shared.NewJWTClient(shared.JWTWithSigningPrivateKeyPEM(secrets.SigningPrivPEM), shared.JWTWithIssuer(secrets.Issuer), shared.JWTWithAudience(secrets.Audience), shared.JWTWithSigningKid(secrets.SigningKid))
 )
 
 var (
@@ -56,23 +55,10 @@ var (
 	RevokedJTIs = cache.NewStringKeyspace[string](cacheManager, cache.KeyspaceConfig{KeyPattern: "revoked/:key", DefaultExpiry: cache.ExpireIn(30 * 24 * time.Hour)})
 )
 
-type AuthenticationHandlerRequest struct {
-	AccessToken *http.Cookie `cookie:"access_token"`
-}
-
 //encore:authhandler
-func AuthenticationHandler(ctx context.Context, req *AuthenticationHandlerRequest) (auth.UID, error) {
-	// Decode access token from cookie
-	cookieAccessTokenDecoded, err := cookieManager.ReadCookie(req.AccessToken)
-	if err != nil {
-		return "", &errs.Error{
-			Code:    errs.Unauthenticated,
-			Message: "unauthenticated",
-		}
-	}
-
+func AuthenticationHandler(ctx context.Context, access_token string) (auth.UID, error) {
 	// Validate the JWT token
-	token, err := jwtManager.ValidateJWT(cookieAccessTokenDecoded, "access")
+	token, err := jwtManager.ValidateJWT(access_token, "access")
 	if err != nil {
 		return "", &errs.Error{
 			Code:    errs.Unauthenticated,
@@ -349,75 +335,17 @@ VALUES ($1, $2, 'login_success', $3, $4, $5, $6)`,
 		rlog.Error("failed to publish sign-in notification", "error", err)
 	}
 
-	sessionCookies, err := cookieManager.SetCookies([]shared.CookieSecure{
-		{
-			Name:     "refresh_token",
-			Value:    refreshToken,
-			Path:     "/",
-			Secure:   false, // localhost http
-			HttpOnly: true,
-			SameSite: http.SameSiteStrictMode,
-			Expires:  time.Now().Add(shared.JWTRefreshTTL),
-		},
-		{
-			Name:     "access_token",
-			Value:    accessToken,
-			Path:     "/",
-			Secure:   false,
-			HttpOnly: true,
-			SameSite: http.SameSiteLaxMode,
-			Expires:  time.Now().Add(shared.JWTAccessTTL),
-		},
-		{
-			Name:     "csrf_token",
-			Value:    uuid.NewString(),
-			Path:     "/",
-			Secure:   false,
-			HttpOnly: false,
-			SameSite: http.SameSiteStrictMode,
-			Expires:  time.Now().Add(shared.JWTAccessTTL),
-		},
-	})
-	if err != nil {
-		return nil, err
-	}
-
 	return &dto.SignInResponse{
-		Code:    http.StatusOK,
-		Message: "Sign in has been successful",
-		Session: sessionCookies,
+		Code:         http.StatusOK,
+		Message:      "Sign in has been successful",
+		AccessToken:  accessToken,
+		RefreshToken: refreshToken,
+		ExpiresAt:    time.Now().Add(shared.JWTAccessTTL).Format(time.RFC3339),
 	}, nil
 }
 
 //encore:api auth method=POST path=/auth/sign_out
 func SignOut(ctx context.Context, req *dto.SignOutRequest) (*dto.SignOutResponse, error) {
-
-	// Extract request from context
-	request := encore.CurrentRequest()
-	httpReq := &http.Request{Header: request.Headers}
-
-	// Extract refresh token cookie from request
-	refreshTokenCookie, err := httpReq.Cookie("refresh_token")
-	if err != nil {
-		return nil, errors.New("refresh_token cookie missing")
-	}
-
-	accessTokenCookie, err := httpReq.Cookie("access_token")
-	if err != nil {
-		return nil, errors.New("access_token cookie missing")
-	}
-
-	// Decode refresh token from cookie
-	cookieRefreshTokenDecoded, err := cookieManager.ReadCookie(refreshTokenCookie)
-	if err != nil {
-		return nil, errors.New("invalid refresh token: " + err.Error())
-	}
-	// Decode access token from cookie
-	cookieAccessTokenDecoded, err := cookieManager.ReadCookie(accessTokenCookie)
-	if err != nil {
-		return nil, errors.New("invalid access token: " + err.Error())
-	}
-
 	// Get authenticated user
 	userID, _ := auth.UserID()
 	if userID == "" {
@@ -425,8 +353,8 @@ func SignOut(ctx context.Context, req *dto.SignOutRequest) (*dto.SignOutResponse
 	}
 	userIDStr := string(userID)
 	// Revoke access token if provided
-	if cookieAccessTokenDecoded != "" {
-		token, err := jwtManager.ValidateJWT(cookieAccessTokenDecoded, "access")
+	if req.AccessToken != "" {
+		token, err := jwtManager.ValidateJWT(req.AccessToken, "access")
 		if err == nil {
 			jti := token.JwtID()
 			err = RevokedJTIs.Set(ctx, jti, userIDStr)
@@ -443,8 +371,8 @@ VALUES ($1, $2, $3, $4, $5, $6)`,
 		}
 	}
 	// Revoke refresh token if provided
-	if cookieRefreshTokenDecoded != "" {
-		token, err := jwtManager.ValidateJWT(cookieRefreshTokenDecoded, "refresh")
+	if req.RefreshToken != "" {
+		token, err := jwtManager.ValidateJWT(req.RefreshToken, "refresh")
 		if err == nil {
 			jti := token.JwtID()
 			err = RevokedJTIs.Set(ctx, jti, userIDStr)
@@ -461,20 +389,16 @@ VALUES ($1, $2, $3, $4, $5, $6)`,
 		}
 	}
 	// Delete session from database
-	_, err = databaseManager.Exec(ctx, `
+	_, err := databaseManager.Exec(ctx, `
 DELETE FROM sessions WHERE access_token_jti = $1 OR refresh_token_hash = $2`,
-		req.AccessToken, shared.HashToken(cookieRefreshTokenDecoded))
+		req.AccessToken, shared.HashToken(req.RefreshToken))
 	if err != nil {
 		return nil, errors.New("failed to delete session: " + err.Error())
 	}
 
-	// Delete cookies
-	sessionCookies := cookieManager.DeleteCookiesByNames([]string{"access_token", "refresh_token", "csrf_token"})
-
 	return &dto.SignOutResponse{
 		Code:    200,
 		Message: "sign out has been successful",
-		Session: sessionCookies,
 	}, nil
 }
 
@@ -634,23 +558,9 @@ func RefreshToken(ctx context.Context, req *dto.RefreshTokenRequest) (*dto.Refre
 	// Extract user agent and IP address from request headers
 	ua := encore.CurrentRequest().Headers.Get("User-Agent")
 	ip := encore.CurrentRequest().Headers.Get("X-Forwarded-For")
-	// Extract request from context
-	request := encore.CurrentRequest()
-	httpReq := &http.Request{Header: request.Headers}
-	// Extract refresh token cookie from request
-	refreshTokenCookie, err := httpReq.Cookie("refresh_token")
-	if err != nil {
-		return nil, errors.New("refresh_token cookie missing")
-	}
-
-	// Decode refresh token from cookie
-	cookieRefreshTokenDecoded, err := cookieManager.ReadCookie(refreshTokenCookie)
-	if err != nil {
-		return nil, errors.New("invalid refresh token: " + err.Error())
-	}
 
 	// Check if token is blacklisted (by JTI)
-	validatedToken, err := jwtManager.ValidateJWT(cookieRefreshTokenDecoded, "refresh")
+	validatedToken, err := jwtManager.ValidateJWT(req.RefreshToken, "refresh")
 	if err != nil {
 		return nil, errors.New("invalid refresh token: " + err.Error())
 	}
@@ -658,7 +568,7 @@ func RefreshToken(ctx context.Context, req *dto.RefreshTokenRequest) (*dto.Refre
 		return nil, errors.New("refresh token is revoked")
 	}
 	userId := validatedToken.Subject()
-	hashedRefreshToken := shared.HashToken(cookieRefreshTokenDecoded)
+	hashedRefreshToken := shared.HashToken(req.RefreshToken)
 	var session entities.Session
 	err = databaseManager.QueryRow(ctx, `
 SELECT id, user_id, access_token_jti, refresh_token_hash, access_token_expires_at, refresh_token_expires_at, token_family
@@ -724,41 +634,12 @@ WHERE id = $8`,
 		return nil, errors.New("failed to cache session: " + err.Error())
 	}
 
-	sessionCookies, err := cookieManager.SetCookies([]shared.CookieSecure{
-		{
-			Name:     "refresh_token",
-			Value:    refreshToken,
-			Path:     "/",
-			Secure:   false, // localhost http
-			HttpOnly: true,
-			SameSite: http.SameSiteStrictMode,
-			Expires:  time.Now().Add(shared.JWTRefreshTTL),
-		},
-		{
-			Name:     "access_token",
-			Value:    accessToken,
-			Path:     "/",
-			Secure:   false,
-			HttpOnly: true,
-			SameSite: http.SameSiteLaxMode,
-			Expires:  time.Now().Add(shared.JWTAccessTTL),
-		},
-		{
-			Name:     "csrf_token",
-			Value:    uuid.NewString(),
-			Path:     "/",
-			Secure:   false,
-			HttpOnly: false,
-			SameSite: http.SameSiteStrictMode,
-			Expires:  time.Now().Add(shared.JWTAccessTTL),
-		},
-	})
-	if err != nil {
-		return nil, err
-	}
-
 	return &dto.RefreshTokenResponse{
-		Session: sessionCookies,
+		Code:         200,
+		Message:      "refresh token issued successfully",
+		AccessToken:  accessToken,
+		RefreshToken: refreshToken,
+		ExpiresAt:    time.Now().Add(shared.JWTAccessTTL).Format(time.RFC3339),
 	}, nil
 }
 
@@ -1140,43 +1021,12 @@ VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
 		return nil, errors.New("failed to commit transaction: " + err.Error())
 	}
 
-	sessionCookies, err := cookieManager.SetCookies([]shared.CookieSecure{
-		{
-			Name:     "refresh_token",
-			Value:    refreshToken,
-			Path:     "/",
-			Secure:   false, // localhost http
-			HttpOnly: true,
-			SameSite: http.SameSiteStrictMode,
-			Expires:  time.Now().Add(shared.JWTRefreshTTL),
-		},
-		{
-			Name:     "access_token",
-			Value:    accessToken,
-			Path:     "/",
-			Secure:   false,
-			HttpOnly: true,
-			SameSite: http.SameSiteLaxMode,
-			Expires:  time.Now().Add(shared.JWTAccessTTL),
-		},
-		{
-			Name:     "csrf_token",
-			Value:    uuid.NewString(),
-			Path:     "/",
-			Secure:   false,
-			HttpOnly: false,
-			SameSite: http.SameSiteStrictMode,
-			Expires:  time.Now().Add(shared.JWTAccessTTL),
-		},
-	})
-	if err != nil {
-		return nil, err
-	}
-
 	return &dto.MagicLinkVerifyResponse{
-		Code:    http.StatusOK,
-		Message: "Sign in has been successful",
-		Session: sessionCookies,
+		Code:         http.StatusOK,
+		Message:      "Sign in has been successful",
+		AccessToken:  accessToken,
+		RefreshToken: refreshToken,
+		ExpiresAt:    time.Now().Add(shared.JWTAccessTTL).Format(time.RFC3339),
 	}, nil
 }
 
@@ -1305,43 +1155,12 @@ VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
 		return nil, errors.New("failed to commit transaction: " + err.Error())
 	}
 
-	sessionCookies, err := cookieManager.SetCookies([]shared.CookieSecure{
-		{
-			Name:     "refresh_token",
-			Value:    refreshToken,
-			Path:     "/",
-			Secure:   false, // localhost http
-			HttpOnly: true,
-			SameSite: http.SameSiteStrictMode,
-			Expires:  time.Now().Add(shared.JWTRefreshTTL),
-		},
-		{
-			Name:     "access_token",
-			Value:    accessToken,
-			Path:     "/",
-			Secure:   false,
-			HttpOnly: true,
-			SameSite: http.SameSiteLaxMode,
-			Expires:  time.Now().Add(shared.JWTAccessTTL),
-		},
-		{
-			Name:     "csrf_token",
-			Value:    uuid.NewString(),
-			Path:     "/",
-			Secure:   false,
-			HttpOnly: false,
-			SameSite: http.SameSiteStrictMode,
-			Expires:  time.Now().Add(shared.JWTAccessTTL),
-		},
-	})
-	if err != nil {
-		return nil, err
-	}
-
 	return &dto.SignInSocialCallbackResponse{
-		Code:    http.StatusOK,
-		Message: "Sign in has been successful",
-		Session: sessionCookies,
+		Code:         http.StatusOK,
+		Message:      "Sign in has been successful",
+		AccessToken:  accessToken,
+		RefreshToken: refreshToken,
+		ExpiresAt:    time.Now().Add(shared.JWTAccessTTL).Format(time.RFC3339),
 	}, nil
 }
 

@@ -5,7 +5,9 @@ type MagicLinkVerifyRequest struct {
 }
 
 type MagicLinkVerifyResponse struct {
-	Code    int      `json:"code"`
-	Message string   `json:"message"`
-	Session []string `header:"set-cookie"`
+	Code         int    `json:"code"`
+	Message      string `json:"message"`
+	AccessToken  string `json:"access_token"`
+	RefreshToken string `json:"refresh_token"`
+	ExpiresAt    string `json:"expires_at"`
 }
