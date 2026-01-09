@@ -50,11 +50,11 @@ export default function CallbackPage() {
       error: "",
     })
       .then((res) => {
-        if (res?.access_token) {
+        if (res?.code) {
           toast.success("Welcome to Clockee!", { id: toastId });
           router.replace(PRIVATE_ROUTES.ORGS);
         } else {
-          throw new Error("No tokens received");
+          throw new Error("Something went wrong");
         }
       })
       .catch((err) => {

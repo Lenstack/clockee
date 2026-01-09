@@ -3521,6 +3521,8 @@ export namespace dto {
   }
 
   export interface MagicLinkVerifyResponse {
+    code: number;
+    message: string;
     Session: string[];
   }
 
@@ -3658,6 +3660,8 @@ export namespace dto {
   }
 
   export interface SignInResponse {
+    code: number;
+    message: string;
     Session: string[];
   }
 
@@ -3668,6 +3672,8 @@ export namespace dto {
   }
 
   export interface SignInSocialCallbackResponse {
+    code: number;
+    message: string;
     Session: string[];
   }
 
