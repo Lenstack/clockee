@@ -14,15 +14,15 @@ async function refreshAccessToken(): Promise<{
   access_token: string;
   refresh_token?: string;
 } | null> {
+  const cookieStore = await cookies();
+  const refreshToken = cookieStore.get("refresh_token")?.value;
+
+  if (!refreshToken) {
+    console.log("No refresh token found");
+    return null;
+  }
+
   try {
-    const cookieStore = await cookies();
-    const refreshToken = cookieStore.get("refresh_token")?.value;
-
-    if (!refreshToken) {
-      console.log("No refresh token found");
-      return null;
-    }
-
     // Llama a tu endpoint de refresh (ajusta según tu API)
     const auth = Auth("");
     const response = await auth.authentication.RefreshToken({
@@ -30,6 +30,21 @@ async function refreshAccessToken(): Promise<{
     });
 
     if (response.code === 200 && response.access_token) {
+      // Actualiza las cookies AQUÍ en refreshAccessToken
+      cookieStore.set("access_token", response.access_token, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === "production",
+        sameSite: "lax",
+        maxAge: 60 * 10, // 10 minutos
+      });
+
+      cookieStore.set("refresh_token", response.refresh_token, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === "production",
+        sameSite: "lax",
+        maxAge: 60 * 60 * 24 * 14, // 14 dias
+      });
+
       return {
         access_token: response.access_token,
         refresh_token: response.refresh_token,
@@ -54,6 +69,7 @@ async function getAuth() {
  */
 async function withTokenRefresh<T>(
   action: (auth: ReturnType<typeof Auth>) => Promise<T>,
+  isRetry: boolean = false,
 ): Promise<T> {
   try {
     const auth = await getAuth();
@@ -65,44 +81,32 @@ async function withTokenRefresh<T>(
       error?.code === 401 ||
       error?.response?.status === 401;
 
-    if (isUnauthorized) {
+    // Evita loop infinito: solo intenta refresh una vez
+    if (isUnauthorized && !isRetry) {
       console.log("Token expired, attempting refresh...");
-      const tokens = await refreshAccessToken();
 
-      if (tokens) {
-        console.log("Token refreshed successfully, retrying action...");
+      try {
+        const tokens = await refreshAccessToken();
 
-        // Actualiza las cookies con los nuevos tokens
-        const cookieStore = await cookies();
-        cookieStore.set("access_token", tokens.access_token, {
-          httpOnly: true,
-          secure: process.env.NODE_ENV === "production",
-          sameSite: "lax",
-          maxAge: 60 * 10, // 10 minutos
-        });
+        if (tokens) {
+          console.log("Token refreshed successfully, retrying action...");
 
-        if (tokens.refresh_token) {
-          cookieStore.set("refresh_token", tokens.refresh_token, {
-            httpOnly: true,
-            secure: process.env.NODE_ENV === "production",
-            sameSite: "lax",
-            maxAge: 60 * 60 * 24 * 14, // 14 dias
-          });
+          // Las cookies ya fueron actualizadas en refreshAccessToken()
+          // Reintenta la acción con el nuevo token
+          const auth = Auth(tokens.access_token);
+          return await action(auth);
         }
-
-        // Reintenta la acción con el nuevo token
-        const auth = Auth(tokens.access_token);
-        return await action(auth);
-      } else {
-        console.log("Refresh failed, redirecting to login...");
-        // Si el refresh falló, limpia cookies y redirige al login
-        const cookieStore = await cookies();
-        cookieStore.delete("access_token");
-        cookieStore.delete("refresh_token");
-        redirect(PUBLIC_ROUTES.SIGN_IN);
+      } catch (refreshError) {
+        console.error("Error during token refresh:", refreshError);
       }
+
+      // Si llegamos aquí, el refresh falló
+      console.log("Refresh failed, clearing session and redirecting...");
+      await clearTokens();
+      redirect(PUBLIC_ROUTES.SIGN_IN);
     }
 
+    // Si no es 401, o ya es un retry, lanza el error original
     throw error;
   }
 }
