@@ -5,6 +5,7 @@ import { dto } from "@/generated/client";
 import { redirect } from "next/navigation";
 import { PUBLIC_ROUTES } from "@/constants/routes";
 import { cookies } from "next/headers";
+import { cache } from "react";
 
 /* ============================================================================
  * Types & Constants
@@ -26,11 +27,13 @@ const TOKEN_CONFIG = {
   ACCESS_TOKEN: {
     name: "access_token",
     maxAge: 60 * 10, // 10 minutes
+    refreshThreshold: 60 * 5, // Refresh 5 minutes before expiry
   },
   REFRESH_TOKEN: {
     name: "refresh_token",
     maxAge: 60 * 60 * 24 * 14, // 14 days
   },
+  EXPIRY_SUFFIX: "_expiry",
 } as const;
 
 const COOKIE_OPTIONS = {
@@ -66,10 +69,10 @@ function handleAuthError(error: unknown, context: string): never {
 }
 
 /* ============================================================================
- * Token Management
+ * Token Reading (Cached for Server Components)
  * ========================================================================== */
 
-async function getTokens(): Promise<TokenPair> {
+export const getTokens = cache(async (): Promise<TokenPair> => {
   try {
     const cookieStore = await cookies();
     const accessToken = cookieStore.get(TOKEN_CONFIG.ACCESS_TOKEN.name)?.value;
@@ -79,62 +82,97 @@ async function getTokens(): Promise<TokenPair> {
 
     return { accessToken, refreshToken };
   } catch (error) {
-    handleAuthError(error, "getTokens");
+    console.error("[getTokens] Error:", error);
+    return { accessToken: undefined, refreshToken: undefined };
   }
-}
+});
+
+export const getTokenExpiry = cache(async (): Promise<number | null> => {
+  try {
+    const cookieStore = await cookies();
+    const expiryStr = cookieStore.get(
+      `${TOKEN_CONFIG.ACCESS_TOKEN.name}${TOKEN_CONFIG.EXPIRY_SUFFIX}`,
+    )?.value;
+
+    return expiryStr ? parseInt(expiryStr, 10) : null;
+  } catch (error) {
+    console.error("[getTokenExpiry] Error:", error);
+    return null;
+  }
+});
+
+export const shouldRefreshToken = cache(async (): Promise<boolean> => {
+  try {
+    const expiry = await getTokenExpiry();
+
+    if (!expiry) return true;
+
+    const now = Date.now();
+    const timeUntilExpiry = expiry - now;
+
+    // Refresh if token expires in less than threshold
+    return timeUntilExpiry < TOKEN_CONFIG.ACCESS_TOKEN.refreshThreshold * 1000;
+  } catch (error) {
+    console.error("[shouldRefreshToken] Error:", error);
+    return true;
+  }
+});
+
+export const isAuthenticated = cache(async (): Promise<boolean> => {
+  try {
+    const { refreshToken } = await getTokens();
+    return !!refreshToken;
+  } catch (error) {
+    console.error("[isAuthenticated] Error:", error);
+    return false;
+  }
+});
+
+/* ============================================================================
+ * Token Writing (Only in Server Actions)
+ * ========================================================================== */
 
 async function saveTokens(
   accessToken: string,
   refreshToken: string,
 ): Promise<void> {
-  try {
-    const cookieStore = await cookies();
+  const cookieStore = await cookies();
+  const now = Date.now();
 
-    cookieStore.set(TOKEN_CONFIG.ACCESS_TOKEN.name, accessToken, {
+  cookieStore.set(TOKEN_CONFIG.ACCESS_TOKEN.name, accessToken, {
+    ...COOKIE_OPTIONS,
+    maxAge: TOKEN_CONFIG.ACCESS_TOKEN.maxAge,
+  });
+
+  cookieStore.set(
+    `${TOKEN_CONFIG.ACCESS_TOKEN.name}${TOKEN_CONFIG.EXPIRY_SUFFIX}`,
+    (now + TOKEN_CONFIG.ACCESS_TOKEN.maxAge * 1000).toString(),
+    {
       ...COOKIE_OPTIONS,
       maxAge: TOKEN_CONFIG.ACCESS_TOKEN.maxAge,
-    });
+    },
+  );
 
-    cookieStore.set(TOKEN_CONFIG.REFRESH_TOKEN.name, refreshToken, {
-      ...COOKIE_OPTIONS,
-      maxAge: TOKEN_CONFIG.REFRESH_TOKEN.maxAge,
-    });
-  } catch (error) {
-    handleAuthError(error, "saveTokens");
-  }
+  cookieStore.set(TOKEN_CONFIG.REFRESH_TOKEN.name, refreshToken, {
+    ...COOKIE_OPTIONS,
+    maxAge: TOKEN_CONFIG.REFRESH_TOKEN.maxAge,
+  });
 }
 
 async function clearTokens(): Promise<void> {
-  try {
-    const cookieStore = await cookies();
-    cookieStore.delete(TOKEN_CONFIG.ACCESS_TOKEN.name);
-    cookieStore.delete(TOKEN_CONFIG.REFRESH_TOKEN.name);
-  } catch (error) {
-    console.error("[clearTokens] Error:", error);
-    // Don't throw - clearing tokens should be resilient
-  }
+  const cookieStore = await cookies();
+  cookieStore.delete(TOKEN_CONFIG.ACCESS_TOKEN.name);
+  cookieStore.delete(
+    `${TOKEN_CONFIG.ACCESS_TOKEN.name}${TOKEN_CONFIG.EXPIRY_SUFFIX}`,
+  );
+  cookieStore.delete(TOKEN_CONFIG.REFRESH_TOKEN.name);
 }
 
 /* ============================================================================
- * Auth Client Factory
+ * Token Refresh (Server Action Only)
  * ========================================================================== */
 
-async function createAuthClient(
-  token?: string,
-): Promise<ReturnType<typeof Auth>> {
-  try {
-    const { accessToken } = await getTokens();
-    return Auth(token ?? accessToken ?? "");
-  } catch (error) {
-    handleAuthError(error, "createAuthClient");
-  }
-}
-
-/* ============================================================================
- * Token Refresh Logic
- * ========================================================================== */
-
-async function refreshTokens(): Promise<TokenPair> {
+export async function refreshTokensAction(): Promise<TokenPair> {
   try {
     const { refreshToken } = await getTokens();
 
@@ -142,7 +180,7 @@ async function refreshTokens(): Promise<TokenPair> {
       throw new AuthError("No refresh token available", 401);
     }
 
-    const auth = await createAuthClient();
+    const auth = Auth("");
     const response = await auth.authentication.RefreshToken({
       refresh_token: refreshToken,
     });
@@ -166,30 +204,70 @@ async function refreshTokens(): Promise<TokenPair> {
   }
 }
 
-async function withAutoRefreshToken<T>(
+/* ============================================================================
+ * Auth Client Factory
+ * ========================================================================== */
+
+async function createAuthClient(
+  forceRefresh = false,
+): Promise<ReturnType<typeof Auth>> {
+  try {
+    let { accessToken } = await getTokens();
+
+    // Check if we need to refresh
+    const needsRefresh = forceRefresh || (await shouldRefreshToken());
+
+    if (needsRefresh) {
+      const refreshed = await refreshTokensAction();
+      accessToken = refreshed.accessToken;
+    }
+
+    if (!accessToken) {
+      throw new AuthError("No access token available", 401);
+    }
+
+    return Auth(accessToken);
+  } catch (error) {
+    handleAuthError(error, "createAuthClient");
+  }
+}
+
+function createUnauthenticatedClient(): ReturnType<typeof Auth> {
+  return Auth("");
+}
+
+/* ============================================================================
+ * Wrapper for Authenticated Actions
+ * ========================================================================== */
+
+async function withAuth<T>(
   callback: (auth: ReturnType<typeof Auth>) => Promise<T>,
+  retryOnce = true,
 ): Promise<T> {
   try {
     const auth = await createAuthClient();
     return await callback(auth);
   } catch (error: any) {
-    // Retry once with refreshed token if unauthorized
-    if (error?.code === 401 || error?.response?.status === 401) {
+    // Retry once with forced refresh on 401
+    if (retryOnce && (error?.code === 401 || error?.response?.status === 401)) {
       try {
-        const { accessToken } = await refreshTokens();
-        const newAuth = await createAuthClient(accessToken);
-        return await callback(newAuth);
-      } catch (refreshError) {
+        const auth = await createAuthClient(true);
+        return await callback(auth);
+      } catch (retryError) {
         await clearTokens();
         throw new AuthError(
           "Session expired. Please sign in again.",
           401,
-          refreshError,
+          retryError,
         );
       }
     }
 
-    throw error;
+    if (error instanceof AuthError) {
+      throw error;
+    }
+
+    throw new AuthError("Request failed", error?.code || 500, error);
   }
 }
 
@@ -201,7 +279,7 @@ export async function signInAction(
   params: dto.SignInRequest,
 ): Promise<AuthResponse> {
   try {
-    const auth = await createAuthClient();
+    const auth = createUnauthenticatedClient();
     const response = await auth.authentication.SignIn(params);
 
     if (
@@ -222,7 +300,7 @@ export async function signUpAction(
   params: dto.SignUpRequest,
 ): Promise<AuthResponse> {
   try {
-    const auth = await createAuthClient();
+    const auth = createUnauthenticatedClient();
     return await auth.authentication.SignUp(params);
   } catch (error) {
     handleAuthError(error, "signUp");
@@ -235,14 +313,13 @@ export async function signOutAction(): Promise<never> {
 
     if (accessToken && refreshToken) {
       try {
-        const auth = await createAuthClient(accessToken);
+        const auth = Auth(accessToken);
         await auth.authentication.SignOut({
           access_token: accessToken,
           refresh_token: refreshToken,
         });
       } catch (error) {
         console.error("[signOut] API call failed:", error);
-        // Continue with local cleanup even if API fails
       }
     }
   } catch (error) {
@@ -257,7 +334,7 @@ export async function magicLinkVerifyAction(
   params: dto.MagicLinkVerifyRequest,
 ): Promise<AuthResponse> {
   try {
-    const auth = await createAuthClient();
+    const auth = createUnauthenticatedClient();
     const response = await auth.authentication.MagicLinkVerify(params);
 
     if (
@@ -278,7 +355,7 @@ export async function signInSocialAction(
   params: dto.SignInSocialRequest,
 ): Promise<AuthResponse> {
   try {
-    const auth = await createAuthClient();
+    const auth = createUnauthenticatedClient();
     return await auth.authentication.SignInSocial(params);
   } catch (error) {
     handleAuthError(error, "signInSocial");
@@ -290,7 +367,7 @@ export async function signInSocialCallbackAction(
   request: dto.SignInSocialCallbackRequest,
 ): Promise<AuthResponse> {
   try {
-    const auth = await createAuthClient();
+    const auth = createUnauthenticatedClient();
     const response = await auth.authentication.SignInSocialCallback(
       provider,
       request,
@@ -314,7 +391,7 @@ export async function signInMagicLinkAction(
   request: dto.SignInMagicLinkRequest,
 ): Promise<AuthResponse> {
   try {
-    const auth = await createAuthClient();
+    const auth = createUnauthenticatedClient();
     return await auth.authentication.SignInMagicLink(request);
   } catch (error) {
     handleAuthError(error, "signInMagicLink");
@@ -322,13 +399,7 @@ export async function signInMagicLinkAction(
 }
 
 export async function isAuthenticatedAction(): Promise<boolean> {
-  try {
-    const { refreshToken } = await getTokens();
-    return !!refreshToken;
-  } catch (error) {
-    console.error("[isAuthenticated] Error:", error);
-    return false;
-  }
+  return isAuthenticated();
 }
 
 /* ============================================================================
@@ -338,16 +409,14 @@ export async function isAuthenticatedAction(): Promise<boolean> {
 export async function changePasswordAction(
   request: dto.ChangePasswordRequest,
 ): Promise<AuthResponse> {
-  return withAutoRefreshToken((auth) =>
-    auth.authentication.ChangePassword(request),
-  );
+  return withAuth((auth) => auth.authentication.ChangePassword(request));
 }
 
 export async function forgetPasswordAction(
   request: dto.ForgetPasswordRequest,
 ): Promise<AuthResponse> {
   try {
-    const auth = await createAuthClient();
+    const auth = createUnauthenticatedClient();
     return await auth.authentication.ForgetPassword(request);
   } catch (error) {
     handleAuthError(error, "forgetPassword");
@@ -358,7 +427,7 @@ export async function resetPasswordAction(
   request: dto.ResetPasswordRequest,
 ): Promise<AuthResponse> {
   try {
-    const auth = await createAuthClient();
+    const auth = createUnauthenticatedClient();
     return await auth.authentication.ResetPassword(request);
   } catch (error) {
     handleAuthError(error, "resetPassword");
@@ -372,17 +441,13 @@ export async function resetPasswordAction(
 export async function sendEmailVerificationAction(
   request: dto.SendEmailVerificationRequest,
 ): Promise<AuthResponse> {
-  return withAutoRefreshToken((auth) =>
-    auth.authentication.SendEmailVerification(request),
-  );
+  return withAuth((auth) => auth.authentication.SendEmailVerification(request));
 }
 
 export async function verifyEmailAction(
   request: dto.VerifyEmailRequest,
 ): Promise<AuthResponse> {
-  return withAutoRefreshToken((auth) =>
-    auth.authentication.VerifyEmail(request),
-  );
+  return withAuth((auth) => auth.authentication.VerifyEmail(request));
 }
 
 /* ============================================================================
@@ -392,27 +457,21 @@ export async function verifyEmailAction(
 export async function enableTwoFactorAction(
   request: dto.EnableTwoFactorRequest,
 ): Promise<AuthResponse> {
-  return withAutoRefreshToken((auth) =>
-    auth.authentication.EnableTwoFactor(request),
-  );
+  return withAuth((auth) => auth.authentication.EnableTwoFactor(request));
 }
 
 export async function disableTwoFactorAction(): Promise<AuthResponse> {
-  return withAutoRefreshToken((auth) => auth.authentication.DisableTwoFactor());
+  return withAuth((auth) => auth.authentication.DisableTwoFactor());
 }
 
 export async function verifyTwoFactorAction(
   request: dto.VerifyTwoFactorRequest,
 ): Promise<AuthResponse> {
-  return withAutoRefreshToken((auth) =>
-    auth.authentication.VerifyTwoFactor(request),
-  );
+  return withAuth((auth) => auth.authentication.VerifyTwoFactor(request));
 }
 
 export async function generateBackupCodesAction(): Promise<AuthResponse> {
-  return withAutoRefreshToken((auth) =>
-    auth.authentication.GenerateBackupCodes(),
-  );
+  return withAuth((auth) => auth.authentication.GenerateBackupCodes());
 }
 
 /* ============================================================================
@@ -420,15 +479,13 @@ export async function generateBackupCodesAction(): Promise<AuthResponse> {
  * ========================================================================== */
 
 export async function getSessionsAction(): Promise<AuthResponse> {
-  return withAutoRefreshToken((auth) => auth.authentication.GetSessions());
+  return withAuth((auth) => auth.authentication.GetSessions());
 }
 
 export async function deleteSessionAction(
   sessionId: string,
 ): Promise<AuthResponse> {
-  return withAutoRefreshToken((auth) =>
-    auth.authentication.DeleteSession(sessionId),
-  );
+  return withAuth((auth) => auth.authentication.DeleteSession(sessionId));
 }
 
 /* ============================================================================
@@ -438,19 +495,17 @@ export async function deleteSessionAction(
 export async function createOrganizationAction(
   request: dto.CreateOrganizationRequest,
 ): Promise<AuthResponse> {
-  return withAutoRefreshToken((auth) =>
-    auth.authentication.CreateOrganization(request),
-  );
+  return withAuth((auth) => auth.authentication.CreateOrganization(request));
 }
 
 export async function getOrganizationsAction(): Promise<AuthResponse> {
-  return withAutoRefreshToken((auth) => auth.authentication.GetOrganizations());
+  return withAuth((auth) => auth.authentication.GetOrganizations());
 }
 
 export async function getOrganizationAction(
   organizationId: string,
 ): Promise<AuthResponse> {
-  return withAutoRefreshToken((auth) =>
+  return withAuth((auth) =>
     auth.authentication.GetOrganization(organizationId),
   );
 }
@@ -459,7 +514,7 @@ export async function updateOrganizationAction(
   organizationId: string,
   request: dto.UpdateOrganizationRequest,
 ): Promise<AuthResponse> {
-  return withAutoRefreshToken((auth) =>
+  return withAuth((auth) =>
     auth.authentication.UpdateOrganization(organizationId, request),
   );
 }
@@ -467,7 +522,7 @@ export async function updateOrganizationAction(
 export async function deleteOrganizationAction(
   organizationId: string,
 ): Promise<AuthResponse> {
-  return withAutoRefreshToken((auth) =>
+  return withAuth((auth) =>
     auth.authentication.DeleteOrganization(organizationId),
   );
 }
@@ -475,9 +530,7 @@ export async function deleteOrganizationAction(
 export async function switchOrganizationAction(
   request: dto.SwitchOrganizationRequest,
 ): Promise<AuthResponse> {
-  return withAutoRefreshToken((auth) =>
-    auth.authentication.SwitchOrganization(request),
-  );
+  return withAuth((auth) => auth.authentication.SwitchOrganization(request));
 }
 
 /* ============================================================================
@@ -487,9 +540,7 @@ export async function switchOrganizationAction(
 export async function getMembersAction(
   organizationId: string,
 ): Promise<AuthResponse> {
-  return withAutoRefreshToken((auth) =>
-    auth.authentication.GetMembers(organizationId),
-  );
+  return withAuth((auth) => auth.authentication.GetMembers(organizationId));
 }
 
 export async function updateMemberRoleAction(
@@ -497,7 +548,7 @@ export async function updateMemberRoleAction(
   memberId: string,
   request: dto.UpdateMemberRoleRequest,
 ): Promise<AuthResponse> {
-  return withAutoRefreshToken((auth) =>
+  return withAuth((auth) =>
     auth.authentication.UpdateMemberRole(organizationId, memberId, request),
   );
 }
@@ -506,7 +557,7 @@ export async function deleteMemberAction(
   organizationId: string,
   memberId: string,
 ): Promise<AuthResponse> {
-  return withAutoRefreshToken((auth) =>
+  return withAuth((auth) =>
     auth.authentication.DeleteMember(organizationId, memberId),
   );
 }
@@ -519,7 +570,7 @@ export async function createInvitationAction(
   organizationId: string,
   request: dto.CreateInvitationRequest,
 ): Promise<AuthResponse> {
-  return withAutoRefreshToken((auth) =>
+  return withAuth((auth) =>
     auth.authentication.CreateInvitation(organizationId, request),
   );
 }
@@ -527,16 +578,14 @@ export async function createInvitationAction(
 export async function getInvitationsAction(
   organizationId: string,
 ): Promise<AuthResponse> {
-  return withAutoRefreshToken((auth) =>
-    auth.authentication.GetInvitations(organizationId),
-  );
+  return withAuth((auth) => auth.authentication.GetInvitations(organizationId));
 }
 
 export async function acceptInvitationAction(
   organizationId: string,
   invitationId: string,
 ): Promise<AuthResponse> {
-  return withAutoRefreshToken((auth) =>
+  return withAuth((auth) =>
     auth.authentication.AcceptInvitation(organizationId, invitationId),
   );
 }
@@ -545,7 +594,7 @@ export async function rejectInvitationAction(
   organizationId: string,
   invitationId: string,
 ): Promise<AuthResponse> {
-  return withAutoRefreshToken((auth) =>
+  return withAuth((auth) =>
     auth.authentication.RejectInvitation(organizationId, invitationId),
   );
 }
@@ -554,7 +603,7 @@ export async function cancelInvitationAction(
   organizationId: string,
   invitationId: string,
 ): Promise<AuthResponse> {
-  return withAutoRefreshToken((auth) =>
+  return withAuth((auth) =>
     auth.authentication.CancelInvitation(organizationId, invitationId),
   );
 }
@@ -564,5 +613,5 @@ export async function cancelInvitationAction(
  * ========================================================================== */
 
 export async function getUserAction(): Promise<AuthResponse> {
-  return withAutoRefreshToken((auth) => auth.authentication.Me());
+  return withAuth((auth) => auth.authentication.Me());
 }
