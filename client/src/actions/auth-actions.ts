@@ -16,12 +16,11 @@ interface TokenPair {
   refreshToken: string | undefined;
 }
 
-interface AuthResponse<T = unknown> {
+type AuthResponse<T = any> = T & {
   code: number;
   access_token?: string;
   refresh_token?: string;
-  data?: T;
-}
+};
 
 const TOKEN_CONFIG = {
   ACCESS_TOKEN: {
@@ -199,15 +198,7 @@ export async function refreshTokensAction(): Promise<TokenPair> {
 
     throw new AuthError("Token refresh failed", response.code);
   } catch (error) {
-    try {
-      await clearTokens();
-    } catch (clearError) {
-      console.error(
-        "[refreshTokensAction] Failed to clear tokens:",
-        clearError,
-      );
-    }
-
+    await clearTokens();
     handleAuthError(error, "refreshTokens");
   }
 }
@@ -285,7 +276,7 @@ async function withAuth<T>(
 
 export async function signInAction(
   params: dto.SignInRequest,
-): Promise<AuthResponse> {
+): Promise<AuthResponse<dto.SignInResponse>> {
   try {
     const auth = createUnauthenticatedClient();
     const response = await auth.authentication.SignIn(params);
@@ -306,7 +297,7 @@ export async function signInAction(
 
 export async function signUpAction(
   params: dto.SignUpRequest,
-): Promise<AuthResponse> {
+): Promise<AuthResponse<dto.SignUpResponse>> {
   try {
     const auth = createUnauthenticatedClient();
     return await auth.authentication.SignUp(params);
@@ -340,7 +331,7 @@ export async function signOutAction(): Promise<never> {
 
 export async function magicLinkVerifyAction(
   params: dto.MagicLinkVerifyRequest,
-): Promise<AuthResponse> {
+): Promise<AuthResponse<dto.MagicLinkVerifyResponse>> {
   try {
     const auth = createUnauthenticatedClient();
     const response = await auth.authentication.MagicLinkVerify(params);
@@ -361,7 +352,7 @@ export async function magicLinkVerifyAction(
 
 export async function signInSocialAction(
   params: dto.SignInSocialRequest,
-): Promise<AuthResponse> {
+): Promise<AuthResponse<dto.SignInSocialResponse>> {
   try {
     const auth = createUnauthenticatedClient();
     return await auth.authentication.SignInSocial(params);
@@ -373,7 +364,7 @@ export async function signInSocialAction(
 export async function signInSocialCallbackAction(
   provider: string,
   request: dto.SignInSocialCallbackRequest,
-): Promise<AuthResponse> {
+): Promise<AuthResponse<dto.SignInSocialCallbackResponse>> {
   try {
     const auth = createUnauthenticatedClient();
     const response = await auth.authentication.SignInSocialCallback(
@@ -397,7 +388,7 @@ export async function signInSocialCallbackAction(
 
 export async function signInMagicLinkAction(
   request: dto.SignInMagicLinkRequest,
-): Promise<AuthResponse> {
+): Promise<AuthResponse<dto.SignInMagicLinkResponse>> {
   try {
     const auth = createUnauthenticatedClient();
     return await auth.authentication.SignInMagicLink(request);
@@ -416,13 +407,13 @@ export async function isAuthenticatedAction(): Promise<boolean> {
 
 export async function changePasswordAction(
   request: dto.ChangePasswordRequest,
-): Promise<AuthResponse> {
+): Promise<AuthResponse<dto.ChangePasswordResponse>> {
   return withAuth((auth) => auth.authentication.ChangePassword(request));
 }
 
 export async function forgetPasswordAction(
   request: dto.ForgetPasswordRequest,
-): Promise<AuthResponse> {
+): Promise<AuthResponse<dto.ForgetPasswordResponse>> {
   try {
     const auth = createUnauthenticatedClient();
     return await auth.authentication.ForgetPassword(request);
@@ -433,7 +424,7 @@ export async function forgetPasswordAction(
 
 export async function resetPasswordAction(
   request: dto.ResetPasswordRequest,
-): Promise<AuthResponse> {
+): Promise<AuthResponse<dto.ResetPasswordResponse>> {
   try {
     const auth = createUnauthenticatedClient();
     return await auth.authentication.ResetPassword(request);
@@ -448,13 +439,13 @@ export async function resetPasswordAction(
 
 export async function sendEmailVerificationAction(
   request: dto.SendEmailVerificationRequest,
-): Promise<AuthResponse> {
+): Promise<AuthResponse<dto.SendEmailVerificationResponse>> {
   return withAuth((auth) => auth.authentication.SendEmailVerification(request));
 }
 
 export async function verifyEmailAction(
   request: dto.VerifyEmailRequest,
-): Promise<AuthResponse> {
+): Promise<AuthResponse<dto.VerifyEmailResponse>> {
   return withAuth((auth) => auth.authentication.VerifyEmail(request));
 }
 
@@ -464,21 +455,25 @@ export async function verifyEmailAction(
 
 export async function enableTwoFactorAction(
   request: dto.EnableTwoFactorRequest,
-): Promise<AuthResponse> {
+): Promise<AuthResponse<dto.EnableTwoFactorResponse>> {
   return withAuth((auth) => auth.authentication.EnableTwoFactor(request));
 }
 
-export async function disableTwoFactorAction(): Promise<AuthResponse> {
+export async function disableTwoFactorAction(): Promise<
+  AuthResponse<dto.DisableTwoFactorResponse>
+> {
   return withAuth((auth) => auth.authentication.DisableTwoFactor());
 }
 
 export async function verifyTwoFactorAction(
   request: dto.VerifyTwoFactorRequest,
-): Promise<AuthResponse> {
+): Promise<AuthResponse<dto.VerifyTwoFactorResponse>> {
   return withAuth((auth) => auth.authentication.VerifyTwoFactor(request));
 }
 
-export async function generateBackupCodesAction(): Promise<AuthResponse> {
+export async function generateBackupCodesAction(): Promise<
+  AuthResponse<dto.GenerateBackupCodesResponse>
+> {
   return withAuth((auth) => auth.authentication.GenerateBackupCodes());
 }
 
@@ -486,13 +481,15 @@ export async function generateBackupCodesAction(): Promise<AuthResponse> {
  * Session Management Actions
  * ========================================================================== */
 
-export async function getSessionsAction(): Promise<AuthResponse> {
+export async function getSessionsAction(): Promise<
+  AuthResponse<dto.GetSessionsResponse>
+> {
   return withAuth((auth) => auth.authentication.GetSessions());
 }
 
 export async function deleteSessionAction(
   sessionId: string,
-): Promise<AuthResponse> {
+): Promise<AuthResponse<dto.DeleteSessionResponse>> {
   return withAuth((auth) => auth.authentication.DeleteSession(sessionId));
 }
 
@@ -502,17 +499,19 @@ export async function deleteSessionAction(
 
 export async function createOrganizationAction(
   request: dto.CreateOrganizationRequest,
-): Promise<AuthResponse> {
+): Promise<AuthResponse<dto.CreateOrganizationResponse>> {
   return withAuth((auth) => auth.authentication.CreateOrganization(request));
 }
 
-export async function getOrganizationsAction(): Promise<AuthResponse> {
+export async function getOrganizationsAction(): Promise<
+  AuthResponse<dto.GetOrganizationsResponse>
+> {
   return withAuth((auth) => auth.authentication.GetOrganizations());
 }
 
 export async function getOrganizationAction(
   organizationId: string,
-): Promise<AuthResponse> {
+): Promise<AuthResponse<dto.GetOrganizationResponse>> {
   return withAuth((auth) =>
     auth.authentication.GetOrganization(organizationId),
   );
@@ -521,7 +520,7 @@ export async function getOrganizationAction(
 export async function updateOrganizationAction(
   organizationId: string,
   request: dto.UpdateOrganizationRequest,
-): Promise<AuthResponse> {
+): Promise<AuthResponse<dto.UpdateOrganizationResponse>> {
   return withAuth((auth) =>
     auth.authentication.UpdateOrganization(organizationId, request),
   );
@@ -529,7 +528,7 @@ export async function updateOrganizationAction(
 
 export async function deleteOrganizationAction(
   organizationId: string,
-): Promise<AuthResponse> {
+): Promise<AuthResponse<dto.DeleteOrganizationResponse>> {
   return withAuth((auth) =>
     auth.authentication.DeleteOrganization(organizationId),
   );
@@ -537,7 +536,7 @@ export async function deleteOrganizationAction(
 
 export async function switchOrganizationAction(
   request: dto.SwitchOrganizationRequest,
-): Promise<AuthResponse> {
+): Promise<AuthResponse<dto.SwitchOrganizationResponse>> {
   return withAuth((auth) => auth.authentication.SwitchOrganization(request));
 }
 
@@ -547,7 +546,7 @@ export async function switchOrganizationAction(
 
 export async function getMembersAction(
   organizationId: string,
-): Promise<AuthResponse> {
+): Promise<AuthResponse<dto.GetMembersResponse>> {
   return withAuth((auth) => auth.authentication.GetMembers(organizationId));
 }
 
@@ -555,7 +554,7 @@ export async function updateMemberRoleAction(
   organizationId: string,
   memberId: string,
   request: dto.UpdateMemberRoleRequest,
-): Promise<AuthResponse> {
+): Promise<AuthResponse<dto.UpdateMemberRoleResponse>> {
   return withAuth((auth) =>
     auth.authentication.UpdateMemberRole(organizationId, memberId, request),
   );
@@ -564,7 +563,7 @@ export async function updateMemberRoleAction(
 export async function deleteMemberAction(
   organizationId: string,
   memberId: string,
-): Promise<AuthResponse> {
+): Promise<AuthResponse<dto.DeleteMemberResponse>> {
   return withAuth((auth) =>
     auth.authentication.DeleteMember(organizationId, memberId),
   );
@@ -577,7 +576,7 @@ export async function deleteMemberAction(
 export async function createInvitationAction(
   organizationId: string,
   request: dto.CreateInvitationRequest,
-): Promise<AuthResponse> {
+): Promise<AuthResponse<dto.CreateInvitationResponse>> {
   return withAuth((auth) =>
     auth.authentication.CreateInvitation(organizationId, request),
   );
@@ -585,14 +584,14 @@ export async function createInvitationAction(
 
 export async function getInvitationsAction(
   organizationId: string,
-): Promise<AuthResponse> {
+): Promise<AuthResponse<dto.GetInvitationsResponse>> {
   return withAuth((auth) => auth.authentication.GetInvitations(organizationId));
 }
 
 export async function acceptInvitationAction(
   organizationId: string,
   invitationId: string,
-): Promise<AuthResponse> {
+): Promise<AuthResponse<dto.AcceptInvitationResponse>> {
   return withAuth((auth) =>
     auth.authentication.AcceptInvitation(organizationId, invitationId),
   );
@@ -601,7 +600,7 @@ export async function acceptInvitationAction(
 export async function rejectInvitationAction(
   organizationId: string,
   invitationId: string,
-): Promise<AuthResponse> {
+): Promise<AuthResponse<dto.RejectInvitationResponse>> {
   return withAuth((auth) =>
     auth.authentication.RejectInvitation(organizationId, invitationId),
   );
@@ -610,7 +609,7 @@ export async function rejectInvitationAction(
 export async function cancelInvitationAction(
   organizationId: string,
   invitationId: string,
-): Promise<AuthResponse> {
+): Promise<AuthResponse<dto.CancelInvitationResponse>> {
   return withAuth((auth) =>
     auth.authentication.CancelInvitation(organizationId, invitationId),
   );
@@ -620,6 +619,6 @@ export async function cancelInvitationAction(
  * User Profile Actions
  * ========================================================================== */
 
-export async function getUserAction(): Promise<AuthResponse> {
+export async function getUserAction(): Promise<AuthResponse<dto.MeResponse>> {
   return withAuth((auth) => auth.authentication.Me());
 }
