@@ -199,7 +199,15 @@ export async function refreshTokensAction(): Promise<TokenPair> {
 
     throw new AuthError("Token refresh failed", response.code);
   } catch (error) {
-    await clearTokens();
+    try {
+      await clearTokens();
+    } catch (clearError) {
+      console.error(
+        "[refreshTokensAction] Failed to clear tokens:",
+        clearError,
+      );
+    }
+
     handleAuthError(error, "refreshTokens");
   }
 }
