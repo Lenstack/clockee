@@ -72,21 +72,23 @@ export default function AgentsPage() {
       </div>
       <div className="grid grid-cols-1 gap-2 md:grid-cols-4">
         <Card className="shadow-none">
-          <CardHeader className="flex justify-between gap-4">
+          <CardHeader className="flex flex-col gap-4">
             <div className="flex flex-col gap-2">
               <CardTitle>Sales Consulting Agent</CardTitle>
-              <CardDescription>
+              <CardDescription className="max-w-prose">
                 This agent is designed to provide sales consulting services to
                 clients. It can help clients identify their target market,
                 develop a sales strategy, and execute sales campaigns.
               </CardDescription>
             </div>
-            <div className="flex flex-col gap-2">
+
+            <div className="flex sm:justify-end">
               <Switch />
             </div>
           </CardHeader>
-          <CardFooter className="flex justify-between gap-2 text-muted-foreground">
-            <div className="flex gap-2">
+
+          <CardFooter className="flex gap-4 justify-between text-muted-foreground">
+            <div className="flex flex-wrap gap-2">
               <Button variant="secondary" size="icon">
                 <Wrench className="h-4 w-4" />
               </Button>
@@ -100,7 +102,8 @@ export default function AgentsPage() {
                 <Cpu className="h-4 w-4" />
               </Button>
             </div>
-            <div className="flex gap-2">
+
+            <div className="flex flex-wrap gap-2">
               <Button variant="secondary" size="icon">
                 <Play className="h-4 w-4" />
               </Button>
