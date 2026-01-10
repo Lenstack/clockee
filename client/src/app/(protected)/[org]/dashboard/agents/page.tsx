@@ -72,7 +72,7 @@ export default function AgentsPage() {
       </div>
       <div className="grid grid-cols-1 gap-2 md:grid-cols-4">
         <Card className="shadow-none">
-          <CardHeader className="flex flex-col gap-4">
+          <CardHeader className="flex justify-between gap-4">
             <div className="flex flex-col gap-2">
               <CardTitle>Sales Consulting Agent</CardTitle>
               <CardDescription className="max-w-prose">
