@@ -226,8 +226,8 @@ export async function signInMagicLinkAction(
 
 export async function isAuthenticatedAction(): Promise<boolean> {
   const cookieStore = await cookies();
-  const accessToken = cookieStore.get("access_token")?.value;
-  return !!accessToken;
+  const refreshToken = cookieStore.get("refresh_token")?.value;
+  return !!refreshToken;
 }
 
 /* ============================================================================
