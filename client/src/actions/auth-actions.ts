@@ -207,28 +207,14 @@ export async function refreshTokensAction(): Promise<TokenPair> {
  * Auth Client Factory
  * ========================================================================== */
 
-async function createAuthClient(
-  forceRefresh = false,
-): Promise<ReturnType<typeof Auth>> {
-  try {
-    let { accessToken } = await getTokens();
+async function getAuthClient(): Promise<ReturnType<typeof Auth>> {
+  const { accessToken } = await getTokens();
 
-    // Check if we need to refresh
-    const needsRefresh = forceRefresh || (await shouldRefreshToken());
-
-    if (needsRefresh) {
-      const refreshed = await refreshTokensAction();
-      accessToken = refreshed.accessToken;
-    }
-
-    if (!accessToken) {
-      throw new AuthError("No access token available", 401);
-    }
-
-    return Auth(accessToken);
-  } catch (error) {
-    handleAuthError(error, "createAuthClient");
+  if (!accessToken) {
+    throw new AuthError("No access token available", 401);
   }
+
+  return Auth(accessToken);
 }
 
 function createUnauthenticatedClient(): ReturnType<typeof Auth> {
@@ -244,13 +230,21 @@ async function withAuth<T>(
   retryOnce = true,
 ): Promise<T> {
   try {
-    const auth = await createAuthClient();
+    // Check if token needs refresh BEFORE making the request
+    const needsRefresh = await shouldRefreshToken();
+
+    if (needsRefresh) {
+      await refreshTokensAction();
+    }
+
+    const auth = await getAuthClient();
     return await callback(auth);
   } catch (error: any) {
     // Retry once with forced refresh on 401
     if (retryOnce && (error?.code === 401 || error?.response?.status === 401)) {
       try {
-        const auth = await createAuthClient(true);
+        await refreshTokensAction();
+        const auth = await getAuthClient();
         return await callback(auth);
       } catch (retryError) {
         await clearTokens();
