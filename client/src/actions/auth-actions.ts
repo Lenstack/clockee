@@ -26,7 +26,7 @@ const TOKEN_CONFIG = {
   ACCESS_TOKEN: {
     name: "access_token",
     maxAge: 60 * 10, // 10 minutes
-    refreshThreshold: 60 * 5, // Refresh 5 minutes before expiry
+    refreshThreshold: 60 * 2, // Refresh 5 minutes before expiry
   },
   REFRESH_TOKEN: {
     name: "refresh_token",
