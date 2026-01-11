@@ -1,6 +1,9 @@
 import Client, { dto, Local } from "@/generated/client";
 import { cookies } from "next/headers";
 
+/* =========================
+   Types
+========================= */
 type ApiResponse<T = any> = {
   code: number;
   message?: string;
@@ -11,6 +14,9 @@ export function createApi() {
   return new Api();
 }
 
+/* =========================
+   API ROOT
+========================= */
 class Api {
   private pbClient: Client;
   private pvClient: Client;
@@ -18,52 +24,55 @@ class Api {
   private refresher = new TokenRefresher();
 
   constructor() {
+    // PUBLIC (no auth middleware)
     this.pbClient = new Client(Local, {});
+
+    // PRIVATE (always authenticated)
     this.pvClient = new Client(Local, {
       auth: this.provideAuth.bind(this),
     });
   }
 
+  /* =========================
+     AUTH PROVIDER (PRIVATE)
+  ========================= */
   private async provideAuth(): Promise<string> {
-    // Cargar tokens de cookies en cada llamada
     await this.tokens.load();
 
+    // Valid access token
     if (!this.tokens.isExpired()) {
       return this.tokens.accessToken!;
     }
 
+    // No refresh token → cannot authenticate
     if (!this.tokens.refreshToken) {
       await this.tokens.clear();
-      throw new Error("Unauthenticated: no refresh token available");
+      throw new Error("Auth required for this endpoint");
     }
 
-    try {
-      await this.refresher.refresh(async () => {
-        const res = await this.pbClient.authentication.RefreshToken({
-          refresh_token: this.tokens.refreshToken!,
-        });
-
-        const accessToken = (res as any).access_token as string | undefined;
-        const refreshToken = (res as any).refresh_token as string | undefined;
-        const expiresAt = (res as any).expires_at as number | undefined;
-
-        if (!accessToken) {
-          throw new Error("Refresh failed: no access_token returned");
-        }
-
-        await this.tokens.set(accessToken, refreshToken, expiresAt);
+    // Single-flight refresh
+    await this.refresher.refresh(async () => {
+      const res = await this.pbClient.authentication.RefreshToken({
+        refresh_token: this.tokens.refreshToken!,
       });
-    } catch (err) {
-      await this.tokens.clear();
-      throw err;
-    }
 
-    if (!this.tokens.accessToken) {
-      throw new Error("Unauthenticated after refresh");
-    }
+      const accessToken = (res as any).access_token as string | undefined;
+      const refreshToken = (res as any).refresh_token as string | undefined;
+      const expiresAt = (res as any).expires_at as number | undefined;
 
-    return this.tokens.accessToken;
+      if (!accessToken) {
+        throw new Error("Refresh failed");
+      }
+
+      await this.tokens.set(accessToken, refreshToken, expiresAt);
+    });
+
+    return this.tokens.accessToken!;
   }
+
+  /* =========================
+     PUBLIC AUTH ENDPOINTS
+  ========================= */
 
   async signIn(
     request: dto.SignInRequest,
@@ -77,63 +86,20 @@ class Api {
         (res as any).expires_at,
       );
 
-      return {
-        code: 200,
-        message: "sign in has been successful",
-        data: res,
-      };
-    } catch (err) {
-      return {
-        code: 400,
-        message: "sign in failed",
-      };
-    }
-  }
-
-  async signOut(): Promise<ApiResponse<void>> {
-    try {
-      await this.tokens.load();
-
-      await this.pvClient.authentication.SignOut({
-        access_token: this.tokens.accessToken ?? "",
-        refresh_token: this.tokens.refreshToken ?? "",
-      });
-
-      await this.tokens.clear();
-
-      return {
-        code: 200,
-        message: "sign out has been successful",
-      };
+      return { code: 200, message: "sign in successful", data: res };
     } catch {
-      return {
-        code: 400,
-        message: "sign out failed",
-      };
+      return { code: 400, message: "sign in failed" };
     }
   }
 
-  async magicLinkVerify(
-    request: dto.MagicLinkVerifyRequest,
+  async signInSocial(
+    request: dto.SignInSocialRequest,
   ): Promise<ApiResponse<void>> {
     try {
-      const res = await this.pbClient.authentication.MagicLinkVerify(request);
-
-      await this.tokens.set(
-        (res as any).access_token,
-        (res as any).refresh_token,
-        (res as any).expires_at,
-      );
-
-      return {
-        code: 200,
-        message: "magic link verification has been successful",
-      };
+      await this.pbClient.authentication.SignInSocial(request);
+      return { code: 200, message: "social sign-in initiated" };
     } catch {
-      return {
-        code: 400,
-        message: "magic link verification failed",
-      };
+      return { code: 400, message: "social sign-in failed" };
     }
   }
 
@@ -153,27 +119,59 @@ class Api {
         (res as any).expires_at,
       );
 
-      return {
-        code: 200,
-        message: "social sign in has been successful",
-      };
+      return { code: 200, message: "social sign-in successful" };
     } catch {
-      return {
-        code: 400,
-        message: "social sign in failed",
-      };
+      return { code: 400, message: "social sign-in failed" };
+    }
+  }
+
+  async magicLinkVerify(
+    request: dto.MagicLinkVerifyRequest,
+  ): Promise<ApiResponse<void>> {
+    try {
+      const res = await this.pbClient.authentication.MagicLinkVerify(request);
+
+      await this.tokens.set(
+        (res as any).access_token,
+        (res as any).refresh_token,
+        (res as any).expires_at,
+      );
+
+      return { code: 200, message: "magic link verified" };
+    } catch {
+      return { code: 400, message: "magic link verification failed" };
+    }
+  }
+
+  /* =========================
+     PRIVATE AUTH ENDPOINTS
+  ========================= */
+
+  async signOut(): Promise<ApiResponse<void>> {
+    try {
+      await this.tokens.load();
+
+      await this.pvClient.authentication.SignOut({
+        access_token: this.tokens.accessToken ?? "",
+        refresh_token: this.tokens.refreshToken ?? "",
+      });
+
+      await this.tokens.clear();
+
+      return { code: 200, message: "sign out successful" };
+    } catch {
+      return { code: 400, message: "sign out failed" };
     }
   }
 
   async isAuthenticated(): Promise<boolean> {
-    try {
-      await this.tokens.load();
-      return Boolean(this.tokens.refreshToken);
-    } catch {
-      return false;
-    }
+    await this.tokens.load();
+    return Boolean(this.tokens.refreshToken);
   }
 
+  /* =========================
+     PRIVATE API PROXIES
+  ========================= */
   get agents() {
     return this.pvClient.agents;
   }
@@ -209,231 +207,172 @@ class Api {
   }
 }
 
-/* ---------------------------
-   TokenRefresher (single-flight)
-   --------------------------- */
+/* =========================
+   TOKEN REFRESHER
+========================= */
 class TokenRefresher {
-  private refreshPromise: Promise<void> | null = null;
+  private inflight: Promise<void> | null = null;
 
-  async refresh(fn: () => Promise<void>) {
-    if (!this.refreshPromise) {
-      this.refreshPromise = (async () => {
-        try {
-          await fn();
-        } finally {
-          this.refreshPromise = null;
-        }
-      })();
+  refresh(fn: () => Promise<void>) {
+    if (!this.inflight) {
+      this.inflight = fn().finally(() => {
+        this.inflight = null;
+      });
     }
-    return this.refreshPromise;
+    return this.inflight;
   }
 }
 
-/* ---------------------------
-   Crypto Utils (Edge-compatible)
-   --------------------------- */
+/* =========================
+   CRYPTO
+========================= */
 class CryptoUtils {
-  private static async getKey(): Promise<CryptoKey> {
+  private static async key(): Promise<CryptoKey> {
     const secret = process.env.COOKIE_SECRET;
-    if (!secret) {
-      throw new Error("COOKIE_SECRET environment variable is required");
-    }
+    if (!secret) throw new Error("COOKIE_SECRET missing");
 
-    const encoder = new TextEncoder();
-    const keyData = encoder.encode(secret.padEnd(32, "0").slice(0, 32));
+    const data = new TextEncoder().encode(secret.padEnd(32, "0").slice(0, 32));
 
-    return crypto.subtle.importKey(
-      "raw",
-      keyData,
-      { name: "AES-GCM", length: 256 },
-      false,
-      ["encrypt", "decrypt"],
-    );
+    return crypto.subtle.importKey("raw", data, "AES-GCM", false, [
+      "encrypt",
+      "decrypt",
+    ]);
   }
 
-  static async encrypt(plaintext: string): Promise<string> {
-    const key = await this.getKey();
-    const encoder = new TextEncoder();
-    const data = encoder.encode(plaintext);
-
+  static async encrypt(value: string): Promise<string> {
     const iv = crypto.getRandomValues(new Uint8Array(12));
+    const key = await this.key();
+
     const encrypted = await crypto.subtle.encrypt(
       { name: "AES-GCM", iv },
       key,
-      data,
+      new TextEncoder().encode(value),
     );
 
-    const combined = new Uint8Array(iv.length + encrypted.byteLength);
-    combined.set(iv, 0);
-    combined.set(new Uint8Array(encrypted), iv.length);
-
-    return this.arrayBufferToBase64(combined);
+    return Buffer.from(
+      new Uint8Array([...iv, ...new Uint8Array(encrypted)]),
+    ).toString("base64");
   }
 
-  static async decrypt(ciphertext: string): Promise<string> {
-    const key = await this.getKey();
-    const combined = this.base64ToArrayBuffer(ciphertext);
-
-    const iv = combined.slice(0, 12);
-    const data = combined.slice(12);
+  static async decrypt(value: string): Promise<string> {
+    const buf = Buffer.from(value, "base64");
+    const iv = buf.subarray(0, 12);
+    const data = buf.subarray(12);
 
     const decrypted = await crypto.subtle.decrypt(
       { name: "AES-GCM", iv },
-      key,
+      await this.key(),
       data,
     );
 
-    const decoder = new TextDecoder();
-    return decoder.decode(decrypted);
-  }
-
-  private static arrayBufferToBase64(buffer: Uint8Array): string {
-    let binary = "";
-    const bytes = new Uint8Array(buffer);
-    for (let i = 0; i < bytes.byteLength; i++) {
-      binary += String.fromCharCode(bytes[i]);
-    }
-    return btoa(binary);
-  }
-
-  private static base64ToArrayBuffer(base64: string): Uint8Array {
-    const binary = atob(base64);
-    const bytes = new Uint8Array(binary.length);
-    for (let i = 0; i < binary.length; i++) {
-      bytes[i] = binary.charCodeAt(i);
-    }
-    return bytes;
+    return new TextDecoder().decode(decrypted);
   }
 }
 
-/* ---------------------------
-   Cookie Manager (Next.js cookies)
-   --------------------------- */
+/* =========================
+   COOKIE MANAGER
+========================= */
 class CookieManager {
-  private static readonly ACCESS_TOKEN_COOKIE = "__Host-access_token";
-  private static readonly REFRESH_TOKEN_COOKIE = "__Host-refresh_token";
-  private static readonly EXPIRES_AT_COOKIE = "__Host-expires_at";
+  static A = "__Host-access";
+  static R = "__Host-refresh";
+  static E = "__Host-exp";
 
-  static async setCookies(
-    accessToken: string,
-    refreshToken?: string,
-    expiresAt?: number,
-  ): Promise<void> {
-    const cookieStore = await cookies();
-    const encryptedAccess = await CryptoUtils.encrypt(accessToken);
+  static async set(a: string, r?: string, e?: number) {
+    const c = await cookies();
 
-    cookieStore.set(this.ACCESS_TOKEN_COOKIE, encryptedAccess, {
+    c.set({
+      name: this.A,
+      value: await CryptoUtils.encrypt(a),
       httpOnly: true,
       secure: true,
       sameSite: "strict",
       path: "/",
-      maxAge: 3600, // 1 hora
+      maxAge: 3600,
     });
 
-    if (refreshToken) {
-      const encryptedRefresh = await CryptoUtils.encrypt(refreshToken);
-      cookieStore.set(this.REFRESH_TOKEN_COOKIE, encryptedRefresh, {
+    if (r) {
+      c.set({
+        name: this.R,
+        value: await CryptoUtils.encrypt(r),
         httpOnly: true,
         secure: true,
         sameSite: "strict",
         path: "/",
-        maxAge: 604800, // 7 días
+        maxAge: 604800,
       });
     }
 
-    if (expiresAt) {
-      cookieStore.set(this.EXPIRES_AT_COOKIE, expiresAt.toString(), {
+    if (e) {
+      c.set({
+        name: this.E,
+        value: e.toString(),
         httpOnly: true,
         secure: true,
         sameSite: "strict",
         path: "/",
-        maxAge: 3600,
       });
     }
   }
 
-  static async getAccessToken(): Promise<string | undefined> {
-    const cookieStore = await cookies();
-    const encrypted = cookieStore.get(this.ACCESS_TOKEN_COOKIE)?.value;
-    if (!encrypted) return undefined;
-
-    try {
-      return await CryptoUtils.decrypt(encrypted);
-    } catch {
-      return undefined;
-    }
+  static async load() {
+    const c = await cookies();
+    return {
+      a: c.get(this.A)?.value
+        ? await CryptoUtils.decrypt(c.get(this.A)!.value)
+        : undefined,
+      r: c.get(this.R)?.value
+        ? await CryptoUtils.decrypt(c.get(this.R)!.value)
+        : undefined,
+      e: c.get(this.E)?.value ? Number(c.get(this.E)!.value) : undefined,
+    };
   }
 
-  static async getRefreshToken(): Promise<string | undefined> {
-    const cookieStore = await cookies();
-    const encrypted = cookieStore.get(this.REFRESH_TOKEN_COOKIE)?.value;
-    if (!encrypted) return undefined;
-
-    try {
-      return await CryptoUtils.decrypt(encrypted);
-    } catch {
-      return undefined;
-    }
-  }
-
-  static async getExpiresAt(): Promise<number | undefined> {
-    const cookieStore = await cookies();
-    const value = cookieStore.get(this.EXPIRES_AT_COOKIE)?.value;
-    return value ? parseInt(value, 10) : undefined;
-  }
-
-  static async clearCookies(): Promise<void> {
-    const cookieStore = await cookies();
-    cookieStore.delete(this.ACCESS_TOKEN_COOKIE);
-    cookieStore.delete(this.REFRESH_TOKEN_COOKIE);
-    cookieStore.delete(this.EXPIRES_AT_COOKIE);
+  static async clear() {
+    const c = await cookies();
+    c.delete(this.A);
+    c.delete(this.R);
+    c.delete(this.E);
   }
 }
 
-/* ---------------------------
-   TokenStore
-   --------------------------- */
+/* =========================
+   TOKEN STORE
+========================= */
 class TokenStore {
   accessToken?: string;
   refreshToken?: string;
   expiresAt?: number;
   private loaded = false;
 
-  async load(): Promise<void> {
+  async load() {
     if (this.loaded) return;
-
-    this.accessToken = await CookieManager.getAccessToken();
-    this.refreshToken = await CookieManager.getRefreshToken();
-    this.expiresAt = await CookieManager.getExpiresAt();
+    const t = await CookieManager.load();
+    this.accessToken = t.a;
+    this.refreshToken = t.r;
+    this.expiresAt = t.e;
     this.loaded = true;
   }
 
-  isExpired(): boolean {
-    if (!this.accessToken) return true;
-    if (!this.refreshToken) return true;
-    if (!this.expiresAt) return true;
-    return Math.floor(Date.now() / 1000) >= this.expiresAt - 30;
+  isExpired() {
+    if (!this.accessToken || !this.refreshToken || !this.expiresAt) return true;
+    return Date.now() / 1000 >= this.expiresAt - 30;
   }
 
-  async set(
-    accessToken: string,
-    refreshToken?: string,
-    expiresAt?: number,
-  ): Promise<void> {
-    this.accessToken = accessToken;
-    this.refreshToken = refreshToken ?? this.refreshToken;
-    this.expiresAt = expiresAt;
+  async set(a: string, r?: string, e?: number) {
+    this.accessToken = a;
+    this.refreshToken = r;
+    this.expiresAt = e;
     this.loaded = true;
-
-    await CookieManager.setCookies(accessToken, refreshToken, expiresAt);
+    await CookieManager.set(a, r, e);
   }
 
-  async clear(): Promise<void> {
+  async clear() {
     this.accessToken = undefined;
     this.refreshToken = undefined;
     this.expiresAt = undefined;
     this.loaded = false;
-
-    await CookieManager.clearCookies();
+    CookieManager.clear();
   }
 }
+
+export default Api;
