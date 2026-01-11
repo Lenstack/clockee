@@ -165,7 +165,6 @@ class Api {
   }
 
   async isAuthenticated(): Promise<boolean> {
-    await this.tokens.load();
     return Boolean(this.tokens.refreshToken);
   }
 
