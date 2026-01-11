@@ -318,7 +318,7 @@ class EncoreAPI {
     password: string;
     two_factor_code?: string;
   }): Promise<void> {
-    const tempClient = new Client(BASE_URL);
+    const tempClient = new Client(BASE_URL, {});
     const res = await tempClient.authentication.SignIn({
       email: credentials.email,
       password: credentials.password,
@@ -339,7 +339,7 @@ class EncoreAPI {
    * await api.magicLinkVerify({ token });
    */
   async magicLinkVerify(params: { token: string }): Promise<void> {
-    const tempClient = new Client(BASE_URL);
+    const tempClient = new Client(BASE_URL, {});
     const res = await tempClient.authentication.MagicLinkVerify(params);
 
     await setSession({
