@@ -25,12 +25,15 @@ class Api {
   }
 
   private async provideAuth(): Promise<string> {
+    // Cargar tokens de cookies en cada llamada
+    await this.tokens.load();
+
     if (!this.tokens.isExpired()) {
       return this.tokens.accessToken!;
     }
 
     if (!this.tokens.refreshToken) {
-      this.tokens.clear();
+      await this.tokens.clear();
       throw new Error("Unauthenticated: no refresh token available");
     }
 
@@ -89,6 +92,8 @@ class Api {
 
   async signOut(): Promise<ApiResponse<void>> {
     try {
+      await this.tokens.load();
+
       await this.pvClient.authentication.SignOut({
         access_token: this.tokens.accessToken ?? "",
         refresh_token: this.tokens.refreshToken ?? "",
@@ -162,6 +167,7 @@ class Api {
 
   async isAuthenticated(): Promise<boolean> {
     try {
+      await this.tokens.load();
       return Boolean(this.tokens.refreshToken);
     } catch {
       return false;
@@ -385,21 +391,21 @@ class CookieManager {
 }
 
 /* ---------------------------
-   TokenStore con Next.js cookies
+   TokenStore
    --------------------------- */
 class TokenStore {
   accessToken?: string;
   refreshToken?: string;
   expiresAt?: number;
+  private loaded = false;
 
-  constructor() {
-    this.loadFromCookies();
-  }
+  async load(): Promise<void> {
+    if (this.loaded) return;
 
-  private async loadFromCookies(): Promise<void> {
     this.accessToken = await CookieManager.getAccessToken();
     this.refreshToken = await CookieManager.getRefreshToken();
     this.expiresAt = await CookieManager.getExpiresAt();
+    this.loaded = true;
   }
 
   isExpired(): boolean {
@@ -417,6 +423,7 @@ class TokenStore {
     this.accessToken = accessToken;
     this.refreshToken = refreshToken ?? this.refreshToken;
     this.expiresAt = expiresAt;
+    this.loaded = true;
 
     await CookieManager.setCookies(accessToken, refreshToken, expiresAt);
   }
@@ -425,6 +432,7 @@ class TokenStore {
     this.accessToken = undefined;
     this.refreshToken = undefined;
     this.expiresAt = undefined;
+    this.loaded = false;
 
     await CookieManager.clearCookies();
   }
