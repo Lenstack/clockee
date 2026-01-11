@@ -69,8 +69,8 @@ class Api {
   async signOut(): Promise<ApiResponse<void>> {
     try {
       await this.client.authentication.SignOut({
-        access_token: "",
-        refresh_token: "",
+        access_token: this.tokens.accessToken!,
+        refresh_token: this.tokens.refreshToken!,
       });
 
       this.tokens.clear();
@@ -83,6 +83,50 @@ class Api {
       return {
         code: 400,
         message: "sign out failed",
+      };
+    }
+  }
+
+  async magicLinkVerify(
+    request: dto.MagicLinkVerifyRequest,
+  ): Promise<ApiResponse<void>> {
+    try {
+      const res = await this.client.authentication.MagicLinkVerify(request);
+
+      this.tokens.set((res as any).access_token, (res as any).expires_at);
+
+      return {
+        code: 200,
+        message: "magic link verification has been successful",
+      };
+    } catch {
+      return {
+        code: 400,
+        message: "magic link verification failed",
+      };
+    }
+  }
+
+  async signInSocialCallback(
+    provider: string,
+    request: dto.SignInSocialCallbackRequest,
+  ): Promise<ApiResponse<void>> {
+    try {
+      const res = await this.client.authentication.SignInSocialCallback(
+        provider,
+        request,
+      );
+
+      this.tokens.set((res as any).access_token, (res as any).expires_at);
+
+      return {
+        code: 200,
+        message: "social sign in has been successful",
+      };
+    } catch {
+      return {
+        code: 400,
+        message: "social sign in failed",
       };
     }
   }
