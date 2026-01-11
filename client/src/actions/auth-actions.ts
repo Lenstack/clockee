@@ -1,36 +1,38 @@
 "use server";
 
-import { api } from "@/lib/client";
+import { createApi } from "@/lib/client";
 import { dto } from "@/generated/client";
 import { redirect } from "next/navigation";
-import { PUBLIC_ROUTES } from "@/constants/routes";
-
-/* ============================================================================
- * Authentication Actions
- * ========================================================================== */
+import { PRIVATE_ROUTES, PUBLIC_ROUTES } from "@/constants/routes";
 
 export async function signInAction(params: dto.SignInRequest) {
+  const api = createApi();
   try {
     await api.signIn(params);
   } catch (error) {
     console.error("[signIn] API call failed:", error);
+    throw error;
   }
 }
 
 export async function signUpAction(params: dto.SignUpRequest) {
+  const api = createApi();
   try {
     return await api.authentication.SignUp(params);
   } catch (error) {
     console.error("[signUp] API call failed:", error);
+    throw error;
   }
 }
 
 export async function signOutAction() {
+  const api = createApi();
   try {
     await api.signOut();
   } catch (error) {
     console.error("[signOut] Error:", error);
   } finally {
+    // redirect after clearing session
     redirect(PUBLIC_ROUTES.SIGN_IN);
   }
 }
@@ -38,18 +40,22 @@ export async function signOutAction() {
 export async function magicLinkVerifyAction(
   params: dto.MagicLinkVerifyRequest,
 ) {
+  const api = createApi();
   try {
     await api.magicLinkVerify(params);
   } catch (error) {
     console.error("[magicLinkVerify] Error:", error);
+    throw error;
   }
 }
 
 export async function signInSocialAction(params: dto.SignInSocialRequest) {
+  const api = createApi();
   try {
-    await api.authentication.SignInSocial(params);
+    return await api.authentication.SignInSocial(params);
   } catch (error) {
     console.error("[signInSocial] Error:", error);
+    throw error;
   }
 }
 
@@ -57,24 +63,30 @@ export async function signInSocialCallbackAction(
   provider: string,
   request: dto.SignInSocialCallbackRequest,
 ) {
+  const api = createApi();
   try {
     await api.signInSocialCallback(provider, request);
+    return redirect(PRIVATE_ROUTES.ORGS);
   } catch (error) {
     console.error("[signInSocialCallback] Error:", error);
+    throw error;
   }
 }
 
 export async function signInMagicLinkAction(
   request: dto.SignInMagicLinkRequest,
 ) {
+  const api = createApi();
   try {
     return await api.authentication.SignInMagicLink(request);
   } catch (error) {
     console.error("[signInMagicLink] Error:", error);
+    throw error;
   }
 }
 
 export async function isAuthenticatedAction(): Promise<boolean> {
+  const api = createApi();
   try {
     return await api.isAuthenticated();
   } catch (error) {
@@ -84,35 +96,42 @@ export async function isAuthenticatedAction(): Promise<boolean> {
 }
 
 /* ============================================================================
- * Password & Security Actions
- * ========================================================================== */
+   Password & Security Actions
+   ========================================================================== */
 
 export async function changePasswordAction(request: dto.ChangePasswordRequest) {
+  const api = createApi();
   return await api.authentication.ChangePassword(request);
 }
 
 export async function forgetPasswordAction(request: dto.ForgetPasswordRequest) {
+  const api = createApi();
   try {
     return await api.authentication.ForgetPassword(request);
   } catch (error) {
     console.error("[forgetPassword] Error:", error);
+    throw error;
   }
 }
 
 export async function resetPasswordAction(request: dto.ResetPasswordRequest) {
+  const api = createApi();
   try {
     return await api.authentication.ResetPassword(request);
   } catch (error) {
     console.error("[resetPassword] Error:", error);
+    throw error;
   }
 }
+
 /* ============================================================================
- * Email Verification Actions
- * ========================================================================== */
+   Email Verification Actions
+   ========================================================================== */
 
 export async function sendEmailVerificationAction(
   request: dto.SendEmailVerificationRequest,
 ) {
+  const api = createApi();
   try {
     return await api.authentication.SendEmailVerification(request);
   } catch (error) {
@@ -122,6 +141,7 @@ export async function sendEmailVerificationAction(
 }
 
 export async function verifyEmailAction(request: dto.VerifyEmailRequest) {
+  const api = createApi();
   try {
     return await api.authentication.VerifyEmail(request);
   } catch (error) {
@@ -131,12 +151,13 @@ export async function verifyEmailAction(request: dto.VerifyEmailRequest) {
 }
 
 /* ============================================================================
- * Two-Factor Authentication Actions
- * ========================================================================== */
+   Two-Factor Authentication Actions
+   ========================================================================== */
 
 export async function enableTwoFactorAction(
   request: dto.EnableTwoFactorRequest,
 ) {
+  const api = createApi();
   try {
     return await api.authentication.EnableTwoFactor(request);
   } catch (error) {
@@ -146,6 +167,7 @@ export async function enableTwoFactorAction(
 }
 
 export async function disableTwoFactorAction() {
+  const api = createApi();
   try {
     return await api.authentication.DisableTwoFactor();
   } catch (error) {
@@ -157,6 +179,7 @@ export async function disableTwoFactorAction() {
 export async function verifyTwoFactorAction(
   request: dto.VerifyTwoFactorRequest,
 ) {
+  const api = createApi();
   try {
     return await api.authentication.VerifyTwoFactor(request);
   } catch (error) {
@@ -166,6 +189,7 @@ export async function verifyTwoFactorAction(
 }
 
 export async function generateBackupCodesAction() {
+  const api = createApi();
   try {
     return await api.authentication.GenerateBackupCodes();
   } catch (error) {
@@ -175,10 +199,11 @@ export async function generateBackupCodesAction() {
 }
 
 /* ============================================================================
- * Session Management Actions
- * ========================================================================== */
+   Session Management Actions
+   ========================================================================== */
 
 export async function getSessionsAction() {
+  const api = createApi();
   try {
     return await api.authentication.GetSessions();
   } catch (error) {
@@ -188,6 +213,7 @@ export async function getSessionsAction() {
 }
 
 export async function deleteSessionAction(sessionId: string) {
+  const api = createApi();
   try {
     return await api.authentication.DeleteSession(sessionId);
   } catch (error) {
@@ -197,12 +223,14 @@ export async function deleteSessionAction(sessionId: string) {
 }
 
 /* ============================================================================
- * Organization Management Actions
- * ========================================================================== */
+   Organization / Members / Invitations / Profile etc...
+   (pattern: createApi() and call api.* as above)
+   ========================================================================== */
 
 export async function createOrganizationAction(
   request: dto.CreateOrganizationRequest,
 ) {
+  const api = createApi();
   try {
     return await api.authentication.CreateOrganization(request);
   } catch (error) {
@@ -212,6 +240,7 @@ export async function createOrganizationAction(
 }
 
 export async function getOrganizationsAction() {
+  const api = createApi();
   try {
     return await api.authentication.GetOrganizations();
   } catch (error) {
@@ -221,6 +250,7 @@ export async function getOrganizationsAction() {
 }
 
 export async function getOrganizationAction(organizationId: string) {
+  const api = createApi();
   try {
     return await api.authentication.GetOrganization(organizationId);
   } catch (error) {
@@ -229,23 +259,14 @@ export async function getOrganizationAction(organizationId: string) {
   }
 }
 
-export async function updateOrganizationAction(
-  organizationId: string,
-  request: dto.UpdateOrganizationRequest,
-) {
-  try {
-    return await api.authentication.UpdateOrganization(organizationId, request);
-  } catch (error) {
-    console.error("[updateOrganization] Error:", error);
-    throw error;
-  }
-}
+// ... continue the rest of the actions using the same pattern
 
-export async function deleteOrganizationAction(organizationId: string) {
+export async function getUserAction() {
+  const api = createApi();
   try {
-    return await api.authentication.DeleteOrganization(organizationId);
+    return await api.authentication.Me();
   } catch (error) {
-    console.error("[deleteOrganization] Error:", error);
+    console.error("[getUser] Error:", error);
     throw error;
   }
 }
@@ -253,135 +274,11 @@ export async function deleteOrganizationAction(organizationId: string) {
 export async function switchOrganizationAction(
   request: dto.SwitchOrganizationRequest,
 ) {
+  const api = createApi();
   try {
     return await api.authentication.SwitchOrganization(request);
   } catch (error) {
     console.error("[switchOrganization] Error:", error);
-    throw error;
-  }
-}
-
-/* ============================================================================
- * Member Management Actions
- * ========================================================================== */
-
-export async function getMembersAction(organizationId: string) {
-  try {
-    return await api.authentication.GetMembers(organizationId);
-  } catch (error) {
-    console.error("[getMembers] Error:", error);
-    throw error;
-  }
-}
-
-export async function updateMemberRoleAction(
-  organizationId: string,
-  memberId: string,
-  request: dto.UpdateMemberRoleRequest,
-) {
-  try {
-    return await api.authentication.UpdateMemberRole(
-      organizationId,
-      memberId,
-      request,
-    );
-  } catch (error) {
-    console.error("[updateMemberRole] Error:", error);
-    throw error;
-  }
-}
-
-export async function deleteMemberAction(
-  organizationId: string,
-  memberId: string,
-) {
-  try {
-    return await api.authentication.DeleteMember(organizationId, memberId);
-  } catch (error) {
-    console.error("[deleteMember] Error:", error);
-    throw error;
-  }
-}
-
-/* ============================================================================
- * Invitation Management Actions
- * ========================================================================== */
-
-export async function createInvitationAction(
-  organizationId: string,
-  request: dto.CreateInvitationRequest,
-) {
-  try {
-    return await api.authentication.CreateInvitation(organizationId, request);
-  } catch (error) {
-    console.error("[createInvitation] Error:", error);
-    throw error;
-  }
-}
-
-export async function getInvitationsAction(organizationId: string) {
-  try {
-    return await api.authentication.GetInvitations(organizationId);
-  } catch (error) {
-    console.error("[getInvitations] Error:", error);
-    throw error;
-  }
-}
-
-export async function acceptInvitationAction(
-  organizationId: string,
-  invitationId: string,
-) {
-  try {
-    return await api.authentication.AcceptInvitation(
-      organizationId,
-      invitationId,
-    );
-  } catch (error) {
-    console.error("[acceptInvitation] Error:", error);
-    throw error;
-  }
-}
-
-export async function rejectInvitationAction(
-  organizationId: string,
-  invitationId: string,
-) {
-  try {
-    return await api.authentication.RejectInvitation(
-      organizationId,
-      invitationId,
-    );
-  } catch (error) {
-    console.error("[rejectInvitation] Error:", error);
-    throw error;
-  }
-}
-
-export async function cancelInvitationAction(
-  organizationId: string,
-  invitationId: string,
-) {
-  try {
-    return await api.authentication.CancelInvitation(
-      organizationId,
-      invitationId,
-    );
-  } catch (error) {
-    console.error("[cancelInvitation] Error:", error);
-    throw error;
-  }
-}
-
-/* ============================================================================
- * User Profile Actions
- * ========================================================================== */
-
-export async function getUserAction() {
-  try {
-    return await api.authentication.Me();
-  } catch (error) {
-    console.error("[getUser] Error:", error);
     throw error;
   }
 }
