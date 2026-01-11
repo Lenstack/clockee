@@ -11,54 +11,97 @@ export function createApi() {
 }
 
 class Api {
-  private client: Client;
+  private pbClient: Client; // public / authless client (used for refresh / signIn)
+  private pvClient: Client; // private / auth client (used for protected calls)
   private tokens = new TokenStore();
   private refresher = new TokenRefresher();
 
   constructor() {
-    this.client = new Client(Local, {
+    // authless client: must NOT provide `auth` here
+    this.pbClient = new Client(Local, {});
+
+    // protected client: provide auth hook (this will be called before each request)
+    this.pvClient = new Client(Local, {
       auth: this.provideAuth.bind(this),
     });
   }
 
   /**
-   * This function is called by Encore BEFORE EVERY REQUEST.
-   * This is where refresh logic MUST live.
+   * Called by the generated client before every request.
+   * MUST NOT call protected SDK methods (use authless pbClient for that).
    */
   private async provideAuth(): Promise<string> {
+    // If we have a valid, non-expired access token, return it immediately.
     if (!this.tokens.isExpired()) {
       return this.tokens.accessToken!;
     }
 
-    await this.refresher.refresh(async () => {
-      const res = await this.client.authentication.RefreshToken({
-        refresh_token: this.tokens.refreshToken!,
-      });
+    // If there's no refresh token available, we cannot refresh.
+    if (!this.tokens.refreshToken) {
+      // ensure state is clean
+      this.tokens.clear();
+      throw new Error("Unauthenticated: no refresh token available");
+    }
 
-      this.tokens.set((res as any).access_token, (res as any).expires_at);
-    });
+    // Single-flight refresh to avoid concurrent refreshes
+    try {
+      await this.refresher.refresh(async () => {
+        // Call refresh using the authless client so we don't recursively call this auth provider.
+        const res = await this.pbClient.authentication.RefreshToken({
+          refresh_token: this.tokens.refreshToken!,
+        });
+
+        // Expect the backend to return at least an access_token and expires_at.
+        // Optionally it may return a rotated refresh_token — apply if present.
+        const accessToken = (res as any).access_token as string | undefined;
+        const refreshToken = (res as any).refresh_token as string | undefined;
+        const expiresAt = (res as any).expires_at as number | undefined;
+
+        if (!accessToken) {
+          // No access token in response -> treat as failed refresh.
+          throw new Error("Refresh failed: no access_token returned");
+        }
+
+        // Correctly set tokens: access, refresh (if returned), expiresAt.
+        this.tokens.set(accessToken, refreshToken, expiresAt);
+      });
+    } catch (err) {
+      // On refresh failure, clear state and rethrow so caller knows they're unauthenticated.
+      this.tokens.clear();
+      throw err;
+    }
 
     if (!this.tokens.accessToken) {
-      throw new Error("Unauthenticated");
+      // Something unexpected happened.
+      throw new Error("Unauthenticated after refresh");
     }
 
     return this.tokens.accessToken;
   }
 
+  // -------------------------
+  // Authentication endpoints
+  // -------------------------
+
   async signIn(
     request: dto.SignInRequest,
   ): Promise<ApiResponse<dto.SignInResponse>> {
     try {
-      const res = await this.client.authentication.SignIn(request);
+      const res = await this.pbClient.authentication.SignIn(request);
 
-      this.tokens.set((res as any).access_token, (res as any).expires_at);
+      // Important: set(accessToken, refreshToken?, expiresAt?)
+      this.tokens.set(
+        (res as any).access_token,
+        (res as any).refresh_token,
+        (res as any).expires_at,
+      );
 
       return {
         code: 200,
         message: "sign in has been successful",
         data: res,
       };
-    } catch {
+    } catch (err) {
       return {
         code: 400,
         message: "sign in failed",
@@ -68,9 +111,11 @@ class Api {
 
   async signOut(): Promise<ApiResponse<void>> {
     try {
-      await this.client.authentication.SignOut({
-        access_token: this.tokens.accessToken!,
-        refresh_token: this.tokens.refreshToken!,
+      // Use pvClient if signOut endpoint expects Authorization header,
+      // otherwise use pbClient. Here we use pvClient to let the client send the current token.
+      await this.pvClient.authentication.SignOut({
+        access_token: this.tokens.accessToken ?? "",
+        refresh_token: this.tokens.refreshToken ?? "",
       });
 
       this.tokens.clear();
@@ -91,9 +136,13 @@ class Api {
     request: dto.MagicLinkVerifyRequest,
   ): Promise<ApiResponse<void>> {
     try {
-      const res = await this.client.authentication.MagicLinkVerify(request);
+      const res = await this.pbClient.authentication.MagicLinkVerify(request);
 
-      this.tokens.set((res as any).access_token, (res as any).expires_at);
+      this.tokens.set(
+        (res as any).access_token,
+        (res as any).refresh_token,
+        (res as any).expires_at,
+      );
 
       return {
         code: 200,
@@ -112,12 +161,16 @@ class Api {
     request: dto.SignInSocialCallbackRequest,
   ): Promise<ApiResponse<void>> {
     try {
-      const res = await this.client.authentication.SignInSocialCallback(
+      const res = await this.pbClient.authentication.SignInSocialCallback(
         provider,
         request,
       );
 
-      this.tokens.set((res as any).access_token, (res as any).expires_at);
+      this.tokens.set(
+        (res as any).access_token,
+        (res as any).refresh_token,
+        (res as any).expires_at,
+      );
 
       return {
         code: 200,
@@ -133,73 +186,87 @@ class Api {
 
   async isAuthenticated(): Promise<boolean> {
     try {
-      await this.client.authentication.Me();
+      // This call will trigger provideAuth() automatically (and refresh if needed).
+      await this.pvClient.authentication.Me();
       return true;
     } catch {
       return false;
     }
   }
 
+  // Passthroughs for generated client groups (protected)
   get agents() {
-    return this.client.agents;
+    return this.pvClient.agents;
   }
   get authentication() {
-    return this.client.authentication;
+    return this.pvClient.authentication;
   }
   get integrations() {
-    return this.client.integrations;
+    return this.pvClient.integrations;
   }
   get invoicing() {
-    return this.client.invoicing;
+    return this.pvClient.invoicing;
   }
   get messaging() {
-    return this.client.messaging;
+    return this.pvClient.messaging;
   }
   get notifications() {
-    return this.client.notifications;
+    return this.pvClient.notifications;
   }
   get payments() {
-    return this.client.payments;
+    return this.pvClient.payments;
   }
   get reviews() {
-    return this.client.reviews;
+    return this.pvClient.reviews;
   }
   get scheduling() {
-    return this.client.scheduling;
+    return this.pvClient.scheduling;
   }
   get subscriptions() {
-    return this.client.subscriptions;
+    return this.pvClient.subscriptions;
   }
   get usage() {
-    return this.client.usage;
+    return this.pvClient.usage;
   }
 }
 
+/* ---------------------------
+   TokenRefresher (single-flight)
+   --------------------------- */
 class TokenRefresher {
   private refreshPromise: Promise<void> | null = null;
 
   async refresh(fn: () => Promise<void>) {
     if (!this.refreshPromise) {
-      this.refreshPromise = fn().finally(() => {
-        this.refreshPromise = null;
-      });
+      this.refreshPromise = (async () => {
+        try {
+          await fn();
+        } finally {
+          this.refreshPromise = null;
+        }
+      })();
     }
     return this.refreshPromise;
   }
 }
 
+/* ---------------------------
+   TokenStore
+   --------------------------- */
 class TokenStore {
   accessToken?: string;
   refreshToken?: string;
   expiresAt?: number; // unix seconds
 
+  // Consider token expired if missing or past expiry. If expiresAt is unknown -> treat as expired.
   isExpired(): boolean {
     if (!this.accessToken) return true;
     if (!this.refreshToken) return true;
-    if (!this.expiresAt) return false;
+    if (!this.expiresAt) return true; // prefer refreshing when unsure
     return Math.floor(Date.now() / 1000) >= this.expiresAt - 30;
   }
 
+  // set(accessToken, refreshToken?, expiresAt?)
   set(accessToken: string, refreshToken?: string, expiresAt?: number) {
     this.accessToken = accessToken;
     this.refreshToken = refreshToken;
