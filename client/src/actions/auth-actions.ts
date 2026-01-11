@@ -261,8 +261,6 @@ export async function getOrganizationAction(organizationId: string) {
   }
 }
 
-// ... continue the rest of the actions using the same pattern
-
 export async function getUserAction() {
   const api = createApi();
   try {
