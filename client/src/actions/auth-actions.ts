@@ -68,8 +68,8 @@ export async function signInSocialCallbackAction(
 ) {
   const api = createApi();
   try {
-    await api.signInSocialCallback(provider, request);
-    return redirect(PRIVATE_ROUTES.ORGS);
+    const { data } = await api.signInSocialCallback(provider, request);
+    return data;
   } catch (error) {
     console.error("[signInSocialCallback] Error:", error);
     throw error;
