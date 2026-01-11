@@ -20,12 +20,20 @@ class Api {
   async signIn(
     request: dto.SignInRequest,
   ): Promise<ApiResponse<dto.SignInResponse>> {
-    const response = await this.client.authentication.SignIn(request);
-    return {
-      code: 200,
-      message: "sign in has been successful",
-      data: response,
-    };
+    try {
+      const response = await this.client.authentication.SignIn(request);
+      return {
+        code: 200,
+        message: "sign in has been successful",
+        data: response,
+      };
+    } catch (error) {
+      return {
+        code: 400,
+        message: "sign in failed",
+        data: undefined,
+      };
+    }
   }
 
   get agents() {
