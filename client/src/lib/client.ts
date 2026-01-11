@@ -162,8 +162,7 @@ class Api {
 
   async isAuthenticated(): Promise<boolean> {
     try {
-      await this.pvClient.authentication.Me();
-      return true;
+      return Boolean(this.tokens.refreshToken);
     } catch {
       return false;
     }
