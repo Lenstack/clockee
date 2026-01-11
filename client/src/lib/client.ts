@@ -5,9 +5,9 @@
 import { cookies } from "next/headers";
 import Client, { dto } from "@/generated/client";
 
-const COOKIE = "__session";
+const COOKIE = process.env.COOKIE_NAME || "__session";
 const SECRET = process.env.SECRET!;
-const BASE_URL = "http://localhost:4000";
+const BASE_URL = process.env.API_URL!;
 
 // ============================================================================
 // CRYPTO (Edge-compatible)
