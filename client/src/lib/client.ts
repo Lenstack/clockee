@@ -272,9 +272,9 @@ class CryptoUtils {
    COOKIE MANAGER
 ========================= */
 class CookieManager {
-  static A = "__Host-access";
-  static R = "__Host-refresh";
-  static E = "__Host-exp";
+  static A = "cka";
+  static R = "ckr";
+  static E = "cke";
 
   static async set(a: string, r?: string, e?: number) {
     const c = await cookies();
