@@ -14,7 +14,9 @@ class Api {
   private client: Client;
 
   constructor() {
-    this.client = new Client(Local, {});
+    this.client = new Client(Local, {
+      auth: "",
+    });
   }
 
   async signIn(
