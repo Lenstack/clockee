@@ -286,7 +286,7 @@ class CookieManager {
       secure: true,
       sameSite: "strict",
       path: "/",
-      maxAge: 3600,
+      maxAge: 600, // 10 minutes
     });
 
     if (r) {
@@ -297,7 +297,7 @@ class CookieManager {
         secure: true,
         sameSite: "strict",
         path: "/",
-        maxAge: 604800,
+        maxAge: 604800, // 14 days
       });
     }
 
