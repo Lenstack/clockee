@@ -94,10 +94,10 @@ class Api {
 
   async signInSocial(
     request: dto.SignInSocialRequest,
-  ): Promise<ApiResponse<void>> {
+  ): Promise<ApiResponse<dto.SignInSocialResponse>> {
     try {
-      await this.pbClient.authentication.SignInSocial(request);
-      return { code: 200, message: "social sign-in initiated" };
+      const response = await this.pbClient.authentication.SignInSocial(request);
+      return { code: 200, message: "social sign-in initiated", data: response };
     } catch {
       return { code: 400, message: "social sign-in failed" };
     }
