@@ -7,7 +7,7 @@ import Client, { dto } from "@/generated/client";
 
 const COOKIE = process.env.COOKIE_NAME || "__session";
 const SECRET =
-  process.env.SECRET || "K6iUVmSU2lqdQfoGPIu2EGzSF7MoOWQS1DPvSMetB8w=";
+  process.env.APP_SECRET || "K6iUVmSU2lqdQfoGPIu2EGzSF7MoOWQS1DPvSMetB8w=";
 const BASE_URL = process.env.API_URL || "http://localhost:4000";
 
 // ============================================================================

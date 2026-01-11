@@ -18,9 +18,10 @@ const nextConfig: NextConfig = {
   },
   env: {
     APP_NAME: process.env.APP_NAME,
+    APP_SECRET: process.env.APP_SECRET,
     API_URL: process.env.API_URL,
     ENVIRONMENT: process.env.ENVIRONMENT,
-    SESSION_SECRET: process.env.SESSION_SECRET,
+    COOKIE_NAME: process.env.COOKIE_NAME,
   },
 };
 
