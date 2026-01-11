@@ -11,7 +11,7 @@ import { PUBLIC_ROUTES } from "@/constants/routes";
 
 export async function signInAction(params: dto.SignInRequest) {
   try {
-    const response = await api.signIn(params);
+    await api.signIn(params);
   } catch (error) {
     console.error("[signIn] API call failed:", error);
   }
