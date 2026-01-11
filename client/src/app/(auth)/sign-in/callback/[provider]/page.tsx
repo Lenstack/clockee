@@ -50,12 +50,8 @@ export default function CallbackPage() {
       error: "",
     })
       .then((res) => {
-        if (res?.code) {
-          toast.success("Welcome to Clockee!", { id: toastId });
-          router.replace(PRIVATE_ROUTES.ORGS);
-        } else {
-          throw new Error("Something went wrong");
-        }
+        toast.success("Welcome to Clockee!", { id: toastId });
+        router.replace(PRIVATE_ROUTES.ORGS);
       })
       .catch((err) => {
         console.error(err);
