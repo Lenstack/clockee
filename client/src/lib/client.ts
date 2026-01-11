@@ -1,4 +1,10 @@
-import Client, { Local } from "@/generated/client";
+import Client, { dto, Local } from "@/generated/client";
+
+type ApiResponse<T = any> = {
+  code: number;
+  message?: string;
+  data?: T;
+};
 
 export function createApi() {
   return new Api();
@@ -9,6 +15,17 @@ class Api {
 
   constructor() {
     this.client = new Client(Local, {});
+  }
+
+  async signIn(
+    request: dto.SignInRequest,
+  ): Promise<ApiResponse<dto.SignInResponse>> {
+    const response = await this.client.authentication.SignIn(request);
+    return {
+      code: 200,
+      message: "sign in has been successful",
+      data: response,
+    };
   }
 
   get agents() {
