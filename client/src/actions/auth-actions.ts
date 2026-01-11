@@ -8,7 +8,10 @@ import { PRIVATE_ROUTES, PUBLIC_ROUTES } from "@/constants/routes";
 export async function signInAction(params: dto.SignInRequest) {
   const api = createApi();
   try {
-    await api.signIn(params);
+    const response = await api.signIn(params);
+    if (response.code === 200) {
+      redirect(PRIVATE_ROUTES.ORGS);
+    }
   } catch (error) {
     console.error("[signIn] API call failed:", error);
     throw error;
