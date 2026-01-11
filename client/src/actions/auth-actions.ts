@@ -225,23 +225,15 @@ function createUnauthenticatedClient(): ReturnType<typeof Auth> {
  * Wrapper for Authenticated Actions
  * ========================================================================== */
 
-async function withAuth<T>(
+async function executeWithAuth<T>(
   callback: (auth: ReturnType<typeof Auth>) => Promise<T>,
-  retryOnce = true,
 ): Promise<T> {
   try {
-    // Check if token needs refresh BEFORE making the request
-    const needsRefresh = await shouldRefreshToken();
-
-    if (needsRefresh) {
-      await refreshTokensAction();
-    }
-
     const auth = await getAuthClient();
     return await callback(auth);
   } catch (error: any) {
-    // Retry once with forced refresh on 401
-    if (retryOnce && (error?.code === 401 || error?.response?.status === 401)) {
+    // On 401, try to refresh and retry once
+    if (error?.code === 401 || error?.response?.status === 401) {
       try {
         await refreshTokensAction();
         const auth = await getAuthClient();
@@ -260,8 +252,19 @@ async function withAuth<T>(
       throw error;
     }
 
-    throw new AuthError("Request failed", error?.code || 500, error);
+    // Log the error but return the original API response instead of throwing
+    console.error("[executeWithAuth] Request failed:", error);
+
+    // Return the error response as-is so the UI can handle it gracefully
+    return error as T;
   }
+}
+
+// Simple wrapper for authenticated actions - refresh is handled by middleware/isAuthenticatedAction
+async function withAuth<T>(
+  callback: (auth: ReturnType<typeof Auth>) => Promise<T>,
+): Promise<T> {
+  return executeWithAuth(callback);
 }
 
 /* ============================================================================
@@ -392,7 +395,31 @@ export async function signInMagicLinkAction(
 }
 
 export async function isAuthenticatedAction(): Promise<boolean> {
-  return isAuthenticated();
+  try {
+    const { refreshToken } = await getTokens();
+
+    if (!refreshToken) {
+      return false;
+    }
+
+    const needsRefresh = await shouldRefreshToken();
+
+    if (needsRefresh) {
+      try {
+        await refreshTokensAction();
+      } catch (error) {
+        console.error("[isAuthenticatedAction] Refresh failed:", error);
+        // Token refresh failed, user needs to re-authenticate
+        await clearTokens();
+        return false;
+      }
+    }
+
+    return true;
+  } catch (error) {
+    console.error("[isAuthenticated] Error:", error);
+    return false;
+  }
 }
 
 /* ============================================================================
