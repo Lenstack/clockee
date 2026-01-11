@@ -54,7 +54,8 @@ export async function magicLinkVerifyAction(
 export async function signInSocialAction(params: dto.SignInSocialRequest) {
   const api = createApi();
   try {
-    return await api.authentication.SignInSocial(params);
+    const response = await api.authentication.SignInSocial(params);
+    return response;
   } catch (error) {
     console.error("[signInSocial] Error:", error);
     throw error;
