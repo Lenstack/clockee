@@ -26,7 +26,6 @@ class Api {
   constructor() {
     // PUBLIC (no auth middleware)
     this.pbClient = new Client(Local, {});
-
     // PRIVATE (always authenticated)
     this.pvClient = new Client(Local, {
       auth: this.provideAuth.bind(this),
@@ -55,7 +54,6 @@ class Api {
       const res = await this.pbClient.authentication.RefreshToken({
         refresh_token: this.tokens.refreshToken!,
       });
-
       const accessToken = (res as any).access_token as string | undefined;
       const refreshToken = (res as any).refresh_token as string | undefined;
       const expiresAt = (res as any).expires_at as number | undefined;
@@ -73,19 +71,16 @@ class Api {
   /* =========================
      PUBLIC AUTH ENDPOINTS
   ========================= */
-
   async signIn(
     request: dto.SignInRequest,
   ): Promise<ApiResponse<dto.SignInResponse>> {
     try {
       const res = await this.pbClient.authentication.SignIn(request);
-
       await this.tokens.set(
         (res as any).access_token,
         (res as any).refresh_token,
         (res as any).expires_at,
       );
-
       return { code: 200, message: "sign in successful", data: res };
     } catch {
       return { code: 400, message: "sign in failed" };
@@ -112,13 +107,11 @@ class Api {
         provider,
         request,
       );
-
       await this.tokens.set(
         (res as any).access_token,
         (res as any).refresh_token,
         (res as any).expires_at,
       );
-
       return { code: 200, message: "social sign-in successful" };
     } catch {
       return { code: 400, message: "social sign-in failed" };
@@ -130,13 +123,11 @@ class Api {
   ): Promise<ApiResponse<void>> {
     try {
       const res = await this.pbClient.authentication.MagicLinkVerify(request);
-
       await this.tokens.set(
         (res as any).access_token,
         (res as any).refresh_token,
         (res as any).expires_at,
       );
-
       return { code: 200, message: "magic link verified" };
     } catch {
       return { code: 400, message: "magic link verification failed" };
@@ -146,18 +137,14 @@ class Api {
   /* =========================
      PRIVATE AUTH ENDPOINTS
   ========================= */
-
   async signOut(): Promise<ApiResponse<void>> {
     try {
       await this.tokens.load();
-
       await this.pvClient.authentication.SignOut({
         access_token: this.tokens.accessToken ?? "",
         refresh_token: this.tokens.refreshToken ?? "",
       });
-
       await this.tokens.clear();
-
       return { code: 200, message: "sign out successful" };
     } catch {
       return { code: 400, message: "sign out failed" };
@@ -165,7 +152,8 @@ class Api {
   }
 
   async isAuthenticated(): Promise<boolean> {
-    return Boolean(this.tokens.load);
+    await this.tokens.load();
+    return !!this.tokens.refreshToken;
   }
 
   /* =========================
@@ -229,9 +217,7 @@ class CryptoUtils {
   private static async key(): Promise<CryptoKey> {
     const secret = process.env.COOKIE_SECRET;
     if (!secret) throw new Error("COOKIE_SECRET missing");
-
     const data = new TextEncoder().encode(secret.padEnd(32, "0").slice(0, 32));
-
     return crypto.subtle.importKey("raw", data, "AES-GCM", false, [
       "encrypt",
       "decrypt",
@@ -241,13 +227,11 @@ class CryptoUtils {
   static async encrypt(value: string): Promise<string> {
     const iv = crypto.getRandomValues(new Uint8Array(12));
     const key = await this.key();
-
     const encrypted = await crypto.subtle.encrypt(
       { name: "AES-GCM", iv },
       key,
       new TextEncoder().encode(value),
     );
-
     return Buffer.from(
       new Uint8Array([...iv, ...new Uint8Array(encrypted)]),
     ).toString("base64");
@@ -257,13 +241,11 @@ class CryptoUtils {
     const buf = Buffer.from(value, "base64");
     const iv = buf.subarray(0, 12);
     const data = buf.subarray(12);
-
     const decrypted = await crypto.subtle.decrypt(
       { name: "AES-GCM", iv },
       await this.key(),
       data,
     );
-
     return new TextDecoder().decode(decrypted);
   }
 }
@@ -278,7 +260,6 @@ class CookieManager {
 
   static async set(a: string, r?: string, e?: number) {
     const c = await cookies();
-
     c.set({
       name: this.A,
       value: await CryptoUtils.encrypt(a),
@@ -288,7 +269,6 @@ class CookieManager {
       path: "/",
       maxAge: 600, // 10 minutes
     });
-
     if (r) {
       c.set({
         name: this.R,
@@ -300,7 +280,6 @@ class CookieManager {
         maxAge: 604800, // 14 days
       });
     }
-
     if (e) {
       c.set({
         name: this.E,
@@ -315,13 +294,21 @@ class CookieManager {
 
   static async load() {
     const c = await cookies();
+
+    const loadEncrypted = async (name: string): Promise<string | undefined> => {
+      const cookie = c.get(name);
+      if (!cookie?.value) return undefined;
+      try {
+        return await CryptoUtils.decrypt(cookie.value);
+      } catch {
+        // Tampered/invalid cookie → treat as missing
+        return undefined;
+      }
+    };
+
     return {
-      a: c.get(this.A)?.value
-        ? await CryptoUtils.decrypt(c.get(this.A)!.value)
-        : undefined,
-      r: c.get(this.R)?.value
-        ? await CryptoUtils.decrypt(c.get(this.R)!.value)
-        : undefined,
+      a: await loadEncrypted(this.A),
+      r: await loadEncrypted(this.R),
       e: c.get(this.E)?.value ? Number(c.get(this.E)!.value) : undefined,
     };
   }
@@ -370,7 +357,7 @@ class TokenStore {
     this.refreshToken = undefined;
     this.expiresAt = undefined;
     this.loaded = false;
-    CookieManager.clear();
+    await CookieManager.clear();
   }
 }
 
