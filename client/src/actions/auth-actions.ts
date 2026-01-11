@@ -35,7 +35,6 @@ export async function signOutAction() {
   } catch (error) {
     console.error("[signOut] Error:", error);
   } finally {
-    // redirect after clearing session
     redirect(PUBLIC_ROUTES.SIGN_IN);
   }
 }
