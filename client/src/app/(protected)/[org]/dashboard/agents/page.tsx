@@ -92,6 +92,9 @@ export default function AgentsPage() {
           <CardFooter className="flex gap-4 justify-between text-muted-foreground">
             <div className="flex flex-wrap gap-2">
               <Button variant="secondary" size="icon">
+                <Copy className="h-4 w-4" />
+              </Button>
+              <Button variant="secondary" size="icon">
                 <Trash className="h-4 w-4" />
               </Button>
             </div>
