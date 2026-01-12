@@ -22,7 +22,7 @@ import {
   InputGroupInput,
 } from "@/components/ui/input-group";
 import { Switch } from "@/components/ui/switch";
-import { Bot, Copy, Plus, Search, Settings } from "lucide-react";
+import { Bot, Copy, Plus, Search, Settings, Trash } from "lucide-react";
 
 export default function AgentsPage() {
   return (
@@ -81,7 +81,12 @@ export default function AgentsPage() {
             </div>
           </CardHeader>
 
-          <CardFooter className="flex gap-4 justify-end text-muted-foreground">
+          <CardFooter className="flex gap-4 justify-between text-muted-foreground">
+            <div className="flex flex-wrap gap-2">
+              <Button variant="secondary" size="icon">
+                <Trash className="h-4 w-4" />
+              </Button>
+            </div>
             <div className="flex flex-wrap gap-2">
               <Button variant="secondary" size="icon">
                 <Copy className="h-4 w-4" />
