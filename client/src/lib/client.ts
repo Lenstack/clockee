@@ -9,8 +9,10 @@ type ApiResponse<T = any> = {
   data?: T;
 };
 
-export function createApi() {
-  return new Api();
+type ApiContext = "middleware" | "server" | "client" | "edge";
+
+export function createApi(context: ApiContext = "server") {
+  return new Api(context);
 }
 
 /* =========================
@@ -19,9 +21,13 @@ export function createApi() {
 class Api {
   private pbClient: Client;
   private pvClient: Client;
-  private tokens = new TokenStore();
+  private tokens: TokenStore;
+  private context: ApiContext;
 
-  constructor() {
+  constructor(context: ApiContext) {
+    this.context = context;
+    this.tokens = new TokenStore(context);
+
     this.pbClient = new Client(Local, {});
     this.pvClient = new Client(Local, {
       auth: this.provideAuth.bind(this),
@@ -35,23 +41,29 @@ class Api {
   }
 
   /**
-   * ✅ SOLUCIÓN: Siempre intentar cargar desde cookies primero
+   * ✅ Las cookies son la única fuente de verdad
+   * Solo carga cuando el contexto lo permite
    */
   private async getOrRefreshAccessToken(): Promise<string | null> {
-    // 1. SIEMPRE cargar desde cookies (cada instancia es nueva en el servidor)
-    await this.tokens.loadFromCookies();
+    // 1. Intentar cargar desde cookies (solo si el contexto lo permite)
+    const loaded = await this.tokens.loadFromCookies();
 
-    // 2. Si no hay Refresh Token, no hay sesión
+    // 2. Si no se pudieron cargar las cookies, retornar null
+    if (!loaded) {
+      return null;
+    }
+
+    // 3. Si no hay Refresh Token, no hay sesión
     if (!this.tokens.refreshToken) {
       return null;
     }
 
-    // 3. Si el Access Token aún es válido, usarlo
+    // 4. Si el Access Token aún es válido, usarlo
     if (!this.tokens.isExpired() && this.tokens.accessToken) {
       return this.tokens.accessToken;
     }
 
-    // 4. Si expiró, refrescar con lock global
+    // 5. Si expiró, refrescar con lock global
     return await TokenRefresher.execute(async () => {
       // DOBLE CHEQUEO: Recargar desde cookies por si otra request ya refrescó
       await this.tokens.loadFromCookies();
@@ -71,18 +83,23 @@ class Api {
 
         if (!accessToken) throw new Error("Refresh failed: No access token");
 
-        // Persistir en cookies (con fallback a memoria)
-        await this.tokens
-          .set(accessToken, refreshToken, expiresAt)
-          .catch((error) => {
-            console.warn("Could not save to cookies, using memory:", error);
-            this.tokens.setInMemory(accessToken, refreshToken, expiresAt);
-          });
+        // Persistir en cookies
+        const saved = await this.tokens.set(
+          accessToken,
+          refreshToken,
+          expiresAt,
+        );
+
+        if (!saved) {
+          console.warn(
+            "Could not save tokens to cookies, session may be lost on refresh",
+          );
+        }
 
         return accessToken;
       } catch (error) {
-        console.error("Critical Refresh Error (Rotation):", error);
-        await this.tokens.clear().catch(() => this.tokens.clearInMemory());
+        console.error("Token refresh failed:", error);
+        await this.tokens.clear();
         return null;
       }
     });
@@ -92,6 +109,9 @@ class Api {
      AUTH PUBLIC METHODS
   ========================= */
 
+  /**
+   * ✅ Usado en Middleware - aquí SÍ hay acceso completo a cookies
+   */
   async isAuthenticated(): Promise<boolean> {
     const token = await this.getOrRefreshAccessToken();
     return !!token;
@@ -279,38 +299,85 @@ class CryptoUtils {
 
 /* =========================
    COOKIE MANAGER
+   ✅ Adaptado para diferentes contextos
 ========================= */
 class CookieManager {
   static A = "cka";
   static R = "ckr";
   static E = "cke";
 
-  static async set(a: string, r?: string, e?: number) {
-    const { cookies } = await import("next/headers");
-    const c = await cookies();
-    const options = {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax" as const, // ✅ Cambiar de "strict" a "lax" para mejor compatibilidad
-      path: "/",
-    };
-
-    c.set(this.A, await CryptoUtils.encrypt(a), {
-      ...options,
-      maxAge: 60 * 60, // 1 hora
-    });
-    if (r)
-      c.set(this.R, await CryptoUtils.encrypt(r), {
-        ...options,
-        maxAge: 60 * 60 * 24 * 14, // 14 días
-      });
-    if (e) c.set(this.E, e.toString(), options);
+  /**
+   * ✅ Detecta si estamos en un contexto donde se pueden escribir cookies
+   */
+  private static canWriteCookies(context: ApiContext): boolean {
+    // Solo middleware y server actions pueden escribir cookies de forma segura
+    return context === "middleware" || context === "server";
   }
 
-  static async load() {
+  /**
+   * ✅ Detecta si estamos en un contexto donde se pueden leer cookies
+   */
+  private static canReadCookies(context: ApiContext): boolean {
+    // Client components NO pueden leer cookies del servidor
+    return context !== "client";
+  }
+
+  static async set(
+    a: string,
+    r?: string,
+    e?: number,
+    context: ApiContext = "server",
+  ): Promise<boolean> {
+    if (!this.canWriteCookies(context)) {
+      console.warn(`Cannot write cookies in context: ${context}`);
+      return false;
+    }
+
     try {
       const { cookies } = await import("next/headers");
       const c = await cookies();
+      const options = {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === "production",
+        sameSite: "lax" as const,
+        path: "/",
+      };
+
+      c.set(this.A, await CryptoUtils.encrypt(a), {
+        ...options,
+        maxAge: 60 * 60, // 1 hora
+      });
+
+      if (r) {
+        c.set(this.R, await CryptoUtils.encrypt(r), {
+          ...options,
+          maxAge: 60 * 60 * 24 * 14, // 14 días
+        });
+      }
+
+      if (e) {
+        c.set(this.E, e.toString(), options);
+      }
+
+      return true;
+    } catch (error) {
+      console.error("Failed to set cookies:", error);
+      return false;
+    }
+  }
+
+  static async load(
+    context: ApiContext = "server",
+  ): Promise<{ a?: string; r?: string; e?: number }> {
+    if (!this.canReadCookies(context)) {
+      console.warn(`Cannot read cookies in context: ${context}`);
+      return { a: undefined, r: undefined, e: undefined };
+    }
+
+    try {
+      const { cookies } = await import("next/headers");
+      const c = await cookies();
+
       const dec = async (name: string) => {
         const val = c.get(name)?.value;
         if (!val) return undefined;
@@ -333,57 +400,80 @@ class CookieManager {
     }
   }
 
-  static async clear() {
+  static async clear(context: ApiContext = "server"): Promise<boolean> {
+    if (!this.canWriteCookies(context)) {
+      console.warn(`Cannot clear cookies in context: ${context}`);
+      return false;
+    }
+
     try {
       const { cookies } = await import("next/headers");
       const c = await cookies();
       c.delete(this.A);
       c.delete(this.R);
       c.delete(this.E);
+      return true;
     } catch (error) {
-      console.warn("Could not clear cookies:", error);
+      console.error("Could not clear cookies:", error);
+      return false;
     }
   }
 }
 
 /* =========================
    TOKEN STORE
+   ✅ Contexto-aware
 ========================= */
 class TokenStore {
   accessToken?: string;
   refreshToken?: string;
   expiresAt?: number;
+  private context: ApiContext;
 
-  async loadFromCookies() {
-    const t = await CookieManager.load();
+  constructor(context: ApiContext) {
+    this.context = context;
+  }
+
+  /**
+   * ✅ Siempre intenta cargar desde cookies (si el contexto lo permite)
+   * Retorna true si logró cargar, false si no
+   */
+  async loadFromCookies(): Promise<boolean> {
+    const t = await CookieManager.load(this.context);
+
+    if (!t.a && !t.r) {
+      return false;
+    }
+
     this.accessToken = t.a;
     this.refreshToken = t.r;
     this.expiresAt = t.e;
+    return true;
   }
 
-  isExpired() {
+  isExpired(): boolean {
     if (!this.accessToken || !this.expiresAt) return true;
     return Date.now() / 1000 >= this.expiresAt - 30; // 30s de margen
   }
 
-  setInMemory(a: string, r?: string, e?: number) {
+  setInMemory(a: string, r?: string, e?: number): void {
     this.accessToken = a;
     if (r) this.refreshToken = r;
     if (e) this.expiresAt = e;
   }
 
-  async set(a: string, r?: string, e?: number) {
+  async set(a: string, r?: string, e?: number): Promise<boolean> {
     this.setInMemory(a, r, e);
-    await CookieManager.set(a, r, e);
+    return await CookieManager.set(a, r, e, this.context);
   }
 
-  clearInMemory() {
+  clearInMemory(): void {
     this.accessToken = this.refreshToken = this.expiresAt = undefined;
   }
 
-  async clear() {
+  async clear(): Promise<void> {
     this.clearInMemory();
-    await CookieManager.clear();
+    await CookieManager.clear(this.context);
   }
 }
 
