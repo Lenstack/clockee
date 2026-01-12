@@ -45,7 +45,7 @@ class Api {
    * Implementa "Double-Check Locking" para manejar Token Rotation correctamente.
    */
   private async getOrRefreshAccessToken(): Promise<string | null> {
-    // 1. Cargar tokens desde las cookies
+    // 1. Cargar tokens desde las cookies (solo si no se han cargado)
     await this.tokens.load();
 
     // 2. Si no hay Refresh Token, no hay sesión
@@ -58,9 +58,8 @@ class Api {
 
     // 4. Si expiró, usamos el Refresher Estático para evitar múltiples llamadas al backend
     return await TokenRefresher.execute(async () => {
-      // Re-cargamos tokens dentro del bloqueo por si otra instancia ya terminó el refresco
-      await this.tokens.load(true);
-
+      // DOBLE CHEQUEO: Verificar de nuevo sin recargar desde cookies
+      // Si otra promesa concurrente ya refrescó el token, lo detectamos aquí
       if (!this.tokens.isExpired() && this.tokens.accessToken) {
         return this.tokens.accessToken;
       }
