@@ -22,7 +22,7 @@ import {
   InputGroupInput,
 } from "@/components/ui/input-group";
 import { Switch } from "@/components/ui/switch";
-import { dto, entities } from "@/generated/client";
+import { entities } from "@/generated/client";
 import {
   Bot,
   Copy,

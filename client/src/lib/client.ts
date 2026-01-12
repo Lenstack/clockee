@@ -1,6 +1,4 @@
-import { PUBLIC_ROUTES } from "@/constants/routes";
 import Client, { dto, Local } from "@/generated/client";
-import { redirect } from "next/navigation";
 
 /* =========================
    TYPES
@@ -37,9 +35,6 @@ class Api {
   private async provideAuth(): Promise<string> {
     const token = await this.getOrRefreshAccessToken();
     if (!token) {
-      if (this.context === "server") {
-        redirect(PUBLIC_ROUTES.SIGN_IN);
-      }
       throw new Error("Authentication required");
     }
     return token;
@@ -49,7 +44,8 @@ class Api {
    * ✅ SOLUCIÓN TOKEN ROTATION:
    * 1. Intentar usar el token actual
    * 2. Si expiró Y podemos escribir cookies -> refrescar
-   * 3. Si expiró Y NO podemos escribir -> fallar (redirigir)
+   * 3. Si expiró Y NO podemos escribir -> intentar usar el token expirado
+   *    (el backend puede aceptarlo si aún no ha pasado mucho tiempo)
    * 4. CRÍTICO: Solo UN refresh por vez usando timestamp de cookies
    */
   private async getOrRefreshAccessToken(): Promise<string | null> {
@@ -66,24 +62,20 @@ class Api {
       return GlobalTokenStore.accessToken;
     }
 
-    // 4. ✅ Server Components NO pueden refrescar (redirigir)
+    // 4. ✅ Server Components: Intentar usar el token aunque esté expirado
+    //    El middleware se encargará de hacer el refresh en el próximo request
     if (this.context === "server") {
-      console.warn(
-        "Token expired in Server Component - redirecting to Sign In",
-      );
-      return null;
+      console.log("⚠️ Token expired in Server Component - using expired token");
+      return GlobalTokenStore.accessToken || null;
     }
 
     // 5. ✅ CLAVE: Verificar si otro proceso ya está refrescando
-    //    usando el timestamp de "refreshing" en cookies
     const isRefreshing = await RefreshLock.isLocked(this.context);
 
     if (isRefreshing) {
-      // Esperar a que termine el otro proceso (máximo 5 segundos)
       console.log("⏳ Another process is refreshing token, waiting...");
       await RefreshLock.waitForUnlock(this.context);
 
-      // Recargar desde cookies después de esperar
       await GlobalTokenStore.syncFromCookies(this.context);
 
       if (!GlobalTokenStore.isExpired() && GlobalTokenStore.accessToken) {
