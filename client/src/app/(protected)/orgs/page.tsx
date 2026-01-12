@@ -15,7 +15,7 @@ import { Pen, Plus } from "lucide-react";
 import Link from "next/link";
 
 export default async function OrganizationsPage() {
-  const api = createApi();
+  const api = createApi("server");
   const { organizations } = await api.authentication.GetOrganizations();
 
   return (
