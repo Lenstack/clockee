@@ -1,3 +1,4 @@
+import { PUBLIC_ROUTES } from "@/constants/routes";
 import Client, { dto, Local } from "@/generated/client";
 import { redirect } from "next/navigation";
 
@@ -38,7 +39,7 @@ class Api {
     if (!token) {
       // ✅ Si estamos en Server Component y no hay token, redirigir
       if (this.context === "server") {
-        redirect("/login");
+        redirect(PUBLIC_ROUTES.SIGN_IN);
       }
       throw new Error("Authentication required");
     }
