@@ -1,3 +1,4 @@
+"use server";
 import { createApi } from "@/lib/client";
 import { AppHeader } from "@/components/app-header";
 import { Button } from "@/components/ui/button";
