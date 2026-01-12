@@ -1,3 +1,4 @@
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
 import {
@@ -60,8 +61,14 @@ export default function AgentsPage() {
       <div className="grid grid-cols-1 gap-2 md:grid-cols-4">
         <Card className="shadow-none">
           <CardHeader className="flex justify-between gap-4">
-            <div className="flex flex-col gap-2">
+            <div className="flex flex-col gap-6">
               <CardTitle>Sales Consulting Agent</CardTitle>
+              <div className="flex flex-wrap gap-1.5">
+                <Badge>Web</Badge>
+                <Badge>Whatsapp</Badge>
+                <Badge>Instagram</Badge>
+                <Badge>Messenger</Badge>
+              </div>
               <CardDescription className="max-w-prose">
                 This agent is designed to provide sales consulting services to
                 clients. It can help clients identify their target market,
