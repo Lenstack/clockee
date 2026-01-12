@@ -1,3 +1,4 @@
+import { PUBLIC_ROUTES } from "@/constants/routes";
 import Client, { dto, Local } from "@/generated/client";
 import { redirect } from "next/navigation";
 
@@ -37,7 +38,7 @@ class Api {
     const token = await this.getOrRefreshAccessToken();
     if (!token) {
       if (this.context === "server") {
-        redirect("/login");
+        redirect(PUBLIC_ROUTES.SIGN_IN);
       }
       throw new Error("Authentication required");
     }
@@ -67,7 +68,9 @@ class Api {
 
     // 4. ✅ Server Components NO pueden refrescar (redirigir)
     if (this.context === "server") {
-      console.warn("Token expired in Server Component - redirecting to login");
+      console.warn(
+        "Token expired in Server Component - redirecting to Sign In",
+      );
       return null;
     }
 
