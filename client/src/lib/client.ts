@@ -1,4 +1,5 @@
 import Client, { dto, Local } from "@/generated/client";
+import { redirect } from "next/navigation";
 
 /* =========================
    TYPES
@@ -9,7 +10,7 @@ type ApiResponse<T = any> = {
   data?: T;
 };
 
-type ApiContext = "middleware" | "server" | "client" | "edge";
+type ApiContext = "middleware" | "server" | "action" | "route" | "client";
 
 export function createApi(context: ApiContext = "server") {
   return new Api(context);
@@ -34,16 +35,21 @@ class Api {
 
   private async provideAuth(): Promise<string> {
     const token = await this.getOrRefreshAccessToken();
-    if (!token) throw new Error("Authentication required");
+    if (!token) {
+      // ✅ Si estamos en Server Component y no hay token, redirigir
+      if (this.context === "server") {
+        redirect("/login");
+      }
+      throw new Error("Authentication required");
+    }
     return token;
   }
 
   /**
-   * ✅ SINCRONIZACIÓN: Memoria y Cookies siempre coherentes
-   * Las cookies son la fuente de verdad, memoria es el cache
+   * ✅ SINCRONIZACIÓN con manejo especial para Server Components
    */
   private async getOrRefreshAccessToken(): Promise<string | null> {
-    // 1. Cargar desde cookies a memoria global (sincronización)
+    // 1. Cargar desde cookies a memoria global
     await GlobalTokenStore.syncFromCookies(this.context);
 
     // 2. Si no hay Refresh Token, no hay sesión
@@ -56,9 +62,18 @@ class Api {
       return GlobalTokenStore.accessToken;
     }
 
-    // 4. Si expiró, refrescar con lock global
+    // 4. ✅ CRÍTICO: Server Components NO pueden refrescar tokens
+    //    porque no pueden escribir cookies
+    if (this.context === "server") {
+      console.warn(
+        "Token expired in Server Component context - redirecting to login",
+      );
+      return null; // Esto disparará provideAuth() -> redirect("/login")
+    }
+
+    // 5. Solo contextos con permisos de escritura pueden refrescar
     return await TokenRefresher.execute(async () => {
-      // DOBLE CHEQUEO: Recargar desde cookies por si otra request ya refrescó
+      // DOBLE CHEQUEO
       await GlobalTokenStore.syncFromCookies(this.context);
 
       if (!GlobalTokenStore.isExpired() && GlobalTokenStore.accessToken) {
@@ -76,7 +91,7 @@ class Api {
 
         if (!accessToken) throw new Error("Refresh failed: No access token");
 
-        // ✅ SINCRONIZACIÓN: Actualizar memoria Y cookies atómicamente
+        // ✅ SINCRONIZACIÓN: Actualizar memoria Y cookies
         await GlobalTokenStore.syncToCookies(
           accessToken,
           refreshToken,
@@ -87,7 +102,16 @@ class Api {
         return accessToken;
       } catch (error) {
         console.error("Token refresh failed:", error);
-        await GlobalTokenStore.clear(this.context);
+        // ✅ Solo limpiar si tenemos permisos de escritura
+        if (
+          this.context === "action" ||
+          this.context === "route" ||
+          this.context === "middleware"
+        ) {
+          await GlobalTokenStore.clear(this.context);
+        } else {
+          GlobalTokenStore.clearMemoryOnly();
+        }
         return null;
       }
     });
@@ -97,9 +121,6 @@ class Api {
      AUTH PUBLIC METHODS
   ========================= */
 
-  /**
-   * ✅ Usado en Middleware - aquí SÍ hay acceso completo a cookies
-   */
   async isAuthenticated(): Promise<boolean> {
     const token = await this.getOrRefreshAccessToken();
     return !!token;
@@ -111,7 +132,6 @@ class Api {
     try {
       const res = await this.pbClient.authentication.SignIn(request);
 
-      // ✅ SINCRONIZACIÓN: Guardar en memoria Y cookies
       await GlobalTokenStore.syncToCookies(
         (res as any).access_token,
         (res as any).refresh_token,
@@ -165,7 +185,6 @@ class Api {
         request,
       );
 
-      // ✅ SINCRONIZACIÓN
       await GlobalTokenStore.syncToCookies(
         (res as any).access_token,
         (res as any).refresh_token,
@@ -185,7 +204,6 @@ class Api {
     try {
       const res = await this.pbClient.authentication.MagicLinkVerify(request);
 
-      // ✅ SINCRONIZACIÓN
       await GlobalTokenStore.syncToCookies(
         (res as any).access_token,
         (res as any).refresh_token,
@@ -307,7 +325,10 @@ class CookieManager {
   static E = "cke";
 
   private static canWriteCookies(context: ApiContext): boolean {
-    return context === "middleware" || context === "server";
+    // ✅ Solo estos contextos pueden escribir cookies
+    return (
+      context === "middleware" || context === "action" || context === "route"
+    );
   }
 
   private static canReadCookies(context: ApiContext): boolean {
@@ -318,7 +339,7 @@ class CookieManager {
     a: string,
     r?: string,
     e?: number,
-    context: ApiContext = "server",
+    context: ApiContext = "action",
   ): Promise<boolean> {
     if (!this.canWriteCookies(context)) {
       console.warn(`Cannot write cookies in context: ${context}`);
@@ -391,7 +412,7 @@ class CookieManager {
     }
   }
 
-  static async clear(context: ApiContext = "server"): Promise<boolean> {
+  static async clear(context: ApiContext = "action"): Promise<boolean> {
     if (!this.canWriteCookies(context)) {
       console.warn(`Cannot clear cookies in context: ${context}`);
       return false;
@@ -413,54 +434,42 @@ class CookieManager {
 
 /* =========================
    GLOBAL TOKEN STORE
-   ✅ SINCRONIZACIÓN: Un único punto de verdad compartido
 ========================= */
 class GlobalTokenStore {
-  // ✅ Estado global compartido entre TODAS las instancias de Api
   private static _accessToken?: string;
   private static _refreshToken?: string;
   private static _expiresAt?: number;
   private static _lastSync: number = 0;
-  private static readonly SYNC_THRESHOLD = 1000; // 1 segundo
+  private static readonly SYNC_THRESHOLD = 1000;
 
-  /**
-   * ✅ LECTURA: Sincronizar desde cookies a memoria
-   * Solo lee si han pasado más de 1 segundo desde la última sincronización
-   */
   static async syncFromCookies(context: ApiContext): Promise<void> {
     const now = Date.now();
 
-    // Throttling: evitar lecturas excesivas
     if (now - this._lastSync < this.SYNC_THRESHOLD) {
       return;
     }
 
     const t = await CookieManager.load(context);
 
-    // ✅ Actualizar memoria global
     this._accessToken = t.a;
     this._refreshToken = t.r;
     this._expiresAt = t.e;
     this._lastSync = now;
   }
 
-  /**
-   * ✅ ESCRITURA: Sincronizar desde memoria a cookies
-   * Operación atómica: actualiza memoria Y cookies
-   */
   static async syncToCookies(
     accessToken: string,
     refreshToken?: string,
     expiresAt?: number,
-    context: ApiContext = "server",
+    context: ApiContext = "action",
   ): Promise<void> {
-    // 1. Actualizar memoria primero (siempre funciona)
+    // 1. Actualizar memoria primero
     this._accessToken = accessToken;
     if (refreshToken) this._refreshToken = refreshToken;
     if (expiresAt) this._expiresAt = expiresAt;
     this._lastSync = Date.now();
 
-    // 2. Intentar persistir en cookies (puede fallar en ciertos contextos)
+    // 2. Intentar persistir en cookies
     const saved = await CookieManager.set(
       accessToken,
       refreshToken,
@@ -475,9 +484,6 @@ class GlobalTokenStore {
     }
   }
 
-  /**
-   * ✅ LIMPIEZA: Borrar memoria Y cookies
-   */
   static async clear(context: ApiContext): Promise<void> {
     this._accessToken = undefined;
     this._refreshToken = undefined;
@@ -487,8 +493,16 @@ class GlobalTokenStore {
   }
 
   /**
-   * ✅ GETTERS: Acceso a la memoria global
+   * ✅ NUEVO: Limpiar solo memoria sin tocar cookies
+   * Útil para Server Components
    */
+  static clearMemoryOnly(): void {
+    this._accessToken = undefined;
+    this._refreshToken = undefined;
+    this._expiresAt = undefined;
+    this._lastSync = 0;
+  }
+
   static get accessToken(): string | undefined {
     return this._accessToken;
   }
@@ -503,7 +517,7 @@ class GlobalTokenStore {
 
   static isExpired(): boolean {
     if (!this._accessToken || !this._expiresAt) return true;
-    return Date.now() / 1000 >= this._expiresAt - 30; // 30s de margen
+    return Date.now() / 1000 >= this._expiresAt - 30;
   }
 }
 
