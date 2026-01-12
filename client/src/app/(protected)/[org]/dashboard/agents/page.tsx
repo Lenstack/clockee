@@ -21,20 +21,7 @@ import {
   InputGroupInput,
 } from "@/components/ui/input-group";
 import { Switch } from "@/components/ui/switch";
-import {
-  Bot,
-  Brain,
-  Copy,
-  Cpu,
-  FileText,
-  MessageSquare,
-  Play,
-  Plus,
-  Search,
-  Settings,
-  Shield,
-  Wrench,
-} from "lucide-react";
+import { Bot, Copy, Plus, Search, Settings } from "lucide-react";
 
 export default function AgentsPage() {
   return (
@@ -87,31 +74,10 @@ export default function AgentsPage() {
             </div>
           </CardHeader>
 
-          <CardFooter className="flex gap-4 justify-between text-muted-foreground">
+          <CardFooter className="flex gap-4 justify-end text-muted-foreground">
             <div className="flex flex-wrap gap-2">
               <Button variant="secondary" size="icon">
-                <Wrench className="h-4 w-4" />
-              </Button>
-              <Button variant="secondary" size="icon">
-                <FileText className="h-4 w-4" />
-              </Button>
-              <Button variant="secondary" size="icon">
-                <MessageSquare className="h-4 w-4" />
-              </Button>
-              <Button variant="secondary" size="icon">
-                <Cpu className="h-4 w-4" />
-              </Button>
-            </div>
-
-            <div className="flex flex-wrap gap-2">
-              <Button variant="secondary" size="icon">
-                <Play className="h-4 w-4" />
-              </Button>
-              <Button variant="secondary" size="icon">
-                <Brain className="h-4 w-4" />
-              </Button>
-              <Button variant="secondary" size="icon">
-                <Shield className="h-4 w-4" />
+                <Copy className="h-4 w-4" />
               </Button>
               <Button variant="secondary" size="icon">
                 <Settings className="h-4 w-4" />
