@@ -22,7 +22,15 @@ import {
   InputGroupInput,
 } from "@/components/ui/input-group";
 import { Switch } from "@/components/ui/switch";
-import { Bot, Copy, Plus, Search, Settings, Trash } from "lucide-react";
+import {
+  Bot,
+  Copy,
+  MessageCircleMore,
+  Plus,
+  Search,
+  Settings,
+  Trash,
+} from "lucide-react";
 
 export default function AgentsPage() {
   return (
@@ -89,7 +97,7 @@ export default function AgentsPage() {
             </div>
             <div className="flex flex-wrap gap-2">
               <Button variant="secondary" size="icon">
-                <Copy className="h-4 w-4" />
+                <MessageCircleMore className="h-4 w-4" />
               </Button>
               <Button variant="secondary" size="icon">
                 <Settings className="h-4 w-4" />
