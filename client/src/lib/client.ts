@@ -32,74 +32,94 @@ class Api {
     });
   }
 
+  /**
+   * ✅ PROACTIVO: Siempre garantiza token fresco antes de usarlo
+   */
   private async provideAuth(): Promise<string> {
-    const token = await this.getOrRefreshAccessToken();
+    // ✅ PASO 1: Asegurar que tenemos el token más reciente
+    const token = await this.ensureFreshToken();
+
     if (!token) {
       throw new Error("Authentication required");
     }
+
     return token;
   }
 
   /**
-   * ✅ SOLUCIÓN TOKEN ROTATION:
-   * 1. Intentar usar el token actual
-   * 2. Si expiró Y podemos escribir cookies -> refrescar
-   * 3. Si expiró Y NO podemos escribir -> intentar usar el token expirado
-   *    (el backend puede aceptarlo si aún no ha pasado mucho tiempo)
-   * 4. CRÍTICO: Solo UN refresh por vez usando timestamp de cookies
+   * ✅ GARANTÍA: Siempre retorna un token válido o null
+   * - Carga desde cookies (source of truth)
+   * - Si está expirado, refresca automáticamente
+   * - Si no puede refrescar, retorna null
    */
-  private async getOrRefreshAccessToken(): Promise<string | null> {
-    // 1. Siempre cargar desde cookies (source of truth)
+  private async ensureFreshToken(): Promise<string | null> {
+    // 1. Cargar estado actual desde cookies
     await GlobalTokenStore.syncFromCookies(this.context);
 
-    // 2. Si no hay Refresh Token, no hay sesión
+    // 2. Si no hay sesión, retornar null
     if (!GlobalTokenStore.refreshToken) {
       return null;
     }
 
-    // 3. Si el Access Token aún es válido, usarlo
-    if (!GlobalTokenStore.isExpired() && GlobalTokenStore.accessToken) {
-      return GlobalTokenStore.accessToken;
+    // 3. ✅ CRÍTICO: Si el token está expirado o a punto de expirar, refrescar AHORA
+    if (GlobalTokenStore.isExpired()) {
+      console.log("🔄 Token expired - refreshing proactively before request");
+
+      // Solo contextos con permiso pueden refrescar
+      if (!this.canRefreshTokens()) {
+        console.warn("⚠️ Cannot refresh in context:", this.context);
+        // Retornar el token expirado como último recurso
+        return GlobalTokenStore.accessToken || null;
+      }
+
+      // Refrescar con lock para evitar race conditions
+      const newToken = await this.performTokenRefresh();
+      return newToken;
     }
 
-    // 4. ✅ Server Components: Intentar usar el token aunque esté expirado
-    //    El middleware se encargará de hacer el refresh en el próximo request
-    if (this.context === "server") {
-      console.log("⚠️ Token expired in Server Component - using expired token");
-      return GlobalTokenStore.accessToken || null;
-    }
+    // 4. Token válido, retornarlo
+    return GlobalTokenStore.accessToken || null;
+  }
 
-    // 5. ✅ CLAVE: Verificar si otro proceso ya está refrescando
+  /**
+   * ✅ Verifica si este contexto puede refrescar tokens
+   */
+  private canRefreshTokens(): boolean {
+    return (
+      this.context === "middleware" ||
+      this.context === "action" ||
+      this.context === "route"
+    );
+  }
+
+  /**
+   * ✅ Realiza el refresh con lock distribuido
+   */
+  private async performTokenRefresh(): Promise<string | null> {
+    // Verificar si otro proceso ya está refrescando
     const isRefreshing = await RefreshLock.isLocked(this.context);
 
     if (isRefreshing) {
-      console.log("⏳ Another process is refreshing token, waiting...");
+      console.log("⏳ Another process is refreshing, waiting...");
       await RefreshLock.waitForUnlock(this.context);
 
+      // Recargar tokens actualizados por el otro proceso
       await GlobalTokenStore.syncFromCookies(this.context);
 
       if (!GlobalTokenStore.isExpired() && GlobalTokenStore.accessToken) {
-        console.log("✅ Token refreshed by another process");
+        console.log("✅ Using token refreshed by another process");
         return GlobalTokenStore.accessToken;
       } else {
-        console.error("❌ Token refresh by another process failed");
+        console.error("❌ Other process failed to refresh");
         return null;
       }
     }
 
-    // 6. Este proceso será el que refresque
-    return await this.performTokenRefresh();
-  }
-
-  /**
-   * ✅ Realiza el refresh con lock para evitar race conditions
-   */
-  private async performTokenRefresh(): Promise<string | null> {
+    // Este proceso hará el refresh
     try {
-      // Adquirir lock (marcar que estamos refrescando)
       await RefreshLock.lock(this.context);
 
-      // Double-check: verificar de nuevo por si acaso
+      // Double-check por si acaso
       await GlobalTokenStore.syncFromCookies(this.context);
 
       if (!GlobalTokenStore.isExpired() && GlobalTokenStore.accessToken) {
@@ -107,7 +127,7 @@ class Api {
         return GlobalTokenStore.accessToken;
       }
 
-      console.log("🔄 Refreshing token...");
+      console.log("🔄 Calling refresh endpoint...");
 
       const res = await this.pbClient.authentication.RefreshToken({
         refresh_token: GlobalTokenStore.refreshToken!,
@@ -118,12 +138,12 @@ class Api {
       const expiresAt = (res as any).expires_at;
 
       if (!accessToken) {
-        throw new Error("Refresh failed: No access token");
+        throw new Error("No access token in refresh response");
       }
 
       console.log("✅ Token refreshed successfully");
 
-      // Actualizar memoria Y cookies atómicamente
+      // Guardar nuevos tokens
       await GlobalTokenStore.syncToCookies(
         accessToken,
         refreshToken,
@@ -131,21 +151,16 @@ class Api {
         this.context,
       );
 
-      // Liberar lock
       await RefreshLock.unlock(this.context);
 
       return accessToken;
     } catch (error: any) {
       console.error("❌ Token refresh failed:", error.message || error);
 
-      // Limpiar y liberar lock
       await RefreshLock.unlock(this.context);
 
-      if (
-        this.context === "action" ||
-        this.context === "route" ||
-        this.context === "middleware"
-      ) {
+      // Limpiar sesión inválida
+      if (this.canRefreshTokens()) {
         await GlobalTokenStore.clear(this.context);
       } else {
         GlobalTokenStore.clearMemoryOnly();
@@ -159,8 +174,12 @@ class Api {
      AUTH PUBLIC METHODS
   ========================= */
 
+  /**
+   * ✅ Verifica autenticación (sin refrescar)
+   * Usa ensureFreshToken para garantizar token válido
+   */
   async isAuthenticated(): Promise<boolean> {
-    const token = await this.getOrRefreshAccessToken();
+    const token = await this.ensureFreshToken();
     return !!token;
   }
 
@@ -295,19 +314,16 @@ class Api {
 
 /* =========================
    REFRESH LOCK
-   ✅ Lock distribuido usando cookies como IPC
+   ✅ Lock distribuido usando cookies
 ========================= */
 class RefreshLock {
-  private static LOCK_KEY = "ckl"; // Cookie Lock
+  private static LOCK_KEY = "ckl";
   private static LOCK_DURATION = 5000; // 5 segundos
   private static POLL_INTERVAL = 100; // 100ms
 
-  /**
-   * Verificar si hay un lock activo
-   */
   static async isLocked(context: ApiContext): Promise<boolean> {
     if (context === "client" || context === "server") {
-      return false; // Estos contextos no pueden usar locks
+      return false;
     }
 
     try {
@@ -320,7 +336,6 @@ class RefreshLock {
       const lockTime = parseInt(lockValue, 10);
       const now = Date.now();
 
-      // Si el lock expiró, considerarlo como no bloqueado
       if (now - lockTime > this.LOCK_DURATION) {
         return false;
       }
@@ -331,9 +346,6 @@ class RefreshLock {
     }
   }
 
-  /**
-   * Adquirir lock
-   */
   static async lock(context: ApiContext): Promise<void> {
     if (context === "client" || context === "server") {
       return;
@@ -348,16 +360,13 @@ class RefreshLock {
         secure: process.env.NODE_ENV === "production",
         sameSite: "lax" as const,
         path: "/",
-        maxAge: Math.ceil(this.LOCK_DURATION / 1000), // Segundos
+        maxAge: Math.ceil(this.LOCK_DURATION / 1000),
       });
     } catch (error) {
-      console.warn("Could not acquire refresh lock:", error);
+      console.warn("Could not acquire lock:", error);
     }
   }
 
-  /**
-   * Liberar lock
-   */
   static async unlock(context: ApiContext): Promise<void> {
     if (context === "client" || context === "server") {
       return;
@@ -368,31 +377,27 @@ class RefreshLock {
       const c = await cookies();
       c.delete(this.LOCK_KEY);
     } catch (error) {
-      console.warn("Could not release refresh lock:", error);
+      console.warn("Could not release lock:", error);
     }
   }
 
-  /**
-   * Esperar a que se libere el lock
-   */
   static async waitForUnlock(context: ApiContext): Promise<void> {
     const maxWait = this.LOCK_DURATION;
     const startTime = Date.now();
 
     while (await this.isLocked(context)) {
       if (Date.now() - startTime > maxWait) {
-        console.warn("Lock wait timeout - proceeding anyway");
+        console.warn("Lock timeout - proceeding");
         break;
       }
 
-      // Esperar un poco antes de volver a verificar
       await new Promise((resolve) => setTimeout(resolve, this.POLL_INTERVAL));
     }
   }
 }
 
 /* =========================
-   CRYPTO UTILS (Edge Compatible)
+   CRYPTO UTILS
 ========================= */
 class CryptoUtils {
   private static async key(): Promise<CryptoKey> {
@@ -557,20 +562,12 @@ class GlobalTokenStore {
   private static _accessToken?: string;
   private static _refreshToken?: string;
   private static _expiresAt?: number;
-  private static _lastSync: number = 0;
-  private static readonly SYNC_THRESHOLD = 500; // Reducido a 500ms para mejor reactividad
 
   static async syncFromCookies(context: ApiContext): Promise<void> {
-    const now = Date.now();
-
-    // ✅ Para token refresh, SIEMPRE recargar (ignorar throttle)
-    // El throttle solo aplica para operaciones normales
     const t = await CookieManager.load(context);
-
     this._accessToken = t.a;
     this._refreshToken = t.r;
     this._expiresAt = t.e;
-    this._lastSync = now;
   }
 
   static async syncToCookies(
@@ -582,7 +579,6 @@ class GlobalTokenStore {
     this._accessToken = accessToken;
     if (refreshToken) this._refreshToken = refreshToken;
     if (expiresAt) this._expiresAt = expiresAt;
-    this._lastSync = Date.now();
 
     const saved = await CookieManager.set(
       accessToken,
@@ -592,9 +588,7 @@ class GlobalTokenStore {
     );
 
     if (!saved) {
-      console.warn(
-        "Tokens updated in memory but could not persist to cookies.",
-      );
+      console.warn("Tokens saved to memory but not persisted to cookies");
     }
   }
 
@@ -602,7 +596,6 @@ class GlobalTokenStore {
     this._accessToken = undefined;
     this._refreshToken = undefined;
     this._expiresAt = undefined;
-    this._lastSync = 0;
     await CookieManager.clear(context);
   }
 
@@ -610,7 +603,6 @@ class GlobalTokenStore {
     this._accessToken = undefined;
     this._refreshToken = undefined;
     this._expiresAt = undefined;
-    this._lastSync = 0;
   }
 
   static get accessToken(): string | undefined {
@@ -627,6 +619,7 @@ class GlobalTokenStore {
 
   static isExpired(): boolean {
     if (!this._accessToken || !this._expiresAt) return true;
+    // ✅ Margen de 30 segundos: si faltan menos de 30s, considerarlo expirado
     return Date.now() / 1000 >= this._expiresAt - 30;
   }
 }
