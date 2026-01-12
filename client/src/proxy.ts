@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { PUBLIC_ROUTES } from "@/constants/routes";
-import { isAuthenticatedAction } from "@/actions/auth-actions";
+import { createApi } from "./lib/client";
 
 const PROTECTED_PREFIXES = [
   "/orgs",
@@ -14,7 +14,8 @@ const PROTECTED_PREFIXES = [
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  const isAuthenticated = await isAuthenticatedAction();
+  const api = createApi("middleware");
+  const isAuthenticated = await api.isAuthenticated();
 
   if (
     PROTECTED_PREFIXES.some((rule) =>
