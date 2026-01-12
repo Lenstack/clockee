@@ -1,5 +1,4 @@
 import Client, { dto, Local } from "@/generated/client";
-import { cookies } from "next/headers";
 
 /* =========================
    Types
@@ -283,7 +282,9 @@ class CookieManager {
   static E = "cke";
 
   static async set(a: string, r?: string, e?: number) {
-    const c = await cookies();
+    const cookieStore = await import("next/headers");
+    const c = await cookieStore.cookies();
+
     c.set({
       name: this.A,
       value: await CryptoUtils.encrypt(a),
@@ -317,7 +318,8 @@ class CookieManager {
   }
 
   static async load() {
-    const c = await cookies();
+    const cookieStore = await import("next/headers");
+    const c = await cookieStore.cookies();
 
     const loadEncrypted = async (name: string): Promise<string | undefined> => {
       const cookie = c.get(name);
@@ -338,7 +340,9 @@ class CookieManager {
   }
 
   static async clear() {
-    const c = await cookies();
+    const cookieStore = await import("next/headers");
+    const c = await cookieStore.cookies();
+
     c.delete(this.A);
     c.delete(this.R);
     c.delete(this.E);
