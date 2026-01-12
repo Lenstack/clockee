@@ -74,7 +74,7 @@ class Api {
   async signIn(
     request: dto.SignInRequest,
   ): Promise<ApiResponse<dto.SignInResponse>> {
-    "use server"; // Mark as Server Action
+    // Mark as Server Action
     try {
       const res = await this.pbClient.authentication.SignIn(request);
       await this.tokens.set(
@@ -91,7 +91,6 @@ class Api {
   async signInSocial(
     request: dto.SignInSocialRequest,
   ): Promise<ApiResponse<dto.SignInSocialResponse>> {
-    "use server";
     try {
       const response = await this.pbClient.authentication.SignInSocial(request);
       return { code: 200, message: "social sign-in initiated", data: response };
@@ -104,7 +103,6 @@ class Api {
     provider: string,
     request: dto.SignInSocialCallbackRequest,
   ): Promise<ApiResponse<void>> {
-    "use server";
     try {
       const res = await this.pbClient.authentication.SignInSocialCallback(
         provider,
@@ -124,7 +122,6 @@ class Api {
   async magicLinkVerify(
     request: dto.MagicLinkVerifyRequest,
   ): Promise<ApiResponse<void>> {
-    "use server";
     try {
       const res = await this.pbClient.authentication.MagicLinkVerify(request);
       await this.tokens.set(
@@ -142,7 +139,6 @@ class Api {
      PRIVATE AUTH ENDPOINTS
   ========================= */
   async signOut(): Promise<ApiResponse<void>> {
-    "use server";
     try {
       await this.tokens.load();
       await this.pvClient.authentication.SignOut({
@@ -169,7 +165,6 @@ class Api {
      Server Action to persist tokens
   ========================= */
   async persistTokens(): Promise<void> {
-    "use server";
     if (this.tokens.accessToken) {
       await CookieManager.set(
         this.tokens.accessToken,
