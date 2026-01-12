@@ -3,6 +3,7 @@ import { switchOrganizationAction } from "@/actions/auth-actions";
 import { entities } from "@/generated/client";
 import Image from "next/image";
 import Link from "next/link";
+import { toast } from "sonner";
 
 interface OrgsListProps {
   orgs: entities.Organization[];
@@ -13,7 +14,9 @@ export const OrgsList = ({ orgs }: OrgsListProps) => {
     const response = await switchOrganizationAction({
       organization_id: organizationId,
     });
-    console.log(response);
+    if (response.code === 200) {
+      toast.success("Organization switched successfully!");
+    }
   };
 
   return (
