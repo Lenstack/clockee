@@ -22,6 +22,7 @@ import {
   InputGroupInput,
 } from "@/components/ui/input-group";
 import { Switch } from "@/components/ui/switch";
+import { dto, entities } from "@/generated/client";
 import {
   Bot,
   Copy,
@@ -33,6 +34,21 @@ import {
 } from "lucide-react";
 
 export default function AgentsPage() {
+  const agents: entities.Agent[] = [
+    {
+      id: "1",
+      name: "Agent 1",
+      description: "This is a description",
+      status: "active",
+    },
+    {
+      id: "2",
+      name: "Agent 2",
+      description: "This is another description",
+      status: "inactive",
+    },
+  ];
+
   return (
     <div className="p-4 space-y-8">
       <div className="flex justify-between items-center gap-4">
@@ -72,10 +88,10 @@ export default function AgentsPage() {
             <div className="flex flex-col gap-6">
               <CardTitle>Sales Consulting Agent</CardTitle>
               <div className="flex flex-wrap gap-1.5">
-                <Badge>Web</Badge>
-                <Badge>Whatsapp</Badge>
-                <Badge>Instagram</Badge>
-                <Badge>Messenger</Badge>
+                <Badge variant="default">Web</Badge>
+                <Badge variant="secondary">Whatsapp</Badge>
+                <Badge variant="secondary">Instagram</Badge>
+                <Badge variant="secondary">Messenger</Badge>
               </div>
               <CardDescription className="max-w-prose">
                 This agent is designed to provide sales consulting services to
