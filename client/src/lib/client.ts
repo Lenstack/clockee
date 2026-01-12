@@ -45,7 +45,7 @@ class Api {
 
     // No refresh token → cannot authenticate
     if (!this.tokens.refreshToken) {
-      await this.tokens.clear();
+      await this.tokens.clearInMemory(); // Only clear in-memory, don't modify cookies
       throw new Error("Auth required for this endpoint");
     }
 
@@ -62,18 +62,20 @@ class Api {
         throw new Error("Refresh failed");
       }
 
-      await this.tokens.set(accessToken, refreshToken, expiresAt);
+      // Store in memory only - cookies will be updated by a Server Action
+      this.tokens.setInMemory(accessToken, refreshToken, expiresAt);
     });
 
     return this.tokens.accessToken!;
   }
 
   /* =========================
-     PUBLIC AUTH ENDPOINTS
+     PUBLIC AUTH ENDPOINTS (Server Actions)
   ========================= */
   async signIn(
     request: dto.SignInRequest,
   ): Promise<ApiResponse<dto.SignInResponse>> {
+    "use server"; // Mark as Server Action
     try {
       const res = await this.pbClient.authentication.SignIn(request);
       await this.tokens.set(
@@ -90,6 +92,7 @@ class Api {
   async signInSocial(
     request: dto.SignInSocialRequest,
   ): Promise<ApiResponse<dto.SignInSocialResponse>> {
+    "use server";
     try {
       const response = await this.pbClient.authentication.SignInSocial(request);
       return { code: 200, message: "social sign-in initiated", data: response };
@@ -102,6 +105,7 @@ class Api {
     provider: string,
     request: dto.SignInSocialCallbackRequest,
   ): Promise<ApiResponse<void>> {
+    "use server";
     try {
       const res = await this.pbClient.authentication.SignInSocialCallback(
         provider,
@@ -121,6 +125,7 @@ class Api {
   async magicLinkVerify(
     request: dto.MagicLinkVerifyRequest,
   ): Promise<ApiResponse<void>> {
+    "use server";
     try {
       const res = await this.pbClient.authentication.MagicLinkVerify(request);
       await this.tokens.set(
@@ -138,6 +143,7 @@ class Api {
      PRIVATE AUTH ENDPOINTS
   ========================= */
   async signOut(): Promise<ApiResponse<void>> {
+    "use server";
     try {
       await this.tokens.load();
       await this.pvClient.authentication.SignOut({
@@ -157,6 +163,20 @@ class Api {
       return !!this.tokens.refreshToken;
     } catch {
       return false;
+    }
+  }
+
+  /* =========================
+     Server Action to persist tokens
+  ========================= */
+  async persistTokens(): Promise<void> {
+    "use server";
+    if (this.tokens.accessToken) {
+      await CookieManager.set(
+        this.tokens.accessToken,
+        this.tokens.refreshToken,
+        this.tokens.expiresAt,
+      );
     }
   }
 
@@ -348,19 +368,29 @@ class TokenStore {
     return Date.now() / 1000 >= this.expiresAt - 30;
   }
 
-  async set(a: string, r?: string, e?: number) {
+  // In-memory only update (safe during render)
+  setInMemory(a: string, r?: string, e?: number) {
     this.accessToken = a;
     this.refreshToken = r;
     this.expiresAt = e;
     this.loaded = true;
+  }
+
+  // Full update with cookie persistence (Server Action only)
+  async set(a: string, r?: string, e?: number) {
+    this.setInMemory(a, r, e);
     await CookieManager.set(a, r, e);
   }
 
-  async clear() {
+  clearInMemory() {
     this.accessToken = undefined;
     this.refreshToken = undefined;
     this.expiresAt = undefined;
     this.loaded = false;
+  }
+
+  async clear() {
+    this.clearInMemory();
     await CookieManager.clear();
   }
 }
