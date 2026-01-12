@@ -1,4 +1,4 @@
-import { getOrganizationsAction } from "@/actions/auth-actions";
+import { createApi } from "@/lib/client";
 import { AppHeader } from "@/components/app-header";
 import { Button } from "@/components/ui/button";
 import {
@@ -14,7 +14,8 @@ import { Pen, Plus } from "lucide-react";
 import Link from "next/link";
 
 export default async function OrganizationsPage() {
-  const { organizations } = await getOrganizationsAction();
+  const api = createApi();
+  const { organizations } = await api.authentication.GetOrganizations();
 
   return (
     <div>
