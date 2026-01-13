@@ -86,7 +86,7 @@ export default function AgentsPage() {
         <Card className="shadow-none">
           <CardHeader>
             <CardTitle className="text-sm">Total Agents</CardTitle>
-            <CardDescription className="text-2xl font-semibold text-success">
+            <CardDescription className="text-2xl font-semibold text-foreground">
               5
             </CardDescription>
           </CardHeader>
@@ -94,7 +94,7 @@ export default function AgentsPage() {
         <Card className="shadow-none">
           <CardHeader>
             <CardTitle className="text-sm">Active</CardTitle>
-            <CardDescription className="text-2xl font-semibold text-success">
+            <CardDescription className="text-2xl font-semibold text-foreground">
               5
             </CardDescription>
           </CardHeader>
@@ -102,7 +102,7 @@ export default function AgentsPage() {
         <Card className="shadow-none">
           <CardHeader>
             <CardTitle className="text-sm">Inactive</CardTitle>
-            <CardDescription className="text-2xl font-semibold text-muted-foreground">
+            <CardDescription className="text-2xl font-semibold text-foreground">
               0
             </CardDescription>
           </CardHeader>
