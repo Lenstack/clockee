@@ -1,6 +1,12 @@
 import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -59,6 +65,9 @@ export default async function Dashboard({
         <Card>
           <CardHeader>
             <CardTitle>Average Revenue per Staff</CardTitle>
+            <CardDescription>
+              Revenue generated per staff member
+            </CardDescription>
           </CardHeader>
           <CardContent>
             <div></div>
@@ -68,6 +77,9 @@ export default async function Dashboard({
         <Card>
           <CardHeader>
             <CardTitle>Top Performing Staff</CardTitle>
+            <CardDescription>
+              Staff members with the highest revenue generated
+            </CardDescription>
           </CardHeader>
           <CardContent>
             <div></div>
@@ -77,6 +89,7 @@ export default async function Dashboard({
         <Card>
           <CardHeader>
             <CardTitle>Total Bookings</CardTitle>
+            <CardDescription>Total number of bookings made</CardDescription>
           </CardHeader>
           <CardContent>
             <div></div>
@@ -86,6 +99,9 @@ export default async function Dashboard({
         <Card>
           <CardHeader>
             <CardTitle>Booking Conversion Rate</CardTitle>
+            <CardDescription>
+              Percentage of bookings that result in revenue
+            </CardDescription>
           </CardHeader>
           <CardContent>
             <div></div>
@@ -96,6 +112,9 @@ export default async function Dashboard({
         <Card className="col-span-4">
           <CardHeader>
             <CardTitle>Top Performing Services</CardTitle>
+            <CardDescription>
+              Services with the highest revenue generated
+            </CardDescription>
           </CardHeader>
           <CardContent>
             <div></div>
@@ -106,6 +125,9 @@ export default async function Dashboard({
         <Card>
           <CardHeader>
             <CardTitle>No-Show Rate</CardTitle>
+            <CardDescription>
+              Percentage of bookings that do not show up
+            </CardDescription>
           </CardHeader>
           <CardContent>
             <div></div>
@@ -115,6 +137,7 @@ export default async function Dashboard({
         <Card>
           <CardHeader>
             <CardTitle>Bookings by Service</CardTitle>
+            <CardDescription>Breakdown of bookings by service</CardDescription>
           </CardHeader>
           <CardContent>
             <div></div>
@@ -124,6 +147,9 @@ export default async function Dashboard({
         <Card>
           <CardHeader>
             <CardTitle>Conversion Rate Trend</CardTitle>
+            <CardDescription>
+              Trend of conversion rate over time
+            </CardDescription>
           </CardHeader>
           <CardContent>
             <div></div>
@@ -133,6 +159,9 @@ export default async function Dashboard({
         <Card>
           <CardHeader>
             <CardTitle>AI vs Manual Booking Share</CardTitle>
+            <CardDescription>
+              Share of bookings made by AI vs manual
+            </CardDescription>
           </CardHeader>
           <CardContent>
             <div></div>
@@ -143,6 +172,9 @@ export default async function Dashboard({
         <Card className="col-span-2">
           <CardHeader>
             <CardTitle>No-Shows by Service / Staff</CardTitle>
+            <CardDescription>
+              Breakdown of no-shows by service and staff
+            </CardDescription>
           </CardHeader>
           <CardContent>
             <div></div>
@@ -152,6 +184,9 @@ export default async function Dashboard({
         <Card className="col-span-2">
           <CardHeader>
             <CardTitle>Average AI Response Time</CardTitle>
+            <CardDescription>
+              Average response time for AI bookings
+            </CardDescription>
           </CardHeader>
           <CardContent>
             <div></div>
