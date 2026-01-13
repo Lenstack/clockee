@@ -26,7 +26,13 @@ export default async function Dashboard({
 
   return (
     <div className="p-4 space-y-8">
-      <div className="flex justify-end items-center gap-4">
+      <div className="flex justify-between items-center gap-4">
+        <div className="py-2">
+          <h1 className="text-2xl font-bold">Welcome to {org}.</h1>
+          <p className="text-sm text-muted-foreground">
+            Explore your organization's data and insights.
+          </p>
+        </div>
         <ButtonGroup>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
