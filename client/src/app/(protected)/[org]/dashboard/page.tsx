@@ -1,3 +1,4 @@
+"use client";
 import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
 import {
@@ -9,6 +10,12 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import {
+  ChartConfig,
+  ChartContainer,
+  ChartTooltip,
+  ChartTooltipContent,
+} from "@/components/ui/chart";
+import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuGroup,
@@ -17,19 +24,29 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Calendar, Calendar1, CalendarDays, TrendingUp } from "lucide-react";
+import { Label, PolarRadiusAxis, RadialBar, RadialBarChart } from "recharts";
 
-export default async function Dashboard({
-  params,
-}: {
-  params: Promise<{ org: string }>;
-}) {
-  const { org } = await params;
+export default function Dashboard() {
+  const chartData = [{ month: "january", desktop: 1260, mobile: 570 }];
+
+  const chartConfig = {
+    desktop: {
+      label: "Desktop",
+      color: "var(--chart-1)",
+    },
+    mobile: {
+      label: "Mobile",
+      color: "var(--chart-2)",
+    },
+  } satisfies ChartConfig;
+
+  const totalVisitors = chartData[0].desktop + chartData[0].mobile;
 
   return (
     <div className="p-4 space-y-8">
       <div className="flex justify-between items-center gap-4">
         <div className="py-2">
-          <h1 className="text-2xl font-bold">Welcome to {org}.</h1>
+          <h1 className="text-2xl font-bold">Welcome to Dashboard.</h1>
           <p className="text-sm text-muted-foreground">
             Explore your organization's data and insights.
           </p>
@@ -77,7 +94,72 @@ export default async function Dashboard({
             </CardDescription>
           </CardHeader>
           <CardContent className="flex-1 pb-0">
-            <div className="h-80" />
+            <div className="h-80">
+              <ChartContainer
+                config={chartConfig}
+                className="mx-auto aspect-square w-full"
+              >
+                <RadialBarChart
+                  data={chartData}
+                  endAngle={180}
+                  innerRadius={80}
+                  outerRadius={130}
+                >
+                  <ChartTooltip
+                    cursor={false}
+                    content={<ChartTooltipContent hideLabel />}
+                  />
+                  <PolarRadiusAxis
+                    tick={false}
+                    tickLine={false}
+                    axisLine={false}
+                  >
+                    <Label
+                      content={({ viewBox }) => {
+                        if (viewBox && "cx" in viewBox && "cy" in viewBox) {
+                          return (
+                            <text
+                              x={viewBox.cx}
+                              y={viewBox.cy}
+                              textAnchor="middle"
+                            >
+                              <tspan
+                                x={viewBox.cx}
+                                y={(viewBox.cy || 0) - 16}
+                                className="fill-foreground text-2xl font-bold"
+                              >
+                                {totalVisitors.toLocaleString()}
+                              </tspan>
+                              <tspan
+                                x={viewBox.cx}
+                                y={(viewBox.cy || 0) + 4}
+                                className="fill-muted-foreground"
+                              >
+                                Visitors
+                              </tspan>
+                            </text>
+                          );
+                        }
+                      }}
+                    />
+                  </PolarRadiusAxis>
+                  <RadialBar
+                    dataKey="desktop"
+                    stackId="a"
+                    cornerRadius={5}
+                    fill="var(--color-desktop)"
+                    className="stroke-transparent stroke-2"
+                  />
+                  <RadialBar
+                    dataKey="mobile"
+                    fill="var(--color-mobile)"
+                    stackId="a"
+                    cornerRadius={5}
+                    className="stroke-transparent stroke-2"
+                  />
+                </RadialBarChart>
+              </ChartContainer>
+            </div>
           </CardContent>
           <CardFooter className="flex-col gap-2 text-sm">
             <div className="flex items-center gap-2 font-medium">
