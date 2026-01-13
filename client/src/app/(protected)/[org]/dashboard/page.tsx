@@ -21,7 +21,7 @@ import { Calendar, Calendar1, CalendarDays, TrendingUp } from "lucide-react";
 
 export default function Dashboard() {
   return (
-    <div className="p-4 space-y-8">
+    <div className="p-4 space-y-4">
       <div className="flex justify-between items-center gap-4">
         <div className="py-2">
           <h1 className="text-2xl font-bold">Welcome to Dashboard.</h1>
