@@ -94,7 +94,7 @@ export default function Dashboard() {
             </CardDescription>
           </CardHeader>
           <CardContent className="flex-1 pb-0">
-            <div className="h-80">
+            <div className="h-60">
               <ChartContainer
                 config={chartConfig}
                 className="mx-auto aspect-square w-full"
@@ -180,7 +180,7 @@ export default function Dashboard() {
             </CardDescription>
           </CardHeader>
           <CardContent className="flex-1 pb-0">
-            <div className="h-80" />
+            <div className="h-60" />
           </CardContent>
           <CardFooter className="flex-col gap-2 text-sm">
             <div className="flex items-center gap-2 font-medium">
@@ -199,7 +199,7 @@ export default function Dashboard() {
             <CardDescription>Total number of bookings made</CardDescription>
           </CardHeader>
           <CardContent className="flex-1 pb-0">
-            <div className="h-80" />
+            <div className="h-60" />
           </CardContent>
           <CardFooter className="flex-col gap-2 text-sm">
             <div className="flex items-center gap-2 font-medium">
@@ -220,7 +220,7 @@ export default function Dashboard() {
             </CardDescription>
           </CardHeader>
           <CardContent className="flex-1 pb-0">
-            <div className="h-80" />
+            <div className="h-60" />
           </CardContent>
           <CardFooter className="flex-col gap-2 text-sm">
             <div className="flex items-center gap-2 font-medium">
@@ -240,7 +240,7 @@ export default function Dashboard() {
             </CardDescription>
           </CardHeader>
           <CardContent className="flex-1 pb-0">
-            <div className="h-80" />
+            <div className="h-60" />
           </CardContent>
           <CardFooter className="flex-col gap-2 text-sm">
             <div className="flex items-center gap-2 font-medium">
@@ -261,7 +261,7 @@ export default function Dashboard() {
             </CardDescription>
           </CardHeader>
           <CardContent className="flex-1 pb-0">
-            <div className="h-80" />
+            <div className="h-60" />
           </CardContent>
           <CardFooter className="flex-col gap-2 text-sm">
             <div className="flex items-center gap-2 font-medium">
@@ -280,7 +280,7 @@ export default function Dashboard() {
             <CardDescription>Breakdown of bookings by service</CardDescription>
           </CardHeader>
           <CardContent className="flex-1 pb-0">
-            <div className="h-80" />
+            <div className="h-60" />
           </CardContent>
           <CardFooter className="flex-col gap-2 text-sm">
             <div className="flex items-center gap-2 font-medium">
@@ -301,7 +301,7 @@ export default function Dashboard() {
             </CardDescription>
           </CardHeader>
           <CardContent className="flex-1 pb-0">
-            <div className="h-80" />
+            <div className="h-60" />
           </CardContent>
           <CardFooter className="flex-col gap-2 text-sm">
             <div className="flex items-center gap-2 font-medium">
@@ -322,7 +322,7 @@ export default function Dashboard() {
             </CardDescription>
           </CardHeader>
           <CardContent className="flex-1 pb-0">
-            <div className="h-80" />
+            <div className="h-60" />
           </CardContent>
           <CardFooter className="flex-col gap-2 text-sm">
             <div className="flex items-center gap-2 font-medium">
@@ -342,7 +342,7 @@ export default function Dashboard() {
             </CardDescription>
           </CardHeader>
           <CardContent className="flex-1 pb-0">
-            <div className="h-80" />
+            <div className="h-60" />
           </CardContent>
           <CardFooter className="flex-col gap-2 text-sm">
             <div className="flex items-center gap-2 font-medium">
@@ -363,7 +363,7 @@ export default function Dashboard() {
             </CardDescription>
           </CardHeader>
           <CardContent className="flex-1 pb-0">
-            <div className="h-80" />
+            <div className="h-60" />
           </CardContent>
           <CardFooter className="flex-col gap-2 text-sm">
             <div className="flex items-center gap-2 font-medium">
