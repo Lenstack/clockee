@@ -67,7 +67,6 @@ export default async function Dashboard({
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-4 gap-2">
-        {/* Top row - key metrics */}
         <Card>
           <CardHeader>
             <CardTitle>Average Revenue per Staff</CardTitle>
