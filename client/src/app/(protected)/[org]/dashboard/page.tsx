@@ -17,6 +17,7 @@ export default async function Dashboard({
   params: Promise<{ org: string }>;
 }) {
   const { org } = await params;
+
   return (
     <div className="p-4 space-y-8">
       <div className="flex justify-end items-center gap-4">
@@ -52,58 +53,105 @@ export default async function Dashboard({
           </DropdownMenu>
         </ButtonGroup>
       </div>
+
       <div className="grid grid-cols-4 gap-2">
+        {/* Top row - key metrics */}
+        <Card>
+          <CardHeader>
+            <CardTitle>Average Revenue per Staff</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div></div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Top Performing Staff</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div></div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Total Bookings</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div></div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Booking Conversion Rate</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div></div>
+          </CardContent>
+        </Card>
+
+        {/* Full-width section */}
         <Card className="col-span-4">
           <CardHeader>
-            <CardTitle>Dashboard</CardTitle>
+            <CardTitle>Top Performing Services</CardTitle>
           </CardHeader>
           <CardContent>
             <div></div>
           </CardContent>
         </Card>
+
+        {/* Second row */}
         <Card>
           <CardHeader>
-            <CardTitle>Dashboard</CardTitle>
+            <CardTitle>No-Show Rate</CardTitle>
           </CardHeader>
           <CardContent>
             <div></div>
           </CardContent>
         </Card>
+
         <Card>
           <CardHeader>
-            <CardTitle>Dashboard</CardTitle>
+            <CardTitle>Bookings by Service</CardTitle>
           </CardHeader>
           <CardContent>
             <div></div>
           </CardContent>
         </Card>
+
         <Card>
           <CardHeader>
-            <CardTitle>Dashboard</CardTitle>
+            <CardTitle>Conversion Rate Trend</CardTitle>
           </CardHeader>
           <CardContent>
             <div></div>
           </CardContent>
         </Card>
+
         <Card>
           <CardHeader>
-            <CardTitle>Dashboard</CardTitle>
+            <CardTitle>AI vs Manual Booking Share</CardTitle>
           </CardHeader>
           <CardContent>
             <div></div>
           </CardContent>
         </Card>
+
+        {/* Bottom row - wider cards */}
         <Card className="col-span-2">
           <CardHeader>
-            <CardTitle>Dashboard</CardTitle>
+            <CardTitle>No-Shows by Service / Staff</CardTitle>
           </CardHeader>
           <CardContent>
             <div></div>
           </CardContent>
         </Card>
+
         <Card className="col-span-2">
           <CardHeader>
-            <CardTitle>Dashboard</CardTitle>
+            <CardTitle>Average AI Response Time</CardTitle>
           </CardHeader>
           <CardContent>
             <div></div>
