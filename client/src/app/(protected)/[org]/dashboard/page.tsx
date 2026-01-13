@@ -69,14 +69,14 @@ export default async function Dashboard({
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-4 gap-2">
-        <Card>
-          <CardHeader>
+        <Card className="flex flex-col">
+          <CardHeader className="items-center pb-0">
             <CardTitle>Average Revenue per Staff</CardTitle>
             <CardDescription>
               Revenue generated per staff member
             </CardDescription>
           </CardHeader>
-          <CardContent>
+          <CardContent className="flex-1 pb-0">
             <div className="h-80" />
           </CardContent>
           <CardFooter className="flex-col gap-2 text-sm">
@@ -90,14 +90,14 @@ export default async function Dashboard({
           </CardFooter>
         </Card>
 
-        <Card>
-          <CardHeader>
+        <Card className="flex flex-col">
+          <CardHeader className="items-center pb-0">
             <CardTitle>Top Performing Staff</CardTitle>
             <CardDescription>
               Staff members with the highest revenue generated
             </CardDescription>
           </CardHeader>
-          <CardContent>
+          <CardContent className="flex-1 pb-0">
             <div className="h-80" />
           </CardContent>
           <CardFooter className="flex-col gap-2 text-sm">
@@ -111,12 +111,12 @@ export default async function Dashboard({
           </CardFooter>
         </Card>
 
-        <Card>
-          <CardHeader>
+        <Card className="flex flex-col">
+          <CardHeader className="items-center pb-0">
             <CardTitle>Total Bookings</CardTitle>
             <CardDescription>Total number of bookings made</CardDescription>
           </CardHeader>
-          <CardContent>
+          <CardContent className="flex-1 pb-0">
             <div className="h-80" />
           </CardContent>
           <CardFooter className="flex-col gap-2 text-sm">
@@ -130,14 +130,14 @@ export default async function Dashboard({
           </CardFooter>
         </Card>
 
-        <Card>
-          <CardHeader>
+        <Card className="flex flex-col">
+          <CardHeader className="items-center pb-0">
             <CardTitle>Booking Conversion Rate</CardTitle>
             <CardDescription>
               Percentage of bookings that result in revenue
             </CardDescription>
           </CardHeader>
-          <CardContent>
+          <CardContent className="flex-1 pb-0">
             <div className="h-80" />
           </CardContent>
           <CardFooter className="flex-col gap-2 text-sm">
@@ -151,13 +151,13 @@ export default async function Dashboard({
         </Card>
 
         <Card className="md:col-span-2">
-          <CardHeader>
+          <CardHeader className="items-center pb-0">
             <CardTitle>Top Performing Services</CardTitle>
             <CardDescription>
               Services with the highest revenue generated
             </CardDescription>
           </CardHeader>
-          <CardContent>
+          <CardContent className="flex-1 pb-0">
             <div className="h-80" />
           </CardContent>
           <CardFooter className="flex-col gap-2 text-sm">
@@ -171,14 +171,14 @@ export default async function Dashboard({
           </CardFooter>
         </Card>
 
-        <Card>
-          <CardHeader>
+        <Card className="flex flex-col">
+          <CardHeader className="items-center pb-0">
             <CardTitle>No-Show Rate</CardTitle>
             <CardDescription>
               Percentage of bookings that do not show up
             </CardDescription>
           </CardHeader>
-          <CardContent>
+          <CardContent className="flex-1 pb-0">
             <div className="h-80" />
           </CardContent>
           <CardFooter className="flex-col gap-2 text-sm">
@@ -192,12 +192,12 @@ export default async function Dashboard({
           </CardFooter>
         </Card>
 
-        <Card>
-          <CardHeader>
+        <Card className="flex flex-col">
+          <CardHeader className="items-center pb-0">
             <CardTitle>Bookings by Service</CardTitle>
             <CardDescription>Breakdown of bookings by service</CardDescription>
           </CardHeader>
-          <CardContent>
+          <CardContent className="flex-1 pb-0">
             <div className="h-80" />
           </CardContent>
           <CardFooter className="flex-col gap-2 text-sm">
@@ -211,14 +211,14 @@ export default async function Dashboard({
           </CardFooter>
         </Card>
 
-        <Card>
-          <CardHeader>
+        <Card className="flex flex-col">
+          <CardHeader className="items-center pb-0">
             <CardTitle>Conversion Rate Trend</CardTitle>
             <CardDescription>
               Trend of conversion rate over time
             </CardDescription>
           </CardHeader>
-          <CardContent>
+          <CardContent className="flex-1 pb-0">
             <div className="h-80" />
           </CardContent>
           <CardFooter className="flex-col gap-2 text-sm">
@@ -232,14 +232,14 @@ export default async function Dashboard({
           </CardFooter>
         </Card>
 
-        <Card>
-          <CardHeader>
+        <Card className="flex flex-col">
+          <CardHeader className="items-center pb-0">
             <CardTitle>AI vs Manual Booking Share</CardTitle>
             <CardDescription>
               Share of bookings made by AI vs manual
             </CardDescription>
           </CardHeader>
-          <CardContent>
+          <CardContent className="flex-1 pb-0">
             <div className="h-80" />
           </CardContent>
           <CardFooter className="flex-col gap-2 text-sm">
@@ -252,14 +252,14 @@ export default async function Dashboard({
           </CardFooter>
         </Card>
 
-        <Card>
-          <CardHeader>
+        <Card className="flex flex-col">
+          <CardHeader className="items-center pb-0">
             <CardTitle>No-Shows by Service / Staff</CardTitle>
             <CardDescription>
               Breakdown of no-shows by service and staff
             </CardDescription>
           </CardHeader>
-          <CardContent>
+          <CardContent className="flex-1 pb-0">
             <div className="h-80" />
           </CardContent>
           <CardFooter className="flex-col gap-2 text-sm">
@@ -273,14 +273,14 @@ export default async function Dashboard({
           </CardFooter>
         </Card>
 
-        <Card>
-          <CardHeader>
+        <Card className="flex flex-col">
+          <CardHeader className="items-center pb-0">
             <CardTitle>Average AI Response Time</CardTitle>
             <CardDescription>
               Average response time for AI bookings
             </CardDescription>
           </CardHeader>
-          <CardContent>
+          <CardContent className="flex-1 pb-0">
             <div className="h-80" />
           </CardContent>
           <CardFooter className="flex-col gap-2 text-sm">
