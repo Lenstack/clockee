@@ -69,7 +69,7 @@ export default async function Dashboard({
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-4 gap-2">
-        <Card className="flex flex-col">
+        <Card className="flex flex-col shadow-none">
           <CardHeader className="items-center pb-0">
             <CardTitle>Average Revenue per Staff</CardTitle>
             <CardDescription>
@@ -90,7 +90,7 @@ export default async function Dashboard({
           </CardFooter>
         </Card>
 
-        <Card className="flex flex-col">
+        <Card className="flex flex-col shadow-none">
           <CardHeader className="items-center pb-0">
             <CardTitle>Top Performing Staff</CardTitle>
             <CardDescription>
@@ -111,7 +111,7 @@ export default async function Dashboard({
           </CardFooter>
         </Card>
 
-        <Card className="flex flex-col">
+        <Card className="flex flex-col shadow-none">
           <CardHeader className="items-center pb-0">
             <CardTitle>Total Bookings</CardTitle>
             <CardDescription>Total number of bookings made</CardDescription>
@@ -130,7 +130,7 @@ export default async function Dashboard({
           </CardFooter>
         </Card>
 
-        <Card className="flex flex-col">
+        <Card className="flex flex-col shadow-none">
           <CardHeader className="items-center pb-0">
             <CardTitle>Booking Conversion Rate</CardTitle>
             <CardDescription>
@@ -150,7 +150,7 @@ export default async function Dashboard({
           </CardFooter>
         </Card>
 
-        <Card className="md:col-span-2">
+        <Card className="flex flex-col shadow-none md:col-span-2">
           <CardHeader className="items-center pb-0">
             <CardTitle>Top Performing Services</CardTitle>
             <CardDescription>
@@ -171,7 +171,7 @@ export default async function Dashboard({
           </CardFooter>
         </Card>
 
-        <Card className="flex flex-col">
+        <Card className="flex flex-col shadow-none">
           <CardHeader className="items-center pb-0">
             <CardTitle>No-Show Rate</CardTitle>
             <CardDescription>
@@ -192,7 +192,7 @@ export default async function Dashboard({
           </CardFooter>
         </Card>
 
-        <Card className="flex flex-col">
+        <Card className="flex flex-col shadow-none">
           <CardHeader className="items-center pb-0">
             <CardTitle>Bookings by Service</CardTitle>
             <CardDescription>Breakdown of bookings by service</CardDescription>
@@ -211,7 +211,7 @@ export default async function Dashboard({
           </CardFooter>
         </Card>
 
-        <Card className="flex flex-col">
+        <Card className="flex flex-col shadow-none">
           <CardHeader className="items-center pb-0">
             <CardTitle>Conversion Rate Trend</CardTitle>
             <CardDescription>
@@ -232,7 +232,7 @@ export default async function Dashboard({
           </CardFooter>
         </Card>
 
-        <Card className="flex flex-col">
+        <Card className="flex flex-col shadow-none">
           <CardHeader className="items-center pb-0">
             <CardTitle>AI vs Manual Booking Share</CardTitle>
             <CardDescription>
@@ -252,7 +252,7 @@ export default async function Dashboard({
           </CardFooter>
         </Card>
 
-        <Card className="flex flex-col">
+        <Card className="flex flex-col shadow-none">
           <CardHeader className="items-center pb-0">
             <CardTitle>No-Shows by Service / Staff</CardTitle>
             <CardDescription>
@@ -273,7 +273,7 @@ export default async function Dashboard({
           </CardFooter>
         </Card>
 
-        <Card className="flex flex-col">
+        <Card className="flex flex-col shadow-none">
           <CardHeader className="items-center pb-0">
             <CardTitle>Average AI Response Time</CardTitle>
             <CardDescription>
