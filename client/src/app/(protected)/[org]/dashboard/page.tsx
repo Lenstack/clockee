@@ -75,7 +75,7 @@ export default async function Dashboard({
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <div></div>
+            <div className="h-60"></div>
           </CardContent>
         </Card>
 
@@ -87,7 +87,7 @@ export default async function Dashboard({
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <div></div>
+            <div className="h-60"></div>
           </CardContent>
         </Card>
 
@@ -97,7 +97,7 @@ export default async function Dashboard({
             <CardDescription>Total number of bookings made</CardDescription>
           </CardHeader>
           <CardContent>
-            <div></div>
+            <div className="h-60"></div>
           </CardContent>
         </Card>
 
@@ -109,12 +109,12 @@ export default async function Dashboard({
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <div></div>
+            <div className="h-60"></div>
           </CardContent>
         </Card>
 
         {/* Full-width section */}
-        <Card className="md:col-span-4">
+        <Card className="md:col-span-2">
           <CardHeader>
             <CardTitle>Top Performing Services</CardTitle>
             <CardDescription>
@@ -122,7 +122,7 @@ export default async function Dashboard({
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <div></div>
+            <div className="h-60"></div>
           </CardContent>
         </Card>
 
@@ -135,7 +135,7 @@ export default async function Dashboard({
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <div></div>
+            <div className="h-60"></div>
           </CardContent>
         </Card>
 
@@ -145,7 +145,7 @@ export default async function Dashboard({
             <CardDescription>Breakdown of bookings by service</CardDescription>
           </CardHeader>
           <CardContent>
-            <div></div>
+            <div className="h-60"></div>
           </CardContent>
         </Card>
 
@@ -157,7 +157,7 @@ export default async function Dashboard({
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <div></div>
+            <div className="h-60"></div>
           </CardContent>
         </Card>
 
@@ -169,12 +169,12 @@ export default async function Dashboard({
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <div></div>
+            <div className="h-60"></div>
           </CardContent>
         </Card>
 
         {/* Bottom row - wider cards */}
-        <Card className="md:col-span-2">
+        <Card>
           <CardHeader>
             <CardTitle>No-Shows by Service / Staff</CardTitle>
             <CardDescription>
@@ -182,11 +182,11 @@ export default async function Dashboard({
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <div></div>
+            <div className="h-60"></div>
           </CardContent>
         </Card>
 
-        <Card className="md:col-span-2">
+        <Card>
           <CardHeader>
             <CardTitle>Average AI Response Time</CardTitle>
             <CardDescription>
@@ -194,7 +194,7 @@ export default async function Dashboard({
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <div></div>
+            <div className="h-60"></div>
           </CardContent>
         </Card>
       </div>
