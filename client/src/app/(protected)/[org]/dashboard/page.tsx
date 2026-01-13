@@ -4,6 +4,7 @@ import {
   Card,
   CardContent,
   CardDescription,
+  CardFooter,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
@@ -15,7 +16,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Calendar, Calendar1, CalendarDays } from "lucide-react";
+import { Calendar, Calendar1, CalendarDays, TrendingUp } from "lucide-react";
 
 export default async function Dashboard({
   params,
@@ -33,6 +34,7 @@ export default async function Dashboard({
             Explore your organization's data and insights.
           </p>
         </div>
+
         <ButtonGroup>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -75,8 +77,17 @@ export default async function Dashboard({
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="h-60"></div>
+            <div className="h-80" />
           </CardContent>
+          <CardFooter className="flex-col gap-2 text-sm">
+            <div className="flex items-center gap-2 font-medium">
+              Revenue per staff up 5.2% this period{" "}
+              <TrendingUp className="h-4 w-4" />
+            </div>
+            <div className="text-muted-foreground">
+              Based on completed bookings in the selected range
+            </div>
+          </CardFooter>
         </Card>
 
         <Card>
@@ -87,8 +98,17 @@ export default async function Dashboard({
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="h-60"></div>
+            <div className="h-80" />
           </CardContent>
+          <CardFooter className="flex-col gap-2 text-sm">
+            <div className="flex items-center gap-2 font-medium">
+              Top staff performance improving this month{" "}
+              <TrendingUp className="h-4 w-4" />
+            </div>
+            <div className="text-muted-foreground">
+              Ranked by total revenue generated
+            </div>
+          </CardFooter>
         </Card>
 
         <Card>
@@ -97,8 +117,17 @@ export default async function Dashboard({
             <CardDescription>Total number of bookings made</CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="h-60"></div>
+            <div className="h-80" />
           </CardContent>
+          <CardFooter className="flex-col gap-2 text-sm">
+            <div className="flex items-center gap-2 font-medium">
+              Bookings increased 5.2% vs previous period{" "}
+              <TrendingUp className="h-4 w-4" />
+            </div>
+            <div className="text-muted-foreground">
+              Includes AI and manual bookings
+            </div>
+          </CardFooter>
         </Card>
 
         <Card>
@@ -109,11 +138,18 @@ export default async function Dashboard({
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="h-60"></div>
+            <div className="h-80" />
           </CardContent>
+          <CardFooter className="flex-col gap-2 text-sm">
+            <div className="flex items-center gap-2 font-medium">
+              Conversion rate trending upward <TrendingUp className="h-4 w-4" />
+            </div>
+            <div className="text-muted-foreground">
+              Ratio of confirmed bookings to total requests
+            </div>
+          </CardFooter>
         </Card>
 
-        {/* Full-width section */}
         <Card className="md:col-span-2">
           <CardHeader>
             <CardTitle>Top Performing Services</CardTitle>
@@ -122,11 +158,19 @@ export default async function Dashboard({
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="h-60"></div>
+            <div className="h-80" />
           </CardContent>
+          <CardFooter className="flex-col gap-2 text-sm">
+            <div className="flex items-center gap-2 font-medium">
+              High-performing services gaining traction{" "}
+              <TrendingUp className="h-4 w-4" />
+            </div>
+            <div className="text-muted-foreground">
+              Ranked by revenue contribution
+            </div>
+          </CardFooter>
         </Card>
 
-        {/* Second row */}
         <Card>
           <CardHeader>
             <CardTitle>No-Show Rate</CardTitle>
@@ -135,8 +179,17 @@ export default async function Dashboard({
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="h-60"></div>
+            <div className="h-80" />
           </CardContent>
+          <CardFooter className="flex-col gap-2 text-sm">
+            <div className="flex items-center gap-2 font-medium">
+              No-show rate decreased compared to last period{" "}
+              <TrendingUp className="h-4 w-4" />
+            </div>
+            <div className="text-muted-foreground">
+              Percentage of missed confirmed bookings
+            </div>
+          </CardFooter>
         </Card>
 
         <Card>
@@ -145,8 +198,17 @@ export default async function Dashboard({
             <CardDescription>Breakdown of bookings by service</CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="h-60"></div>
+            <div className="h-80" />
           </CardContent>
+          <CardFooter className="flex-col gap-2 text-sm">
+            <div className="flex items-center gap-2 font-medium">
+              Booking distribution shifting by service{" "}
+              <TrendingUp className="h-4 w-4" />
+            </div>
+            <div className="text-muted-foreground">
+              Share of total bookings per service
+            </div>
+          </CardFooter>
         </Card>
 
         <Card>
@@ -157,8 +219,17 @@ export default async function Dashboard({
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="h-60"></div>
+            <div className="h-80" />
           </CardContent>
+          <CardFooter className="flex-col gap-2 text-sm">
+            <div className="flex items-center gap-2 font-medium">
+              Conversion trend improving over time{" "}
+              <TrendingUp className="h-4 w-4" />
+            </div>
+            <div className="text-muted-foreground">
+              Historical conversion rate across periods
+            </div>
+          </CardFooter>
         </Card>
 
         <Card>
@@ -169,11 +240,18 @@ export default async function Dashboard({
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="h-60"></div>
+            <div className="h-80" />
           </CardContent>
+          <CardFooter className="flex-col gap-2 text-sm">
+            <div className="flex items-center gap-2 font-medium">
+              AI-driven bookings increasing <TrendingUp className="h-4 w-4" />
+            </div>
+            <div className="text-muted-foreground">
+              Comparison between AI and manual booking volume
+            </div>
+          </CardFooter>
         </Card>
 
-        {/* Bottom row - wider cards */}
         <Card>
           <CardHeader>
             <CardTitle>No-Shows by Service / Staff</CardTitle>
@@ -182,8 +260,17 @@ export default async function Dashboard({
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="h-60"></div>
+            <div className="h-80" />
           </CardContent>
+          <CardFooter className="flex-col gap-2 text-sm">
+            <div className="flex items-center gap-2 font-medium">
+              No-show patterns identified across teams{" "}
+              <TrendingUp className="h-4 w-4" />
+            </div>
+            <div className="text-muted-foreground">
+              Breakdown by service and assigned staff
+            </div>
+          </CardFooter>
         </Card>
 
         <Card>
@@ -194,8 +281,17 @@ export default async function Dashboard({
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="h-60"></div>
+            <div className="h-80" />
           </CardContent>
+          <CardFooter className="flex-col gap-2 text-sm">
+            <div className="flex items-center gap-2 font-medium">
+              AI response time improving this period{" "}
+              <TrendingUp className="h-4 w-4" />
+            </div>
+            <div className="text-muted-foreground">
+              Average time from request to AI reply
+            </div>
+          </CardFooter>
         </Card>
       </div>
     </div>
