@@ -60,7 +60,7 @@ export default async function Dashboard({
         </ButtonGroup>
       </div>
 
-      <div className="grid grid-cols-4 gap-2">
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-2">
         {/* Top row - key metrics */}
         <Card>
           <CardHeader>
@@ -109,7 +109,7 @@ export default async function Dashboard({
         </Card>
 
         {/* Full-width section */}
-        <Card className="col-span-4">
+        <Card className="md:col-span-4">
           <CardHeader>
             <CardTitle>Top Performing Services</CardTitle>
             <CardDescription>
@@ -169,7 +169,7 @@ export default async function Dashboard({
         </Card>
 
         {/* Bottom row - wider cards */}
-        <Card className="col-span-2">
+        <Card className="md:col-span-2">
           <CardHeader>
             <CardTitle>No-Shows by Service / Staff</CardTitle>
             <CardDescription>
@@ -181,7 +181,7 @@ export default async function Dashboard({
           </CardContent>
         </Card>
 
-        <Card className="col-span-2">
+        <Card className="md:col-span-2">
           <CardHeader>
             <CardTitle>Average AI Response Time</CardTitle>
             <CardDescription>
