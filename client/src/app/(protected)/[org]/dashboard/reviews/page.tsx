@@ -204,20 +204,18 @@ export default function ReviewsPage() {
       <div className="grid grid-cols-1 gap-2 md:grid-cols-4">
         {reviews.map((review, key) => (
           <Card className="shadow-none" key={key}>
-            <CardHeader className="flex flex-row items-start justify-between gap-4 border-b">
-              <div className="flex items-start gap-4">
-                <div className="flex flex-col gap-1">
-                  <CardTitle className="text-base leading-none">{}</CardTitle>
+            <CardHeader>
+              <div className="flex justify-between items-start">
+                <div>
+                  <CardTitle className="text-base">{review.customer}</CardTitle>
+                  <CardDescription>{review.date}</CardDescription>
                 </div>
-              </div>
-
-              <div className="flex items-center">
-                <Switch />
+                <RatingStars rating={review.rating} />
               </div>
             </CardHeader>
 
-            <CardContent className="h-20 flex flex-col justify-between gap-4">
-              <CardDescription className="text-sm leading-relaxed line-clamp-1">
+            <CardContent className="h-32 flex flex-col justify-between gap-4">
+              <CardDescription className="text-sm leading-relaxed line-clamp-2">
                 {review.comment}
               </CardDescription>
 
@@ -260,3 +258,25 @@ export default function ReviewsPage() {
     </div>
   );
 }
+
+const RatingStars = ({
+  rating,
+  size = "small",
+}: {
+  rating: number;
+  size?: "default" | "small";
+}) => {
+  const starSize = size === "small" ? "w-4 h-4" : "w-5 h-5";
+  return (
+    <div className="flex items-center gap-0.5">
+      {[1, 2, 3, 4, 5].map((star) => (
+        <Star
+          key={star}
+          className={`${starSize} ${
+            star <= rating ? "text-yellow-400 fill-yellow-400" : "text-gray-300"
+          }`}
+        />
+      ))}
+    </div>
+  );
+};
