@@ -75,6 +75,24 @@ export default function AgentsPage() {
       channels: ["Web"],
       lastActive: "5 min ago",
     },
+    {
+      id: "5",
+      name: "Customer Service Agent",
+      description:
+        "Handles customer inquiries, resolves common issues, and escalates complex problems to human agents when needed.",
+      status: "active",
+      channels: ["Web", "WhatsApp"],
+      lastActive: "Just now",
+    },
+    {
+      id: "6",
+      name: "Sales Agent",
+      description:
+        "Qualifies incoming leads by asking targeted questions and scoring prospects based on predefined criteria.",
+      status: "inactive",
+      channels: ["Web", "Messenger"],
+      lastActive: "3 days ago",
+    },
   ];
 
   return (
