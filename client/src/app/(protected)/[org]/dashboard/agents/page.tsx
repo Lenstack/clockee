@@ -149,8 +149,8 @@ export default function AgentsPage() {
       <div className="grid grid-cols-1 gap-2 md:grid-cols-4">
         <Card className="shadow-none">
           <CardHeader className="border-b flex justify-between gap-4">
-            <div className="flex gap-6">
-              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-secondary">
+            <div className="flex gap-4">
+              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-secondary border">
                 <Bot className="h-5 w-5" />
               </div>
               <div className="">
