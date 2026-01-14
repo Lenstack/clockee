@@ -219,8 +219,13 @@ export default function ContactsPage() {
         {contacts.map((contact, key) => (
           <Card className="shadow-none" key={key}>
             <CardHeader>
-              <CardTitle>{contact.name}</CardTitle>
-              <CardDescription>{contact.notes}</CardDescription>
+              <div className="flex justify-between items-start">
+                <div>
+                  <CardTitle className="text-base">{contact.name}</CardTitle>
+                  <CardDescription>{contact.notes}</CardDescription>
+                </div>
+                <Badge variant="secondary">{contact.phone}</Badge>
+              </div>
             </CardHeader>
             <CardContent>
               <div className="flex items-center gap-1">
