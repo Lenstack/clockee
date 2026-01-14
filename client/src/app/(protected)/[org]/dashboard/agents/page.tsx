@@ -147,44 +147,53 @@ export default function AgentsPage() {
       </div>
       <div className="grid grid-cols-1 gap-2 md:grid-cols-4">
         <Card className="shadow-none">
-          <CardHeader className="border-b flex justify-between gap-4">
-            <div className="flex gap-4">
-              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-secondary border">
+          <CardHeader className="flex flex-row items-start justify-between gap-4 border-b">
+            <div className="flex items-start gap-4">
+              <div className="flex h-10 w-10 items-center justify-center rounded-lg border bg-secondary">
                 <Bot className="h-5 w-5" />
               </div>
-              <div className="">
-                <CardTitle>Lead Qualification Agent</CardTitle>
-                <span className="h-2 w-2 rounded-full bg-primary" />
+
+              <div className="flex flex-col gap-1">
+                <div className="flex items-center gap-2">
+                  <CardTitle className="text-base leading-none">
+                    Lead Qualification Agent
+                  </CardTitle>
+                  <span className="h-2 w-2 rounded-full bg-primary" />
+                </div>
               </div>
             </div>
-            <div className="flex sm:justify-end">
+
+            <div className="flex items-center">
               <Switch />
             </div>
           </CardHeader>
+
           <CardContent className="space-y-4">
-            <div>
-              <CardDescription>
-                Qualifies incoming leads by asking targeted questions and
-                scoring prospects based on predefined criteria.
-              </CardDescription>
-            </div>
+            <CardDescription className="text-sm leading-relaxed">
+              Qualifies incoming leads by asking targeted questions and scoring
+              prospects based on predefined criteria.
+            </CardDescription>
+
             <div className="flex flex-wrap gap-2">
-              <Badge variant="secondary">
+              <Badge variant="secondary" className="flex items-center gap-1">
                 <Globe className="h-4 w-4" />
                 Web
               </Badge>
-              <Badge variant="secondary">
+
+              <Badge variant="secondary" className="flex items-center gap-1">
                 <MessageCircle className="h-4 w-4" />
                 WhatsApp
               </Badge>
-              <Badge variant="secondary">
+
+              <Badge variant="secondary" className="flex items-center gap-1">
                 <MessageCircle className="h-4 w-4" />
                 Telegram
               </Badge>
             </div>
           </CardContent>
-          <CardFooter className="border-t flex gap-4 justify-between text-muted-foreground">
-            <div className="flex flex-wrap gap-2">
+
+          <CardFooter className="flex items-center justify-between gap-4 border-t text-muted-foreground">
+            <div className="flex items-center gap-2">
               <Button variant="secondary" size="icon">
                 <MessageCircleMore className="h-4 w-4" />
               </Button>
@@ -192,25 +201,29 @@ export default function AgentsPage() {
                 <Settings className="h-4 w-4" />
               </Button>
             </div>
-            <div className="flex flex-wrap gap-2">
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="secondary" size="icon">
-                    <MoreHorizontal className="h-4 w-4" />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent>
-                  <DropdownMenuItem>
-                    <Copy className="h-4 w-4" />
-                    Copy
-                  </DropdownMenuItem>
-                  <DropdownMenuItem variant="destructive">
-                    <Trash className="h-4 w-4" />
-                    Delete
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </div>
+
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="secondary" size="icon">
+                  <MoreHorizontal className="h-4 w-4" />
+                </Button>
+              </DropdownMenuTrigger>
+
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem className="flex items-center gap-2">
+                  <Copy className="h-4 w-4" />
+                  Copy
+                </DropdownMenuItem>
+
+                <DropdownMenuItem
+                  variant="destructive"
+                  className="flex items-center gap-2"
+                >
+                  <Trash className="h-4 w-4" />
+                  Delete
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </CardFooter>
         </Card>
       </div>
