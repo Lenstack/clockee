@@ -1,3 +1,4 @@
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
 import {
@@ -6,6 +7,7 @@ import {
   CardTitle,
   CardDescription,
   CardFooter,
+  CardContent,
 } from "@/components/ui/card";
 import {
   DropdownMenu,
@@ -25,9 +27,15 @@ import {
   CloudUpload,
   Cone,
   Contact,
+  Globe,
+  MessageCircle,
+  MoreHorizontal,
   Phone,
+  PhoneCall,
   Plus,
   Search,
+  Settings,
+  Trash,
 } from "lucide-react";
 
 export default function ContactsPage() {
@@ -72,45 +80,44 @@ export default function ContactsPage() {
         <Card className="shadow-none">
           <CardHeader>
             <CardTitle>Juan Pérez</CardTitle>
-            <CardDescription className="flex items-center gap-2">
-              <Phone className="h-4 w-4" />
-              +57 321 010 1010
-            </CardDescription>
+            <CardDescription>+57 321 010 1010</CardDescription>
           </CardHeader>
-          <CardFooter className="flex justify-end text-muted-foreground">
-            <Button variant="secondary" size="icon">
-              <Cone className="h-4 w-4" />
-            </Button>
-          </CardFooter>
-        </Card>
+          <CardContent>
+            <Badge variant="secondary" className="flex items-center gap-1">
+              <Globe className="h-4 w-4" />
+              Web
+            </Badge>
+          </CardContent>
+          <CardFooter className="flex items-center justify-between gap-4 border-t text-muted-foreground">
+            <div className="flex items-center gap-2">
+              <Button variant="secondary" size="icon">
+                <PhoneCall className="h-4 w-4" />
+              </Button>
+              <Button variant="secondary" size="icon">
+                <MessageCircle className="h-4 w-4" />
+              </Button>
+              <Button variant="secondary" size="icon">
+                <Settings className="h-4 w-4" />
+              </Button>
+            </div>
 
-        <Card className="shadow-none">
-          <CardHeader>
-            <CardTitle>María González</CardTitle>
-            <CardDescription className="flex items-center gap-2">
-              <Phone className="h-4 w-4" />
-              +57 300 456 7890
-            </CardDescription>
-          </CardHeader>
-          <CardFooter className="flex justify-end text-muted-foreground">
-            <Button variant="secondary" size="icon">
-              <Cone className="h-4 w-4" />
-            </Button>
-          </CardFooter>
-        </Card>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="secondary" size="icon">
+                  <MoreHorizontal className="h-4 w-4" />
+                </Button>
+              </DropdownMenuTrigger>
 
-        <Card className="shadow-none">
-          <CardHeader>
-            <CardTitle>Carlos Ramírez</CardTitle>
-            <CardDescription className="flex items-center gap-2">
-              <Phone className="h-4 w-4" />
-              +57 315 998 2233
-            </CardDescription>
-          </CardHeader>
-          <CardFooter className="flex justify-end text-muted-foreground">
-            <Button variant="secondary" size="icon">
-              <Cone className="h-4 w-4" />
-            </Button>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem
+                  variant="destructive"
+                  className="flex items-center gap-2"
+                >
+                  <Trash className="h-4 w-4" />
+                  Delete
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </CardFooter>
         </Card>
       </div>
