@@ -6,7 +6,7 @@ import { Bell, Menu, User, X } from "lucide-react";
 
 import { AppLogo } from "@/components/app-logo";
 import { AppDropdown } from "@/components/app-dropdown";
-import { Button } from "./ui/button";
+import { Button } from "@/components/ui/button";
 
 export const AppHeader = ({
   navItems = [],
