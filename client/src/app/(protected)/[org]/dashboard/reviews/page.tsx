@@ -179,9 +179,12 @@ export default function ReviewsPage() {
         <Card className="shadow-none">
           <CardHeader>
             <CardTitle className="text-sm">Ranting Average</CardTitle>
-            <CardDescription className="text-2xl font-semibold text-foreground">
-              4 / 5
-            </CardDescription>
+            <div className="flex flex-col md:flex-row justify-between gap-2">
+              <CardDescription className="text-2xl font-semibold text-foreground">
+                4 / 5
+              </CardDescription>
+              <RatingStars rating={4} size="default" />
+            </div>
           </CardHeader>
         </Card>
         <Card className="shadow-none">
