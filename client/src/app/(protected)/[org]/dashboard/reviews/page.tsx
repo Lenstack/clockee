@@ -14,12 +14,9 @@ import {
   DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
 import {
-  Bot,
-  Copy,
   Globe,
   Link2,
   MessageCircle,
-  MessageCircleMore,
   MoreHorizontal,
   Plus,
   Search,
