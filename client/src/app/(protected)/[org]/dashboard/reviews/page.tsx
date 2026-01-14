@@ -1,97 +1,138 @@
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
-import {
-  Card,
-  CardHeader,
-  CardTitle,
-  CardDescription,
-  CardFooter,
-  CardContent,
-} from "@/components/ui/card";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import {
   InputGroup,
   InputGroupAddon,
   InputGroupInput,
 } from "@/components/ui/input-group";
 import {
-  Star,
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+} from "@/components/ui/dropdown-menu";
+import {
+  Bot,
+  Copy,
+  Globe,
+  Link2,
   MessageCircle,
+  MessageCircleMore,
   MoreHorizontal,
-  Trash,
   Plus,
   Search,
-  Edit,
+  Settings,
+  Star,
+  Trash,
 } from "lucide-react";
+import {
+  Card,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+  CardContent,
+  CardFooter,
+} from "@/components/ui/card";
+import { Switch } from "@radix-ui/react-switch";
+import { Badge } from "@/components/ui/badge";
 
 export default function ReviewsPage() {
   const reviews = [
     {
       id: 1,
-      reviewer: "Camila Torres",
-      product: "Auriculares X200",
+      customer: "Juan Pérez",
       rating: 5,
-      date: "2026-01-08",
-      text: "Excelente calidad de sonido y comodidad. Recomendados.",
-      status: "published",
-      helpful: 12,
+      title: "Excelente servicio",
+      comment:
+        "Muy puntual y profesional. El mejor corte que he tenido en años.",
+      date: "12 ene. 2026",
+      verified: true,
+      is_public: true,
+      response:
+        "¡Gracias Juan! Nos encanta saber que quedaste tan satisfecho. ¡Te esperamos pronto!",
     },
     {
       id: 2,
-      reviewer: "Diego Ramírez",
-      product: "Smartwatch S3",
+      customer: "Ana López",
       rating: 4,
-      date: "2026-01-10",
-      text: "Muy bueno en general, la batería podría mejorar.",
-      status: "published",
-      helpful: 4,
+      title: "Buena experiencia",
+      comment: "Todo bien organizado, solo un pequeño retraso de 5 minutos.",
+      date: "10 ene. 2026",
+      verified: true,
+      is_public: true,
+      response: null,
     },
     {
       id: 3,
-      reviewer: "Laura Gómez",
-      product: "Bolsa Urbana",
-      rating: 3,
-      date: "2026-01-05",
-      text: "Buena estética pero el cierre se siente débil.",
-      status: "pending",
-      helpful: 2,
+      customer: "Pedro García",
+      rating: 5,
+      title: "",
+      comment: "Increíble atención y resultados perfectos. 100% recomendado.",
+      date: "9 ene. 2026",
+      verified: false,
+      is_public: true,
+      response: "¡Gracias Pedro por tus palabras! Es un placer atenderte.",
     },
     {
       id: 4,
-      reviewer: "Sergio Muñoz",
-      product: "Cámara Pocket",
-      rating: 5,
-      date: "2026-01-02",
-      text: "Compacta y con muy buena calidad de imagen para su tamaño.",
-      status: "published",
-      helpful: 21,
+      customer: "María Rodríguez",
+      rating: 3,
+      title: "Puede mejorar",
+      comment:
+        "El personal fue amable, pero el resultado no fue lo que esperaba.",
+      date: "7 ene. 2026",
+      verified: true,
+      is_public: false,
+      response:
+        "Hola María, lamentamos que no haya sido la experiencia esperada. Nos gustaría contactarte para entender mejor y mejorar.",
     },
     {
       id: 5,
-      reviewer: "Isabela Cruz",
-      product: "Cafetera Barista",
-      rating: 2,
-      date: "2025-12-28",
-      text: "Difícil de limpiar y ruidosa.",
-      status: "archived",
-      helpful: 0,
+      customer: "Luis Hernández",
+      rating: 5,
+      title: "Perfecto como siempre",
+      comment: "Llevo años viniendo y nunca decepcionan.",
+      date: "5 ene. 2026",
+      verified: true,
+      is_public: true,
+      response: null,
+    },
+    {
+      id: 6,
+      customer: "Sofía Martínez",
+      rating: 5,
+      title: "Recomendado",
+      comment: "Ambiente agradable y excelente atención.",
+      date: "4 ene. 2026",
+      verified: true,
+      is_public: true,
+      response: "¡Gracias Sofía! Nos alegra mucho tu comentario.",
+    },
+    {
+      id: 7,
+      customer: "Carlos Ramírez",
+      rating: 4,
+      title: "Muy bueno",
+      comment: "Buen servicio, aunque el precio es un poco alto.",
+      date: "2 ene. 2026",
+      verified: false,
+      is_public: true,
+      response: null,
+    },
+    {
+      id: 8,
+      customer: "Laura Gómez",
+      rating: 5,
+      title: "¡Increíble!",
+      comment: "El estilista entendió exactamente lo que quería.",
+      date: "1 ene. 2026",
+      verified: true,
+      is_public: true,
+      response: "¡Gracias Laura! Ese es nuestro objetivo siempre.",
     },
   ];
-
-  const total = reviews.length;
-  const published = reviews.filter((r) => r.status === "published").length;
-  const pending = reviews.filter((r) => r.status === "pending").length;
-  const avgRating = (
-    reviews.reduce((acc, r) => acc + r.rating, 0) / Math.max(1, reviews.length)
-  ).toFixed(1);
 
   return (
     <div className="p-4 space-y-4">
@@ -113,7 +154,7 @@ export default function ReviewsPage() {
             <DropdownMenuContent align="end" className="[--radius:1rem]">
               <DropdownMenuGroup>
                 <DropdownMenuItem>
-                  <Star className="h-4 w-4" />
+                  <Link2 className="h-4 w-4" />
                   By Link
                 </DropdownMenuItem>
                 <DropdownMenuItem>
@@ -126,91 +167,72 @@ export default function ReviewsPage() {
           </DropdownMenu>
         </ButtonGroup>
       </div>
-
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
         <Card className="shadow-none">
           <CardHeader>
-            <CardTitle className="text-sm">Total de reseñas</CardTitle>
+            <CardTitle className="text-sm">Total Reviews</CardTitle>
             <CardDescription className="text-2xl font-semibold text-foreground">
-              {total}
+              5
             </CardDescription>
           </CardHeader>
         </Card>
-
         <Card className="shadow-none">
           <CardHeader>
-            <CardTitle className="text-sm">Publicadas</CardTitle>
+            <CardTitle className="text-sm">Ranting Average</CardTitle>
             <CardDescription className="text-2xl font-semibold text-foreground">
-              {published}
+              4 / 5
             </CardDescription>
           </CardHeader>
         </Card>
-
         <Card className="shadow-none">
           <CardHeader>
-            <CardTitle className="text-sm">Pendientes</CardTitle>
+            <CardTitle className="text-sm">Review Verified</CardTitle>
             <CardDescription className="text-2xl font-semibold text-foreground">
-              {pending}
+              0
             </CardDescription>
           </CardHeader>
         </Card>
-
         <Card className="shadow-none">
           <CardHeader>
-            <CardTitle className="text-sm">Rating medio</CardTitle>
+            <CardTitle className="text-sm">Review Responded</CardTitle>
             <CardDescription className="text-2xl font-semibold text-foreground">
-              {avgRating}
+              4
             </CardDescription>
           </CardHeader>
         </Card>
       </div>
+      <div className="grid grid-cols-1 gap-2 md:grid-cols-4">
+        {reviews.map((review, key) => (
+          <Card className="shadow-none" key={key}>
+            <CardHeader className="flex flex-row items-start justify-between gap-4 border-b">
+              <div className="flex items-start gap-4">
+                <div className="flex flex-col gap-1">
+                  <CardTitle className="text-base leading-none">{}</CardTitle>
+                </div>
+              </div>
 
-      <div className="grid grid-cols-1 gap-2 md:grid-cols-3">
-        {reviews.map((review) => (
-          <Card className="shadow-none" key={review.id}>
-            <CardHeader>
-              <div className="flex items-start justify-between">
-                <div>
-                  <CardTitle className="flex items-center gap-2">
-                    <span className="font-semibold">{review.reviewer}</span>
-                    <span className="text-sm text-muted-foreground">
-                      • {review.product}
-                    </span>
-                  </CardTitle>
-                  <CardDescription className="text-sm text-muted-foreground">
-                    {review.date}
-                  </CardDescription>
-                </div>
-                <div className="flex items-center gap-1">
-                  <Badge
-                    variant="secondary"
-                    className="flex items-center gap-1"
-                  >
-                    <Star className="h-4 w-4" />
-                    {review.rating}
-                  </Badge>
-                </div>
+              <div className="flex items-center">
+                <Switch />
               </div>
             </CardHeader>
 
-            <CardContent>
-              <p className="text-sm mb-2">{review.text}</p>
-              <div className="flex items-center gap-2">
-                <Badge>{review.status}</Badge>
-                <Badge variant="outline">{review.helpful} helpful</Badge>
+            <CardContent className="h-20 flex flex-col justify-between gap-4">
+              <CardDescription className="text-sm leading-relaxed line-clamp-1">
+                {review.comment}
+              </CardDescription>
+
+              <div className="flex flex-wrap gap-2">
+                <Badge variant="secondary" className="flex items-center gap-1">
+                  <Globe className="h-4 w-4" />
+                  Responded
+                </Badge>
               </div>
             </CardContent>
 
             <CardFooter className="flex items-center justify-between gap-4 border-t text-muted-foreground">
               <div className="flex items-center gap-2">
                 <Button variant="secondary" size="icon">
-                  <MessageCircle className="h-4 w-4" />
-                </Button>
-                <Button variant="secondary" size="icon">
-                  <Edit className="h-4 w-4" />
-                </Button>
-                <Button variant="secondary" size="icon">
-                  <Star className="h-4 w-4" />
+                  <Settings className="h-4 w-4" />
                 </Button>
               </div>
 
@@ -222,11 +244,6 @@ export default function ReviewsPage() {
                 </DropdownMenuTrigger>
 
                 <DropdownMenuContent align="end">
-                  <DropdownMenuItem className="flex items-center gap-2">
-                    <Edit className="h-4 w-4" />
-                    Edit
-                  </DropdownMenuItem>
-                  <DropdownMenuSeparator />
                   <DropdownMenuItem
                     variant="destructive"
                     className="flex items-center gap-2"
