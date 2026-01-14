@@ -25,12 +25,10 @@ import {
 import {
   CloudDownload,
   CloudUpload,
-  Cone,
   Contact,
   Globe,
   MessageCircle,
   MoreHorizontal,
-  Phone,
   PhoneCall,
   Plus,
   Search,
