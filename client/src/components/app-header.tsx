@@ -2,10 +2,11 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Menu, User, X } from "lucide-react";
+import { Bell, Menu, User, X } from "lucide-react";
 
 import { AppLogo } from "@/components/app-logo";
 import { AppDropdown } from "@/components/app-dropdown";
+import { Button } from "./ui/button";
 
 export const AppHeader = ({
   navItems = [],
@@ -91,7 +92,10 @@ export const AppHeader = ({
               </div>
 
               {/* User Dropdown */}
-              <div className="flex w-full justify-end md:w-fit">
+              <div className="flex w-full justify-end gap-4 md:w-fit">
+                <Button variant="outline" size="icon" className="rounded-full">
+                  <Bell className="w-4 h-4" />
+                </Button>
                 <AppDropdown user={user} dropdownItems={userDropdownItems} />
               </div>
             </div>
