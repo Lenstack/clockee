@@ -141,7 +141,7 @@ export default function ContactsPage() {
   ];
 
   return (
-    <div className="p-4 space-y-8">
+    <div className="p-4 space-y-4">
       <div className="flex justify-between items-center gap-4">
         <InputGroup>
           <InputGroupInput placeholder="Search contact..." />
@@ -177,6 +177,44 @@ export default function ContactsPage() {
           </DropdownMenu>
         </ButtonGroup>
       </div>
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+        <Card className="shadow-none">
+          <CardHeader>
+            <CardTitle className="text-sm">Total de contactos</CardTitle>
+            <CardDescription className="text-2xl font-semibold text-foreground">
+              5
+            </CardDescription>
+          </CardHeader>
+        </Card>
+
+        <Card className="shadow-none">
+          <CardHeader>
+            <CardTitle className="text-sm">Contactos activos</CardTitle>
+            <CardDescription className="text-2xl font-semibold text-foreground">
+              5
+            </CardDescription>
+          </CardHeader>
+        </Card>
+
+        <Card className="shadow-none">
+          <CardHeader>
+            <CardTitle className="text-sm">Contactos inactivos</CardTitle>
+            <CardDescription className="text-2xl font-semibold text-foreground">
+              0
+            </CardDescription>
+          </CardHeader>
+        </Card>
+
+        <Card className="shadow-none">
+          <CardHeader>
+            <CardTitle className="text-sm">Etiquetas</CardTitle>
+            <CardDescription className="text-2xl font-semibold text-foreground">
+              4
+            </CardDescription>
+          </CardHeader>
+        </Card>
+      </div>
+
       <div className="grid grid-cols-1 gap-2 md:grid-cols-3">
         {contacts.map((contact, key) => (
           <Card className="shadow-none" key={key}>
