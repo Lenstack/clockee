@@ -208,8 +208,8 @@ export default function ReviewsPage() {
         {reviews.map((review, key) => (
           <Card className="shadow-none" key={key}>
             <CardHeader>
-              <div className="flex justify-between items-start">
-                <div>
+              <div className="flex justify-between items-start gap-2">
+                <div className="space-y-4">
                   <CardTitle className="text-base">{review.customer}</CardTitle>
                   <CardDescription>{review.date}</CardDescription>
                 </div>
