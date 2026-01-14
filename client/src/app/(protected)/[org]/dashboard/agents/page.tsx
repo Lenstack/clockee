@@ -24,7 +24,6 @@ import {
   InputGroupInput,
 } from "@/components/ui/input-group";
 import { Switch } from "@/components/ui/switch";
-import { entities } from "@/generated/client";
 import {
   Bot,
   Copy,
@@ -39,7 +38,7 @@ import {
 } from "lucide-react";
 
 export default function AgentsPage() {
-  const agents: entities.Agent[] = [
+  const agents = [
     {
       id: "1",
       name: "Sales Consulting Agent",
@@ -146,83 +145,85 @@ export default function AgentsPage() {
         </Card>
       </div>
       <div className="grid grid-cols-1 gap-2 md:grid-cols-4">
-        <Card className="shadow-none">
-          <CardHeader className="flex flex-row items-start justify-between gap-4 border-b">
-            <div className="flex items-start gap-4">
-              <div className="flex h-10 w-10 items-center justify-center rounded-lg border bg-secondary">
-                <Bot className="h-5 w-5" />
+        {agents.map((agent, key) => (
+          <Card className="shadow-none" key={key}>
+            <CardHeader className="flex flex-row items-start justify-between gap-4 border-b">
+              <div className="flex items-start gap-4">
+                <div className="flex h-10 w-10 items-center justify-center rounded-lg border bg-secondary">
+                  <Bot className="h-5 w-5" />
+                </div>
+
+                <div className="flex flex-col gap-1">
+                  <CardTitle className="text-base leading-none">
+                    Lead Qualification Agent
+                  </CardTitle>
+                </div>
               </div>
 
-              <div className="flex flex-col gap-1">
-                <CardTitle className="text-base leading-none">
-                  Lead Qualification Agent
-                </CardTitle>
+              <div className="flex items-center">
+                <Switch />
               </div>
-            </div>
+            </CardHeader>
 
-            <div className="flex items-center">
-              <Switch />
-            </div>
-          </CardHeader>
+            <CardContent className="space-y-4">
+              <CardDescription className="text-sm leading-relaxed">
+                Qualifies incoming leads by asking targeted questions and
+                scoring prospects based on predefined criteria.
+              </CardDescription>
 
-          <CardContent className="space-y-4">
-            <CardDescription className="text-sm leading-relaxed">
-              Qualifies incoming leads by asking targeted questions and scoring
-              prospects based on predefined criteria.
-            </CardDescription>
+              <div className="flex flex-wrap gap-2">
+                <Badge variant="secondary" className="flex items-center gap-1">
+                  <Globe className="h-4 w-4" />
+                  Web
+                </Badge>
 
-            <div className="flex flex-wrap gap-2">
-              <Badge variant="secondary" className="flex items-center gap-1">
-                <Globe className="h-4 w-4" />
-                Web
-              </Badge>
+                <Badge variant="secondary" className="flex items-center gap-1">
+                  <MessageCircle className="h-4 w-4" />
+                  WhatsApp
+                </Badge>
 
-              <Badge variant="secondary" className="flex items-center gap-1">
-                <MessageCircle className="h-4 w-4" />
-                WhatsApp
-              </Badge>
+                <Badge variant="secondary" className="flex items-center gap-1">
+                  <MessageCircle className="h-4 w-4" />
+                  Telegram
+                </Badge>
+              </div>
+            </CardContent>
 
-              <Badge variant="secondary" className="flex items-center gap-1">
-                <MessageCircle className="h-4 w-4" />
-                Telegram
-              </Badge>
-            </div>
-          </CardContent>
-
-          <CardFooter className="flex items-center justify-between gap-4 border-t text-muted-foreground">
-            <div className="flex items-center gap-2">
-              <Button variant="secondary" size="icon">
-                <MessageCircleMore className="h-4 w-4" />
-              </Button>
-              <Button variant="secondary" size="icon">
-                <Settings className="h-4 w-4" />
-              </Button>
-            </div>
-
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
+            <CardFooter className="flex items-center justify-between gap-4 border-t text-muted-foreground">
+              <div className="flex items-center gap-2">
                 <Button variant="secondary" size="icon">
-                  <MoreHorizontal className="h-4 w-4" />
+                  <MessageCircleMore className="h-4 w-4" />
                 </Button>
-              </DropdownMenuTrigger>
+                <Button variant="secondary" size="icon">
+                  <Settings className="h-4 w-4" />
+                </Button>
+              </div>
 
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem className="flex items-center gap-2">
-                  <Copy className="h-4 w-4" />
-                  Copy
-                </DropdownMenuItem>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="secondary" size="icon">
+                    <MoreHorizontal className="h-4 w-4" />
+                  </Button>
+                </DropdownMenuTrigger>
 
-                <DropdownMenuItem
-                  variant="destructive"
-                  className="flex items-center gap-2"
-                >
-                  <Trash className="h-4 w-4" />
-                  Delete
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </CardFooter>
-        </Card>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem className="flex items-center gap-2">
+                    <Copy className="h-4 w-4" />
+                    Copy
+                  </DropdownMenuItem>
+
+                  <DropdownMenuItem
+                    variant="destructive"
+                    className="flex items-center gap-2"
+                  >
+                    <Trash className="h-4 w-4" />
+                    Delete
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </CardFooter>
+          </Card>
+        ))}
       </div>
     </div>
   );
