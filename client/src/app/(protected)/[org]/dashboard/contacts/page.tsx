@@ -101,8 +101,8 @@ export default function ContactsPage() {
         {contacts.map((contact, key) => (
           <Card className="shadow-none" key={key}>
             <CardHeader>
-              <CardTitle>Juan Pérez</CardTitle>
-              <CardDescription>+57 321 010 1010</CardDescription>
+              <CardTitle>{contact.name}</CardTitle>
+              <CardDescription>{contact.notes}</CardDescription>
             </CardHeader>
             <CardContent>
               <div className="flex items-center gap-1">
