@@ -154,12 +154,9 @@ export default function AgentsPage() {
               </div>
 
               <div className="flex flex-col gap-1">
-                <div className="flex items-center gap-2">
-                  <CardTitle className="text-base leading-none">
-                    Lead Qualification Agent
-                  </CardTitle>
-                  <span className="h-2 w-2 rounded-full bg-primary" />
-                </div>
+                <CardTitle className="text-base leading-none">
+                  Lead Qualification Agent
+                </CardTitle>
               </div>
             </div>
 
