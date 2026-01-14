@@ -184,7 +184,7 @@ export default function AgentsPage() {
             </CardHeader>
 
             <CardContent className="space-y-4">
-              <CardDescription className="text-sm leading-relaxed">
+              <CardDescription className="text-sm leading-relaxed line-clamp-2">
                 Qualifies incoming leads by asking targeted questions and
                 scoring prospects based on predefined criteria.
               </CardDescription>
