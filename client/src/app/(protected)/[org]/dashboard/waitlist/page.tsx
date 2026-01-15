@@ -23,7 +23,6 @@ import {
   InputGroupInput,
 } from "@/components/ui/input-group";
 import {
-  Globe,
   ListCheck,
   MoreHorizontal,
   Plus,
