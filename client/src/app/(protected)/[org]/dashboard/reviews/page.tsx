@@ -214,7 +214,7 @@ export default function ReviewsPage() {
               </div>
             </CardHeader>
 
-            <CardContent className="h-32 flex flex-col justify-between gap-4">
+            <CardContent className="h-24 flex flex-col justify-between gap-4">
               <CardDescription className="text-sm leading-relaxed line-clamp-2">
                 {review.comment}
               </CardDescription>
