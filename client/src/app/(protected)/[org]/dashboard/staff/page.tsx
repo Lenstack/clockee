@@ -170,7 +170,7 @@ export default function StaffPage() {
           <Card className="shadow-none" key={key}>
             <CardHeader>
               <div className="flex justify-between items-start">
-                <div>
+                <div className="space-y-1">
                   <CardTitle className="text-base">
                     {staffMember.name}
                   </CardTitle>
