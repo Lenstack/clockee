@@ -1,3 +1,4 @@
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
 import {
@@ -20,11 +21,38 @@ import {
   InputGroupAddon,
   InputGroupInput,
 } from "@/components/ui/input-group";
-import { Axe, Bed, Plus, Search } from "lucide-react";
+import { Axe, Bed, MoreHorizontal, Plus, Search, Trash } from "lucide-react";
 
 export default function ResourcesPage() {
+  const resources = [
+    {
+      id: "res_1",
+      name: "Sala de Reuniones A",
+      type: "room",
+      capacity: 8,
+      location: "Consultorio Chapinero",
+      is_active: true,
+    },
+    {
+      id: "res_2",
+      name: "Equipo de Ultrasonido",
+      type: "equipment",
+      capacity: 1,
+      location: "Sucursal El Poblado",
+      is_active: true,
+    },
+    {
+      id: "res_3",
+      name: "Vehículo Servicio Técnico",
+      type: "vehicle",
+      capacity: 2,
+      location: "Bogotá",
+      is_active: false,
+    },
+  ];
+
   return (
-    <div className="p-4 space-y-8">
+    <div className="p-4 space-y-4">
       <div className="flex justify-between items-center gap-4">
         <InputGroup>
           <InputGroupInput placeholder="Search resource..." />
@@ -52,20 +80,99 @@ export default function ResourcesPage() {
           </DropdownMenu>
         </ButtonGroup>
       </div>
-      <div className="grid grid-cols-1 gap-2 md:grid-cols-3">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
         <Card className="shadow-none">
           <CardHeader>
-            <CardTitle>Room</CardTitle>
-            <CardDescription>
-              A space where services can be provided
+            <CardTitle className="text-sm">Recursos</CardTitle>
+            <CardDescription className="text-2xl font-semibold text-foreground">
+              {resources.length}
             </CardDescription>
           </CardHeader>
-          <CardFooter className="flex justify-end text-muted-foreground">
-            <Button variant="secondary" size="icon">
-              <Bed className="h-4 w-4" />
-            </Button>
-          </CardFooter>
         </Card>
+
+        <Card className="shadow-none">
+          <CardHeader>
+            <CardTitle className="text-sm">Activos</CardTitle>
+            <CardDescription className="text-2xl font-semibold text-foreground">
+              {resources.filter((r) => r.is_active).length}
+            </CardDescription>
+          </CardHeader>
+        </Card>
+
+        <Card className="shadow-none">
+          <CardHeader>
+            <CardTitle className="text-sm">Salas</CardTitle>
+            <CardDescription className="text-2xl font-semibold text-foreground">
+              {resources.filter((r) => r.type === "room").length}
+            </CardDescription>
+          </CardHeader>
+        </Card>
+
+        <Card className="shadow-none">
+          <CardHeader>
+            <CardTitle className="text-sm">Equipos / Vehículos</CardTitle>
+            <CardDescription className="text-2xl font-semibold text-foreground">
+              {
+                resources.filter((r) =>
+                  ["equipment", "vehicle"].includes(r.type),
+                ).length
+              }
+            </CardDescription>
+          </CardHeader>
+        </Card>
+      </div>
+
+      <div className="grid grid-cols-1 gap-2 md:grid-cols-4">
+        {resources.map((resource) => (
+          <Card key={resource.id} className="shadow-none">
+            <CardHeader>
+              <div className="space-y-1">
+                <CardTitle className="text-base">{resource.name}</CardTitle>
+
+                <CardDescription>{resource.location}</CardDescription>
+
+                {resource.capacity && (
+                  <div className="text-xs text-muted-foreground">
+                    Capacidad: {resource.capacity}
+                  </div>
+                )}
+              </div>
+            </CardHeader>
+
+            <CardFooter className="flex justify-between border-t">
+              <div className="flex items-center gap-2 text-muted-foreground">
+                <Badge variant="secondary" className="text-xs capitalize">
+                  {resource.type}
+                </Badge>
+
+                {!resource.is_active && (
+                  <Badge variant="outline" className="text-xs">
+                    Inactivo
+                  </Badge>
+                )}
+              </div>
+
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="secondary" size="icon">
+                    <MoreHorizontal className="h-4 w-4" />
+                  </Button>
+                </DropdownMenuTrigger>
+
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem>Edit</DropdownMenuItem>
+                  <DropdownMenuItem
+                    variant="destructive"
+                    className="flex items-center gap-2"
+                  >
+                    <Trash className="h-4 w-4" />
+                    Delete
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </CardFooter>
+          </Card>
+        ))}
       </div>
     </div>
   );
