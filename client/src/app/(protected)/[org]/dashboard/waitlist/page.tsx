@@ -207,7 +207,7 @@ export default function WaitlistPage() {
               </div>
             </CardHeader>
 
-            <CardContent className="h-32 space-y-2 text-sm text-muted-foreground">
+            <CardContent className="h-24 space-y-2 text-sm text-muted-foreground">
               {waitlist.preferred_date && (
                 <div>Date: {waitlist.preferred_date}</div>
               )}

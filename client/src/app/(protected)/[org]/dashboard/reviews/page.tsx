@@ -32,7 +32,6 @@ import {
   CardContent,
   CardFooter,
 } from "@/components/ui/card";
-import { Switch } from "@radix-ui/react-switch";
 import { Badge } from "@/components/ui/badge";
 
 export default function ReviewsPage() {
