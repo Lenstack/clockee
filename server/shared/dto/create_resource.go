@@ -1,12 +1,20 @@
 package dto
 
-import "encore.app/server/shared/entities"
+import (
+	"encoding/json"
+
+	"encore.app/server/shared/entities"
+)
 
 type CreateResourceRequest struct {
-	OrganizationID string `json:"organization_id"`
-	Name           string `json:"name"`
-	Type           string `json:"type"`
-	Location       string `json:"location"`
+	OrganizationId string          `json:"organization_id"`
+	Name           string          `json:"name"`
+	Type           string          `json:"type"`
+	Description    string          `json:"description,omitempty"`
+	Capacity       int             `json:"capacity,omitempty"`
+	Location       string          `json:"location,omitempty"`
+	IsActive       bool            `json:"is_active"`
+	Metadata       json.RawMessage `json:"metadata,omitempty"`
 }
 
 type CreateResourceResponse struct {

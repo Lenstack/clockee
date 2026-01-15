@@ -30,7 +30,7 @@ var secrets struct {
 }
 
 var (
-	summarizerAgent, err = shared.NewDynamicAgent(
+	summarizerAgent, _ = shared.NewDynamicAgent(
 		shared.AgentWithModel(secrets.AIModel),
 		shared.AgentWithAPIKey(secrets.AIAPIKey),
 		shared.AgentWithName("DocumentSummarizer"),
@@ -122,7 +122,9 @@ func GetAgents(ctx context.Context) (*dto.GetAgentsResponse, error) {
 		return nil, errors.New("unauthorized")
 	}
 	return &dto.GetAgentsResponse{
-		Agents: []string{"Coordinator", "Questions", "Appointments"},
+		Code:    200,
+		Message: "agents retrieved successfully",
+		Agents:  []*entities.Agent{},
 	}, nil
 }
 
@@ -135,6 +137,18 @@ func CreateAgent(ctx context.Context, request *dto.CreateAgentRequest) (*dto.Cre
 	return &dto.CreateAgentResponse{
 		Code:    201,
 		Message: "agent created successfully",
+	}, nil
+}
+
+//encore:api auth method=POST path=/agents/:agentId
+func GetAgent(ctx context.Context, agentId string, request *dto.GetAgentRequest) (*dto.GetAgentResponse, error) {
+	userID, ok := auth.UserID()
+	if !ok || userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+	return &dto.GetAgentResponse{
+		Code:    200,
+		Message: "agent retrieved successfully",
 	}, nil
 }
 

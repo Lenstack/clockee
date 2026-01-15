@@ -7,6 +7,7 @@ export const PUBLIC_ROUTES = {
 };
 
 export const PRIVATE_ROUTES = {
+  ORGS: "/orgs",
   TWO_FACTOR: "/two-factor",
   DASHBOARD: "/dashboard",
   SETTINGS: "/settings",

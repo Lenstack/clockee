@@ -1,13 +1,17 @@
 import { AppBanner } from "@/components/app-banner";
-import { AppHeader } from "@/components/app-header";
 import { AppFooter } from "@/components/app-footer";
 import { HomeHero } from "@/components/home-hero";
 import { HomeUseCases } from "@/components/home-usecases";
 import { HomeSolution } from "@/components/home-solution";
 import { HomeFeatures } from "@/components/home-features";
 import { HomePricing } from "@/components/home-pricing";
+import { HomeHeader } from "@/components/home-header";
+import { HomeLogoCloud } from "@/components/home-logo-cloud";
+import { isAuthenticatedAction } from "@/actions/auth-actions";
 
-export default function HomePage() {
+export default async function HomePage() {
+  const isAuthenticated = await isAuthenticatedAction();
+
   const navItemsHeader = [
     { label: "Use cases", href: "#" },
     { label: "Solution", href: "#" },
@@ -43,11 +47,12 @@ export default function HomePage() {
   ];
 
   return (
-    <div>
+    <div className="min-h-screen w-full">
       <AppBanner />
-      <AppHeader navItems={navItemsHeader} />
-      <main>
+      <HomeHeader navItems={navItemsHeader} isAuthenticated={isAuthenticated} />
+      <main className="mx-auto max-w-7xl py-36">
         <HomeHero />
+        <HomeLogoCloud />
         <HomeUseCases />
         <HomeSolution />
         <HomeFeatures />

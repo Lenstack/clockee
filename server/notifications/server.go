@@ -206,7 +206,7 @@ func GetNotifications(ctx context.Context, params *dto.GetNotificationsRequest) 
 			Code:          200,
 			Message:       "notifications retrieved successfully",
 			Notifications: sliced,
-			Pagination:    pageInfo,
+			PageResponse:  pageInfo,
 		}, nil
 	} else if !errors.Is(err, cache.Miss) {
 		rlog.Warn("cache get error", "err", err)
@@ -279,7 +279,7 @@ func GetNotifications(ctx context.Context, params *dto.GetNotificationsRequest) 
 		Code:          200,
 		Message:       "notifications retrieved successfully",
 		Notifications: sliced,
-		Pagination:    pageInfo,
+		PageResponse:  pageInfo,
 	}, nil
 }
 

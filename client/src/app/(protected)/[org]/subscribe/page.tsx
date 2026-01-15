@@ -1,3 +1,6 @@
+import { AppHeader } from "@/components/app-header";
+import { Pricing } from "@/containers/pricing";
+
 export default async function Subscribe({
   params,
 }: {
@@ -6,7 +9,8 @@ export default async function Subscribe({
   const { org } = await params;
   return (
     <div>
-      <h1>{org} Subscribe</h1>
+      <AppHeader />
+      <Pricing />
     </div>
   );
 }

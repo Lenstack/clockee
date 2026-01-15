@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { PUBLIC_ROUTES } from "@/constants/routes";
-import { getCookieCache } from "@/lib/auth";
+import { createApi } from "./lib/client";
 
 const PROTECTED_PREFIXES = [
   "/orgs",
@@ -12,15 +12,17 @@ const PROTECTED_PREFIXES = [
   /^\/[^\/]+\/settings/,
 ];
 
-export function proxy(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
+  const api = createApi("middleware");
+  const isAuthenticated = await api.isAuthenticated();
+
   if (
     PROTECTED_PREFIXES.some((rule) =>
       rule instanceof RegExp ? rule.test(pathname) : pathname.startsWith(rule),
     )
   ) {
-    const cookie = getCookieCache();
-    if (!cookie) {
+    if (!isAuthenticated) {
       const signInUrl = new URL(PUBLIC_ROUTES.SIGN_IN, request.url);
       signInUrl.searchParams.set("redirect", pathname);
       return NextResponse.redirect(signInUrl);
