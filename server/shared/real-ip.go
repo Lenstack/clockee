@@ -6,7 +6,7 @@ import (
 	"encore.dev"
 )
 
-func ClientIP() string {
+func RealClientIP() string {
 	req := encore.CurrentRequest()
 
 	xff := req.Headers.Get("X-Forwarded-For")
