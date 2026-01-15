@@ -168,7 +168,7 @@ func SignIn(ctx context.Context, req *dto.SignInRequest) (*dto.SignInResponse, e
 	}
 	// Extract user agent and IP address from request headers
 	ua := encore.CurrentRequest().Headers.Get("User-Agent")
-	ip := encore.CurrentRequest().Headers.Get("X-Forwarded-For")
+	ip := shared.ClientIP()
 	deviceFingerprint := shared.HashToken(ua + ip + secrets.Issuer)
 	// Check if user is locked
 	var isLocked bool
@@ -554,7 +554,7 @@ ORDER BY s.created_at DESC LIMIT 1
 func RefreshToken(ctx context.Context, req *dto.RefreshTokenRequest) (*dto.RefreshTokenResponse, error) {
 	// Extract user agent and IP address from request headers
 	ua := encore.CurrentRequest().Headers.Get("User-Agent")
-	ip := encore.CurrentRequest().Headers.Get("X-Forwarded-For")
+	ip := shared.ClientIP()
 
 	// Check if token is blacklisted (by JTI)
 	validatedToken, err := jwtManager.ValidateJWT(req.RefreshToken, "refresh")
@@ -898,7 +898,7 @@ func MagicLinkVerify(ctx context.Context, req *dto.MagicLinkVerifyRequest) (*dto
 	}
 	// Extract user agent and IP address from request headers
 	ua := encore.CurrentRequest().Headers.Get("User-Agent")
-	ip := encore.CurrentRequest().Headers.Get("X-Forwarded-For")
+	ip := shared.ClientIP()
 	deviceFingerprint := shared.HashToken(ua + ip + secrets.Issuer)
 	tx, err := databaseManager.Begin(ctx)
 	if err != nil {
@@ -1050,7 +1050,7 @@ func SignInSocialCallback(ctx context.Context, provider string, req *dto.SignInS
 	}
 	// Extract user agent and IP address from request headers
 	ua := encore.CurrentRequest().Headers.Get("User-Agent")
-	ip := encore.CurrentRequest().Headers.Get("X-Forwarded-For")
+	ip := shared.ClientIP()
 	deviceFingerprint := shared.HashToken(ua + ip + secrets.Issuer)
 	userInformation, err := oauthManager.OAuthCallback(provider, req.Code)
 	if err != nil {
