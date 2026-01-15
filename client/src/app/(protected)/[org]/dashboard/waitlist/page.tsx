@@ -23,112 +23,101 @@ import {
   InputGroupInput,
 } from "@/components/ui/input-group";
 import {
-  Contact,
   Globe,
-  MessageCircle,
+  ListCheck,
   MoreHorizontal,
-  PhoneCall,
   Plus,
   Search,
   Settings,
   Trash,
-  UserCheck,
-  Bell,
-  Calendar,
-  Clock,
-  User,
 } from "lucide-react";
 
 export default function WaitlistPage() {
-  const waitlistEntries = [
+  const waitlists = [
     {
-      id: 1,
-      customerName: "María López",
-      customerEmail: "maria.lopez@email.com",
-      customerPhone: "+57 310 123 4567",
-      service: "Masaje relajante",
-      preferredDate: "2026-01-20",
-      preferredTimeStart: "09:00",
-      preferredTimeEnd: "11:00",
-      preferredStaff: "Laura Gómez",
-      notes: "Muy estresada, necesita relajación profunda",
-      notified: false,
+      id: "3f1c9b3a-9c6b-4d3e-8c91-1a9f4d3e2a01",
       priority: 2,
-    },
-    {
-      id: 2,
-      customerName: "Pedro Sánchez",
-      customerEmail: "pedro@email.com",
-      customerPhone: "+57 311 234 5678",
-      service: "Masaje terapéutico",
-      preferredDate: "2026-01-22",
-      preferredTimeStart: "14:00",
-      preferredTimeEnd: "16:00",
-      preferredStaff: "John Doe",
-      notes: "Dolor de espalda crónico",
-      notified: true,
-      priority: 1,
-    },
-    {
-      id: 3,
-      customerName: "Juliana Castro",
-      customerEmail: "juliana@email.com",
-      customerPhone: "+57 312 345 6789",
-      service: "Masaje relajante",
-      preferredDate: "2026-01-25",
-      preferredTimeStart: "10:00",
-      preferredTimeEnd: "12:00",
-      preferredStaff: null,
-      notes: "",
       notified: false,
+      expires_at: "2026-02-01T23:59:59Z",
+      preferred_date: "2026-01-20",
+      preferred_time_start: "10:00",
+      preferred_time_end: "12:00",
+      notes: "Prefers morning appointments",
+
+      customer: {
+        id: "a1b2c3d4-1111-2222-3333-444455556666",
+        name: "María González",
+        email: "maria.gonzalez@email.com",
+      },
+
+      service: {
+        id: "srv-001",
+        name: "Haircut & Styling",
+      },
+
+      staff: {
+        id: "stf-101",
+        name: "Carlos Pérez",
+      },
+    },
+
+    {
+      id: "8b7d2f5e-2c3a-4e9d-9f61-77a3b2e90002",
       priority: 0,
-    },
-    {
-      id: 4,
-      customerName: "Diego Morales",
-      customerEmail: "diego@email.com",
-      customerPhone: "+57 313 456 7890",
-      service: "Masaje terapéutico",
-      preferredDate: "2026-01-18",
-      preferredTimeStart: "15:00",
-      preferredTimeEnd: "17:00",
-      preferredStaff: "Jane Smith",
-      notes: "Lesión deportiva reciente",
-      notified: false,
-      priority: 1,
-    },
-    {
-      id: 5,
-      customerName: "Camila Rivera",
-      customerEmail: "camila@email.com",
-      customerPhone: "+57 314 567 8901",
-      service: "Masaje relajante",
-      preferredDate: "2026-01-30",
-      preferredTimeStart: "11:00",
-      preferredTimeEnd: "13:00",
-      preferredStaff: "Laura Gómez",
-      notes: "Lesión deportiva reciente",
       notified: true,
-      priority: 0,
+      expires_at: "2026-01-18T23:59:59Z",
+      preferred_date: "2026-01-18",
+      preferred_time_start: "15:00",
+      preferred_time_end: "17:00",
+      notes: null,
+
+      customer: {
+        id: "b7c8d9e0-aaaa-bbbb-cccc-ddddeeeeffff",
+        name: "Juan Martínez",
+        email: "juan.martinez@email.com",
+      },
+
+      service: {
+        id: "srv-002",
+        name: "Dental Cleaning",
+      },
+
+      staff: null,
+    },
+
+    {
+      id: "c4d5e6f7-8888-9999-aaaa-bbbbccccdddd",
+      priority: 5,
+      notified: false,
+      expires_at: "2026-01-15T12:00:00Z",
+      preferred_date: null,
+      preferred_time_start: null,
+      preferred_time_end: null,
+      notes: "Urgent request, flexible schedule",
+
+      customer: {
+        id: "c1112222-3333-4444-5555-666677778888",
+        name: "Lucía Fernández",
+        email: "lucia.fernandez@email.com",
+      },
+
+      service: {
+        id: "srv-003",
+        name: "Massage Therapy",
+      },
+
+      staff: {
+        id: "stf-202",
+        name: "Ana López",
+      },
     },
   ];
-
-  const totalEntries = waitlistEntries.length;
-  const pendingNotifications = waitlistEntries.filter(
-    (entry) => !entry.notified,
-  ).length;
-  const notifiedEntries = waitlistEntries.filter(
-    (entry) => entry.notified,
-  ).length;
-  const highPriorityEntries = waitlistEntries.filter(
-    (entry) => entry.priority > 0,
-  ).length;
 
   return (
     <div className="p-4 space-y-4">
       <div className="flex justify-between items-center gap-4">
         <InputGroup>
-          <InputGroupInput placeholder="Buscar cliente, servicio..." />
+          <InputGroupInput placeholder="Search waitlist..." />
           <InputGroupAddon>
             <Search />
           </InputGroupAddon>
@@ -138,18 +127,14 @@ export default function WaitlistPage() {
             <DropdownMenuTrigger asChild>
               <Button variant="outline" className="pl-2">
                 <Plus className="w-4 h-4" />
-                Add to Waitlist
+                Create waitlist
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="[--radius:1rem]">
               <DropdownMenuGroup>
                 <DropdownMenuItem>
-                  <Contact className="h-4 w-4" />
+                  <ListCheck className="h-4 w-4" />
                   New
-                </DropdownMenuItem>
-                <DropdownMenuItem>
-                  <UserCheck className="h-4 w-4" />
-                  Existing
                 </DropdownMenuItem>
               </DropdownMenuGroup>
               <DropdownMenuSeparator />
@@ -157,112 +142,98 @@ export default function WaitlistPage() {
           </DropdownMenu>
         </ButtonGroup>
       </div>
-
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
         <Card className="shadow-none">
           <CardHeader>
-            <CardTitle className="text-sm">Total Entries</CardTitle>
+            <CardTitle className="text-sm">Total Waitlist</CardTitle>
             <CardDescription className="text-2xl font-semibold text-foreground">
-              {totalEntries}
+              5
             </CardDescription>
           </CardHeader>
         </Card>
+
         <Card className="shadow-none">
           <CardHeader>
-            <CardTitle className="text-sm">Pending Notification</CardTitle>
+            <CardTitle className="text-sm">Active</CardTitle>
             <CardDescription className="text-2xl font-semibold text-foreground">
-              {pendingNotifications}
+              5
             </CardDescription>
           </CardHeader>
         </Card>
+
         <Card className="shadow-none">
           <CardHeader>
             <CardTitle className="text-sm">Notified</CardTitle>
             <CardDescription className="text-2xl font-semibold text-foreground">
-              {notifiedEntries}
+              0
             </CardDescription>
           </CardHeader>
         </Card>
+
         <Card className="shadow-none">
           <CardHeader>
             <CardTitle className="text-sm">High Priority</CardTitle>
             <CardDescription className="text-2xl font-semibold text-foreground">
-              {highPriorityEntries}
+              4
             </CardDescription>
           </CardHeader>
         </Card>
       </div>
 
       <div className="grid grid-cols-1 gap-2 md:grid-cols-3">
-        {waitlistEntries.map((entry) => (
-          <Card className="shadow-none" key={entry.id}>
+        {waitlists.map((waitlist) => (
+          <Card key={waitlist.id} className="shadow-none">
             <CardHeader>
               <div className="flex justify-between items-start">
                 <div className="space-y-1">
                   <CardTitle className="text-base">
-                    {entry.customerName}
+                    {waitlist.customer.name}
                   </CardTitle>
-                  <CardDescription>{entry.customerEmail}</CardDescription>
+                  <CardDescription>{waitlist.service.name}</CardDescription>
                 </div>
-                <div className="flex flex-col items-end gap-2">
-                  <Badge variant="secondary">{entry.customerPhone}</Badge>
-                  <Badge variant={entry.notified ? "default" : "secondary"}>
-                    {entry.notified ? "Notified" : "Pending"}
-                  </Badge>
+
+                <div className="flex gap-2">
+                  {waitlist.priority > 0 && (
+                    <Badge variant="destructive">
+                      Priority {waitlist.priority}
+                    </Badge>
+                  )}
+
+                  {waitlist.notified ? (
+                    <Badge variant="secondary">Notified</Badge>
+                  ) : (
+                    <Badge>Waiting</Badge>
+                  )}
                 </div>
               </div>
             </CardHeader>
 
-            <CardContent>
-              <div className="flex flex-wrap gap-2 mb-4">
-                <Badge variant="secondary" className="flex items-center gap-1">
-                  <Globe className="h-4 w-4" />
-                  {entry.service}
-                </Badge>
-                {entry.preferredStaff && (
-                  <Badge
-                    variant="secondary"
-                    className="flex items-center gap-1"
-                  >
-                    <User className="h-4 w-4" />
-                    {entry.preferredStaff}
-                  </Badge>
-                )}
-                {entry.priority > 0 && (
-                  <Badge variant="destructive">High Priority</Badge>
-                )}
-              </div>
+            <CardContent className="h-32 space-y-2 text-sm text-muted-foreground">
+              {waitlist.preferred_date && (
+                <div>Date: {waitlist.preferred_date}</div>
+              )}
 
-              <div className="space-y-2 text-sm text-muted-foreground">
-                <div className="flex items-center gap-2">
-                  <Calendar className="h-4 w-4" />
-                  {entry.preferredDate}
+              {(waitlist.preferred_time_start ||
+                waitlist.preferred_time_end) && (
+                <div>
+                  Time: {waitlist.preferred_time_start} –{" "}
+                  {waitlist.preferred_time_end}
                 </div>
-                <div className="flex items-center gap-2">
-                  <Clock className="h-4 w-4" />
-                  {entry.preferredTimeStart} - {entry.preferredTimeEnd}
-                </div>
-                {entry.notes && <p>{entry.notes}</p>}
-              </div>
+              )}
+
+              {waitlist.staff?.name && (
+                <div>Preferred staff: {waitlist.staff.name}</div>
+              )}
+
+              {waitlist.notes && (
+                <div className="italic">“{waitlist.notes}”</div>
+              )}
             </CardContent>
 
-            <CardFooter className="flex items-center justify-between border-t">
-              <div className="flex items-center gap-2">
-                <Button variant="secondary" size="icon">
-                  <PhoneCall className="h-4 w-4" />
-                </Button>
-                <Button variant="secondary" size="icon">
-                  <MessageCircle className="h-4 w-4" />
-                </Button>
-                {!entry.notified && (
-                  <Button variant="secondary" size="icon">
-                    <Bell className="h-4 w-4" />
-                  </Button>
-                )}
-                <Button variant="secondary" size="sm">
-                  Create Appointment
-                </Button>
-              </div>
+            <CardFooter className="flex justify-between border-t">
+              <Button variant="secondary" size="icon">
+                <Settings className="h-4 w-4" />
+              </Button>
 
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
@@ -270,12 +241,8 @@ export default function WaitlistPage() {
                     <MoreHorizontal className="h-4 w-4" />
                   </Button>
                 </DropdownMenuTrigger>
+
                 <DropdownMenuContent align="end">
-                  <DropdownMenuItem className="flex items-center gap-2">
-                    <Settings className="h-4 w-4" />
-                    Edit
-                  </DropdownMenuItem>
-                  <DropdownMenuSeparator />
                   <DropdownMenuItem
                     variant="destructive"
                     className="flex items-center gap-2"
