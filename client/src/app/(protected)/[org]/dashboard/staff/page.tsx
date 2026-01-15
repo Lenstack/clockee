@@ -177,8 +177,8 @@ export default function StaffPage() {
                   <CardDescription>{staffMember.email}</CardDescription>
                 </div>
                 <div className="space-x-2">
-                  <Badge variant="secondary">{staffMember.type}</Badge>
                   <Badge variant="secondary">{staffMember.phone}</Badge>
+                  <Badge variant="secondary">{staffMember.type}</Badge>
                 </div>
               </div>
             </CardHeader>
