@@ -21,7 +21,7 @@ import {
   InputGroupAddon,
   InputGroupInput,
 } from "@/components/ui/input-group";
-import { Axe, Bed, MoreHorizontal, Plus, Search, Trash } from "lucide-react";
+import { Axe, MoreHorizontal, Plus, Search, Trash } from "lucide-react";
 
 export default function ResourcesPage() {
   const resources = [
