@@ -107,7 +107,7 @@ export default function WaitlistPage() {
       preferredTimeStart: "11:00",
       preferredTimeEnd: "13:00",
       preferredStaff: "Laura Gómez",
-      notes: "",
+      notes: "Lesión deportiva reciente",
       notified: true,
       priority: 0,
     },
@@ -248,23 +248,25 @@ export default function WaitlistPage() {
 
             <CardFooter className="flex items-center justify-between border-t">
               <div className="flex items-center gap-2">
-                <Button variant="ghost" size="icon">
+                <Button variant="secondary" size="icon">
                   <PhoneCall className="h-4 w-4" />
                 </Button>
-                <Button variant="ghost" size="icon">
+                <Button variant="secondary" size="icon">
                   <MessageCircle className="h-4 w-4" />
                 </Button>
                 {!entry.notified && (
-                  <Button variant="ghost" size="icon">
+                  <Button variant="secondary" size="icon">
                     <Bell className="h-4 w-4" />
                   </Button>
                 )}
-                <Button size="sm">Create Appointment</Button>
+                <Button variant="secondary" size="sm">
+                  Create Appointment
+                </Button>
               </div>
 
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" size="icon">
+                  <Button variant="secondary" size="icon">
                     <MoreHorizontal className="h-4 w-4" />
                   </Button>
                 </DropdownMenuTrigger>
