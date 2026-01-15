@@ -145,11 +145,11 @@ export default function WaitlistPage() {
               <DropdownMenuGroup>
                 <DropdownMenuItem>
                   <Contact className="h-4 w-4" />
-                  New Customer
+                  New
                 </DropdownMenuItem>
                 <DropdownMenuItem>
                   <UserCheck className="h-4 w-4" />
-                  Existing Customer
+                  Existing
                 </DropdownMenuItem>
               </DropdownMenuGroup>
               <DropdownMenuSeparator />
