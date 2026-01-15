@@ -179,7 +179,7 @@ export default function WaitlistPage() {
         </Card>
       </div>
 
-      <div className="grid grid-cols-1 gap-2 md:grid-cols-3">
+      <div className="grid grid-cols-1 gap-2 md:grid-cols-4">
         {waitlists.map((waitlist) => (
           <Card key={waitlist.id} className="shadow-none">
             <CardHeader>

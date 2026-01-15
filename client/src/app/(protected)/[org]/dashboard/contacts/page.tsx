@@ -215,7 +215,7 @@ export default function ContactsPage() {
         </Card>
       </div>
 
-      <div className="grid grid-cols-1 gap-2 md:grid-cols-3">
+      <div className="grid grid-cols-1 gap-2 md:grid-cols-4">
         {contacts.map((contact, key) => (
           <Card className="shadow-none" key={key}>
             <CardHeader>
