@@ -40,30 +40,57 @@ export default function StaffPage() {
     {
       id: 1,
       name: "John Doe",
-      email: "john.doe@example.com",
+      roles: ["Manager", "Supervisor"],
+      phone: "+57 321 010 1001",
+      email: "john@salon.com",
       type: "Full-time",
-      roles: ["Admin", "Manager"],
+      is_active: true,
+      services: ["Masaje relajante", "Masaje terapéutico"],
+      notes: "Disponible lunes y miércoles",
     },
     {
       id: 2,
       name: "Jane Smith",
-      email: "jane.smith@example.com",
+      roles: ["Developer"],
+      phone: "+57 321 010 1002",
+      email: "jane@salon.com",
       type: "Part-time",
-      roles: ["Developer", "Designer"],
+      is_active: true,
+      services: ["Masaje relajante", "Masaje terapéutico"],
+      notes: "Disponible martes y jueves",
     },
     {
       id: 3,
       name: "Alice Johnson",
-      email: "alice.johnson@example.com",
+      roles: ["Designer"],
+      phone: "+57 321 010 1003",
+      email: "alice@salon.com",
       type: "Full-time",
-      roles: ["Developer", "Designer"],
+      is_active: true,
+      services: ["Masaje relajante", "Masaje terapéutico"],
+      notes: "Disponible lunes y miércoles",
     },
     {
       id: 4,
       name: "Bob Brown",
-      email: "bob.brown@example.com",
+      roles: ["Developer"],
+      phone: "+57 321 010 1004",
+      email: "bob@salon.com",
+      type: "Part-time",
+      is_active: true,
+      services: ["Masaje relajante", "Masaje terapéutico"],
+      notes: "Disponible martes y jueves",
+    },
+    {
+      id: 5,
+      name: "Laura Gómez",
+      roles: ["Massage Therapist"],
+      phone: "+57 321 010 1006",
+      email: "laura@salon.com",
       type: "Temporary",
-      roles: ["Developer", "Designer"],
+      is_active: true,
+      services: ["Masaje relajante", "Masaje terapéutico"],
+      notes: "Disponible martes y jueves",
     },
   ];
 
@@ -149,7 +176,10 @@ export default function StaffPage() {
                   </CardTitle>
                   <CardDescription>{staffMember.email}</CardDescription>
                 </div>
-                <Badge variant="secondary">{staffMember.type}</Badge>
+                <div className="space-x-2">
+                  <Badge variant="secondary">{staffMember.type}</Badge>
+                  <Badge variant="secondary">{staffMember.phone}</Badge>
+                </div>
               </div>
             </CardHeader>
             <CardContent>
