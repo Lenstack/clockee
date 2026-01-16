@@ -1,3 +1,4 @@
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
 import {
@@ -20,9 +21,60 @@ import {
   InputGroupAddon,
   InputGroupInput,
 } from "@/components/ui/input-group";
-import { Banknote, CreditCard, Landmark, Plus, Search } from "lucide-react";
+import {
+  Banknote,
+  CreditCard,
+  Landmark,
+  MoreHorizontal,
+  Plus,
+  Search,
+} from "lucide-react";
 
 export default function PaymentsPage() {
+  const payments = [
+    {
+      id: "p1",
+      organization_id: "org-1",
+      appointment_id: "a1",
+      customer_id: "cust-1",
+
+      amount: 5000,
+      currency: "USD",
+
+      status: "paid",
+      method: "card",
+
+      provider: "stripe",
+      provider_payment_id: "pi_123",
+
+      paid_at: "2026-01-14T18:05:00Z",
+
+      metadata: {},
+
+      created_at: "2026-01-14T18:00:00Z",
+      updated_at: "2026-01-14T18:05:00Z",
+    },
+    {
+      id: "p2",
+      organization_id: "org-1",
+      appointment_id: "a2",
+      customer_id: "cust-2",
+
+      amount: 7500,
+      currency: "USD",
+
+      status: "pending",
+      method: "card",
+
+      provider: "stripe",
+
+      metadata: {},
+
+      created_at: "2026-01-15T10:00:00Z",
+      updated_at: "2026-01-15T10:00:00Z",
+    },
+  ];
+
   return (
     <div className="p-4 space-y-4">
       <div className="flex justify-between items-center gap-4">
@@ -65,83 +117,93 @@ export default function PaymentsPage() {
         <Card className="shadow-none">
           <CardHeader>
             <CardTitle className="text-sm">Total Payments</CardTitle>
-            <CardDescription className="text-2xl font-semibold text-foreground">
-              5
+            <CardDescription className="text-2xl font-semibold">
+              {payments.length}
             </CardDescription>
           </CardHeader>
         </Card>
 
         <Card className="shadow-none">
           <CardHeader>
-            <CardTitle className="text-sm">Cash</CardTitle>
-            <CardDescription className="text-2xl font-semibold text-foreground">
-              5
+            <CardTitle className="text-sm">Paid</CardTitle>
+            <CardDescription className="text-2xl font-semibold">
+              {payments.filter((p) => p.status === "paid").length}
             </CardDescription>
           </CardHeader>
         </Card>
 
         <Card className="shadow-none">
           <CardHeader>
-            <CardTitle className="text-sm">Card Debit / Credit</CardTitle>
-            <CardDescription className="text-2xl font-semibold text-foreground">
-              5
+            <CardTitle className="text-sm">Pending</CardTitle>
+            <CardDescription className="text-2xl font-semibold">
+              {payments.filter((p) => p.status === "pending").length}
             </CardDescription>
           </CardHeader>
         </Card>
 
         <Card className="shadow-none">
           <CardHeader>
-            <CardTitle className="text-sm">Link</CardTitle>
-            <CardDescription className="text-2xl font-semibold text-foreground">
-              0
+            <CardTitle className="text-sm">Revenue</CardTitle>
+            <CardDescription className="text-2xl font-semibold">
+              $
+              {payments
+                .filter((p) => p.status === "paid")
+                .reduce((acc, p) => acc + p.amount, 0) / 100}
             </CardDescription>
           </CardHeader>
         </Card>
       </div>
 
-      <div className="grid grid-cols-1 gap-2 md:grid-cols-3">
-        <Card className="shadow-none">
-          <CardHeader>
-            <CardTitle>Credit Card Payment</CardTitle>
-            <CardDescription>
-              A payment method that allows users to pay for services using a
-              credit card
-            </CardDescription>
-          </CardHeader>
-          <CardFooter className="flex justify-end text-muted-foreground">
-            <Button variant="secondary" size="icon">
-              <CreditCard className="h-4 w-4" />
-            </Button>
-          </CardFooter>
-        </Card>
+      <div className="grid grid-cols-1 gap-2 md:grid-cols-4">
+        {payments.map((payment) => (
+          <Card key={payment.id} className="shadow-none">
+            <CardHeader>
+              <div className="space-y-1">
+                <CardTitle className="text-base">
+                  Payment #{payment.id.slice(0, 6)}
+                </CardTitle>
 
-        <Card className="shadow-none">
-          <CardHeader>
-            <CardTitle>Cash Payment</CardTitle>
-            <CardDescription>
-              A payment method that allows users to pay for services using cash
-            </CardDescription>
-          </CardHeader>
-          <CardFooter className="flex justify-end text-muted-foreground">
-            <Button variant="secondary" size="icon">
-              <Banknote className="h-4 w-4" />
-            </Button>
-          </CardFooter>
-        </Card>
+                <CardDescription>
+                  Appointment: {payment.appointment_id}
+                </CardDescription>
 
-        <Card className="shadow-none">
-          <CardHeader>
-            <CardTitle>Payment Link</CardTitle>
-            <CardDescription>
-              A link that can be shared to pay for a service
-            </CardDescription>
-          </CardHeader>
-          <CardFooter className="flex justify-end text-muted-foreground">
-            <Button variant="secondary" size="icon">
-              <Landmark className="h-4 w-4" />
-            </Button>
-          </CardFooter>
-        </Card>
+                <div className="text-xs text-muted-foreground">
+                  Amount: {(payment.amount / 100).toFixed(2)} {payment.currency}
+                </div>
+
+                <div className="text-xs text-muted-foreground">
+                  Method: {payment.method ?? "—"} · Provider:{" "}
+                  {payment.provider ?? "—"}
+                </div>
+              </div>
+            </CardHeader>
+
+            <CardFooter className="flex justify-between border-t">
+              <Badge variant="secondary" className="capitalize">
+                {payment.status}
+              </Badge>
+
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="secondary" size="icon">
+                    <MoreHorizontal className="h-4 w-4" />
+                  </Button>
+                </DropdownMenuTrigger>
+
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem>View</DropdownMenuItem>
+                  <DropdownMenuItem>Invoice</DropdownMenuItem>
+
+                  {payment.status === "paid" && (
+                    <DropdownMenuItem className="text-destructive">
+                      Refund
+                    </DropdownMenuItem>
+                  )}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </CardFooter>
+          </Card>
+        ))}
       </div>
     </div>
   );
