@@ -7,7 +7,6 @@ import {
   CardTitle,
   CardDescription,
   CardFooter,
-  CardContent,
 } from "@/components/ui/card";
 import {
   DropdownMenu,
@@ -24,15 +23,11 @@ import {
 } from "@/components/ui/input-group";
 import {
   CalendarSync,
-  Clock,
   Hand,
-  Layers,
   MoreHorizontal,
   Plus,
   Repeat,
   Search,
-  Settings,
-  Trash,
 } from "lucide-react";
 
 export default function ServicesPage() {
