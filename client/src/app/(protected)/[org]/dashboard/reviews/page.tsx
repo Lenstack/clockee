@@ -157,7 +157,7 @@ export default function ReviewsPage() {
         </Card>
       </div>
 
-      <div className="grid grid-cols-1 gap-2 md:grid-cols-3">
+      <div className="grid grid-cols-1 gap-2 md:grid-cols-4">
         {reviews.map((review) => (
           <Card key={review.id} className={"shadow-none"}>
             <CardHeader className="flex flex-row items-start justify-between space-y-0">
