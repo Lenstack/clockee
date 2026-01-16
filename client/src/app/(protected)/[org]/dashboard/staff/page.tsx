@@ -34,61 +34,47 @@ import {
 } from "lucide-react";
 
 export default function StaffPage() {
-  const staffMembers = [
+  const staff = [
     {
-      id: 1,
-      name: "John Doe",
-      roles: ["Manager", "Supervisor"],
-      phone: "+57 321 010 1001",
-      email: "john@salon.com",
-      type: "Full-time",
+      id: "st-1",
+      organization_id: "org-1",
+      user_id: "u-1",
+
+      first_name: "Carlos",
+      last_name: "Ramírez",
+
+      email: "carlos@example.com",
+      phone: "+52 55 9876 1234",
+
+      role: "provider",
+      timezone: "America/Mexico_City",
+
       is_active: true,
-      services: ["Masaje relajante", "Masaje terapéutico"],
-      notes: "Disponible lunes y miércoles",
+
+      metadata: {},
+
+      created_at: "2026-01-10T12:00:00Z",
+      updated_at: "2026-01-10T12:00:00Z",
     },
     {
-      id: 2,
-      name: "Jane Smith",
-      roles: ["Developer"],
-      phone: "+57 321 010 1002",
-      email: "jane@salon.com",
-      type: "Part-time",
+      id: "st-2",
+      organization_id: "org-1",
+      user_id: "u-2",
+
+      first_name: "Lucía",
+      last_name: "Gómez",
+
+      email: "lucia@example.com",
+
+      role: "assistant",
+      timezone: "America/Mexico_City",
+
       is_active: true,
-      services: ["Masaje relajante", "Masaje terapéutico"],
-      notes: "Disponible martes y jueves",
-    },
-    {
-      id: 3,
-      name: "Alice Johnson",
-      roles: ["Designer"],
-      phone: "+57 321 010 1003",
-      email: "alice@salon.com",
-      type: "Full-time",
-      is_active: true,
-      services: ["Masaje relajante", "Masaje terapéutico"],
-      notes: "Disponible lunes y miércoles",
-    },
-    {
-      id: 4,
-      name: "Bob Brown",
-      roles: ["Developer"],
-      phone: "+57 321 010 1004",
-      email: "bob@salon.com",
-      type: "Part-time",
-      is_active: true,
-      services: ["Masaje relajante", "Masaje terapéutico"],
-      notes: "Disponible martes y jueves",
-    },
-    {
-      id: 5,
-      name: "Laura Gómez",
-      roles: ["Massage Therapist"],
-      phone: "+57 321 010 1006",
-      email: "laura@salon.com",
-      type: "Temporary",
-      is_active: true,
-      services: ["Masaje relajante", "Masaje terapéutico"],
-      notes: "Disponible martes y jueves",
+
+      metadata: {},
+
+      created_at: "2026-01-11T09:00:00Z",
+      updated_at: "2026-01-11T09:00:00Z",
     },
   ];
 
@@ -125,82 +111,72 @@ export default function StaffPage() {
           </DropdownMenu>
         </ButtonGroup>
       </div>
+
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
         <Card className="shadow-none">
           <CardHeader>
-            <CardTitle className="text-sm">Total Staff Members</CardTitle>
-            <CardDescription className="text-2xl font-semibold text-foreground">
-              5
+            <CardTitle className="text-sm">Total Staff</CardTitle>
+            <CardDescription className="text-2xl font-semibold">
+              {staff.length}
             </CardDescription>
           </CardHeader>
         </Card>
 
         <Card className="shadow-none">
           <CardHeader>
-            <CardTitle className="text-sm">Active Staff Members</CardTitle>
-            <CardDescription className="text-2xl font-semibold text-foreground">
-              5
+            <CardTitle className="text-sm">Active</CardTitle>
+            <CardDescription className="text-2xl font-semibold">
+              {staff.filter((s) => s.is_active).length}
             </CardDescription>
           </CardHeader>
         </Card>
 
         <Card className="shadow-none">
           <CardHeader>
-            <CardTitle className="text-sm">Inactive Staff Members</CardTitle>
-            <CardDescription className="text-2xl font-semibold text-foreground">
-              0
+            <CardTitle className="text-sm">Providers</CardTitle>
+            <CardDescription className="text-2xl font-semibold">
+              {staff.filter((s) => s.role === "provider").length}
             </CardDescription>
           </CardHeader>
         </Card>
 
         <Card className="shadow-none">
           <CardHeader>
-            <CardTitle className="text-sm">Staff Tags</CardTitle>
-            <CardDescription className="text-2xl font-semibold text-foreground">
-              4
+            <CardTitle className="text-sm">Admins</CardTitle>
+            <CardDescription className="text-2xl font-semibold">
+              {staff.filter((s) => s.role === "admin").length}
             </CardDescription>
           </CardHeader>
         </Card>
       </div>
 
       <div className="grid grid-cols-1 gap-2 md:grid-cols-4">
-        {staffMembers.map((staffMember, key) => (
-          <Card className="shadow-none" key={key}>
+        {staff.map((member) => (
+          <Card key={member.id} className="shadow-none">
             <CardHeader>
-              <div className="flex justify-between items-start">
-                <div className="space-y-1">
-                  <CardTitle className="text-base">
-                    {staffMember.name}
-                  </CardTitle>
-                  <CardDescription>{staffMember.email}</CardDescription>
+              <div className="space-y-1">
+                <CardTitle className="text-base">
+                  {member.first_name} {member.last_name}
+                </CardTitle>
+
+                <CardDescription>
+                  {member.email ?? "No email provided"}
+                </CardDescription>
+
+                <div className="text-xs text-muted-foreground">
+                  Role: {member.role ?? "unspecified"}
                 </div>
-                <div className="space-x-2">
-                  <Badge variant="secondary">{staffMember.phone}</Badge>
-                  <Badge variant="secondary">{staffMember.type}</Badge>
+
+                <div className="text-xs text-muted-foreground">
+                  Timezone: {member.timezone}
                 </div>
               </div>
             </CardHeader>
-            <CardContent>
-              <div className="flex items-center gap-1">
-                {staffMember.roles &&
-                  staffMember.roles.map((role, index) => (
-                    <Badge
-                      variant="secondary"
-                      className="flex items-center gap-1"
-                      key={index}
-                    >
-                      <Globe className="h-4 w-4" />
-                      {role}
-                    </Badge>
-                  ))}
-              </div>
-            </CardContent>
-            <CardFooter className="flex items-center justify-between gap-4 border-t text-muted-foreground">
-              <div className="flex items-center gap-2">
-                <Button variant="secondary" size="icon">
-                  <Settings className="h-4 w-4" />
-                </Button>
-              </div>
+
+            <CardFooter className="flex justify-between border-t">
+              <Badge variant="secondary" className="capitalize">
+                {member.is_active ? "Active" : "Inactive"}
+              </Badge>
 
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
@@ -210,12 +186,12 @@ export default function StaffPage() {
                 </DropdownMenuTrigger>
 
                 <DropdownMenuContent align="end">
-                  <DropdownMenuItem
-                    variant="destructive"
-                    className="flex items-center gap-2"
-                  >
-                    <Trash className="h-4 w-4" />
-                    Delete
+                  <DropdownMenuItem>View profile</DropdownMenuItem>
+                  <DropdownMenuItem>Edit</DropdownMenuItem>
+                  <DropdownMenuItem>Availability</DropdownMenuItem>
+                  <DropdownMenuItem>Assigned services</DropdownMenuItem>
+                  <DropdownMenuItem variant="destructive">
+                    Deactivate
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
