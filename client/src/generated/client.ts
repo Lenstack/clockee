@@ -131,8 +131,10 @@ export namespace agents {
         constructor(baseClient: BaseClient) {
             this.baseClient = baseClient
             this.CreateAgent = this.CreateAgent.bind(this)
+            this.DeleteAgent = this.DeleteAgent.bind(this)
             this.GetAgent = this.GetAgent.bind(this)
             this.GetAgents = this.GetAgents.bind(this)
+            this.UpdateAgent = this.UpdateAgent.bind(this)
             this.UploadAgentKnowledgeBase = this.UploadAgentKnowledgeBase.bind(this)
         }
 
@@ -142,16 +144,28 @@ export namespace agents {
             return await resp.json() as dto.CreateAgentResponse
         }
 
+        public async DeleteAgent(agentId: string): Promise<dto.DeleteAgentResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/agents/${encodeURIComponent(agentId)}`)
+            return await resp.json() as dto.DeleteAgentResponse
+        }
+
         public async GetAgent(agentId: string, params: dto.GetAgentRequest): Promise<dto.GetAgentResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/agents/${encodeURIComponent(agentId)}`)
+            const resp = await this.baseClient.callTypedAPI("GET", `/agents/${encodeURIComponent(agentId)}`)
             return await resp.json() as dto.GetAgentResponse
         }
 
-        public async GetAgents(): Promise<dto.GetAgentsResponse> {
+        public async GetAgents(params: dto.GetAgentsRequest): Promise<dto.GetAgentsResponse> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/agents`)
             return await resp.json() as dto.GetAgentsResponse
+        }
+
+        public async UpdateAgent(agentId: string, params: dto.UpdateAgentRequest): Promise<dto.UpdateAgentResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/agents/${encodeURIComponent(agentId)}`)
+            return await resp.json() as dto.UpdateAgentResponse
         }
 
         public async UploadAgentKnowledgeBase(method: "POST", agentId: string, body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
@@ -1946,6 +1960,11 @@ export namespace dto {
         message: string
     }
 
+    export interface DeleteAgentResponse {
+        code: number
+        message: string
+    }
+
     export interface DeleteAppointmentAttendeeRequest {
     }
 
@@ -2220,6 +2239,9 @@ export namespace dto {
         code: number
         message: string
         agent: entities.Agent
+    }
+
+    export interface GetAgentsRequest {
     }
 
     export interface GetAgentsResponse {
@@ -2926,6 +2948,14 @@ export namespace dto {
     }
 
     export interface SyncIntegrationResponse {
+        code: number
+        message: string
+    }
+
+    export interface UpdateAgentRequest {
+    }
+
+    export interface UpdateAgentResponse {
         code: number
         message: string
     }
