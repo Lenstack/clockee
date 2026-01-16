@@ -195,7 +195,7 @@ export default function PaymentsPage() {
                   <DropdownMenuItem>Invoice</DropdownMenuItem>
 
                   {payment.status === "paid" && (
-                    <DropdownMenuItem className="text-destructive">
+                    <DropdownMenuItem variant="destructive">
                       Refund
                     </DropdownMenuItem>
                   )}
