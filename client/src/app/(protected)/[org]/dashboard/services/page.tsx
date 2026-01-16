@@ -217,7 +217,9 @@ export default function ServicesPage() {
                 <DropdownMenuContent align="end">
                   <DropdownMenuItem>Edit</DropdownMenuItem>
                   <DropdownMenuItem>Duplicate</DropdownMenuItem>
-                  <DropdownMenuItem>Archive</DropdownMenuItem>
+                  <DropdownMenuItem variant="destructive">
+                    Archive
+                  </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
             </CardFooter>
