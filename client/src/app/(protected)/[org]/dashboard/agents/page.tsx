@@ -214,7 +214,7 @@ export default function AgentsPage() {
                   <DropdownMenuItem>Test agent</DropdownMenuItem>
                   <DropdownMenuItem>Logs</DropdownMenuItem>
                   <DropdownMenuItem variant="destructive">
-                    Disable
+                    Delete
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
