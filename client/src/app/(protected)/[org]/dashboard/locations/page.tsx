@@ -21,15 +21,7 @@ import {
   InputGroupAddon,
   InputGroupInput,
 } from "@/components/ui/input-group";
-import {
-  Globe,
-  Map,
-  MapPin,
-  MoreHorizontal,
-  Plus,
-  Search,
-  Trash,
-} from "lucide-react";
+import { Map, MoreHorizontal, Plus, Search } from "lucide-react";
 
 export default function LocationsPage() {
   const locations = [

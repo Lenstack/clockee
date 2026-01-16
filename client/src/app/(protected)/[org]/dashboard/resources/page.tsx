@@ -7,7 +7,6 @@ import {
   CardTitle,
   CardDescription,
   CardFooter,
-  CardContent,
 } from "@/components/ui/card";
 import {
   DropdownMenu,
@@ -22,14 +21,7 @@ import {
   InputGroupAddon,
   InputGroupInput,
 } from "@/components/ui/input-group";
-import {
-  Axe,
-  MoreHorizontal,
-  Plus,
-  Search,
-  Settings,
-  Trash,
-} from "lucide-react";
+import { Axe, MoreHorizontal, Plus, Search } from "lucide-react";
 
 export default function ResourcesPage() {
   const resources = [

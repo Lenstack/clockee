@@ -4,7 +4,6 @@ import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
 import {
   Card,
-  CardContent,
   CardDescription,
   CardFooter,
   CardHeader,
@@ -24,18 +23,7 @@ import {
   InputGroupInput,
 } from "@/components/ui/input-group";
 import { Switch } from "@/components/ui/switch";
-import {
-  Bot,
-  Copy,
-  Globe,
-  MessageCircle,
-  MessageCircleMore,
-  MoreHorizontal,
-  Plus,
-  Search,
-  Settings,
-  Trash,
-} from "lucide-react";
+import { Bot, Copy, MoreHorizontal, Plus, Search } from "lucide-react";
 
 export default function AgentsPage() {
   const agents = [

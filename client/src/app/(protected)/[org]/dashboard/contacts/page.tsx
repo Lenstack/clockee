@@ -7,7 +7,6 @@ import {
   CardTitle,
   CardDescription,
   CardFooter,
-  CardContent,
 } from "@/components/ui/card";
 import {
   DropdownMenu,
@@ -26,14 +25,9 @@ import {
   CloudDownload,
   CloudUpload,
   Contact,
-  Globe,
-  MessageCircle,
   MoreHorizontal,
-  PhoneCall,
   Plus,
   Search,
-  Settings,
-  Trash,
 } from "lucide-react";
 
 export default function ContactsPage() {
