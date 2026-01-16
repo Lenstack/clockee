@@ -28,9 +28,7 @@ import { Bot, Copy, MoreHorizontal, Plus, Search } from "lucide-react";
 
 export default async function AgentsPage() {
   const api = createApi("server");
-  const locationsRes = await api.scheduling.GetAgents({
-    organization_id: "org-1",
-  });
+  const locationsRes = await api.agents.GetAgents();
 
   const agents = [
     {

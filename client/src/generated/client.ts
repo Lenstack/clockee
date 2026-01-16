@@ -715,7 +715,6 @@ export namespace scheduling {
             this.GetStaffs = this.GetStaffs.bind(this)
             this.GetWaitlist = this.GetWaitlist.bind(this)
             this.GetWaitlistEntries = this.GetWaitlistEntries.bind(this)
-            this.GetWaitlists = this.GetWaitlists.bind(this)
             this.GetWebhook = this.GetWebhook.bind(this)
             this.GetWebhooks = this.GetWebhooks.bind(this)
             this.SubmitMeetingPollVote = this.SubmitMeetingPollVote.bind(this)
@@ -1322,12 +1321,6 @@ export namespace scheduling {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/waitlists/${encodeURIComponent(id)}/entries`)
             return await resp.json() as dto.GetWaitlistEntriesResponse
-        }
-
-        public async GetWaitlists(params: dto.GetWaitlistsRequest): Promise<dto.GetWaitlistsResponse> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/waitlists`)
-            return await resp.json() as dto.GetWaitlistsResponse
         }
 
         public async GetWebhook(id: string, params: dto.GetWebhookRequest): Promise<dto.GetWebhookResponse> {
@@ -2688,15 +2681,6 @@ export namespace dto {
         code: number
         message: string
         waitlist: entities.Waitlist
-    }
-
-    export interface GetWaitlistsRequest {
-    }
-
-    export interface GetWaitlistsResponse {
-        code: number
-        message: string
-        waitlists: entities.Waitlist[]
     }
 
     export interface GetWebhookRequest {
