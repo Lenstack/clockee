@@ -7,6 +7,7 @@ import {
   CardTitle,
   CardDescription,
   CardFooter,
+  CardContent,
 } from "@/components/ui/card";
 import {
   DropdownMenu,
@@ -21,7 +22,14 @@ import {
   InputGroupAddon,
   InputGroupInput,
 } from "@/components/ui/input-group";
-import { Axe, MoreHorizontal, Plus, Search, Trash } from "lucide-react";
+import {
+  Axe,
+  MoreHorizontal,
+  Plus,
+  Search,
+  Settings,
+  Trash,
+} from "lucide-react";
 
 export default function ResourcesPage() {
   const resources = [
@@ -128,7 +136,6 @@ export default function ResourcesPage() {
             <CardHeader>
               <div className="space-y-1">
                 <CardTitle className="text-base">{resource.name}</CardTitle>
-
                 <CardDescription>{resource.location}</CardDescription>
 
                 {resource.capacity && (
@@ -138,9 +145,8 @@ export default function ResourcesPage() {
                 )}
               </div>
             </CardHeader>
-
-            <CardFooter className="flex justify-between border-t">
-              <div className="flex items-center gap-2 text-muted-foreground">
+            <CardContent>
+              <div className="flex items-center gap-1">
                 <Badge variant="secondary" className="text-xs capitalize">
                   {resource.type}
                 </Badge>
@@ -150,6 +156,13 @@ export default function ResourcesPage() {
                     Inactivo
                   </Badge>
                 )}
+              </div>
+            </CardContent>
+            <CardFooter className="flex justify-between border-t">
+              <div className="flex items-center gap-2">
+                <Button variant="secondary" size="icon">
+                  <Settings className="h-4 w-4" />
+                </Button>
               </div>
 
               <DropdownMenu>
