@@ -132,7 +132,7 @@ func GetAgents(ctx context.Context, request *dto.GetAgentsRequest) (*dto.GetAgen
 	}, nil
 }
 
-//encore:api auth method=POST path=/agents/:agentId
+//encore:api auth method=GET path=/agents/:agentId
 func GetAgent(ctx context.Context, agentId string, request *dto.GetAgentRequest) (*dto.GetAgentResponse, error) {
 	userID, ok := auth.UserID()
 	if !ok || userID == "" {
@@ -156,7 +156,7 @@ func CreateAgent(ctx context.Context, request *dto.CreateAgentRequest) (*dto.Cre
 	}, nil
 }
 
-//encore:api auth method=POST path=/agents/:agentId
+//encore:api auth method=PUT path=/agents/:agentId
 func UpdateAgent(ctx context.Context, agentId string, request *dto.UpdateAgentRequest) (*dto.UpdateAgentResponse, error) {
 	userID, ok := auth.UserID()
 	if !ok || userID == "" {
@@ -168,7 +168,7 @@ func UpdateAgent(ctx context.Context, agentId string, request *dto.UpdateAgentRe
 	}, nil
 }
 
-//encore:api auth method=POST path=/agents/:agentId
+//encore:api auth method=DELETE path=/agents/:agentId
 func DeleteAgent(ctx context.Context, agentId string) (*dto.DeleteAgentResponse, error) {
 	userID, ok := auth.UserID()
 	if !ok || userID == "" {
