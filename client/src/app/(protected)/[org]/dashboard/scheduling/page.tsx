@@ -187,7 +187,7 @@ export default function SchedulingPage() {
         </Card>
       </div>
 
-      <div className="grid grid-cols-1 gap-2 md:grid-cols-3">
+      <div className="grid grid-cols-1 gap-2 md:grid-cols-4">
         {appointments.map((appointment) => (
           <Card key={appointment.id} className="shadow-none">
             <CardHeader>
