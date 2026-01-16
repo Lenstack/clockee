@@ -34,28 +34,57 @@ import {
 export default function ResourcesPage() {
   const resources = [
     {
-      id: "res_1",
-      name: "Sala de Reuniones A",
+      id: "res-1",
+      organization_id: "org-1",
+
+      name: "Consultation Room A",
+      description: "Private room for in-person consultations",
+
       type: "room",
-      capacity: 8,
-      location: "Consultorio Chapinero",
+      quantity: 1,
+
       is_active: true,
+      location_id: "loc-1",
+
+      metadata: {},
+
+      created_at: "2026-01-10T12:00:00Z",
+      updated_at: "2026-01-10T12:00:00Z",
     },
     {
-      id: "res_2",
-      name: "Equipo de Ultrasonido",
+      id: "res-2",
+      organization_id: "org-1",
+
+      name: "Therapy Bed",
+      description: "Massage / therapy bed",
+
       type: "equipment",
-      capacity: 1,
-      location: "Sucursal El Poblado",
+      quantity: 3,
+
       is_active: true,
+      location_id: "loc-1",
+
+      metadata: {},
+
+      created_at: "2026-01-11T09:00:00Z",
+      updated_at: "2026-01-11T09:00:00Z",
     },
     {
-      id: "res_3",
-      name: "Vehículo Servicio Técnico",
-      type: "vehicle",
-      capacity: 2,
-      location: "Bogotá",
-      is_active: false,
+      id: "res-3",
+      organization_id: "org-1",
+
+      name: "Zoom License",
+      description: "Virtual meeting license",
+
+      type: "license",
+      quantity: 10,
+
+      is_active: true,
+
+      metadata: {},
+
+      created_at: "2026-01-12T08:00:00Z",
+      updated_at: "2026-01-12T08:00:00Z",
     },
   ];
 
@@ -88,11 +117,12 @@ export default function ResourcesPage() {
           </DropdownMenu>
         </ButtonGroup>
       </div>
+
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
         <Card className="shadow-none">
           <CardHeader>
-            <CardTitle className="text-sm">Recursos</CardTitle>
-            <CardDescription className="text-2xl font-semibold text-foreground">
+            <CardTitle className="text-sm">Total Resources</CardTitle>
+            <CardDescription className="text-2xl font-semibold">
               {resources.length}
             </CardDescription>
           </CardHeader>
@@ -100,8 +130,8 @@ export default function ResourcesPage() {
 
         <Card className="shadow-none">
           <CardHeader>
-            <CardTitle className="text-sm">Activos</CardTitle>
-            <CardDescription className="text-2xl font-semibold text-foreground">
+            <CardTitle className="text-sm">Active</CardTitle>
+            <CardDescription className="text-2xl font-semibold">
               {resources.filter((r) => r.is_active).length}
             </CardDescription>
           </CardHeader>
@@ -109,8 +139,8 @@ export default function ResourcesPage() {
 
         <Card className="shadow-none">
           <CardHeader>
-            <CardTitle className="text-sm">Salas</CardTitle>
-            <CardDescription className="text-2xl font-semibold text-foreground">
+            <CardTitle className="text-sm">Rooms</CardTitle>
+            <CardDescription className="text-2xl font-semibold">
               {resources.filter((r) => r.type === "room").length}
             </CardDescription>
           </CardHeader>
@@ -118,41 +148,42 @@ export default function ResourcesPage() {
 
         <Card className="shadow-none">
           <CardHeader>
-            <CardTitle className="text-sm">Equipos / Vehículos</CardTitle>
-            <CardDescription className="text-2xl font-semibold text-foreground">
-              {
-                resources.filter((r) =>
-                  ["equipment", "vehicle"].includes(r.type),
-                ).length
-              }
+            <CardTitle className="text-sm">Total Capacity</CardTitle>
+            <CardDescription className="text-2xl font-semibold">
+              {resources.reduce((acc, r) => acc + r.quantity, 0)}
             </CardDescription>
           </CardHeader>
         </Card>
       </div>
 
-      <div className="grid grid-cols-1 gap-2 md:grid-cols-4">
+      <div className="grid grid-cols-1 gap-2 md:grid-cols-3">
         {resources.map((resource) => (
           <Card key={resource.id} className="shadow-none">
             <CardHeader>
               <div className="space-y-1">
                 <CardTitle className="text-base">{resource.name}</CardTitle>
-                <CardDescription>{resource.location}</CardDescription>
+
+                <CardDescription>{resource.description}</CardDescription>
+
+                <div className="text-xs text-muted-foreground">
+                  Type: {resource.type ?? "unspecified"}
+                </div>
+
+                <div className="text-xs text-muted-foreground">
+                  Capacity: {resource.quantity}
+                </div>
               </div>
             </CardHeader>
-            <CardContent>
-              <div className="flex items-center gap-1">
-                {resource.capacity && (
-                  <div className="text-xs text-muted-foreground">
-                    Capacidad: {resource.capacity}
-                  </div>
-                )}
-              </div>
-            </CardContent>
+
             <CardFooter className="flex justify-between border-t">
               <div className="flex items-center gap-2">
-                <Button variant="secondary" size="icon">
-                  <Settings className="h-4 w-4" />
-                </Button>
+                <Badge variant="secondary" className="capitalize">
+                  {resource.is_active ? "Active" : "Inactive"}
+                </Badge>
+
+                {resource.location_id && (
+                  <Badge variant="outline">Location</Badge>
+                )}
               </div>
 
               <DropdownMenu>
@@ -163,12 +194,10 @@ export default function ResourcesPage() {
                 </DropdownMenuTrigger>
 
                 <DropdownMenuContent align="end">
-                  <DropdownMenuItem
-                    variant="destructive"
-                    className="flex items-center gap-2"
-                  >
-                    <Trash className="h-4 w-4" />
-                    Delete
+                  <DropdownMenuItem>Edit</DropdownMenuItem>
+                  <DropdownMenuItem>Duplicate</DropdownMenuItem>
+                  <DropdownMenuItem variant="destructive">
+                    Archive
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
