@@ -116,15 +116,31 @@ var _ = pubsub.NewSubscription(shared.AgentKnowledgeEventManager, "agent-knowled
 })
 
 //encore:api auth method=GET path=/agents
-func GetAgents(ctx context.Context) (*dto.GetAgentsResponse, error) {
+func GetAgents(ctx context.Context, request *dto.GetAgentsRequest) (*dto.GetAgentsResponse, error) {
 	userID, ok := auth.UserID()
 	if !ok || userID == "" {
 		return nil, errors.New("unauthorized")
 	}
+
+	request.Normalize()
+
 	return &dto.GetAgentsResponse{
+		Code:         200,
+		Message:      "agents retrieved successfully",
+		Agents:       []*entities.Agent{},
+		PageResponse: request.BuildResponse(100),
+	}, nil
+}
+
+//encore:api auth method=POST path=/agents/:agentId
+func GetAgent(ctx context.Context, agentId string, request *dto.GetAgentRequest) (*dto.GetAgentResponse, error) {
+	userID, ok := auth.UserID()
+	if !ok || userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+	return &dto.GetAgentResponse{
 		Code:    200,
-		Message: "agents retrieved successfully",
-		Agents:  []*entities.Agent{},
+		Message: "agent retrieved successfully",
 	}, nil
 }
 
@@ -141,14 +157,26 @@ func CreateAgent(ctx context.Context, request *dto.CreateAgentRequest) (*dto.Cre
 }
 
 //encore:api auth method=POST path=/agents/:agentId
-func GetAgent(ctx context.Context, agentId string, request *dto.GetAgentRequest) (*dto.GetAgentResponse, error) {
+func UpdateAgent(ctx context.Context, agentId string, request *dto.UpdateAgentRequest) (*dto.UpdateAgentResponse, error) {
 	userID, ok := auth.UserID()
 	if !ok || userID == "" {
 		return nil, errors.New("unauthorized")
 	}
-	return &dto.GetAgentResponse{
+	return &dto.UpdateAgentResponse{
 		Code:    200,
-		Message: "agent retrieved successfully",
+		Message: "agent updated successfully",
+	}, nil
+}
+
+//encore:api auth method=POST path=/agents/:agentId
+func DeleteAgent(ctx context.Context, agentId string) (*dto.DeleteAgentResponse, error) {
+	userID, ok := auth.UserID()
+	if !ok || userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+	return &dto.DeleteAgentResponse{
+		Code:    200,
+		Message: "agent deleted successfully",
 	}, nil
 }
 
