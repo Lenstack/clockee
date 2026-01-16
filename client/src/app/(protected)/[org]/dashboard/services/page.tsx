@@ -30,6 +30,7 @@ import {
   Plus,
   Repeat,
   Search,
+  Settings,
   Trash,
 } from "lucide-react";
 
@@ -117,7 +118,7 @@ export default function ServicesPage() {
         </ButtonGroup>
       </div>
 
-      <div className="grid grid-cols-1 gap-2 md:grid-cols-3">
+      <div className="grid grid-cols-1 gap-2 md:grid-cols-4">
         {services.map((service) => (
           <Card key={service.id} className="shadow-none">
             <CardHeader>
@@ -127,14 +128,20 @@ export default function ServicesPage() {
             <CardContent>
               <div className="flex items-center gap-1"></div>
             </CardContent>
-            <CardFooter className="flex justify-end gap-2 text-muted-foreground">
-              <Button variant="secondary" size="icon">
-                {service.type === "subscription" ? (
-                  <CalendarSync className="h-4 w-4" />
-                ) : (
-                  <Clock className="h-4 w-4" />
-                )}
-              </Button>
+            <CardFooter className="flex items-center justify-between gap-4 border-t text-muted-foreground">
+              <div className="flex items-center gap-2">
+                <Button variant="secondary" size="icon">
+                  <Settings className="h-4 w-4" />
+                </Button>
+                <Button variant="secondary" size="icon">
+                  {service.type === "subscription" ? (
+                    <CalendarSync className="h-4 w-4" />
+                  ) : (
+                    <Clock className="h-4 w-4" />
+                  )}
+                </Button>
+              </div>
+
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button variant="secondary" size="icon">
