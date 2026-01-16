@@ -14,22 +14,18 @@ import {
   DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
 import {
-  Globe,
   Link2,
   MessageCircle,
   MoreHorizontal,
   Plus,
   Search,
-  Settings,
   Star,
-  Trash,
 } from "lucide-react";
 import {
   Card,
   CardHeader,
   CardTitle,
   CardDescription,
-  CardContent,
   CardFooter,
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -37,96 +33,55 @@ import { Badge } from "@/components/ui/badge";
 export default function ReviewsPage() {
   const reviews = [
     {
-      id: 1,
-      customer: "Juan Pérez",
+      id: "rev-1",
+      appointment_id: "app-1",
+      customer_name: "John Doe",
+      service_name: "Haircut",
+      staff_name: "Jane Smith",
+
       rating: 5,
-      title: "Excelente servicio",
-      comment:
-        "Muy puntual y profesional. El mejor corte que he tenido en años.",
-      date: "12 ene. 2026",
-      verified: true,
+      title: "Excellent service",
+      comment: "Very professional and friendly. Highly recommended.",
+
+      is_active: true,
       is_public: true,
-      response:
-        "¡Gracias Juan! Nos encanta saber que quedaste tan satisfecho. ¡Te esperamos pronto!",
+      responded: true,
+
+      created_at: "2026-01-10T10:30:00Z",
     },
     {
-      id: 2,
-      customer: "Ana López",
+      id: "rev-2",
+      appointment_id: "app-2",
+      customer_name: "Maria Lopez",
+      service_name: "Massage Therapy",
+      staff_name: "Carlos Ruiz",
+
       rating: 4,
-      title: "Buena experiencia",
-      comment: "Todo bien organizado, solo un pequeño retraso de 5 minutos.",
-      date: "10 ene. 2026",
-      verified: true,
+      title: "Great experience",
+      comment: "Relaxing session, will book again.",
+
+      is_active: true,
       is_public: true,
-      response: null,
+      responded: false,
+
+      created_at: "2026-01-11T14:00:00Z",
     },
     {
-      id: 3,
-      customer: "Pedro García",
-      rating: 5,
-      title: "",
-      comment: "Increíble atención y resultados perfectos. 100% recomendado.",
-      date: "9 ene. 2026",
-      verified: false,
-      is_public: true,
-      response: "¡Gracias Pedro por tus palabras! Es un placer atenderte.",
-    },
-    {
-      id: 4,
-      customer: "María Rodríguez",
-      rating: 3,
-      title: "Puede mejorar",
-      comment:
-        "El personal fue amable, pero el resultado no fue lo que esperaba.",
-      date: "7 ene. 2026",
-      verified: true,
+      id: "rev-3",
+      appointment_id: "app-3",
+      customer_name: "Alex Kim",
+      service_name: "Consultation",
+      staff_name: "Laura Chen",
+
+      rating: 2,
+      title: "Could be better",
+      comment: "The appointment started late.",
+
+      is_active: false,
       is_public: false,
-      response:
-        "Hola María, lamentamos que no haya sido la experiencia esperada. Nos gustaría contactarte para entender mejor y mejorar.",
-    },
-    {
-      id: 5,
-      customer: "Luis Hernández",
-      rating: 5,
-      title: "Perfecto como siempre",
-      comment: "Llevo años viniendo y nunca decepcionan.",
-      date: "5 ene. 2026",
-      verified: true,
-      is_public: true,
-      response: null,
-    },
-    {
-      id: 6,
-      customer: "Sofía Martínez",
-      rating: 5,
-      title: "Recomendado",
-      comment: "Ambiente agradable y excelente atención.",
-      date: "4 ene. 2026",
-      verified: true,
-      is_public: true,
-      response: "¡Gracias Sofía! Nos alegra mucho tu comentario.",
-    },
-    {
-      id: 7,
-      customer: "Carlos Ramírez",
-      rating: 4,
-      title: "Muy bueno",
-      comment: "Buen servicio, aunque el precio es un poco alto.",
-      date: "2 ene. 2026",
-      verified: false,
-      is_public: true,
-      response: null,
-    },
-    {
-      id: 8,
-      customer: "Laura Gómez",
-      rating: 5,
-      title: "¡Increíble!",
-      comment: "El estilista entendió exactamente lo que quería.",
-      date: "1 ene. 2026",
-      verified: true,
-      is_public: true,
-      response: "¡Gracias Laura! Ese es nuestro objetivo siempre.",
+      responded: false,
+
+      created_at: "2026-01-12T09:15:00Z",
     },
   ];
 
@@ -163,74 +118,82 @@ export default function ReviewsPage() {
           </DropdownMenu>
         </ButtonGroup>
       </div>
+
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
         <Card className="shadow-none">
           <CardHeader>
             <CardTitle className="text-sm">Total Reviews</CardTitle>
-            <CardDescription className="text-2xl font-semibold text-foreground">
-              5
+            <CardDescription className="text-2xl font-semibold">
+              {reviews.length}
             </CardDescription>
           </CardHeader>
         </Card>
+
         <Card className="shadow-none">
           <CardHeader>
-            <CardTitle className="text-sm">Ranting Average</CardTitle>
-            <div className="flex flex-col md:flex-row justify-between gap-2">
-              <CardDescription className="text-2xl font-semibold text-foreground">
-                4 / 5
-              </CardDescription>
-              <RatingStars rating={4} size="default" />
-            </div>
-          </CardHeader>
-        </Card>
-        <Card className="shadow-none">
-          <CardHeader>
-            <CardTitle className="text-sm">Review Verified</CardTitle>
-            <CardDescription className="text-2xl font-semibold text-foreground">
-              0
+            <CardTitle className="text-sm">Active</CardTitle>
+            <CardDescription className="text-2xl font-semibold">
+              {reviews.filter((r) => r.is_active).length}
             </CardDescription>
           </CardHeader>
         </Card>
+
         <Card className="shadow-none">
           <CardHeader>
-            <CardTitle className="text-sm">Review Responded</CardTitle>
-            <CardDescription className="text-2xl font-semibold text-foreground">
-              4
+            <CardTitle className="text-sm">Public</CardTitle>
+            <CardDescription className="text-2xl font-semibold">
+              {reviews.filter((r) => r.is_public).length}
+            </CardDescription>
+          </CardHeader>
+        </Card>
+
+        <Card className="shadow-none">
+          <CardHeader>
+            <CardTitle className="text-sm">Pending Replies</CardTitle>
+            <CardDescription className="text-2xl font-semibold">
+              {reviews.filter((r) => !r.responded).length}
             </CardDescription>
           </CardHeader>
         </Card>
       </div>
-      <div className="grid grid-cols-1 gap-2 md:grid-cols-4">
-        {reviews.map((review, key) => (
-          <Card className="shadow-none" key={key}>
-            <CardHeader>
-              <div className="flex justify-between items-start gap-2">
-                <div className="space-y-1">
-                  <CardTitle className="text-base">{review.customer}</CardTitle>
-                  <CardDescription>{review.date}</CardDescription>
+
+      <div className="grid grid-cols-1 gap-2 md:grid-cols-3">
+        {reviews.map((review) => (
+          <Card key={review.id} className={"shadow-none"}>
+            <CardHeader className="flex flex-row items-start justify-between space-y-0">
+              <div className="space-y-4">
+                <CardTitle className="text-base flex items-center gap-1">
+                  {Array.from({ length: review.rating }).map((_, i) => (
+                    <Star key={i} className="h-4 w-4 fill-current" />
+                  ))}
+                </CardTitle>
+
+                <CardTitle className="text-base">{review.title}</CardTitle>
+                <CardDescription>{review.responded}</CardDescription>
+
+                <div className="text-sm text-muted-foreground line-clamp-2">
+                  {review.comment}
                 </div>
-                <RatingStars rating={review.rating} />
+
+                <div className="text-xs text-muted-foreground">
+                  {review.customer_name} · {review.service_name}
+                </div>
+
+                <div className="text-xs text-muted-foreground">
+                  Staff: {review.staff_name}
+                </div>
               </div>
             </CardHeader>
 
-            <CardContent className="h-24 flex flex-col justify-between gap-4">
-              <CardDescription className="text-sm leading-relaxed line-clamp-2">
-                {review.comment}
-              </CardDescription>
-
-              <div className="flex flex-wrap gap-2">
-                <Badge variant="secondary" className="flex items-center gap-1">
-                  <Globe className="h-4 w-4" />
-                  Responded
-                </Badge>
-              </div>
-            </CardContent>
-
-            <CardFooter className="flex items-center justify-between gap-4 border-t text-muted-foreground">
+            <CardFooter className="flex justify-between border-t">
               <div className="flex items-center gap-2">
-                <Button variant="secondary" size="icon">
-                  <Settings className="h-4 w-4" />
-                </Button>
+                <Badge variant="secondary">
+                  {review.is_public ? "Public" : "Private"}
+                </Badge>
+
+                {!review.responded && (
+                  <Badge variant="outline">Pending reply</Badge>
+                )}
               </div>
 
               <DropdownMenu>
@@ -241,11 +204,12 @@ export default function ReviewsPage() {
                 </DropdownMenuTrigger>
 
                 <DropdownMenuContent align="end">
-                  <DropdownMenuItem
-                    variant="destructive"
-                    className="flex items-center gap-2"
-                  >
-                    <Trash className="h-4 w-4" />
+                  <DropdownMenuItem>View</DropdownMenuItem>
+                  <DropdownMenuItem>Reply</DropdownMenuItem>
+                  <DropdownMenuItem>
+                    {review.is_public ? "Make private" : "Make public"}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem variant="destructive">
                     Delete
                   </DropdownMenuItem>
                 </DropdownMenuContent>
@@ -257,25 +221,3 @@ export default function ReviewsPage() {
     </div>
   );
 }
-
-const RatingStars = ({
-  rating,
-  size = "small",
-}: {
-  rating: number;
-  size?: "default" | "small";
-}) => {
-  const starSize = size === "small" ? "w-4 h-4" : "w-5 h-5";
-  return (
-    <div className="flex items-center gap-0.5">
-      {[1, 2, 3, 4, 5].map((star) => (
-        <Star
-          key={star}
-          className={`${starSize} ${
-            star <= rating ? "text-yellow-400 fill-yellow-400" : "text-gray-300"
-          }`}
-        />
-      ))}
-    </div>
-  );
-};
