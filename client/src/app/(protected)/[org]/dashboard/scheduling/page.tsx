@@ -22,7 +22,6 @@ import {
   InputGroupInput,
 } from "@/components/ui/input-group";
 import {
-  CalendarClock,
   CalendarPlus,
   ListChecks,
   MoreHorizontal,
@@ -30,10 +29,8 @@ import {
   Plus,
   RefreshCw,
   Search,
-  Shuffle,
   User,
   Users,
-  UsersRound,
 } from "lucide-react";
 
 export default function SchedulingPage() {
