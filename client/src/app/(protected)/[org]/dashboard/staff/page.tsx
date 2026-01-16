@@ -6,7 +6,6 @@ import {
   CardHeader,
   CardTitle,
   CardDescription,
-  CardContent,
   CardFooter,
 } from "@/components/ui/card";
 import {
@@ -22,16 +21,7 @@ import {
   InputGroupAddon,
   InputGroupInput,
 } from "@/components/ui/input-group";
-import {
-  Contact,
-  Globe,
-  MoreHorizontal,
-  Plus,
-  Search,
-  Settings,
-  Trash,
-  UserCheck,
-} from "lucide-react";
+import { Contact, MoreHorizontal, Plus, Search, UserCheck } from "lucide-react";
 
 export default function StaffPage() {
   const staff = [
