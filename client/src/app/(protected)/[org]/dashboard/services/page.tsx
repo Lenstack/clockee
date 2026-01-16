@@ -81,7 +81,7 @@ export default function ServicesPage() {
   ];
 
   return (
-    <div className="p-4 space-y-8">
+    <div className="p-4 space-y-4">
       <div className="flex justify-between items-center gap-4">
         <InputGroup>
           <InputGroupInput placeholder="Search service..." />
@@ -117,6 +117,43 @@ export default function ServicesPage() {
           </DropdownMenu>
         </ButtonGroup>
       </div>
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+        <Card className="shadow-none">
+          <CardHeader>
+            <CardTitle className="text-sm">Total Services</CardTitle>
+            <CardDescription className="text-2xl font-semibold text-foreground">
+              5
+            </CardDescription>
+          </CardHeader>
+        </Card>
+
+        <Card className="shadow-none">
+          <CardHeader>
+            <CardTitle className="text-sm">Active Services</CardTitle>
+            <CardDescription className="text-2xl font-semibold text-foreground">
+              5
+            </CardDescription>
+          </CardHeader>
+        </Card>
+
+        <Card className="shadow-none">
+          <CardHeader>
+            <CardTitle className="text-sm">Inactive Services</CardTitle>
+            <CardDescription className="text-2xl font-semibold text-foreground">
+              0
+            </CardDescription>
+          </CardHeader>
+        </Card>
+
+        <Card className="shadow-none">
+          <CardHeader>
+            <CardTitle className="text-sm">Pending Services</CardTitle>
+            <CardDescription className="text-2xl font-semibold text-foreground">
+              4
+            </CardDescription>
+          </CardHeader>
+        </Card>
+      </div>
 
       <div className="grid grid-cols-1 gap-2 md:grid-cols-4">
         {services.map((service) => (
@@ -131,14 +168,14 @@ export default function ServicesPage() {
             <CardFooter className="flex items-center justify-between gap-4 border-t text-muted-foreground">
               <div className="flex items-center gap-2">
                 <Button variant="secondary" size="icon">
-                  <Settings className="h-4 w-4" />
-                </Button>
-                <Button variant="secondary" size="icon">
                   {service.type === "subscription" ? (
-                    <CalendarSync className="h-4 w-4" />
+                    <Repeat className="h-4 w-4" />
                   ) : (
                     <Clock className="h-4 w-4" />
                   )}
+                </Button>
+                <Button variant="secondary" size="icon">
+                  <Settings className="h-4 w-4" />
                 </Button>
               </div>
 
