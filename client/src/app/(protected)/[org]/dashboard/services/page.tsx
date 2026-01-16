@@ -1,3 +1,4 @@
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
 import {
@@ -163,7 +164,9 @@ export default function ServicesPage() {
               <CardDescription>{service.description}</CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="flex items-center gap-1"></div>
+              <div className="flex items-center gap-1">
+                <Badge variant="secondary">{service.type}</Badge>
+              </div>
             </CardContent>
             <CardFooter className="flex items-center justify-between gap-4 border-t text-muted-foreground">
               <div className="flex items-center gap-2">
