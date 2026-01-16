@@ -24,7 +24,7 @@ import { Banknote, CreditCard, Landmark, Plus, Search } from "lucide-react";
 
 export default function PaymentsPage() {
   return (
-    <div className="p-4 space-y-8">
+    <div className="p-4 space-y-4">
       <div className="flex justify-between items-center gap-4">
         <InputGroup>
           <InputGroupInput placeholder="Search payment..." />
@@ -60,6 +60,45 @@ export default function PaymentsPage() {
           </DropdownMenu>
         </ButtonGroup>
       </div>
+
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+        <Card className="shadow-none">
+          <CardHeader>
+            <CardTitle className="text-sm">Total Payments</CardTitle>
+            <CardDescription className="text-2xl font-semibold text-foreground">
+              5
+            </CardDescription>
+          </CardHeader>
+        </Card>
+
+        <Card className="shadow-none">
+          <CardHeader>
+            <CardTitle className="text-sm">Cash</CardTitle>
+            <CardDescription className="text-2xl font-semibold text-foreground">
+              5
+            </CardDescription>
+          </CardHeader>
+        </Card>
+
+        <Card className="shadow-none">
+          <CardHeader>
+            <CardTitle className="text-sm">Card Debit / Credit</CardTitle>
+            <CardDescription className="text-2xl font-semibold text-foreground">
+              5
+            </CardDescription>
+          </CardHeader>
+        </Card>
+
+        <Card className="shadow-none">
+          <CardHeader>
+            <CardTitle className="text-sm">Link</CardTitle>
+            <CardDescription className="text-2xl font-semibold text-foreground">
+              0
+            </CardDescription>
+          </CardHeader>
+        </Card>
+      </div>
+
       <div className="grid grid-cols-1 gap-2 md:grid-cols-3">
         <Card className="shadow-none">
           <CardHeader>
