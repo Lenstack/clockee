@@ -6,6 +6,7 @@ import {
   CardTitle,
   CardDescription,
   CardFooter,
+  CardContent,
 } from "@/components/ui/card";
 import {
   DropdownMenu,
@@ -123,6 +124,9 @@ export default function ServicesPage() {
               <CardTitle>{service.name}</CardTitle>
               <CardDescription>{service.description}</CardDescription>
             </CardHeader>
+            <CardContent>
+              <div className="flex items-center gap-1"></div>
+            </CardContent>
             <CardFooter className="flex justify-end gap-2 text-muted-foreground">
               <Button variant="secondary" size="icon">
                 {service.type === "subscription" ? (
