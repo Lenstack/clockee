@@ -39,104 +39,41 @@ import {
 export default function ContactsPage() {
   const contacts = [
     {
-      id: 1,
-      name: "Juan Pérez",
-      phone: "+57 321 010 1010",
-      email: "juan.perez@example.com",
-      address: "Calle 123",
-      website: "https://juanperez.com",
-      notes: "Juan es un ingeniero de software",
-      channels: ["WhatsApp", "Telegram"],
+      id: "c-1",
+      organization_id: "org-1",
+
+      first_name: "Juan",
+      last_name: "Pérez",
+
+      email: "juan@example.com",
+      phone: "+52 55 1234 5678",
+
+      timezone: "America/Mexico_City",
+
+      is_active: true,
+
+      metadata: {},
+
+      created_at: "2026-01-10T12:00:00Z",
+      updated_at: "2026-01-10T12:00:00Z",
     },
     {
-      id: 2,
-      name: "Ana López",
-      phone: "+57 321 010 1011",
-      email: "ana.lopez@example.com",
-      address: "Calle 456",
-      website: "https://analopez.com",
-      notes: "Ana es una diseñadora gráfica",
-      channels: ["WhatsApp", "Telegram"],
-    },
-    {
-      id: 3,
-      name: "Pedro García",
-      phone: "+57 321 010 1012",
-      email: "pedro.garcia@example.com",
-      address: "Calle 789",
-      website: "https://pedrogarcia.com",
-      notes: "Pedro es un arquitecto",
-      channels: ["WhatsApp", "Telegram"],
-    },
-    {
-      id: 4,
-      name: "María Rodríguez",
-      phone: "+57 321 010 1013",
-      email: "maria.rodriguez@example.com",
-      address: "Calle 101",
-      website: "https://mariarodriguez.com",
-      notes: "María es una abogada",
-      channels: ["WhatsApp", "Telegram"],
-    },
-    {
-      id: 5,
-      name: "Luisa Pérez",
-      phone: "+57 321 010 1014",
-      email: "luisa.perez@example.com",
-      address: "Calle 202",
-      website: "https://luisaperez.com",
-      notes: "Luisa es un ingeniero",
-      channels: ["WhatsApp", "Telegram"],
-    },
-    {
-      id: 6,
-      name: "Ana López",
-      phone: "+57 321 010 1015",
-      email: "ana.lopez@example.com",
-      address: "Calle 303",
-      website: "https://analopez.com",
-      notes: "Ana es una diseñadora",
-      channels: ["WhatsApp", "Telegram"],
-    },
-    {
-      id: 7,
-      name: "Juan Pérez",
-      phone: "+57 321 010 1016",
-      email: "juan.perez@example.com",
-      address: "Calle 404",
-      website: "https://juanperez.com",
-      notes: "Juan es un programador",
-      channels: ["WhatsApp", "Telegram"],
-    },
-    {
-      id: 8,
-      name: "Pedro López",
-      phone: "+57 321 010 1017",
-      email: "pedro.lopez@example.com",
-      address: "Calle 505",
-      website: "https://pedrolopez.com",
-      notes: "Pedro es un arquitecto",
-      channels: ["WhatsApp", "Telegram"],
-    },
-    {
-      id: 9,
-      name: "María Rodríguez",
-      phone: "+57 321 010 1018",
-      email: "maria.rodriguez@example.com",
-      address: "Calle 606",
-      website: "https://mariarodriguez.com",
-      notes: "María es una escritora",
-      channels: ["WhatsApp", "Telegram"],
-    },
-    {
-      id: 10,
-      name: "Luisa García",
-      phone: "+57 321 010 1019",
-      email: "luisa.garcia@example.com",
-      address: "Calle 707",
-      website: "https://luisagarcia.com",
-      notes: "Luisa es una diseñadora",
-      channels: ["WhatsApp", "Telegram"],
+      id: "c-2",
+      organization_id: "org-1",
+
+      first_name: "Ana",
+      last_name: "López",
+
+      email: "ana@example.com",
+
+      timezone: "America/Mexico_City",
+
+      is_active: true,
+
+      metadata: {},
+
+      created_at: "2026-01-12T09:00:00Z",
+      updated_at: "2026-01-12T09:00:00Z",
     },
   ];
 
@@ -177,83 +114,74 @@ export default function ContactsPage() {
           </DropdownMenu>
         </ButtonGroup>
       </div>
+
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
         <Card className="shadow-none">
           <CardHeader>
-            <CardTitle className="text-sm">Total de contactos</CardTitle>
-            <CardDescription className="text-2xl font-semibold text-foreground">
-              5
+            <CardTitle className="text-sm">Total Contacts</CardTitle>
+            <CardDescription className="text-2xl font-semibold">
+              {contacts.length}
             </CardDescription>
           </CardHeader>
         </Card>
 
         <Card className="shadow-none">
           <CardHeader>
-            <CardTitle className="text-sm">Contactos activos</CardTitle>
-            <CardDescription className="text-2xl font-semibold text-foreground">
-              5
+            <CardTitle className="text-sm">Active</CardTitle>
+            <CardDescription className="text-2xl font-semibold">
+              {contacts.filter((c) => c.is_active).length}
             </CardDescription>
           </CardHeader>
         </Card>
 
         <Card className="shadow-none">
           <CardHeader>
-            <CardTitle className="text-sm">Contactos inactivos</CardTitle>
-            <CardDescription className="text-2xl font-semibold text-foreground">
-              0
+            <CardTitle className="text-sm">With Email</CardTitle>
+            <CardDescription className="text-2xl font-semibold">
+              {contacts.filter((c) => c.email).length}
             </CardDescription>
           </CardHeader>
         </Card>
 
         <Card className="shadow-none">
           <CardHeader>
-            <CardTitle className="text-sm">Etiquetas</CardTitle>
-            <CardDescription className="text-2xl font-semibold text-foreground">
-              4
+            <CardTitle className="text-sm">With Phone</CardTitle>
+            <CardDescription className="text-2xl font-semibold">
+              {contacts.filter((c) => c.phone).length}
             </CardDescription>
           </CardHeader>
         </Card>
       </div>
 
-      <div className="grid grid-cols-1 gap-2 md:grid-cols-4">
-        {contacts.map((contact, key) => (
-          <Card className="shadow-none" key={key}>
+      <div className="grid grid-cols-1 gap-2 md:grid-cols-3">
+        {contacts.map((contact) => (
+          <Card key={contact.id} className="shadow-none">
             <CardHeader>
-              <div className="flex justify-between items-start">
-                <div>
-                  <CardTitle className="text-base">{contact.name}</CardTitle>
-                  <CardDescription>{contact.notes}</CardDescription>
+              <div className="space-y-1">
+                <CardTitle className="text-base">
+                  {contact.first_name} {contact.last_name}
+                </CardTitle>
+
+                <CardDescription>
+                  {contact.email ?? "No email provided"}
+                </CardDescription>
+
+                <div className="text-xs text-muted-foreground">
+                  Phone: {contact.phone ?? "—"}
                 </div>
-                <Badge variant="secondary">{contact.phone}</Badge>
+
+                {contact.timezone && (
+                  <div className="text-xs text-muted-foreground">
+                    Timezone: {contact.timezone}
+                  </div>
+                )}
               </div>
             </CardHeader>
-            <CardContent>
-              <div className="flex items-center gap-1">
-                {contact.channels &&
-                  contact.channels.map((channel, index) => (
-                    <Badge
-                      variant="secondary"
-                      className="flex items-center gap-1"
-                      key={index}
-                    >
-                      <Globe className="h-4 w-4" />
-                      {channel}
-                    </Badge>
-                  ))}
-              </div>
-            </CardContent>
-            <CardFooter className="flex items-center justify-between gap-4 border-t text-muted-foreground">
-              <div className="flex items-center gap-2">
-                <Button variant="secondary" size="icon">
-                  <PhoneCall className="h-4 w-4" />
-                </Button>
-                <Button variant="secondary" size="icon">
-                  <MessageCircle className="h-4 w-4" />
-                </Button>
-                <Button variant="secondary" size="icon">
-                  <Settings className="h-4 w-4" />
-                </Button>
-              </div>
+
+            <CardFooter className="flex justify-between border-t">
+              <Badge variant="secondary">
+                {contact.is_active ? "Active" : "Inactive"}
+              </Badge>
 
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
@@ -263,12 +191,11 @@ export default function ContactsPage() {
                 </DropdownMenuTrigger>
 
                 <DropdownMenuContent align="end">
-                  <DropdownMenuItem
-                    variant="destructive"
-                    className="flex items-center gap-2"
-                  >
-                    <Trash className="h-4 w-4" />
-                    Delete
+                  <DropdownMenuItem>View profile</DropdownMenuItem>
+                  <DropdownMenuItem>Edit</DropdownMenuItem>
+                  <DropdownMenuItem>View appointments</DropdownMenuItem>
+                  <DropdownMenuItem variant="destructive">
+                    Archive
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
