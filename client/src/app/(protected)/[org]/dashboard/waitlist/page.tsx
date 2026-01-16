@@ -6,7 +6,6 @@ import {
   CardHeader,
   CardTitle,
   CardDescription,
-  CardContent,
   CardFooter,
 } from "@/components/ui/card";
 import {
@@ -23,92 +22,57 @@ import {
   InputGroupInput,
 } from "@/components/ui/input-group";
 import {
+  Bell,
   ListCheck,
   MoreHorizontal,
   Plus,
   Search,
-  Settings,
-  Trash,
+  Users,
 } from "lucide-react";
 
 export default function WaitlistPage() {
   const waitlists = [
     {
-      id: "3f1c9b3a-9c6b-4d3e-8c91-1a9f4d3e2a01",
-      priority: 2,
-      notified: false,
-      expires_at: "2026-02-01T23:59:59Z",
-      preferred_date: "2026-01-20",
-      preferred_time_start: "10:00",
-      preferred_time_end: "12:00",
-      notes: "Prefers morning appointments",
+      id: "wl-1",
+      name: "Haircut – Main Branch",
+      service_name: "Haircut",
+      location_name: "Downtown Office",
 
-      customer: {
-        id: "a1b2c3d4-1111-2222-3333-444455556666",
-        name: "María González",
-        email: "maria.gonzalez@email.com",
-      },
+      total_customers: 12,
+      notified_customers: 5,
 
-      service: {
-        id: "srv-001",
-        name: "Haircut & Styling",
-      },
+      is_active: true,
+      auto_fill: true,
 
-      staff: {
-        id: "stf-101",
-        name: "Carlos Pérez",
-      },
+      created_at: "2026-01-10T09:00:00Z",
     },
-
     {
-      id: "8b7d2f5e-2c3a-4e9d-9f61-77a3b2e90002",
-      priority: 0,
-      notified: true,
-      expires_at: "2026-01-18T23:59:59Z",
-      preferred_date: "2026-01-18",
-      preferred_time_start: "15:00",
-      preferred_time_end: "17:00",
-      notes: null,
+      id: "wl-2",
+      name: "Massage Therapy",
+      service_name: "Massage Therapy",
+      location_name: "Wellness Center",
 
-      customer: {
-        id: "b7c8d9e0-aaaa-bbbb-cccc-ddddeeeeffff",
-        name: "Juan Martínez",
-        email: "juan.martinez@email.com",
-      },
+      total_customers: 8,
+      notified_customers: 8,
 
-      service: {
-        id: "srv-002",
-        name: "Dental Cleaning",
-      },
+      is_active: true,
+      auto_fill: false,
 
-      staff: null,
+      created_at: "2026-01-11T11:30:00Z",
     },
-
     {
-      id: "c4d5e6f7-8888-9999-aaaa-bbbbccccdddd",
-      priority: 5,
-      notified: false,
-      expires_at: "2026-01-15T12:00:00Z",
-      preferred_date: null,
-      preferred_time_start: null,
-      preferred_time_end: null,
-      notes: "Urgent request, flexible schedule",
+      id: "wl-3",
+      name: "Consultation – Online",
+      service_name: "Consultation",
+      location_name: "Virtual",
 
-      customer: {
-        id: "c1112222-3333-4444-5555-666677778888",
-        name: "Lucía Fernández",
-        email: "lucia.fernandez@email.com",
-      },
+      total_customers: 3,
+      notified_customers: 0,
 
-      service: {
-        id: "srv-003",
-        name: "Massage Therapy",
-      },
+      is_active: false,
+      auto_fill: false,
 
-      staff: {
-        id: "stf-202",
-        name: "Ana López",
-      },
+      created_at: "2026-01-12T15:45:00Z",
     },
   ];
 
@@ -141,12 +105,13 @@ export default function WaitlistPage() {
           </DropdownMenu>
         </ButtonGroup>
       </div>
+
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
         <Card className="shadow-none">
           <CardHeader>
-            <CardTitle className="text-sm">Total Waitlist</CardTitle>
-            <CardDescription className="text-2xl font-semibold text-foreground">
-              5
+            <CardTitle className="text-sm">Total Waitlists</CardTitle>
+            <CardDescription className="text-2xl font-semibold">
+              {waitlists.length}
             </CardDescription>
           </CardHeader>
         </Card>
@@ -154,26 +119,26 @@ export default function WaitlistPage() {
         <Card className="shadow-none">
           <CardHeader>
             <CardTitle className="text-sm">Active</CardTitle>
-            <CardDescription className="text-2xl font-semibold text-foreground">
-              5
+            <CardDescription className="text-2xl font-semibold">
+              {waitlists.filter((w) => w.is_active).length}
             </CardDescription>
           </CardHeader>
         </Card>
 
         <Card className="shadow-none">
           <CardHeader>
-            <CardTitle className="text-sm">Notified</CardTitle>
-            <CardDescription className="text-2xl font-semibold text-foreground">
-              0
+            <CardTitle className="text-sm">Auto-fill</CardTitle>
+            <CardDescription className="text-2xl font-semibold">
+              {waitlists.filter((w) => w.auto_fill).length}
             </CardDescription>
           </CardHeader>
         </Card>
 
         <Card className="shadow-none">
           <CardHeader>
-            <CardTitle className="text-sm">High Priority</CardTitle>
-            <CardDescription className="text-2xl font-semibold text-foreground">
-              4
+            <CardTitle className="text-sm">Customers Waiting</CardTitle>
+            <CardDescription className="text-2xl font-semibold">
+              {waitlists.reduce((acc, w) => acc + w.total_customers, 0)}
             </CardDescription>
           </CardHeader>
         </Card>
@@ -181,58 +146,33 @@ export default function WaitlistPage() {
 
       <div className="grid grid-cols-1 gap-2 md:grid-cols-4">
         {waitlists.map((waitlist) => (
-          <Card key={waitlist.id} className="shadow-none">
-            <CardHeader>
-              <div className="flex justify-between items-start">
-                <div className="space-y-1">
-                  <CardTitle className="text-base">
-                    {waitlist.customer.name}
-                  </CardTitle>
-                  <CardDescription>{waitlist.service.name}</CardDescription>
+          <Card key={waitlist.id} className={"shadow-none"}>
+            <CardHeader className="flex flex-row items-start justify-between space-y-0">
+              <div className="space-y-1">
+                <CardTitle className="text-base">{waitlist.name}</CardTitle>
+
+                <CardDescription>
+                  {waitlist.service_name} · {waitlist.location_name}
+                </CardDescription>
+
+                <div className="text-xs text-muted-foreground flex items-center gap-1">
+                  <Users className="h-3 w-3" />
+                  {waitlist.total_customers} waiting
                 </div>
 
-                <div className="flex gap-2">
-                  {waitlist.priority > 0 && (
-                    <Badge variant="destructive">
-                      Priority {waitlist.priority}
-                    </Badge>
-                  )}
-
-                  {waitlist.notified ? (
-                    <Badge variant="secondary">Notified</Badge>
-                  ) : (
-                    <Badge>Waiting</Badge>
-                  )}
+                <div className="text-xs text-muted-foreground flex items-center gap-1">
+                  <Bell className="h-3 w-3" />
+                  {waitlist.notified_customers} notified
                 </div>
               </div>
             </CardHeader>
 
-            <CardContent className="h-24 space-y-2 text-sm text-muted-foreground">
-              {waitlist.preferred_date && (
-                <div>Date: {waitlist.preferred_date}</div>
-              )}
-
-              {(waitlist.preferred_time_start ||
-                waitlist.preferred_time_end) && (
-                <div>
-                  Time: {waitlist.preferred_time_start} –{" "}
-                  {waitlist.preferred_time_end}
-                </div>
-              )}
-
-              {waitlist.staff?.name && (
-                <div>Preferred staff: {waitlist.staff.name}</div>
-              )}
-
-              {waitlist.notes && (
-                <div className="italic">“{waitlist.notes}”</div>
-              )}
-            </CardContent>
-
             <CardFooter className="flex justify-between border-t">
-              <Button variant="secondary" size="icon">
-                <Settings className="h-4 w-4" />
-              </Button>
+              <div className="flex items-center gap-2">
+                <Badge variant="secondary">
+                  {waitlist.auto_fill ? "Auto-fill on" : "Manual"}
+                </Badge>
+              </div>
 
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
@@ -242,11 +182,10 @@ export default function WaitlistPage() {
                 </DropdownMenuTrigger>
 
                 <DropdownMenuContent align="end">
-                  <DropdownMenuItem
-                    variant="destructive"
-                    className="flex items-center gap-2"
-                  >
-                    <Trash className="h-4 w-4" />
+                  <DropdownMenuItem>View customers</DropdownMenuItem>
+                  <DropdownMenuItem>Notify now</DropdownMenuItem>
+                  <DropdownMenuItem>Edit</DropdownMenuItem>
+                  <DropdownMenuItem variant="destructive">
                     Delete
                   </DropdownMenuItem>
                 </DropdownMenuContent>
