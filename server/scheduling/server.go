@@ -244,6 +244,77 @@ func DeleteResource(ctx context.Context, id string, req *dto.DeleteResourceReque
 	}, nil
 }
 
+//encore:api auth method=GET path=/locations
+func GetLocations(ctx context.Context, req *dto.GetLocationsRequest) (*dto.GetLocationsResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	req.PageRequest.Normalize()
+
+	return &dto.GetLocationsResponse{
+		Code:         200,
+		Message:      "locations retrieved successfully",
+		Locations:    []*entities.Location{},
+		PageResponse: req.BuildResponse(100),
+	}, nil
+}
+
+//encore:api auth method=GET path=/locations/:id
+func GetLocation(ctx context.Context, id string, req *dto.GetLocationRequest) (*dto.GetLocationResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	return &dto.GetLocationResponse{
+		Code:     200,
+		Message:  "location retrieved successfully",
+		Location: &entities.Location{},
+	}, nil
+}
+
+//encore:api auth method=POST path=/locations
+func CreateLocation(ctx context.Context, req *dto.CreateLocationRequest) (*dto.CreateLocationResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	return &dto.CreateLocationResponse{
+		Code:     200,
+		Message:  "location created successfully",
+		Location: &entities.Location{},
+	}, nil
+}
+
+//encore:api auth method=PUT path=/locations/:id
+func UpdateLocation(ctx context.Context, id string, req *dto.UpdateLocationRequest) (*dto.UpdateLocationResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	return &dto.UpdateLocationResponse{
+		Code:    200,
+		Message: "location updated successfully",
+	}, nil
+}
+
+//encore:api auth method=DELETE path=/locations/:id
+func DeleteLocation(ctx context.Context, id string, req *dto.DeleteLocationRequest) (*dto.DeleteLocationResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	return &dto.DeleteLocationResponse{
+		Code:    200,
+		Message: "location deleted successfully",
+	}, nil
+}
+
 //encore:api auth method=GET path=/waitlists
 func GetWaitlists(ctx context.Context, req *dto.GetWaitlistsRequest) (*dto.GetWaitlistsResponse, error) {
 	userID, _ := auth.UserID()

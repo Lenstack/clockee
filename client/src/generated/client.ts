@@ -638,6 +638,7 @@ export namespace scheduling {
             this.CreateCustomer = this.CreateCustomer.bind(this)
             this.CreateForm = this.CreateForm.bind(this)
             this.CreateFormSubmission = this.CreateFormSubmission.bind(this)
+            this.CreateLocation = this.CreateLocation.bind(this)
             this.CreateMeetingPoll = this.CreateMeetingPoll.bind(this)
             this.CreateMeetingPollOption = this.CreateMeetingPollOption.bind(this)
             this.CreatePromoCode = this.CreatePromoCode.bind(this)
@@ -658,6 +659,7 @@ export namespace scheduling {
             this.DeleteBusinessRule = this.DeleteBusinessRule.bind(this)
             this.DeleteCustomer = this.DeleteCustomer.bind(this)
             this.DeleteForm = this.DeleteForm.bind(this)
+            this.DeleteLocation = this.DeleteLocation.bind(this)
             this.DeleteMeetingPoll = this.DeleteMeetingPoll.bind(this)
             this.DeleteMeetingPollOption = this.DeleteMeetingPollOption.bind(this)
             this.DeleteMeetingPollParticipant = this.DeleteMeetingPollParticipant.bind(this)
@@ -693,6 +695,8 @@ export namespace scheduling {
             this.GetForm = this.GetForm.bind(this)
             this.GetFormSubmissions = this.GetFormSubmissions.bind(this)
             this.GetForms = this.GetForms.bind(this)
+            this.GetLocation = this.GetLocation.bind(this)
+            this.GetLocations = this.GetLocations.bind(this)
             this.GetMeetingPoll = this.GetMeetingPoll.bind(this)
             this.GetMeetingPollOptions = this.GetMeetingPollOptions.bind(this)
             this.GetMeetingPollParticipants = this.GetMeetingPollParticipants.bind(this)
@@ -722,6 +726,7 @@ export namespace scheduling {
             this.UpdateBusinessRule = this.UpdateBusinessRule.bind(this)
             this.UpdateCustomer = this.UpdateCustomer.bind(this)
             this.UpdateForm = this.UpdateForm.bind(this)
+            this.UpdateLocation = this.UpdateLocation.bind(this)
             this.UpdateMeetingPoll = this.UpdateMeetingPoll.bind(this)
             this.UpdateMeetingPollOption = this.UpdateMeetingPollOption.bind(this)
             this.UpdatePromoCode = this.UpdatePromoCode.bind(this)
@@ -829,6 +834,12 @@ export namespace scheduling {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/appointments/${encodeURIComponent(id)}/submissions`)
             return await resp.json() as dto.CreateFormSubmissionResponse
+        }
+
+        public async CreateLocation(params: dto.CreateLocationRequest): Promise<dto.CreateLocationResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/locations`)
+            return await resp.json() as dto.CreateLocationResponse
         }
 
         public async CreateMeetingPoll(params: dto.CreateMeetingPollRequest): Promise<dto.CreateMeetingPollResponse> {
@@ -949,6 +960,12 @@ export namespace scheduling {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("DELETE", `/forms/${encodeURIComponent(id)}`)
             return await resp.json() as dto.DeleteFormResponse
+        }
+
+        public async DeleteLocation(id: string, params: dto.DeleteLocationRequest): Promise<dto.DeleteLocationResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/locations/${encodeURIComponent(id)}`)
+            return await resp.json() as dto.DeleteLocationResponse
         }
 
         public async DeleteMeetingPoll(id: string, params: dto.DeleteMeetingPollRequest): Promise<dto.DeleteMeetingPollResponse> {
@@ -1172,6 +1189,18 @@ export namespace scheduling {
             return await resp.json() as dto.GetFormsResponse
         }
 
+        public async GetLocation(id: string, params: dto.GetLocationRequest): Promise<dto.GetLocationResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/locations/${encodeURIComponent(id)}`)
+            return await resp.json() as dto.GetLocationResponse
+        }
+
+        public async GetLocations(params: dto.GetLocationsRequest): Promise<dto.GetLocationsResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/locations`)
+            return await resp.json() as dto.GetLocationsResponse
+        }
+
         public async GetMeetingPoll(id: string, params: dto.GetMeetingPollRequest): Promise<dto.GetMeetingPollResponse> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/meeting-polls/${encodeURIComponent(id)}`)
@@ -1359,6 +1388,12 @@ export namespace scheduling {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/forms/${encodeURIComponent(id)}`)
             return await resp.json() as dto.UpdateFormResponse
+        }
+
+        public async UpdateLocation(id: string, params: dto.UpdateLocationRequest): Promise<dto.UpdateLocationResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/locations/${encodeURIComponent(id)}`)
+            return await resp.json() as dto.UpdateLocationResponse
         }
 
         public async UpdateMeetingPoll(id: string, params: dto.UpdateMeetingPollRequest): Promise<dto.UpdateMeetingPollResponse> {
@@ -1748,6 +1783,15 @@ export namespace dto {
         invitation: entities.Invitation
     }
 
+    export interface CreateLocationRequest {
+    }
+
+    export interface CreateLocationResponse {
+        code: number
+        message: string
+        location: entities.Location
+    }
+
     export interface CreateMeetingPollOptionRequest {
     }
 
@@ -1985,6 +2029,14 @@ export namespace dto {
     }
 
     export interface DeleteIntegrationResponse {
+        code: number
+        message: string
+    }
+
+    export interface DeleteLocationRequest {
+    }
+
+    export interface DeleteLocationResponse {
         code: number
         message: string
     }
@@ -2398,6 +2450,24 @@ export namespace dto {
         code: number
         message: string
         invoices: entities.Invoice[]
+    }
+
+    export interface GetLocationRequest {
+    }
+
+    export interface GetLocationResponse {
+        code: number
+        message: string
+        location: entities.Location
+    }
+
+    export interface GetLocationsRequest {
+    }
+
+    export interface GetLocationsResponse {
+        code: number
+        message: string
+        locations: entities.Location[]
     }
 
     export interface GetMeetingPollOptionsRequest {
@@ -2958,6 +3028,14 @@ export namespace dto {
         message: string
     }
 
+    export interface UpdateLocationRequest {
+    }
+
+    export interface UpdateLocationResponse {
+        code: number
+        message: string
+    }
+
     export interface UpdateMeetingPollOptionRequest {
     }
 
@@ -3340,6 +3418,18 @@ export namespace entities {
         CreatedAt: string
         UpdatedAt: string
         DeletedAt: string
+    }
+
+    export interface Location {
+        id: string
+        name: string
+        address: string
+        city: string
+        state: string
+        "zip_code": string
+        country: string
+        "created_at": string
+        "updated_at": string
     }
 
     export interface MeetingPoll {

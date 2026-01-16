@@ -21,6 +21,7 @@ import {
   InputGroupAddon,
   InputGroupInput,
 } from "@/components/ui/input-group";
+import { createApi } from "@/lib/client";
 import {
   CalendarSync,
   Hand,
@@ -30,7 +31,14 @@ import {
   Search,
 } from "lucide-react";
 
-export default function ServicesPage() {
+export default async function ServicesPage() {
+  const api = createApi("server");
+  const servicesRes = await api.scheduling.GetServices({
+    organization_id: "org-1",
+  });
+
+  console.log("services:", servicesRes);
+
   const services = [
     {
       id: "srv-1",
