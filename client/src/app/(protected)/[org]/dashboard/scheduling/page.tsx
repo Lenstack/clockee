@@ -226,7 +226,7 @@ export default function SchedulingPage() {
                 </DropdownMenuTrigger>
 
                 <DropdownMenuContent align="end">
-                  <DropdownMenuItem className="text-destructive">
+                  <DropdownMenuItem variant="destructive">
                     Cancel
                   </DropdownMenuItem>
                 </DropdownMenuContent>
