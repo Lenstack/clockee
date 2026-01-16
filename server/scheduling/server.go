@@ -315,6 +315,22 @@ func DeleteLocation(ctx context.Context, id string, req *dto.DeleteLocationReque
 	}, nil
 }
 
+//encore:api auth method=GET path=/agents
+func GetAgents(ctx context.Context, req *dto.GetAgentsRequest) (*dto.GetAgentsResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	req.PageRequest.Normalize()
+
+	return &dto.GetAgentsResponse{
+		Code:         200,
+		Message:      "agents retrieved successfully",
+		PageResponse: req.BuildResponse(100),
+	}, nil
+}
+
 //encore:api auth method=GET path=/waitlists
 func GetWaitlists(ctx context.Context, req *dto.GetWaitlistsRequest) (*dto.GetWaitlistsResponse, error) {
 	userID, _ := auth.UserID()

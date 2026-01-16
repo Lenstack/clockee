@@ -23,9 +23,15 @@ import {
   InputGroupInput,
 } from "@/components/ui/input-group";
 import { Switch } from "@/components/ui/switch";
+import { createApi } from "@/lib/client";
 import { Bot, Copy, MoreHorizontal, Plus, Search } from "lucide-react";
 
-export default function AgentsPage() {
+export default async function AgentsPage() {
+  const api = createApi("server");
+  const locationsRes = await api.scheduling.GetAgents({
+    organization_id: "org-1",
+  });
+
   const agents = [
     {
       id: "ag-1",
