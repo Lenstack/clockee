@@ -25,12 +25,59 @@ import {
   Clock,
   Hand,
   Layers,
+  MoreHorizontal,
   Plus,
   Repeat,
   Search,
+  Trash,
 } from "lucide-react";
 
 export default function ServicesPage() {
+  const services = [
+    {
+      id: "srv_1",
+      name: "Consulta Inicial",
+      slug: "consulta-inicial",
+      description: "Evaluación inicial del paciente",
+      type: "one-time", // recurring, one-time, subscription
+      duration: 60,
+      price: 50,
+      currency: "USD",
+      max_attendees: 1,
+      location_type: "physical",
+      is_active: true,
+      is_public: true,
+    },
+    {
+      id: "srv_2",
+      name: "Consulta Seguimiento",
+      slug: "consulta-seguimiento",
+      description: "Seguimiento del paciente",
+      type: "recurring", // recurring, one-time, subscription
+      duration: 30,
+      price: 30,
+      currency: "USD",
+      max_attendees: 1,
+      location_type: "physical",
+      is_active: true,
+      is_public: true,
+    },
+    {
+      id: "srv_3",
+      name: "Consulta Seguimiento",
+      slug: "consulta-seguimiento",
+      description: "Seguimiento del paciente",
+      type: "subscription", // recurring, one-time, subscription
+      duration: 30,
+      price: 30,
+      currency: "USD",
+      max_attendees: 1,
+      location_type: "physical",
+      is_active: true,
+      is_public: true,
+    },
+  ];
+
   return (
     <div className="p-4 space-y-8">
       <div className="flex justify-between items-center gap-4">
@@ -70,47 +117,40 @@ export default function ServicesPage() {
       </div>
 
       <div className="grid grid-cols-1 gap-2 md:grid-cols-3">
-        <Card className="shadow-none">
-          <CardHeader>
-            <CardTitle>One-time Service</CardTitle>
-            <CardDescription>
-              A single session or standalone service
-            </CardDescription>
-          </CardHeader>
-          <CardFooter className="flex justify-end text-muted-foreground">
-            <Button variant="secondary" size="icon">
-              <Clock className="h-4 w-4" />
-            </Button>
-          </CardFooter>
-        </Card>
+        {services.map((service) => (
+          <Card key={service.id} className="shadow-none">
+            <CardHeader>
+              <CardTitle>{service.name}</CardTitle>
+              <CardDescription>{service.description}</CardDescription>
+            </CardHeader>
+            <CardFooter className="flex justify-end gap-2 text-muted-foreground">
+              <Button variant="secondary" size="icon">
+                {service.type === "subscription" ? (
+                  <CalendarSync className="h-4 w-4" />
+                ) : (
+                  <Clock className="h-4 w-4" />
+                )}
+              </Button>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="secondary" size="icon">
+                    <MoreHorizontal className="h-4 w-4" />
+                  </Button>
+                </DropdownMenuTrigger>
 
-        <Card className="shadow-none">
-          <CardHeader>
-            <CardTitle>Recurring Service</CardTitle>
-            <CardDescription>
-              A service that repeats on a set schedule
-            </CardDescription>
-          </CardHeader>
-          <CardFooter className="flex justify-end text-muted-foreground">
-            <Button variant="secondary" size="icon">
-              <Repeat className="h-4 w-4" />
-            </Button>
-          </CardFooter>
-        </Card>
-
-        <Card className="shadow-none">
-          <CardHeader>
-            <CardTitle>Subscription Service</CardTitle>
-            <CardDescription>
-              Ongoing access billed on a recurring basis
-            </CardDescription>
-          </CardHeader>
-          <CardFooter className="flex justify-end text-muted-foreground">
-            <Button variant="secondary" size="icon">
-              <Layers className="h-4 w-4" />
-            </Button>
-          </CardFooter>
-        </Card>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem
+                    variant="destructive"
+                    className="flex items-center gap-2"
+                  >
+                    <Trash className="h-4 w-4" />
+                    Delete
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </CardFooter>
+          </Card>
+        ))}
       </div>
     </div>
   );
