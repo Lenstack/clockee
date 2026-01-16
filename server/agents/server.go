@@ -77,7 +77,7 @@ var (
 		shared.AgentWithMaxTokens(500),
 	)
 
-	coordinator, _ = shared.NewDynamicAgent(
+	coordinatorAgent, _ = shared.NewDynamicAgent(
 		shared.AgentWithModel(secrets.AIModel),
 		shared.AgentWithAPIKey(secrets.AIAPIKey),
 		shared.AgentWithName("Coordinator"),
