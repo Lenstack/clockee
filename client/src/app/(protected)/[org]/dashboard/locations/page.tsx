@@ -34,28 +34,39 @@ import {
 export default function LocationsPage() {
   const locations = [
     {
-      id: "loc_1",
-      name: "Consultorio Chapinero",
-      address: "Cra. 13 #85-45, Bogotá",
-      timezone: "America/Bogota",
+      id: "loc-1",
+      organization_id: "org-1",
+
+      name: "Main Office",
+      description: "Primary physical location",
+
       type: "physical",
-      active: true,
+      address: "123 Business St, Mexico City",
+      timezone: "America/Mexico_City",
+
+      is_active: true,
+
+      metadata: {},
+
+      created_at: "2026-01-10T12:00:00Z",
+      updated_at: "2026-01-10T12:00:00Z",
     },
     {
-      id: "loc_2",
-      name: "Sucursal El Poblado",
-      address: "Cl. 10 #43E-135, Medellín",
-      timezone: "America/Bogota",
-      type: "physical",
-      active: true,
-    },
-    {
-      id: "loc_3",
-      name: "Videollamada",
-      description: "Google Meet / Zoom",
-      timezone: "America/Bogota",
+      id: "loc-2",
+      organization_id: "org-1",
+
+      name: "Zoom Meetings",
+      description: "Virtual meetings via Zoom",
+
       type: "virtual",
-      active: true,
+      timezone: "America/Mexico_City",
+
+      is_active: true,
+
+      metadata: {},
+
+      created_at: "2026-01-11T09:00:00Z",
+      updated_at: "2026-01-11T09:00:00Z",
     },
   ];
 
@@ -88,11 +99,12 @@ export default function LocationsPage() {
           </DropdownMenu>
         </ButtonGroup>
       </div>
+
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
         <Card className="shadow-none">
           <CardHeader>
-            <CardTitle className="text-sm">Localizaciones</CardTitle>
-            <CardDescription className="text-2xl font-semibold text-foreground">
+            <CardTitle className="text-sm">Total Locations</CardTitle>
+            <CardDescription className="text-2xl font-semibold">
               {locations.length}
             </CardDescription>
           </CardHeader>
@@ -100,8 +112,8 @@ export default function LocationsPage() {
 
         <Card className="shadow-none">
           <CardHeader>
-            <CardTitle className="text-sm">Físicas</CardTitle>
-            <CardDescription className="text-2xl font-semibold text-foreground">
+            <CardTitle className="text-sm">Physical</CardTitle>
+            <CardDescription className="text-2xl font-semibold">
               {locations.filter((l) => l.type === "physical").length}
             </CardDescription>
           </CardHeader>
@@ -109,8 +121,8 @@ export default function LocationsPage() {
 
         <Card className="shadow-none">
           <CardHeader>
-            <CardTitle className="text-sm">Virtuales</CardTitle>
-            <CardDescription className="text-2xl font-semibold text-foreground">
+            <CardTitle className="text-sm">Virtual</CardTitle>
+            <CardDescription className="text-2xl font-semibold">
               {locations.filter((l) => l.type === "virtual").length}
             </CardDescription>
           </CardHeader>
@@ -118,9 +130,9 @@ export default function LocationsPage() {
 
         <Card className="shadow-none">
           <CardHeader>
-            <CardTitle className="text-sm">Activas</CardTitle>
-            <CardDescription className="text-2xl font-semibold text-foreground">
-              {locations.filter((l) => l.active).length}
+            <CardTitle className="text-sm">Active</CardTitle>
+            <CardDescription className="text-2xl font-semibold">
+              {locations.filter((l) => l.is_active).length}
             </CardDescription>
           </CardHeader>
         </Card>
@@ -142,42 +154,37 @@ export default function LocationsPage() {
                 )}
 
                 <div className="text-xs text-muted-foreground">
-                  Zona horaria: {location.timezone}
+                  Timezone: {location.timezone}
                 </div>
               </div>
             </CardHeader>
 
             <CardFooter className="flex justify-between border-t">
-              <div className="flex items-center gap-2 text-muted-foreground">
-                <Button variant="secondary" size="icon">
-                  {location.type === "physical" && (
-                    <MapPin className="h-4 w-4" />
-                  )}
-                  {location.type === "virtual" && <Globe className="h-4 w-4" />}
-                </Button>
-                <Badge variant="secondary" className="text-xs capitalize">
+              <div className="flex items-center gap-2">
+                <Badge variant="secondary" className="capitalize">
                   {location.type}
                 </Badge>
-              </div>
-              <div className="flex items-center gap-2 text-muted-foreground">
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button variant="secondary" size="icon">
-                      <MoreHorizontal className="h-4 w-4" />
-                    </Button>
-                  </DropdownMenuTrigger>
 
-                  <DropdownMenuContent align="end">
-                    <DropdownMenuItem
-                      variant="destructive"
-                      className="flex items-center gap-2"
-                    >
-                      <Trash className="h-4 w-4" />
-                      Delete
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
+                <Badge variant="outline">
+                  {location.is_active ? "Active" : "Inactive"}
+                </Badge>
               </div>
+
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="secondary" size="icon">
+                    <MoreHorizontal className="h-4 w-4" />
+                  </Button>
+                </DropdownMenuTrigger>
+
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem>Edit</DropdownMenuItem>
+                  <DropdownMenuItem>Manage resources</DropdownMenuItem>
+                  <DropdownMenuItem variant="destructive">
+                    Archive
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
             </CardFooter>
           </Card>
         ))}
