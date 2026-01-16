@@ -38,46 +38,64 @@ import {
 export default function ServicesPage() {
   const services = [
     {
-      id: "srv_1",
-      name: "Consulta Inicial",
-      slug: "consulta-inicial",
-      description: "Evaluación inicial del paciente",
-      type: "one-time", // recurring, one-time, subscription
-      duration: 60,
-      price: 50,
+      id: "srv-1",
+      organization_id: "org-1",
+
+      name: "Initial Consultation",
+      description: "First time consultation session",
+
+      duration_minutes: 30,
+      price: 5000,
       currency: "USD",
-      max_attendees: 1,
-      location_type: "physical",
+
       is_active: true,
-      is_public: true,
+      requires_payment: true,
+      location_type: "physical",
+
+      metadata: {},
+
+      created_at: "2026-01-10T12:00:00Z",
+      updated_at: "2026-01-10T12:00:00Z",
     },
     {
-      id: "srv_2",
-      name: "Consulta Seguimiento",
-      slug: "consulta-seguimiento",
-      description: "Seguimiento del paciente",
-      type: "recurring", // recurring, one-time, subscription
-      duration: 30,
-      price: 30,
+      id: "srv-2",
+      organization_id: "org-1",
+
+      name: "Follow-up Call",
+      description: "Virtual follow-up appointment",
+
+      duration_minutes: 45,
+      price: 7500,
       currency: "USD",
-      max_attendees: 1,
-      location_type: "physical",
+
       is_active: true,
-      is_public: true,
+      requires_payment: true,
+      location_type: "virtual",
+
+      metadata: {},
+
+      created_at: "2026-01-11T09:00:00Z",
+      updated_at: "2026-01-11T09:00:00Z",
     },
     {
-      id: "srv_3",
-      name: "Consulta Seguimiento",
-      slug: "consulta-seguimiento",
-      description: "Seguimiento del paciente",
-      type: "subscription", // recurring, one-time, subscription
-      duration: 30,
-      price: 30,
+      id: "srv-3",
+      organization_id: "org-1",
+
+      name: "Free Intro Call",
+      description: "Short introductory call",
+
+      duration_minutes: 15,
+      price: 0,
       currency: "USD",
-      max_attendees: 1,
-      location_type: "physical",
+
       is_active: true,
-      is_public: true,
+      requires_payment: false,
+      location_type: "virtual",
+
+      metadata: {},
+
+      created_at: "2026-01-12T08:00:00Z",
+      updated_at: "2026-01-12T08:00:00Z",
     },
   ];
 
@@ -118,39 +136,44 @@ export default function ServicesPage() {
           </DropdownMenu>
         </ButtonGroup>
       </div>
+
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
         <Card className="shadow-none">
           <CardHeader>
             <CardTitle className="text-sm">Total Services</CardTitle>
-            <CardDescription className="text-2xl font-semibold text-foreground">
-              5
+            <CardDescription className="text-2xl font-semibold">
+              {services.length}
             </CardDescription>
           </CardHeader>
         </Card>
 
         <Card className="shadow-none">
           <CardHeader>
-            <CardTitle className="text-sm">Active Services</CardTitle>
-            <CardDescription className="text-2xl font-semibold text-foreground">
-              5
+            <CardTitle className="text-sm">Active</CardTitle>
+            <CardDescription className="text-2xl font-semibold">
+              {services.filter((s) => s.is_active).length}
             </CardDescription>
           </CardHeader>
         </Card>
 
         <Card className="shadow-none">
           <CardHeader>
-            <CardTitle className="text-sm">Inactive Services</CardTitle>
-            <CardDescription className="text-2xl font-semibold text-foreground">
-              0
+            <CardTitle className="text-sm">Paid Services</CardTitle>
+            <CardDescription className="text-2xl font-semibold">
+              {services.filter((s) => s.requires_payment).length}
             </CardDescription>
           </CardHeader>
         </Card>
 
         <Card className="shadow-none">
           <CardHeader>
-            <CardTitle className="text-sm">Pending Services</CardTitle>
-            <CardDescription className="text-2xl font-semibold text-foreground">
-              4
+            <CardTitle className="text-sm">Avg. Duration</CardTitle>
+            <CardDescription className="text-2xl font-semibold">
+              {Math.round(
+                services.reduce((acc, s) => acc + s.duration_minutes, 0) /
+                  services.length,
+              )}{" "}
+              min
             </CardDescription>
           </CardHeader>
         </Card>
@@ -160,26 +183,33 @@ export default function ServicesPage() {
         {services.map((service) => (
           <Card key={service.id} className="shadow-none">
             <CardHeader>
-              <CardTitle>{service.name}</CardTitle>
-              <CardDescription>{service.description}</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="flex items-center gap-1">
-                <Badge variant="secondary">{service.type}</Badge>
+              <div className="space-y-1">
+                <CardTitle className="text-base">{service.name}</CardTitle>
+
+                <CardDescription>{service.description}</CardDescription>
+
+                <div className="text-xs text-muted-foreground">
+                  Duration: {service.duration_minutes} min
+                </div>
+
+                <div className="text-xs text-muted-foreground">
+                  Price:{" "}
+                  {service.price === 0
+                    ? "Free"
+                    : `${(service.price / 100).toFixed(2)} ${service.currency}`}
+                </div>
               </div>
-            </CardContent>
-            <CardFooter className="flex items-center justify-between gap-4 border-t text-muted-foreground">
+            </CardHeader>
+
+            <CardFooter className="flex justify-between border-t">
               <div className="flex items-center gap-2">
-                <Button variant="secondary" size="icon">
-                  {service.type === "subscription" ? (
-                    <Repeat className="h-4 w-4" />
-                  ) : (
-                    <Clock className="h-4 w-4" />
-                  )}
-                </Button>
-                <Button variant="secondary" size="icon">
-                  <Settings className="h-4 w-4" />
-                </Button>
+                <Badge variant="secondary" className="capitalize">
+                  {service.is_active ? "Active" : "Inactive"}
+                </Badge>
+
+                <Badge variant="outline" className="capitalize">
+                  {service.location_type ?? "unspecified"}
+                </Badge>
               </div>
 
               <DropdownMenu>
@@ -190,13 +220,9 @@ export default function ServicesPage() {
                 </DropdownMenuTrigger>
 
                 <DropdownMenuContent align="end">
-                  <DropdownMenuItem
-                    variant="destructive"
-                    className="flex items-center gap-2"
-                  >
-                    <Trash className="h-4 w-4" />
-                    Delete
-                  </DropdownMenuItem>
+                  <DropdownMenuItem>Edit</DropdownMenuItem>
+                  <DropdownMenuItem>Duplicate</DropdownMenuItem>
+                  <DropdownMenuItem>Archive</DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
             </CardFooter>
