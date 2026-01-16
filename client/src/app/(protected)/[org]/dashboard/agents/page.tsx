@@ -1,4 +1,3 @@
-"use client";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
@@ -23,13 +22,9 @@ import {
   InputGroupInput,
 } from "@/components/ui/input-group";
 import { Switch } from "@/components/ui/switch";
-import { createApi } from "@/lib/client";
 import { Bot, Copy, MoreHorizontal, Plus, Search } from "lucide-react";
 
-export default async function AgentsPage() {
-  const api = createApi("server");
-  const locationsRes = await api.agents.GetAgents();
-
+export default function AgentsPage() {
   const agents = [
     {
       id: "ag-1",
@@ -181,10 +176,6 @@ export default async function AgentsPage() {
               <Switch
                 checked={agent.is_active}
                 aria-label="Toggle agent status"
-                onCheckedChange={(checked) => {
-                  // TODO: call updateAgentStatus(agent.id, checked)
-                  console.log("Agent status:", checked);
-                }}
               />
             </CardHeader>
 
