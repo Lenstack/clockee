@@ -156,7 +156,7 @@ export default function ResourcesPage() {
         </Card>
       </div>
 
-      <div className="grid grid-cols-1 gap-2 md:grid-cols-3">
+      <div className="grid grid-cols-1 gap-2 md:grid-cols-4">
         {resources.map((resource) => (
           <Card key={resource.id} className="shadow-none">
             <CardHeader>
