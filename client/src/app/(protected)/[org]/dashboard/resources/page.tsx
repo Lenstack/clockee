@@ -137,24 +137,14 @@ export default function ResourcesPage() {
               <div className="space-y-1">
                 <CardTitle className="text-base">{resource.name}</CardTitle>
                 <CardDescription>{resource.location}</CardDescription>
-
-                {resource.capacity && (
-                  <div className="text-xs text-muted-foreground">
-                    Capacidad: {resource.capacity}
-                  </div>
-                )}
               </div>
             </CardHeader>
             <CardContent>
               <div className="flex items-center gap-1">
-                <Badge variant="secondary" className="text-xs capitalize">
-                  {resource.type}
-                </Badge>
-
-                {!resource.is_active && (
-                  <Badge variant="outline" className="text-xs">
-                    Inactivo
-                  </Badge>
+                {resource.capacity && (
+                  <div className="text-xs text-muted-foreground">
+                    Capacidad: {resource.capacity}
+                  </div>
                 )}
               </div>
             </CardContent>
@@ -173,7 +163,6 @@ export default function ResourcesPage() {
                 </DropdownMenuTrigger>
 
                 <DropdownMenuContent align="end">
-                  <DropdownMenuItem>Edit</DropdownMenuItem>
                   <DropdownMenuItem
                     variant="destructive"
                     className="flex items-center gap-2"
