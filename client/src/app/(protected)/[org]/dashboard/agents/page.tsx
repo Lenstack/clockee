@@ -40,58 +40,59 @@ import {
 export default function AgentsPage() {
   const agents = [
     {
-      id: "1",
-      name: "Sales Consulting Agent",
-      description:
-        "Designed to provide sales consulting services. Helps clients identify target markets, develop strategies, and execute campaigns.",
-      status: "active",
-      channels: ["Web", "WhatsApp", "Instagram", "Messenger"],
-      lastActive: "2 min ago",
+      id: "ag-1",
+      organization_id: "org-1",
+
+      name: "Scheduling Assistant",
+      description: "AI agent that helps users book appointments",
+
+      type: "scheduling",
+
+      model: "gpt-4o-mini",
+      provider: "openai",
+
+      is_active: true,
+
+      system_prompt:
+        "You are an AI scheduling assistant. Help users book, reschedule, and cancel appointments.",
+
+      tools: {
+        appointments: true,
+        availability: true,
+        services: true,
+      },
+
+      metadata: {},
+
+      created_at: "2026-01-10T12:00:00Z",
+      updated_at: "2026-01-10T12:00:00Z",
     },
     {
-      id: "2",
-      name: "Customer Support Bot",
-      description:
-        "Handles customer inquiries, resolves common issues, and escalates complex problems to human agents when needed.",
-      status: "active",
-      channels: ["Web", "WhatsApp"],
-      lastActive: "Just now",
-    },
-    {
-      id: "3",
-      name: "Lead Qualification Agent",
-      description:
-        "Qualifies incoming leads by asking targeted questions and scoring prospects based on predefined criteria.",
-      status: "inactive",
-      channels: ["Web", "Messenger"],
-      lastActive: "3 days ago",
-    },
-    {
-      id: "4",
-      name: "Onboarding Assistant",
-      description:
-        "Guides new users through product setup, explains features, and ensures a smooth onboarding experience.",
-      status: "active",
-      channels: ["Web"],
-      lastActive: "5 min ago",
-    },
-    {
-      id: "5",
-      name: "Customer Service Agent",
-      description:
-        "Handles customer inquiries, resolves common issues, and escalates complex problems to human agents when needed.",
-      status: "active",
-      channels: ["Web", "WhatsApp"],
-      lastActive: "Just now",
-    },
-    {
-      id: "6",
-      name: "Sales Agent",
-      description:
-        "Qualifies incoming leads by asking targeted questions and scoring prospects based on predefined criteria.",
-      status: "inactive",
-      channels: ["Web", "Messenger"],
-      lastActive: "3 days ago",
+      id: "ag-2",
+      organization_id: "org-1",
+
+      name: "Payment Assistant",
+      description: "Handles payment questions and follow-ups",
+
+      type: "payments",
+
+      model: "gpt-4o-mini",
+      provider: "openai",
+
+      is_active: true,
+
+      system_prompt:
+        "You assist customers with payment issues, invoices, and refunds.",
+
+      tools: {
+        payments: true,
+        invoices: true,
+      },
+
+      metadata: {},
+
+      created_at: "2026-01-11T09:00:00Z",
+      updated_at: "2026-01-11T09:00:00Z",
     },
   ];
 
@@ -128,94 +129,77 @@ export default function AgentsPage() {
           </DropdownMenu>
         </ButtonGroup>
       </div>
+
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
         <Card className="shadow-none">
           <CardHeader>
             <CardTitle className="text-sm">Total Agents</CardTitle>
-            <CardDescription className="text-2xl font-semibold text-foreground">
-              5
+            <CardDescription className="text-2xl font-semibold">
+              {agents.length}
             </CardDescription>
           </CardHeader>
         </Card>
+
         <Card className="shadow-none">
           <CardHeader>
             <CardTitle className="text-sm">Active</CardTitle>
-            <CardDescription className="text-2xl font-semibold text-foreground">
-              5
+            <CardDescription className="text-2xl font-semibold">
+              {agents.filter((a) => a.is_active).length}
             </CardDescription>
           </CardHeader>
         </Card>
+
         <Card className="shadow-none">
           <CardHeader>
-            <CardTitle className="text-sm">Inactive</CardTitle>
-            <CardDescription className="text-2xl font-semibold text-foreground">
-              0
+            <CardTitle className="text-sm">Scheduling</CardTitle>
+            <CardDescription className="text-2xl font-semibold">
+              {agents.filter((a) => a.type === "scheduling").length}
             </CardDescription>
           </CardHeader>
         </Card>
+
         <Card className="shadow-none">
           <CardHeader>
-            <CardTitle className="text-sm">Channels</CardTitle>
-            <CardDescription className="text-2xl font-semibold text-foreground">
-              4
+            <CardTitle className="text-sm">Payment Agents</CardTitle>
+            <CardDescription className="text-2xl font-semibold">
+              {agents.filter((a) => a.type === "payments").length}
             </CardDescription>
           </CardHeader>
         </Card>
       </div>
+
       <div className="grid grid-cols-1 gap-2 md:grid-cols-4">
-        {agents.map((agent, key) => (
-          <Card className="shadow-none" key={key}>
-            <CardHeader className="flex flex-row items-start justify-between gap-4 border-b">
-              <div className="flex items-start gap-4">
-                <div className="flex h-10 w-10 items-center justify-center rounded-lg border bg-secondary">
-                  <Bot className="h-5 w-5" />
+        {agents.map((agent) => (
+          <Card key={agent.id} className="shadow-none">
+            <CardHeader className="flex flex-row items-start justify-between space-y-0">
+              <div className="space-y-1">
+                <CardTitle className="text-base">{agent.name}</CardTitle>
+
+                <CardDescription>{agent.description}</CardDescription>
+
+                <div className="text-xs text-muted-foreground">
+                  Type: {agent.type}
                 </div>
 
-                <div className="flex flex-col gap-1">
-                  <CardTitle className="text-base leading-none">
-                    Lead Qualification Agent
-                  </CardTitle>
+                <div className="text-xs text-muted-foreground">
+                  Model: {agent.model} · Provider: {agent.provider}
                 </div>
               </div>
 
-              <div className="flex items-center">
-                <Switch />
-              </div>
+              <Switch
+                checked={agent.is_active}
+                aria-label="Toggle agent status"
+                onCheckedChange={(checked) => {
+                  // TODO: call updateAgentStatus(agent.id, checked)
+                  console.log("Agent status:", checked);
+                }}
+              />
             </CardHeader>
 
-            <CardContent className="h-24 space-y-4">
-              <CardDescription className="text-sm leading-relaxed line-clamp-2">
-                Qualifies incoming leads by asking targeted questions and
-                scoring prospects based on predefined criteria.
-              </CardDescription>
-
-              <div className="flex flex-wrap gap-2">
-                <Badge variant="secondary" className="flex items-center gap-1">
-                  <Globe className="h-4 w-4" />
-                  Web
-                </Badge>
-
-                <Badge variant="secondary" className="flex items-center gap-1">
-                  <MessageCircle className="h-4 w-4" />
-                  WhatsApp
-                </Badge>
-
-                <Badge variant="secondary" className="flex items-center gap-1">
-                  <MessageCircle className="h-4 w-4" />
-                  Telegram
-                </Badge>
-              </div>
-            </CardContent>
-
-            <CardFooter className="flex items-center justify-between gap-4 border-t text-muted-foreground">
-              <div className="flex items-center gap-2">
-                <Button variant="secondary" size="icon">
-                  <MessageCircleMore className="h-4 w-4" />
-                </Button>
-                <Button variant="secondary" size="icon">
-                  <Settings className="h-4 w-4" />
-                </Button>
-              </div>
+            <CardFooter className="flex justify-between border-t">
+              <Badge variant="secondary" className="capitalize">
+                {agent.is_active ? "Active" : "Inactive"}
+              </Badge>
 
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
@@ -225,17 +209,12 @@ export default function AgentsPage() {
                 </DropdownMenuTrigger>
 
                 <DropdownMenuContent align="end">
-                  <DropdownMenuItem className="flex items-center gap-2">
-                    <Copy className="h-4 w-4" />
-                    Copy
-                  </DropdownMenuItem>
-
-                  <DropdownMenuItem
-                    variant="destructive"
-                    className="flex items-center gap-2"
-                  >
-                    <Trash className="h-4 w-4" />
-                    Delete
+                  <DropdownMenuItem>View</DropdownMenuItem>
+                  <DropdownMenuItem>Edit</DropdownMenuItem>
+                  <DropdownMenuItem>Test agent</DropdownMenuItem>
+                  <DropdownMenuItem>Logs</DropdownMenuItem>
+                  <DropdownMenuItem variant="destructive">
+                    Disable
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
