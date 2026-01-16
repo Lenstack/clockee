@@ -22,9 +22,13 @@ import {
   InputGroupInput,
 } from "@/components/ui/input-group";
 import { Switch } from "@/components/ui/switch";
+import { createApi } from "@/lib/client";
 import { Bot, Copy, MoreHorizontal, Plus, Search } from "lucide-react";
 
 export default function AgentsPage() {
+  const api = createApi("server");
+  const agentsRes = api.agents.GetAgents({});
+
   const agents = [
     {
       id: "ag-1",
