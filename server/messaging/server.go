@@ -12,7 +12,9 @@ import (
 	"time"
 
 	"encore.app/server/shared"
+	"encore.app/server/shared/dto"
 	"encore.app/server/shared/entities"
+	"encore.dev/beta/auth"
 	"encore.dev/pubsub"
 	"encore.dev/rlog"
 	"encore.dev/storage/cache"
@@ -659,4 +661,21 @@ func SendOutgoingMessagingEvent(ctx context.Context, event *entities.OutgoingMes
 	default:
 		return fmt.Errorf("unknown event platform: %s", event.Message.Metadata.Channel)
 	}
+}
+
+//encore:api auth method=GET path=/conversations
+func GetConversations(ctx context.Context, request *dto.GetConversationsRequest) (*dto.GetConversationsResponse, error) {
+	userID, ok := auth.UserID()
+	if !ok || userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	request.Normalize()
+
+	return &dto.GetConversationsResponse{
+		Code:          200,
+		Message:       "conversations retrieved successfully",
+		Conversations: []*entities.Conversation{},
+		PageResponse:  request.BuildResponse(100),
+	}, nil
 }
