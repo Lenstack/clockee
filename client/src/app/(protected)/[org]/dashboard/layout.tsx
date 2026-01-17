@@ -1,5 +1,6 @@
 import { AppHeader } from "@/components/app-header";
 import { AppSidebar } from "@/components/app-sidebar";
+import { createApi } from "@/lib/client";
 import {
   Blocks,
   Bot,
@@ -27,6 +28,8 @@ export default async function DashboardLayout({
   params: Promise<{ org: string }>;
 }) {
   const { org } = await params;
+  const api = createApi();
+  // const user = await api.authentication.Me();
 
   const sidebarItems = [
     {
