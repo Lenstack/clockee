@@ -1,14 +1,8 @@
 import { entities } from "@/generated/client";
 import { Button } from "@/components/ui/button";
 import { Bell } from "lucide-react";
-import {
-  Sheet,
-  SheetTrigger,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-  SheetDescription,
-} from "@/components/ui/sheet";
+import { CustomSheet } from "@/components/custom-sheet";
+import { SheetClose } from "@/components/ui/sheet";
 
 export const AppNotifications = ({
   notifications,
@@ -16,21 +10,39 @@ export const AppNotifications = ({
   notifications?: entities.Notification[];
 }) => {
   return (
-    <Sheet>
-      <SheetTrigger asChild>
+    <CustomSheet
+      trigger={
         <Button variant="outline" size="icon" className="rounded-full">
           <Bell className="w-4 h-4" />
         </Button>
-      </SheetTrigger>
-      <SheetContent className="w-full sm:max-w-md">
-        <SheetHeader>
-          <div className="mb-3 h-1 w-16 rounded-full bg-primary" />
-          <SheetTitle className="text-xl font-semibold">
-            Notifications
-          </SheetTitle>
-          <SheetDescription>Notifications</SheetDescription>
-        </SheetHeader>
-      </SheetContent>
-    </Sheet>
+      }
+      title="Notifications"
+      description="Your recent notifications"
+      footer={
+        <SheetClose asChild>
+          <Button variant="outline">Close</Button>
+        </SheetClose>
+      }
+    >
+      {notifications && notifications.length > 0 ? (
+        <div className="space-y-4">
+          {notifications.map((notification) => (
+            <div
+              key={notification.id}
+              className="rounded-lg border bg-card p-4 text-card-foreground"
+            >
+              <p className="font-medium">{notification.title}</p>
+              <p className="text-sm text-muted-foreground">
+                {notification.message}
+              </p>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <p className="py-8 text-center text-muted-foreground">
+          No notifications yet
+        </p>
+      )}
+    </CustomSheet>
   );
 };
