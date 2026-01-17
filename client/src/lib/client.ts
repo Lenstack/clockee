@@ -33,6 +33,12 @@ class Api {
         const token = await this.ensureFreshToken();
 
         if (!token) {
+          // Si no hay token válido y estamos en un contexto que puede limpiar cookies
+          // hacerlo automáticamente para forzar re-login
+          if (this.canRefreshTokens()) {
+            console.log("🚪 No valid token - clearing session");
+            await CookieManager.clear(this.context);
+          }
           throw new Error("Authentication required");
         }
 
@@ -45,11 +51,11 @@ class Api {
    * ✅ GUARANTEE: Always returns valid token or null
    * - Loads from cookies (source of truth)
    * - Auto-refreshes if expired
-   * - Returns null if refresh fails
+   * - Returns null if refresh fails (caller should handle signOut)
    */
   private async ensureFreshToken(): Promise<string | null> {
     // 1. Load current state from cookies (source of truth)
-    let tokens = await CookieManager.load(this.context);
+    const tokens = await CookieManager.load(this.context);
 
     // 2. No session exists
     if (!tokens.r) {
@@ -64,27 +70,19 @@ class Api {
 
       if (!this.canRefreshTokens()) {
         console.warn("⚠️ Cannot refresh in context:", this.context);
-        // En contextos que no pueden refrescar, no devolver token expirado
+        // En contextos de solo lectura, si el token está expirado, retornar null
+        // para forzar error de autenticación en lugar de usar token inválido
         return null;
       }
 
       const newToken = await this.performTokenRefresh(tokens.r);
 
+      // Si el refresh falló, retornar null para que se maneje el signOut
       if (!newToken) {
-        console.error("❌ Failed to refresh token");
         return null;
       }
 
-      // ✅ CRÍTICO: Recargar tokens desde cookies después del refresh
-      tokens = await CookieManager.load(this.context);
-
-      // Verificar que el nuevo token no esté expirado
-      if (this.isTokenExpired(tokens.e)) {
-        console.error("❌ Refreshed token is still expired");
-        return null;
-      }
-
-      return tokens.a || null;
+      return newToken;
     }
 
     // 4. Token válido, retornarlo
@@ -92,12 +90,12 @@ class Api {
   }
 
   /**
-   * ✅ Check if token is expired (30s buffer)
+   * ✅ Check if token is expired (60s buffer for safety)
    */
   private isTokenExpired(expiresAt?: number): boolean {
     if (!expiresAt) return true;
-    // 30 second safety margin
-    return Date.now() / 1000 >= expiresAt - 30;
+    // 60 second safety margin - refresh earlier to avoid edge cases
+    return Date.now() / 1000 >= expiresAt - 60;
   }
 
   /**
