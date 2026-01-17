@@ -24,11 +24,11 @@ export const AppNotifications = ({
       </SheetTrigger>
       <SheetContent className="w-full sm:max-w-md">
         <SheetHeader>
-          <SheetTitle>Are you absolutely sure?</SheetTitle>
-          <SheetDescription>
-            This action cannot be undone. This will permanently delete your
-            account and remove your data from our servers.
-          </SheetDescription>
+          <div className="mb-3 h-1 w-16 rounded-full bg-primary" />
+          <SheetTitle className="text-xl font-semibold">
+            Notifications
+          </SheetTitle>
+          <SheetDescription>Notifications</SheetDescription>
         </SheetHeader>
       </SheetContent>
     </Sheet>
