@@ -21,6 +21,7 @@ import {
   InputGroupAddon,
   InputGroupInput,
 } from "@/components/ui/input-group";
+import { createApi } from "@/lib/client";
 import {
   Banknote,
   CreditCard,
@@ -30,7 +31,10 @@ import {
   Search,
 } from "lucide-react";
 
-export default function PaymentsPage() {
+export default async function PaymentsPage() {
+  const api = createApi();
+  const paymentsRes = await api.payments.GetPayments();
+
   const payments = [
     {
       id: "p1",
