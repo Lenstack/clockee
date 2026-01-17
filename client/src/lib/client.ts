@@ -49,7 +49,7 @@ class Api {
    */
   private async ensureFreshToken(): Promise<string | null> {
     // 1. Load current state from cookies (source of truth)
-    const tokens = await CookieManager.load(this.context);
+    let tokens = await CookieManager.load(this.context);
 
     // 2. No session exists
     if (!tokens.r) {
@@ -64,14 +64,30 @@ class Api {
 
       if (!this.canRefreshTokens()) {
         console.warn("⚠️ Cannot refresh in context:", this.context);
-        return tokens.a || null;
+        // En contextos que no pueden refrescar, no devolver token expirado
+        return null;
       }
 
       const newToken = await this.performTokenRefresh(tokens.r);
-      return newToken;
+
+      if (!newToken) {
+        console.error("❌ Failed to refresh token");
+        return null;
+      }
+
+      // ✅ CRÍTICO: Recargar tokens desde cookies después del refresh
+      tokens = await CookieManager.load(this.context);
+
+      // Verificar que el nuevo token no esté expirado
+      if (this.isTokenExpired(tokens.e)) {
+        console.error("❌ Refreshed token is still expired");
+        return null;
+      }
+
+      return tokens.a || null;
     }
 
-    // 4. Token valid, return it
+    // 4. Token válido, retornarlo
     return tokens.a || null;
   }
 
