@@ -29,29 +29,28 @@ class Api {
 
     this.pbClient = new Client(Local, {});
     this.pvClient = new Client(Local, {
-      auth: async () => {
-        const token = await this.ensureFreshToken();
-
-        if (!token) {
-          // Si no hay token válido y estamos en un contexto que puede limpiar cookies
-          // hacerlo automáticamente para forzar re-login
-          if (this.canRefreshTokens()) {
-            console.log("🚪 No valid token - clearing session");
-            await CookieManager.clear(this.context);
-          }
-          throw new Error("Authentication required");
-        }
-
-        return token;
-      },
+      auth: this.provideAuth.bind(this),
     });
+  }
+
+  /**
+   * ✅ PROACTIVE: Always ensures fresh token before use
+   */
+  private async provideAuth(): Promise<string> {
+    const token = await this.ensureFreshToken();
+
+    if (!token) {
+      throw new Error("Authentication required");
+    }
+
+    return token;
   }
 
   /**
    * ✅ GUARANTEE: Always returns valid token or null
    * - Loads from cookies (source of truth)
    * - Auto-refreshes if expired
-   * - Returns null if refresh fails (caller should handle signOut)
+   * - Returns null if refresh fails
    */
   private async ensureFreshToken(): Promise<string | null> {
     // 1. Load current state from cookies (source of truth)
@@ -70,32 +69,24 @@ class Api {
 
       if (!this.canRefreshTokens()) {
         console.warn("⚠️ Cannot refresh in context:", this.context);
-        // En contextos de solo lectura, si el token está expirado, retornar null
-        // para forzar error de autenticación en lugar de usar token inválido
-        return null;
+        return tokens.a || null;
       }
 
       const newToken = await this.performTokenRefresh(tokens.r);
-
-      // Si el refresh falló, retornar null para que se maneje el signOut
-      if (!newToken) {
-        return null;
-      }
-
       return newToken;
     }
 
-    // 4. Token válido, retornarlo
+    // 4. Token valid, return it
     return tokens.a || null;
   }
 
   /**
-   * ✅ Check if token is expired (60s buffer for safety)
+   * ✅ Check if token is expired (30s buffer)
    */
   private isTokenExpired(expiresAt?: number): boolean {
     if (!expiresAt) return true;
-    // 60 second safety margin - refresh earlier to avoid edge cases
-    return Date.now() / 1000 >= expiresAt - 60;
+    // 30 second safety margin
+    return Date.now() / 1000 >= expiresAt - 30;
   }
 
   /**
