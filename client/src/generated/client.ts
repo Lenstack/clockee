@@ -515,8 +515,15 @@ export namespace messaging {
 
         constructor(baseClient: BaseClient) {
             this.baseClient = baseClient
+            this.GetConversations = this.GetConversations.bind(this)
             this.ReceiveWebhook = this.ReceiveWebhook.bind(this)
             this.VerifyWebhook = this.VerifyWebhook.bind(this)
+        }
+
+        public async GetConversations(params: dto.GetConversationsRequest): Promise<dto.GetConversationsResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/conversations`)
+            return await resp.json() as dto.GetConversationsResponse
         }
 
         public async ReceiveWebhook(method: "POST", platform: string, organizationId: string, body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
@@ -2383,6 +2390,15 @@ export namespace dto {
         "busy_times": entities.BusyTime[]
     }
 
+    export interface GetConversationsRequest {
+    }
+
+    export interface GetConversationsResponse {
+        code: number
+        message: string
+        conversations: entities.Conversation[]
+    }
+
     export interface GetCustomerRequest {
     }
 
@@ -3349,6 +3365,30 @@ export namespace entities {
         end: string
         "created_at": string
         "updated_at": string
+    }
+
+    export interface Conversation {
+        Id: string
+        OrganizationId: string
+        CustomerId: string
+        IntegrationId: string
+        Channel: string
+        ExternalId: string
+        ExternalUserId: string
+        Status: string
+        AiEnabled: boolean
+        EscalatedToHuman: boolean
+        EscalatedAt: string
+        EscalationReason: string
+        AssignedTo: string
+        LastMessageAt: string
+        LastAIResponseAt: string
+        MessageCount: number
+        Context: JSONValue
+        Metadata: JSONValue
+        CreatedAt: string
+        UpdatedAt: string
+        DeletedAt: string
     }
 
     export interface Customer {

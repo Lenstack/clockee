@@ -2,6 +2,12 @@ import { ConversationsContainer } from "@/containers/conversations/conversations
 import { createApi } from "@/lib/client";
 
 export default async function ConversationsPage() {
+  const api = createApi();
+  const conversationsRes = await api.messaging.GetConversations({
+    page: 1,
+    pageSize: 10,
+  });
+
   const conversations = [
     {
       id: "1",
