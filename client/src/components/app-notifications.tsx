@@ -1,6 +1,14 @@
 import { entities } from "@/generated/client";
 import { Button } from "@/components/ui/button";
 import { Bell } from "lucide-react";
+import {
+  Sheet,
+  SheetTrigger,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  SheetDescription,
+} from "@/components/ui/sheet";
 
 export const AppNotifications = ({
   notifications,
@@ -8,10 +16,21 @@ export const AppNotifications = ({
   notifications?: entities.Notification[];
 }) => {
   return (
-    <div>
-      <Button variant="outline" size="icon" className="rounded-full">
-        <Bell className="w-4 h-4" />
-      </Button>
-    </div>
+    <Sheet>
+      <SheetTrigger asChild>
+        <Button variant="outline" size="icon" className="rounded-full">
+          <Bell className="w-4 h-4" />
+        </Button>
+      </SheetTrigger>
+      <SheetContent>
+        <SheetHeader>
+          <SheetTitle>Are you absolutely sure?</SheetTitle>
+          <SheetDescription>
+            This action cannot be undone. This will permanently delete your
+            account and remove your data from our servers.
+          </SheetDescription>
+        </SheetHeader>
+      </SheetContent>
+    </Sheet>
   );
 };

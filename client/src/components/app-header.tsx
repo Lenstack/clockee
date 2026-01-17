@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Bell, Menu, User, X } from "lucide-react";
+import { Menu, User, X } from "lucide-react";
 
 import { AppLogo } from "@/components/app-logo";
 import { AppDropdown } from "@/components/app-dropdown";
