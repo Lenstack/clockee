@@ -29,8 +29,12 @@ import {
   CardFooter,
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { createApi } from "@/lib/client";
 
-export default function ReviewsPage() {
+export default async function ReviewsPage() {
+  const api = createApi("server");
+  const reviewsRes = await api.reviews.GetReviews();
+
   const reviews = [
     {
       id: "rev-1",

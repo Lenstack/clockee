@@ -25,9 +25,9 @@ import { Switch } from "@/components/ui/switch";
 import { createApi } from "@/lib/client";
 import { Bot, Copy, MoreHorizontal, Plus, Search } from "lucide-react";
 
-export default function AgentsPage() {
+export default async function AgentsPage() {
   const api = createApi("server");
-  const agentsRes = api.agents.GetAgents({});
+  const agentsRes = await api.agents.GetAgents({});
 
   const agents = [
     {

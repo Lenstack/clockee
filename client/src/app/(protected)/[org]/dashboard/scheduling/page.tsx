@@ -21,6 +21,7 @@ import {
   InputGroupAddon,
   InputGroupInput,
 } from "@/components/ui/input-group";
+import { createApi } from "@/lib/client";
 import {
   CalendarPlus,
   ListChecks,
@@ -33,7 +34,18 @@ import {
   Users,
 } from "lucide-react";
 
-export default function SchedulingPage() {
+export default async function SchedulingPage() {
+  const api = createApi("server");
+  const appointmentsRes = await api.scheduling.GetAppointments({
+    CustomerId: "cust-1",
+    OrganizationId: "org-1",
+    ServiceId: "srv-1",
+    StaffId: "staff-1",
+    StartDate: "2026-01-15T14:00:00Z",
+    EndDate: "2026-01-15T14:30:00Z",
+    Status: "confirmed",
+  });
+
   const appointments = [
     {
       id: "a1",

@@ -1,6 +1,7 @@
 import { ConversationsContainer } from "@/containers/conversations/conversations";
+import { createApi } from "@/lib/client";
 
-export default function ConversationsPage() {
+export default async function ConversationsPage() {
   const conversations = [
     {
       id: "1",

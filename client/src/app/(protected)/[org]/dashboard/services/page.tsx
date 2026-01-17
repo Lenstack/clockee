@@ -31,9 +31,9 @@ import {
   Search,
 } from "lucide-react";
 
-export default function ServicesPage() {
+export default async function ServicesPage() {
   const api = createApi("server");
-  const servicesRes = api.scheduling.GetServices({
+  const servicesRes = await api.scheduling.GetServices({
     organization_id: "org-1",
   });
 

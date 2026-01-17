@@ -24,9 +24,9 @@ import {
 import { createApi } from "@/lib/client";
 import { Axe, MoreHorizontal, Plus, Search } from "lucide-react";
 
-export default function ResourcesPage() {
+export default async function ResourcesPage() {
   const api = createApi("server");
-  const resourcesRes = api.scheduling.GetResources({
+  const resourcesRes = await api.scheduling.GetResources({
     organization_id: "org-1",
   });
 
