@@ -24,9 +24,9 @@ import {
 import { createApi } from "@/lib/client";
 import { Map, MoreHorizontal, Plus, Search } from "lucide-react";
 
-export default async function LocationsPage() {
+export default function LocationsPage() {
   const api = createApi("server");
-  const locationsRes = await api.scheduling.GetLocations({
+  const locationsRes = api.scheduling.GetLocations({
     organization_id: "org-1",
   });
 
