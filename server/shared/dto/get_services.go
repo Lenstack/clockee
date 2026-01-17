@@ -6,7 +6,6 @@ import (
 )
 
 type GetServicesRequest struct {
-	OrganizationId string `json:"organization_id"`
 	shared.PageRequest
 }
 
