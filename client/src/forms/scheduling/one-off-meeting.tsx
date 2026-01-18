@@ -27,7 +27,7 @@ const OneOffMettingSchema = z.object({
   location_type: z.literal("video"),
 });
 
-export const OneOffMettingAppointmentForm = () => {
+export const OneOffMeetingAppointmentForm = () => {
   const form = useForm<z.infer<typeof OneOffMettingSchema>>({
     resolver: zodResolver(OneOffMettingSchema),
     defaultValues: {
