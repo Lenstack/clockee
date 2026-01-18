@@ -1,8 +1,16 @@
 import { entities } from "@/generated/client";
 import { Button } from "@/components/ui/button";
-import { Bell } from "lucide-react";
+import { Bell, Icon } from "lucide-react";
 import { CustomSheet } from "@/components/custom-sheet";
 import { SheetClose } from "@/components/ui/sheet";
+import {
+  Empty,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+  EmptyDescription,
+  EmptyContent,
+} from "@/components/ui/empty";
 
 export const AppNotifications = ({
   notifications,
@@ -39,9 +47,17 @@ export const AppNotifications = ({
           ))}
         </div>
       ) : (
-        <p className="py-8 text-center text-muted-foreground">
-          No notifications yet
-        </p>
+        <Empty>
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <Bell className="w-4 h-4" />
+            </EmptyMedia>
+            <EmptyTitle>Without notifications</EmptyTitle>
+            <EmptyDescription>
+              Currently, you have no notifications.
+            </EmptyDescription>
+          </EmptyHeader>
+        </Empty>
       )}
     </CustomSheet>
   );
