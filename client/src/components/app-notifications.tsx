@@ -1,6 +1,6 @@
 import { entities } from "@/generated/client";
 import { Button } from "@/components/ui/button";
-import { Bell, Icon } from "lucide-react";
+import { Bell } from "lucide-react";
 import { CustomSheet } from "@/components/custom-sheet";
 import { SheetClose } from "@/components/ui/sheet";
 import {
@@ -9,7 +9,6 @@ import {
   EmptyMedia,
   EmptyTitle,
   EmptyDescription,
-  EmptyContent,
 } from "@/components/ui/empty";
 
 export const AppNotifications = ({
