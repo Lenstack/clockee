@@ -9,15 +9,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-  SheetDescription,
-  SheetFooter,
-  SheetClose,
-} from "@/components/ui/sheet";
+import { SheetClose } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import {
   Plus,
@@ -36,6 +28,7 @@ import { RoundRobinAppointmentForm } from "@/forms/scheduling/round-robin";
 import { CollectiveAppointmentForm } from "@/forms/scheduling/collective";
 import { OneOffMeetingAppointmentForm } from "@/forms/scheduling/one-off-meeting";
 import { MeetingPollForm } from "@/forms/scheduling/meeting-poll";
+import { CustomSheet } from "@/components/custom-sheet";
 
 type ScheduleType =
   | "one-on-one"
@@ -130,26 +123,19 @@ export function ScheduleDropdown() {
         </DropdownMenuContent>
       </DropdownMenu>
 
-      <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
-        <SheetContent>
-          {currentConfig && (
-            <>
-              <SheetHeader>
-                <SheetTitle>{currentConfig.title}</SheetTitle>
-                <SheetDescription>{currentConfig.description}</SheetDescription>
-              </SheetHeader>
-
-              <div className="mt-6">{currentConfig.form}</div>
-
-              <SheetFooter className="mt-8">
-                <SheetClose asChild>
-                  <Button variant="outline">Close</Button>
-                </SheetClose>
-              </SheetFooter>
-            </>
-          )}
-        </SheetContent>
-      </Sheet>
+      <CustomSheet
+        open={sheetOpen}
+        onOpenChange={setSheetOpen}
+        title={currentConfig?.title ?? ""}
+        description={currentConfig?.description ?? ""}
+        footer={
+          <SheetClose asChild>
+            <Button variant="outline">Close</Button>
+          </SheetClose>
+        }
+      >
+        {currentConfig && currentConfig.form}
+      </CustomSheet>
     </>
   );
 }

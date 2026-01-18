@@ -10,13 +10,15 @@ import {
 } from "@/components/ui/sheet";
 
 type CustomSheetProps = {
-  trigger: ReactNode;
+  trigger?: ReactNode;
   title: string;
   description?: string;
   children: ReactNode;
   footer?: ReactNode;
   side?: "top" | "bottom" | "left" | "right";
   contentClassName?: string;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 };
 
 export function CustomSheet({
@@ -27,10 +29,12 @@ export function CustomSheet({
   footer,
   side = "right",
   contentClassName,
+  open,
+  onOpenChange,
 }: CustomSheetProps) {
   return (
-    <Sheet>
-      <SheetTrigger asChild>{trigger}</SheetTrigger>
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      {trigger && <SheetTrigger asChild>{trigger}</SheetTrigger>}
       <SheetContent
         side={side}
         className={`flex flex-col w-full sm:max-w-md ${contentClassName ?? ""}`}
@@ -41,7 +45,7 @@ export function CustomSheet({
           {description && <SheetDescription>{description}</SheetDescription>}
         </SheetHeader>
 
-        <div className="flex-1 overflow-y-auto py-6">{children}</div>
+        <div className="flex-1 overflow-y-auto p-4">{children}</div>
 
         {footer && <SheetFooter>{footer}</SheetFooter>}
       </SheetContent>
