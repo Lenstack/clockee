@@ -270,13 +270,34 @@ const clearTokens = async () => {
 };
 
 /**
- * Obtiene el token actual sin refrescar
+ * Obtiene el access token y el refresh token actuales sin refrescar
  */
-const getCurrentToken = async (): Promise<string | undefined> => {
+const getCurrentTokens = async (): Promise<
+  { accessToken: string; refreshToken: string } | undefined
+> => {
   const cookieStore = await cookies();
-  const encrypted = cookieStore.get(COOKIE_NAMES.ACCESS)?.value;
-  if (!encrypted) return undefined;
-  return (await decrypt(encrypted)) || undefined;
+
+  // 1. Obtener valores encriptados de las cookies
+  const encryptedAccess = cookieStore.get(COOKIE_NAMES.ACCESS)?.value;
+  const encryptedRefresh = cookieStore.get(COOKIE_NAMES.REFRESH)?.value;
+
+  // 2. Si falta alguna de las dos, no retornamos nada
+  if (!encryptedAccess || !encryptedRefresh) {
+    return undefined;
+  }
+
+  // 3. Desencriptar ambos valores
+  const [accessToken, refreshToken] = await Promise.all([
+    decrypt(encryptedAccess),
+    decrypt(encryptedRefresh),
+  ]);
+
+  // 4. Verificar integridad
+  if (!accessToken || !refreshToken) {
+    return undefined;
+  }
+
+  return { accessToken, refreshToken };
 };
 
 /**
@@ -300,4 +321,10 @@ const isAuthenticated = async (): Promise<boolean> => {
   return expiresAt > now;
 };
 
-export { createApi, saveTokens, clearTokens, getCurrentToken, isAuthenticated };
+export {
+  createApi,
+  saveTokens,
+  clearTokens,
+  getCurrentTokens,
+  isAuthenticated,
+};
