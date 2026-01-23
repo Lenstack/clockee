@@ -238,7 +238,7 @@ const createApi = async (mode: "public" | "private" = "public") => {
 
   if (mode === "public") {
     // Cliente público sin autenticación
-    return new Client(baseUrl);
+    return new Client(baseUrl, {});
   }
 
   // Cliente privado con autenticación y refresh automático
