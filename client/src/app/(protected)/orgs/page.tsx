@@ -1,5 +1,5 @@
 "use server";
-import { createApi } from "@/lib/client";
+import { createApi } from "@/lib/api";
 import { AppHeader } from "@/components/app-header";
 import { Button } from "@/components/ui/button";
 import {
@@ -15,7 +15,7 @@ import { Pen, Plus } from "lucide-react";
 import Link from "next/link";
 
 export default async function OrganizationsPage() {
-  const api = createApi("server");
+  const api = await createApi("private");
   const { organizations } = await api.authentication.GetOrganizations();
 
   return (
