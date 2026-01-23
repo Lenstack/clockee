@@ -282,7 +282,7 @@ const getCurrentToken = async (): Promise<string | undefined> => {
 /**
  * Verifica si hay un token válido sin hacer refresh
  */
-const hasValidToken = async (): Promise<boolean> => {
+const isAuthenticated = async (): Promise<boolean> => {
   const cookieStore = await cookies();
   const encryptedAccess = cookieStore.get(COOKIE_NAMES.ACCESS)?.value;
   const encryptedExpires = cookieStore.get(COOKIE_NAMES.EXPIRES)?.value;
@@ -300,4 +300,4 @@ const hasValidToken = async (): Promise<boolean> => {
   return expiresAt > now;
 };
 
-export { createApi, saveTokens, clearTokens, getCurrentToken, hasValidToken };
+export { createApi, saveTokens, clearTokens, getCurrentToken, isAuthenticated };
