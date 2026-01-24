@@ -11,8 +11,8 @@ const COOKIE_NAMES = {
   EXPIRES: "cke",
 } as const;
 
-const TOKEN_BUFFER_SECONDS = 300; // Refresh 5min before expiry
-const REFRESH_TOKEN_MAX_AGE = 2592000; // 30 days in seconds
+const TOKEN_BUFFER_SECONDS = 120; // Refresh 2min before expiry
+const REFRESH_TOKEN_MAX_AGE = 14 * 24 * 60 * 60; // 14 days in seconds
 
 interface TokenResponse {
   access_token: string;

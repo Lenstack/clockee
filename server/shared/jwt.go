@@ -12,8 +12,8 @@ import (
 )
 
 const (
-	JWTAccessTTL  = 10 * time.Minute
-	JWTRefreshTTL = 14 * 24 * time.Hour
+	JWTAccessTTL  = 10 * time.Minute    // Access token expires in 10 minutes
+	JWTRefreshTTL = 14 * 24 * time.Hour // Refresh token expires in 14 days
 )
 
 // RevocationChecker checks if a token (via jti) has been revoked.
