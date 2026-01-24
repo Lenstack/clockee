@@ -8,6 +8,8 @@ import {
   getTokens,
 } from "@/lib/api";
 import { dto } from "@/generated/client";
+import { redirect } from "next/navigation";
+import { PUBLIC_ROUTES } from "@/constants/routes";
 
 /* ============================================================================
    Authentication Actions
@@ -56,6 +58,7 @@ export async function signOutAction() {
     console.warn("[signOut] Warning during API call:", error);
   } finally {
     await clearTokens();
+    redirect(PUBLIC_ROUTES.SIGN_IN);
   }
 }
 
