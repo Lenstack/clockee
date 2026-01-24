@@ -9,12 +9,12 @@ const COOKIE_NAMES = {
   ACCESS: "cka",
   REFRESH: "ckr",
   EXPIRES: "cke",
-  REFRESH_LOCK: "ckl", // Prevent concurrent refresh attempts
 } as const;
 
-const TOKEN_BUFFER_SECONDS = 300; // Refresh 5min before expiry (más margen)
-const REFRESH_TOKEN_MAX_AGE = 14 * 24 * 60 * 60; // 14 days
-const REFRESH_LOCK_TTL = 30; // 30 seconds lock
+const TOKEN_BUFFER_SECONDS = 300; // Refresh 5min antes de expirar
+const REFRESH_TOKEN_MAX_AGE = 14 * 24 * 60 * 60; // 14 días
+const MAX_REFRESH_RETRIES = 2;
+const REFRESH_TIMEOUT_MS = 10000;
 
 interface TokenResponse {
   access_token: string;
@@ -22,105 +22,106 @@ interface TokenResponse {
   expires_at: number;
 }
 
-interface CachedTokens {
+interface TokenSet {
   accessToken: string;
-  expiresAt: number;
   refreshToken: string;
+  expiresAt: number;
 }
 
 // ============================================================================
-// IN-MEMORY CACHE - Zero cost, ultra-fast
+// IN-MEMORY CACHE (Per-instance, edge-compatible)
 // ============================================================================
 
 class TokenCache {
-  private static cache = new Map<string, CachedTokens>();
-  private static readonly MAX_SIZE = 1000; // Prevent memory bloat
-  private static readonly CLEANUP_THRESHOLD = 1200;
+  private static cache = new Map<
+    string,
+    { tokens: TokenSet; timestamp: number }
+  >();
+  private static readonly MAX_ENTRIES = 500;
+  private static readonly CACHE_TTL_MS = 4 * 60 * 1000; // 4 minutos
 
-  static set(key: string, tokens: CachedTokens): void {
-    // Cleanup old entries if cache is too large
-    if (this.cache.size > this.CLEANUP_THRESHOLD) {
-      const now = Math.floor(Date.now() / 1000);
+  static set(key: string, tokens: TokenSet): void {
+    // Auto-cleanup si hay demasiadas entradas
+    if (this.cache.size >= this.MAX_ENTRIES) {
+      const now = Date.now();
       for (const [k, v] of this.cache.entries()) {
-        if (v.expiresAt < now) {
+        if (now - v.timestamp > this.CACHE_TTL_MS) {
           this.cache.delete(k);
         }
       }
     }
 
-    // Only cache if not at max size
-    if (this.cache.size < this.MAX_SIZE) {
-      this.cache.set(key, tokens);
-    }
+    this.cache.set(key, { tokens, timestamp: Date.now() });
   }
 
-  static get(key: string): CachedTokens | null {
-    const cached = this.cache.get(key);
-    if (!cached) return null;
+  static get(key: string): TokenSet | null {
+    const entry = this.cache.get(key);
+    if (!entry) return null;
 
-    const now = Math.floor(Date.now() / 1000);
-    // Return cached token if still valid (with buffer)
-    if (cached.expiresAt - now > TOKEN_BUFFER_SECONDS) {
-      return cached;
+    const now = Date.now();
+
+    // Expiró el cache
+    if (now - entry.timestamp > this.CACHE_TTL_MS) {
+      this.cache.delete(key);
+      return null;
     }
 
-    // Expired - remove from cache
-    this.cache.delete(key);
-    return null;
+    // Token expiró
+    if (
+      entry.tokens.expiresAt - Math.floor(Date.now() / 1000) <
+      TOKEN_BUFFER_SECONDS
+    ) {
+      this.cache.delete(key);
+      return null;
+    }
+
+    return entry.tokens;
   }
 
   static invalidate(key: string): void {
     this.cache.delete(key);
   }
-
-  static clear(): void {
-    this.cache.clear();
-  }
 }
 
 // ============================================================================
-// ENCRYPTION - AES-GCM with Web Crypto API
+// ENCRYPTION
 // ============================================================================
 
-let encryptionKeyCache: CryptoKey | null = null;
+let keyCache: CryptoKey | null = null;
 
-const getEncryptionKey = async (): Promise<CryptoKey> => {
-  if (encryptionKeyCache) return encryptionKeyCache;
+const getKey = async (): Promise<CryptoKey> => {
+  if (keyCache) return keyCache;
 
   const secret = process.env.COOKIE_SECRET;
-  if (!secret) {
-    throw new Error("COOKIE_SECRET environment variable is required");
-  }
+  if (!secret) throw new Error("COOKIE_SECRET required");
 
-  const keyMaterial = new TextEncoder().encode(
+  const material = new TextEncoder().encode(
     secret.padEnd(32, "0").slice(0, 32),
   );
-
-  encryptionKeyCache = await crypto.subtle.importKey(
+  keyCache = await crypto.subtle.importKey(
     "raw",
-    keyMaterial,
+    material,
     { name: "AES-GCM" },
     false,
     ["encrypt", "decrypt"],
   );
 
-  return encryptionKeyCache;
+  return keyCache;
 };
 
-const encrypt = async (plaintext: string): Promise<string> => {
-  const key = await getEncryptionKey();
+const encrypt = async (text: string): Promise<string> => {
+  const key = await getKey();
   const iv = crypto.getRandomValues(new Uint8Array(12));
-  const encoded = new TextEncoder().encode(plaintext);
-
-  const ciphertext = await crypto.subtle.encrypt(
+  const data = new TextEncoder().encode(text);
+  const encrypted = await crypto.subtle.encrypt(
     { name: "AES-GCM", iv },
     key,
-    encoded,
+    data,
   );
 
-  const combined = new Uint8Array(12 + ciphertext.byteLength);
+  const combined = new Uint8Array(12 + encrypted.byteLength);
   combined.set(iv, 0);
-  combined.set(new Uint8Array(ciphertext), 12);
+  combined.set(new Uint8Array(encrypted), 12);
 
   return btoa(String.fromCharCode(...combined))
     .replace(/\+/g, "-")
@@ -128,11 +129,11 @@ const encrypt = async (plaintext: string): Promise<string> => {
     .replace(/=/g, "");
 };
 
-const decrypt = async (ciphertext: string): Promise<string | null> => {
+const decrypt = async (cipher: string): Promise<string | null> => {
   try {
-    const key = await getEncryptionKey();
-    const base64 = ciphertext.replace(/-/g, "+").replace(/_/g, "/");
-    const combined = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+    const key = await getKey();
+    const raw = cipher.replace(/-/g, "+").replace(/_/g, "/");
+    const combined = Uint8Array.from(atob(raw), (c) => c.charCodeAt(0));
 
     const iv = combined.slice(0, 12);
     const data = combined.slice(12);
@@ -142,7 +143,6 @@ const decrypt = async (ciphertext: string): Promise<string | null> => {
       key,
       data,
     );
-
     return new TextDecoder().decode(decrypted);
   } catch {
     return null;
@@ -150,67 +150,81 @@ const decrypt = async (ciphertext: string): Promise<string | null> => {
 };
 
 // ============================================================================
-// REFRESH LOCK - Prevent concurrent refresh attempts
-// ============================================================================
-
-const acquireRefreshLock = async (): Promise<boolean> => {
-  const cookieStore = await cookies();
-  const lock = cookieStore.get(COOKIE_NAMES.REFRESH_LOCK);
-
-  if (lock?.value) {
-    const lockTime = parseInt(lock.value, 10);
-    const now = Math.floor(Date.now() / 1000);
-
-    // Lock still valid
-    if (now - lockTime < REFRESH_LOCK_TTL) {
-      return false;
-    }
-  }
-
-  // Acquire lock
-  cookieStore.set(
-    COOKIE_NAMES.REFRESH_LOCK,
-    String(Math.floor(Date.now() / 1000)),
-    {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
-      path: "/",
-      maxAge: REFRESH_LOCK_TTL,
-    },
-  );
-
-  return true;
-};
-
-const releaseRefreshLock = async (): Promise<void> => {
-  const cookieStore = await cookies();
-  cookieStore.set(COOKIE_NAMES.REFRESH_LOCK, "", {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
-    path: "/",
-    maxAge: 0,
-  });
-};
-
-// ============================================================================
 // TOKEN OPERATIONS
 // ============================================================================
 
-const isTokenExpired = (expiresAt: number): boolean => {
-  return expiresAt - Math.floor(Date.now() / 1000) < TOKEN_BUFFER_SECONDS;
+const readTokensFromCookies = async (): Promise<TokenSet | null> => {
+  const cookieStore = await cookies();
+
+  const encAccess = cookieStore.get(COOKIE_NAMES.ACCESS)?.value;
+  const encRefresh = cookieStore.get(COOKIE_NAMES.REFRESH)?.value;
+  const encExpires = cookieStore.get(COOKIE_NAMES.EXPIRES)?.value;
+
+  if (!encAccess || !encRefresh || !encExpires) return null;
+
+  const [accessToken, refreshToken, expiresStr] = await Promise.all([
+    decrypt(encAccess),
+    decrypt(encRefresh),
+    decrypt(encExpires),
+  ]);
+
+  if (!accessToken || !refreshToken || !expiresStr) return null;
+
+  const expiresAt = parseInt(expiresStr, 10);
+  if (isNaN(expiresAt) || expiresAt <= 0) return null;
+
+  return { accessToken, refreshToken, expiresAt };
 };
 
-const refreshAccessToken = async (
+const writeTokensToCookies = async (tokens: TokenResponse): Promise<void> => {
+  const cookieStore = await cookies();
+  const now = Math.floor(Date.now() / 1000);
+  const maxAge = Math.max(60, tokens.expires_at - now);
+
+  const [encAccess, encRefresh, encExpires] = await Promise.all([
+    encrypt(tokens.access_token),
+    encrypt(tokens.refresh_token),
+    encrypt(String(tokens.expires_at)),
+  ]);
+
+  const opts = {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax" as const,
+    path: "/",
+  };
+
+  cookieStore.set(COOKIE_NAMES.ACCESS, encAccess, { ...opts, maxAge });
+  cookieStore.set(COOKIE_NAMES.REFRESH, encRefresh, {
+    ...opts,
+    maxAge: REFRESH_TOKEN_MAX_AGE,
+  });
+  cookieStore.set(COOKIE_NAMES.EXPIRES, encExpires, { ...opts, maxAge });
+};
+
+const clearTokensFromCookies = async (): Promise<void> => {
+  const cookieStore = await cookies();
+  const opts = {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax" as const,
+    path: "/",
+    maxAge: 0,
+  };
+
+  cookieStore.set(COOKIE_NAMES.ACCESS, "", opts);
+  cookieStore.set(COOKIE_NAMES.REFRESH, "", opts);
+  cookieStore.set(COOKIE_NAMES.EXPIRES, "", opts);
+};
+
+const refreshTokens = async (
   refreshToken: string,
   baseUrl: string,
-  retries = 2,
 ): Promise<TokenResponse | null> => {
-  for (let attempt = 0; attempt <= retries; attempt++) {
+  for (let attempt = 0; attempt <= MAX_REFRESH_RETRIES; attempt++) {
     try {
       const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 10000); // 10s timeout
+      const timeout = setTimeout(() => controller.abort(), REFRESH_TIMEOUT_MS);
 
       const response = await fetch(`${baseUrl}/auth/refresh_token`, {
         method: "POST",
@@ -220,211 +234,92 @@ const refreshAccessToken = async (
         signal: controller.signal,
       });
 
-      clearTimeout(timeoutId);
+      clearTimeout(timeout);
 
       if (response.ok) {
         return await response.json();
       }
 
-      // Don't retry on 401/403 (invalid refresh token)
+      // No reintentar si el refresh token es inválido
       if (response.status === 401 || response.status === 403) {
         return null;
       }
 
-      // Retry on other errors
-      if (attempt < retries) {
-        await new Promise((resolve) =>
-          setTimeout(resolve, 1000 * (attempt + 1)),
-        );
-        continue;
+      // Reintentar en otros errores
+      if (attempt < MAX_REFRESH_RETRIES) {
+        await new Promise((r) => setTimeout(r, Math.pow(2, attempt) * 1000));
       }
-
-      return null;
     } catch (error) {
-      // Don't retry on abort
+      // No reintentar si fue abort/timeout
       if (error instanceof Error && error.name === "AbortError") {
         return null;
       }
 
-      // Retry on network errors
-      if (attempt < retries) {
-        await new Promise((resolve) =>
-          setTimeout(resolve, 1000 * (attempt + 1)),
-        );
-        continue;
+      // Reintentar en network errors
+      if (attempt < MAX_REFRESH_RETRIES) {
+        await new Promise((r) => setTimeout(r, Math.pow(2, attempt) * 1000));
       }
-
-      return null;
     }
   }
 
   return null;
 };
 
-const saveCookies = async (tokens: TokenResponse): Promise<void> => {
-  const cookieStore = await cookies();
-  const now = Math.floor(Date.now() / 1000);
-  const maxAge = Math.max(60, tokens.expires_at - now); // Minimum 60s
+// ============================================================================
+// CORE: Ensure Valid Token (Reactive Refresh)
+// ============================================================================
 
-  const [encAccess, encRefresh, encExpires] = await Promise.all([
-    encrypt(tokens.access_token),
-    encrypt(tokens.refresh_token),
-    encrypt(String(tokens.expires_at)),
-  ]);
-
-  const baseOptions = {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax" as const,
-    path: "/",
-  };
-
-  cookieStore.set(COOKIE_NAMES.ACCESS, encAccess, { ...baseOptions, maxAge });
-  cookieStore.set(COOKIE_NAMES.REFRESH, encRefresh, {
-    ...baseOptions,
-    maxAge: REFRESH_TOKEN_MAX_AGE,
-  });
-  cookieStore.set(COOKIE_NAMES.EXPIRES, encExpires, { ...baseOptions, maxAge });
-};
-
-const deleteCookies = async (): Promise<void> => {
-  const cookieStore = await cookies();
-
-  const expiredOptions = {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax" as const,
-    path: "/",
-    maxAge: 0,
-  };
-
-  cookieStore.set(COOKIE_NAMES.ACCESS, "", expiredOptions);
-  cookieStore.set(COOKIE_NAMES.REFRESH, "", expiredOptions);
-  cookieStore.set(COOKIE_NAMES.EXPIRES, "", expiredOptions);
-  cookieStore.set(COOKIE_NAMES.REFRESH_LOCK, "", expiredOptions);
-};
-
-const getCacheKey = async (): Promise<string> => {
-  // Use refresh token as cache key (stable across access token refreshes)
-  const cookieStore = await cookies();
-  const encRefresh = cookieStore.get(COOKIE_NAMES.REFRESH)?.value;
-  return encRefresh || "anonymous";
-};
-
-const getValidAccessToken = async (baseUrl: string): Promise<string | null> => {
-  // STEP 1: Check in-memory cache (ultra-fast path)
-  const cacheKey = await getCacheKey();
+/**
+ * Garantiza que hay un access token válido.
+ * Si está por expirar o expiró, hace refresh automáticamente.
+ * Si el refresh falla, limpia las cookies.
+ */
+const ensureValidToken = async (baseUrl: string): Promise<string | null> => {
+  // 1. Intentar desde cache (ultra-fast path)
+  const cacheKey = "user-session";
   const cached = TokenCache.get(cacheKey);
-
   if (cached) {
     return cached.accessToken;
   }
 
-  // STEP 2: Read from cookies
-  const cookieStore = await cookies();
-  const encAccess = cookieStore.get(COOKIE_NAMES.ACCESS)?.value;
-  const encRefresh = cookieStore.get(COOKIE_NAMES.REFRESH)?.value;
-  const encExpires = cookieStore.get(COOKIE_NAMES.EXPIRES)?.value;
+  // 2. Leer desde cookies
+  const tokens = await readTokensFromCookies();
+  if (!tokens) {
+    return null; // No hay sesión
+  }
 
-  // No authentication data
-  if (!encAccess && !encRefresh && !encExpires) {
+  const now = Math.floor(Date.now() / 1000);
+  const needsRefresh = tokens.expiresAt - now < TOKEN_BUFFER_SECONDS;
+
+  // 3. Token válido - cachear y retornar
+  if (!needsRefresh) {
+    TokenCache.set(cacheKey, tokens);
+    return tokens.accessToken;
+  }
+
+  // 4. Token expirado/próximo a expirar - hacer refresh
+  const newTokens = await refreshTokens(tokens.refreshToken, baseUrl);
+
+  if (!newTokens) {
+    // Refresh falló - limpiar todo
+    TokenCache.invalidate(cacheKey);
+    await clearTokensFromCookies();
     return null;
   }
 
-  // Incomplete cookie set - could be mid-update, wait briefly
-  if (!encAccess || !encRefresh || !encExpires) {
-    await new Promise((resolve) => setTimeout(resolve, 100));
-    return null;
-  }
+  // 5. Refresh exitoso - guardar y cachear
+  await writeTokensToCookies(newTokens);
+  TokenCache.set(cacheKey, {
+    accessToken: newTokens.access_token,
+    refreshToken: newTokens.refresh_token,
+    expiresAt: newTokens.expires_at,
+  });
 
-  // STEP 3: Decrypt tokens
-  const [accessToken, refreshToken, expiresStr] = await Promise.all([
-    decrypt(encAccess),
-    decrypt(encRefresh),
-    decrypt(encExpires),
-  ]);
-
-  if (!accessToken || !refreshToken || !expiresStr) {
-    return null;
-  }
-
-  const expiresAt = parseInt(expiresStr, 10);
-  if (isNaN(expiresAt) || expiresAt <= 0) {
-    return null;
-  }
-
-  // STEP 4: Token still valid - cache and return (fast path)
-  if (!isTokenExpired(expiresAt)) {
-    TokenCache.set(cacheKey, { accessToken, expiresAt, refreshToken });
-    return accessToken;
-  }
-
-  // STEP 5: Token expired - attempt refresh with lock
-  const lockAcquired = await acquireRefreshLock();
-
-  if (!lockAcquired) {
-    // Another request is refreshing, wait and retry once
-    await new Promise((resolve) => setTimeout(resolve, 2000));
-
-    // Check cache again - the other request might have refreshed
-    const newCached = TokenCache.get(cacheKey);
-    if (newCached) {
-      return newCached.accessToken;
-    }
-
-    // Still no token, return null (will trigger re-auth)
-    return null;
-  }
-
-  try {
-    // Attempt refresh
-    const newTokens = await refreshAccessToken(refreshToken, baseUrl);
-
-    if (!newTokens) {
-      // Refresh failed - clear everything
-      TokenCache.invalidate(cacheKey);
-      await deleteCookies();
-      return null;
-    }
-
-    // Refresh successful - save and cache
-    await saveCookies(newTokens);
-    TokenCache.set(cacheKey, {
-      accessToken: newTokens.access_token,
-      expiresAt: newTokens.expires_at,
-      refreshToken: newTokens.refresh_token,
-    });
-
-    return newTokens.access_token;
-  } finally {
-    // Always release lock
-    await releaseRefreshLock();
-  }
-};
-
-const getRawTokens = async (): Promise<{
-  accessToken: string;
-  refreshToken: string;
-} | null> => {
-  const cookieStore = await cookies();
-
-  const encAccess = cookieStore.get(COOKIE_NAMES.ACCESS)?.value;
-  const encRefresh = cookieStore.get(COOKIE_NAMES.REFRESH)?.value;
-
-  if (!encAccess || !encRefresh) return null;
-
-  const [accessToken, refreshToken] = await Promise.all([
-    decrypt(encAccess),
-    decrypt(encRefresh),
-  ]);
-
-  if (!accessToken || !refreshToken) return null;
-
-  return { accessToken, refreshToken };
+  return newTokens.access_token;
 };
 
 // ============================================================================
-// API CLIENT
+// API CLIENT CON INTERCEPTOR
 // ============================================================================
 
 const getBaseUrl = (): string => {
@@ -433,60 +328,119 @@ const getBaseUrl = (): string => {
     : Environment(process.env.NEXT_PUBLIC_ENV || "staging");
 };
 
-class PrivateApiProxy {
-  constructor(private client: Client) {}
+/**
+ * Proxy que intercepta todas las llamadas y garantiza token válido
+ */
+class AuthenticatedApiProxy {
+  private client: Client;
+  private baseUrl: string;
 
+  constructor(client: Client, baseUrl: string) {
+    this.client = client;
+    this.baseUrl = baseUrl;
+
+    // Interceptar todos los recursos de la API
+    return new Proxy(this, {
+      get: (target, prop: string) => {
+        // Si es una propiedad del proxy mismo, retornarla
+        if (prop in target) {
+          return target[prop as keyof typeof target];
+        }
+
+        // Si es un recurso de la API
+        const resource = (this.client as any)[prop];
+        if (!resource) return undefined;
+
+        // Retornar proxy del recurso que intercepta métodos
+        return new Proxy(resource, {
+          get: (resourceTarget, method: string) => {
+            const original = resourceTarget[method];
+
+            // Si no es función, retornar tal cual
+            if (typeof original !== "function") {
+              return original;
+            }
+
+            // Interceptar la función para asegurar token válido
+            return async (...args: any[]) => {
+              // PASO CRÍTICO: Asegurar token válido antes de la petición
+              const token = await ensureValidToken(this.baseUrl);
+
+              if (!token) {
+                throw new Error("Authentication required - session expired");
+              }
+
+              // Actualizar el token en el cliente
+              (this.client as any).auth = token;
+
+              // Ejecutar la petición original con token válido
+              return original.apply(resourceTarget, args);
+            };
+          },
+        });
+      },
+    });
+  }
+
+  // Exponer recursos comunes para TypeScript
   get agents() {
-    return this.client.agents;
+    return (this.client as any).agents;
   }
   get authentication() {
-    return this.client.authentication;
+    return (this.client as any).authentication;
   }
   get integrations() {
-    return this.client.integrations;
+    return (this.client as any).integrations;
   }
   get invoicing() {
-    return this.client.invoicing;
+    return (this.client as any).invoicing;
   }
   get messaging() {
-    return this.client.messaging;
+    return (this.client as any).messaging;
   }
   get notifications() {
-    return this.client.notifications;
+    return (this.client as any).notifications;
   }
   get payments() {
-    return this.client.payments;
+    return (this.client as any).payments;
   }
   get reviews() {
-    return this.client.reviews;
+    return (this.client as any).reviews;
   }
   get scheduling() {
-    return this.client.scheduling;
+    return (this.client as any).scheduling;
   }
   get subscriptions() {
-    return this.client.subscriptions;
+    return (this.client as any).subscriptions;
   }
   get usage() {
-    return this.client.usage;
+    return (this.client as any).usage;
   }
 }
 
+/**
+ * Crea un cliente API.
+ * - "public": Sin autenticación
+ * - "private": Con autenticación reactiva (valida/refresca automáticamente)
+ */
 const createApi = async (
   mode: "public" | "private" = "public",
-): Promise<Client | PrivateApiProxy> => {
+): Promise<Client | AuthenticatedApiProxy> => {
   const baseUrl = getBaseUrl();
 
   if (mode === "public") {
     return new Client(baseUrl, {});
   }
 
-  const token = await getValidAccessToken(baseUrl);
+  // Para API privada, obtener token inicial
+  const token = await ensureValidToken(baseUrl);
+
   if (!token) {
     throw new Error("Authentication required - no valid session found");
   }
 
   const client = new Client(baseUrl, { auth: token });
-  return new PrivateApiProxy(client);
+  return new AuthenticatedApiProxy(client, baseUrl) as any;
 };
 
 // ============================================================================
@@ -494,21 +448,39 @@ const createApi = async (
 // ============================================================================
 
 const checkAuthenticated = async (): Promise<boolean> => {
-  const cacheKey = await getCacheKey();
+  const cacheKey = "user-session";
   const cached = TokenCache.get(cacheKey);
-
   if (cached) return true;
 
-  const cookieStore = await cookies();
-  const encExpires = cookieStore.get(COOKIE_NAMES.EXPIRES)?.value;
+  const tokens = await readTokensFromCookies();
+  if (!tokens) return false;
 
-  if (!encExpires) return false;
+  const now = Math.floor(Date.now() / 1000);
+  return tokens.expiresAt > now;
+};
 
-  const expiresStr = await decrypt(encExpires);
-  if (!expiresStr) return false;
+const forceTokenRefresh = async (): Promise<boolean> => {
+  const baseUrl = getBaseUrl();
+  const tokens = await readTokensFromCookies();
 
-  const expiresAt = parseInt(expiresStr, 10);
-  return expiresAt > Math.floor(Date.now() / 1000);
+  if (!tokens) return false;
+
+  const newTokens = await refreshTokens(tokens.refreshToken, baseUrl);
+
+  if (!newTokens) {
+    TokenCache.invalidate("user-session");
+    await clearTokensFromCookies();
+    return false;
+  }
+
+  await writeTokensToCookies(newTokens);
+  TokenCache.set("user-session", {
+    accessToken: newTokens.access_token,
+    refreshToken: newTokens.refresh_token,
+    expiresAt: newTokens.expires_at,
+  });
+
+  return true;
 };
 
 // ============================================================================
@@ -516,11 +488,23 @@ const checkAuthenticated = async (): Promise<boolean> => {
 // ============================================================================
 
 export { createApi, type TokenResponse };
-export const saveTokens = saveCookies;
-export const clearTokens = async () => {
-  const cacheKey = await getCacheKey();
-  TokenCache.invalidate(cacheKey);
-  await deleteCookies();
+
+export const saveTokens = writeTokensToCookies;
+
+export const clearTokens = async (): Promise<void> => {
+  TokenCache.invalidate("user-session");
+  await clearTokensFromCookies();
 };
-export const getTokens = getRawTokens;
+
+export const getTokens = async (): Promise<{
+  accessToken: string;
+  refreshToken: string;
+} | null> => {
+  const tokens = await readTokensFromCookies();
+  if (!tokens) return null;
+  return { accessToken: tokens.accessToken, refreshToken: tokens.refreshToken };
+};
+
 export const isAuthenticated = checkAuthenticated;
+
+export const refreshSession = forceTokenRefresh;
