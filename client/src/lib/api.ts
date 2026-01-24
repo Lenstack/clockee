@@ -9,10 +9,12 @@ const COOKIE_NAMES = {
   ACCESS: "cka",
   REFRESH: "ckr",
   EXPIRES: "cke",
+  REFRESH_LOCK: "ckl", // Prevent concurrent refresh attempts
 } as const;
 
-const TOKEN_BUFFER_SECONDS = 120; // Refresh 2min before expiry
-const REFRESH_TOKEN_MAX_AGE = 14 * 24 * 60 * 60; // 14 days in seconds
+const TOKEN_BUFFER_SECONDS = 300; // Refresh 5min before expiry (más margen)
+const REFRESH_TOKEN_MAX_AGE = 14 * 24 * 60 * 60; // 14 days
+const REFRESH_LOCK_TTL = 30; // 30 seconds lock
 
 interface TokenResponse {
   access_token: string;
@@ -20,11 +22,71 @@ interface TokenResponse {
   expires_at: number;
 }
 
+interface CachedTokens {
+  accessToken: string;
+  expiresAt: number;
+  refreshToken: string;
+}
+
+// ============================================================================
+// IN-MEMORY CACHE - Zero cost, ultra-fast
+// ============================================================================
+
+class TokenCache {
+  private static cache = new Map<string, CachedTokens>();
+  private static readonly MAX_SIZE = 1000; // Prevent memory bloat
+  private static readonly CLEANUP_THRESHOLD = 1200;
+
+  static set(key: string, tokens: CachedTokens): void {
+    // Cleanup old entries if cache is too large
+    if (this.cache.size > this.CLEANUP_THRESHOLD) {
+      const now = Math.floor(Date.now() / 1000);
+      for (const [k, v] of this.cache.entries()) {
+        if (v.expiresAt < now) {
+          this.cache.delete(k);
+        }
+      }
+    }
+
+    // Only cache if not at max size
+    if (this.cache.size < this.MAX_SIZE) {
+      this.cache.set(key, tokens);
+    }
+  }
+
+  static get(key: string): CachedTokens | null {
+    const cached = this.cache.get(key);
+    if (!cached) return null;
+
+    const now = Math.floor(Date.now() / 1000);
+    // Return cached token if still valid (with buffer)
+    if (cached.expiresAt - now > TOKEN_BUFFER_SECONDS) {
+      return cached;
+    }
+
+    // Expired - remove from cache
+    this.cache.delete(key);
+    return null;
+  }
+
+  static invalidate(key: string): void {
+    this.cache.delete(key);
+  }
+
+  static clear(): void {
+    this.cache.clear();
+  }
+}
+
 // ============================================================================
 // ENCRYPTION - AES-GCM with Web Crypto API
 // ============================================================================
 
+let encryptionKeyCache: CryptoKey | null = null;
+
 const getEncryptionKey = async (): Promise<CryptoKey> => {
+  if (encryptionKeyCache) return encryptionKeyCache;
+
   const secret = process.env.COOKIE_SECRET;
   if (!secret) {
     throw new Error("COOKIE_SECRET environment variable is required");
@@ -34,13 +96,15 @@ const getEncryptionKey = async (): Promise<CryptoKey> => {
     secret.padEnd(32, "0").slice(0, 32),
   );
 
-  return crypto.subtle.importKey(
+  encryptionKeyCache = await crypto.subtle.importKey(
     "raw",
     keyMaterial,
     { name: "AES-GCM" },
     false,
     ["encrypt", "decrypt"],
   );
+
+  return encryptionKeyCache;
 };
 
 const encrypt = async (plaintext: string): Promise<string> => {
@@ -54,12 +118,10 @@ const encrypt = async (plaintext: string): Promise<string> => {
     encoded,
   );
 
-  // Combine IV + ciphertext
   const combined = new Uint8Array(12 + ciphertext.byteLength);
   combined.set(iv, 0);
   combined.set(new Uint8Array(ciphertext), 12);
 
-  // URL-safe base64
   return btoa(String.fromCharCode(...combined))
     .replace(/\+/g, "-")
     .replace(/\//g, "_")
@@ -88,6 +150,51 @@ const decrypt = async (ciphertext: string): Promise<string | null> => {
 };
 
 // ============================================================================
+// REFRESH LOCK - Prevent concurrent refresh attempts
+// ============================================================================
+
+const acquireRefreshLock = async (): Promise<boolean> => {
+  const cookieStore = await cookies();
+  const lock = cookieStore.get(COOKIE_NAMES.REFRESH_LOCK);
+
+  if (lock?.value) {
+    const lockTime = parseInt(lock.value, 10);
+    const now = Math.floor(Date.now() / 1000);
+
+    // Lock still valid
+    if (now - lockTime < REFRESH_LOCK_TTL) {
+      return false;
+    }
+  }
+
+  // Acquire lock
+  cookieStore.set(
+    COOKIE_NAMES.REFRESH_LOCK,
+    String(Math.floor(Date.now() / 1000)),
+    {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      path: "/",
+      maxAge: REFRESH_LOCK_TTL,
+    },
+  );
+
+  return true;
+};
+
+const releaseRefreshLock = async (): Promise<void> => {
+  const cookieStore = await cookies();
+  cookieStore.set(COOKIE_NAMES.REFRESH_LOCK, "", {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    path: "/",
+    maxAge: 0,
+  });
+};
+
+// ============================================================================
 // TOKEN OPERATIONS
 // ============================================================================
 
@@ -98,26 +205,66 @@ const isTokenExpired = (expiresAt: number): boolean => {
 const refreshAccessToken = async (
   refreshToken: string,
   baseUrl: string,
+  retries = 2,
 ): Promise<TokenResponse | null> => {
-  try {
-    const response = await fetch(`${baseUrl}/auth/refresh_token`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ refresh_token: refreshToken }),
-      cache: "no-store",
-    });
+  for (let attempt = 0; attempt <= retries; attempt++) {
+    try {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 10000); // 10s timeout
 
-    if (!response.ok) return null;
-    return await response.json();
-  } catch {
-    return null;
+      const response = await fetch(`${baseUrl}/auth/refresh_token`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ refresh_token: refreshToken }),
+        cache: "no-store",
+        signal: controller.signal,
+      });
+
+      clearTimeout(timeoutId);
+
+      if (response.ok) {
+        return await response.json();
+      }
+
+      // Don't retry on 401/403 (invalid refresh token)
+      if (response.status === 401 || response.status === 403) {
+        return null;
+      }
+
+      // Retry on other errors
+      if (attempt < retries) {
+        await new Promise((resolve) =>
+          setTimeout(resolve, 1000 * (attempt + 1)),
+        );
+        continue;
+      }
+
+      return null;
+    } catch (error) {
+      // Don't retry on abort
+      if (error instanceof Error && error.name === "AbortError") {
+        return null;
+      }
+
+      // Retry on network errors
+      if (attempt < retries) {
+        await new Promise((resolve) =>
+          setTimeout(resolve, 1000 * (attempt + 1)),
+        );
+        continue;
+      }
+
+      return null;
+    }
   }
+
+  return null;
 };
 
 const saveCookies = async (tokens: TokenResponse): Promise<void> => {
   const cookieStore = await cookies();
   const now = Math.floor(Date.now() / 1000);
-  const maxAge = Math.max(0, tokens.expires_at - now);
+  const maxAge = Math.max(60, tokens.expires_at - now); // Minimum 60s
 
   const [encAccess, encRefresh, encExpires] = await Promise.all([
     encrypt(tokens.access_token),
@@ -142,80 +289,117 @@ const saveCookies = async (tokens: TokenResponse): Promise<void> => {
 
 const deleteCookies = async (): Promise<void> => {
   const cookieStore = await cookies();
-  const now = Math.floor(Date.now() / 1000);
 
-  // Set cookies to expire immediately instead of deleting them
-  // This works in both Server Components and Server Actions
   const expiredOptions = {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax" as const,
     path: "/",
     maxAge: 0,
-    expires: new Date(now * 1000),
   };
 
   cookieStore.set(COOKIE_NAMES.ACCESS, "", expiredOptions);
   cookieStore.set(COOKIE_NAMES.REFRESH, "", expiredOptions);
   cookieStore.set(COOKIE_NAMES.EXPIRES, "", expiredOptions);
+  cookieStore.set(COOKIE_NAMES.REFRESH_LOCK, "", expiredOptions);
+};
+
+const getCacheKey = async (): Promise<string> => {
+  // Use refresh token as cache key (stable across access token refreshes)
+  const cookieStore = await cookies();
+  const encRefresh = cookieStore.get(COOKIE_NAMES.REFRESH)?.value;
+  return encRefresh || "anonymous";
 };
 
 const getValidAccessToken = async (baseUrl: string): Promise<string | null> => {
-  const cookieStore = await cookies();
+  // STEP 1: Check in-memory cache (ultra-fast path)
+  const cacheKey = await getCacheKey();
+  const cached = TokenCache.get(cacheKey);
 
+  if (cached) {
+    return cached.accessToken;
+  }
+
+  // STEP 2: Read from cookies
+  const cookieStore = await cookies();
   const encAccess = cookieStore.get(COOKIE_NAMES.ACCESS)?.value;
   const encRefresh = cookieStore.get(COOKIE_NAMES.REFRESH)?.value;
   const encExpires = cookieStore.get(COOKIE_NAMES.EXPIRES)?.value;
 
-  // No cookies - user not authenticated
+  // No authentication data
   if (!encAccess && !encRefresh && !encExpires) {
     return null;
   }
 
-  // Incomplete cookie set - return null without cleaning
-  // (cookies might be mid-update or user might have partial state)
+  // Incomplete cookie set - could be mid-update, wait briefly
   if (!encAccess || !encRefresh || !encExpires) {
+    await new Promise((resolve) => setTimeout(resolve, 100));
     return null;
   }
 
-  // Decrypt all tokens in parallel
+  // STEP 3: Decrypt tokens
   const [accessToken, refreshToken, expiresStr] = await Promise.all([
     decrypt(encAccess),
     decrypt(encRefresh),
     decrypt(encExpires),
   ]);
 
-  // Failed decryption - return null without cleaning
-  // (might be temporary crypto issue or wrong COOKIE_SECRET)
   if (!accessToken || !refreshToken || !expiresStr) {
     return null;
   }
 
   const expiresAt = parseInt(expiresStr, 10);
-
-  // Invalid timestamp - return null without cleaning
   if (isNaN(expiresAt) || expiresAt <= 0) {
     return null;
   }
 
-  // Token still valid - return it directly (fast path)
+  // STEP 4: Token still valid - cache and return (fast path)
   if (!isTokenExpired(expiresAt)) {
+    TokenCache.set(cacheKey, { accessToken, expiresAt, refreshToken });
     return accessToken;
   }
 
-  // Token expired - attempt refresh using the refresh token
-  const newTokens = await refreshAccessToken(refreshToken, baseUrl);
+  // STEP 5: Token expired - attempt refresh with lock
+  const lockAcquired = await acquireRefreshLock();
 
-  // Refresh failed - mark cookies as expired and return null
-  // We expire cookies instead of deleting to work in Server Components
-  if (!newTokens) {
-    await deleteCookies();
+  if (!lockAcquired) {
+    // Another request is refreshing, wait and retry once
+    await new Promise((resolve) => setTimeout(resolve, 2000));
+
+    // Check cache again - the other request might have refreshed
+    const newCached = TokenCache.get(cacheKey);
+    if (newCached) {
+      return newCached.accessToken;
+    }
+
+    // Still no token, return null (will trigger re-auth)
     return null;
   }
 
-  // Refresh successful - save new tokens and return new access token
-  await saveCookies(newTokens);
-  return newTokens.access_token;
+  try {
+    // Attempt refresh
+    const newTokens = await refreshAccessToken(refreshToken, baseUrl);
+
+    if (!newTokens) {
+      // Refresh failed - clear everything
+      TokenCache.invalidate(cacheKey);
+      await deleteCookies();
+      return null;
+    }
+
+    // Refresh successful - save and cache
+    await saveCookies(newTokens);
+    TokenCache.set(cacheKey, {
+      accessToken: newTokens.access_token,
+      expiresAt: newTokens.expires_at,
+      refreshToken: newTokens.refresh_token,
+    });
+
+    return newTokens.access_token;
+  } finally {
+    // Always release lock
+    await releaseRefreshLock();
+  }
 };
 
 const getRawTokens = async (): Promise<{
@@ -310,6 +494,11 @@ const createApi = async (
 // ============================================================================
 
 const checkAuthenticated = async (): Promise<boolean> => {
+  const cacheKey = await getCacheKey();
+  const cached = TokenCache.get(cacheKey);
+
+  if (cached) return true;
+
   const cookieStore = await cookies();
   const encExpires = cookieStore.get(COOKIE_NAMES.EXPIRES)?.value;
 
@@ -328,6 +517,10 @@ const checkAuthenticated = async (): Promise<boolean> => {
 
 export { createApi, type TokenResponse };
 export const saveTokens = saveCookies;
-export const clearTokens = deleteCookies;
+export const clearTokens = async () => {
+  const cacheKey = await getCacheKey();
+  TokenCache.invalidate(cacheKey);
+  await deleteCookies();
+};
 export const getTokens = getRawTokens;
 export const isAuthenticated = checkAuthenticated;
