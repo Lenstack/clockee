@@ -14,13 +14,14 @@ const PROTECTED_PREFIXES = [
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
+  const isAuthenticated = await isAuthenticatedAction();
 
   if (
     PROTECTED_PREFIXES.some((rule) =>
       rule instanceof RegExp ? rule.test(pathname) : pathname.startsWith(rule),
     )
   ) {
-    if (!isAuthenticatedAction()) {
+    if (!isAuthenticated) {
       const signInUrl = new URL(PUBLIC_ROUTES.SIGN_IN, request.url);
       signInUrl.searchParams.set("redirect", pathname);
       return NextResponse.redirect(signInUrl);
