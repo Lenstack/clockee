@@ -287,7 +287,7 @@ export async function createOrganizationAction(
   }
 }
 
-export async function getOrganizationsAction() {
+export async function getOrganizationsAction(): Promise<dto.GetOrganizationsResponse> {
   const api = await createApi("private");
   try {
     return await api.authentication.GetOrganizations();
