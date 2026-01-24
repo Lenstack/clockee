@@ -152,32 +152,53 @@ const getValidAccessToken = async (baseUrl: string): Promise<string | null> => {
   const encRefresh = cookieStore.get(COOKIE_NAMES.REFRESH)?.value;
   const encExpires = cookieStore.get(COOKIE_NAMES.EXPIRES)?.value;
 
-  if (!encAccess || !encExpires) return null;
+  // Case 1: No cookies at all - user not authenticated
+  if (!encAccess && !encRefresh && !encExpires) {
+    return null;
+  }
 
-  const [accessToken, expiresStr] = await Promise.all([
-    decrypt(encAccess),
-    decrypt(encExpires),
-  ]);
-
-  if (!accessToken || !expiresStr) return null;
-
-  const expiresAt = parseInt(expiresStr, 10);
-
-  // Token still valid
-  if (!isTokenExpired(expiresAt)) return accessToken;
-
-  // Attempt refresh
-  if (!encRefresh) return null;
-
-  const refreshToken = await decrypt(encRefresh);
-  if (!refreshToken) return null;
-
-  const newTokens = await refreshAccessToken(refreshToken, baseUrl);
-  if (!newTokens) {
+  // Case 2: Incomplete cookie set - corrupted state, clear everything
+  if (!encAccess || !encRefresh || !encExpires) {
     await deleteCookies();
     return null;
   }
 
+  // Case 3: Decrypt all tokens
+  const [accessToken, refreshToken, expiresStr] = await Promise.all([
+    decrypt(encAccess),
+    decrypt(encRefresh),
+    decrypt(encExpires),
+  ]);
+
+  // Case 4: Failed decryption - corrupted or tampered cookies
+  if (!accessToken || !refreshToken || !expiresStr) {
+    await deleteCookies();
+    return null;
+  }
+
+  const expiresAt = parseInt(expiresStr, 10);
+
+  // Case 5: Invalid expiration timestamp
+  if (isNaN(expiresAt) || expiresAt <= 0) {
+    await deleteCookies();
+    return null;
+  }
+
+  // Case 6: Token still valid - return it directly
+  if (!isTokenExpired(expiresAt)) {
+    return accessToken;
+  }
+
+  // Case 7: Token expired/expiring - attempt refresh
+  const newTokens = await refreshAccessToken(refreshToken, baseUrl);
+
+  if (!newTokens) {
+    // Refresh failed - clear cookies and return null
+    await deleteCookies();
+    return null;
+  }
+
+  // Case 8: Refresh successful - save new tokens and return new access token
   await saveCookies(newTokens);
   return newTokens.access_token;
 };
