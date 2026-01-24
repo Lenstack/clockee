@@ -142,7 +142,22 @@ const saveCookies = async (tokens: TokenResponse): Promise<void> => {
 
 const deleteCookies = async (): Promise<void> => {
   const cookieStore = await cookies();
-  Object.values(COOKIE_NAMES).forEach((name) => cookieStore.delete(name));
+  const now = Math.floor(Date.now() / 1000);
+
+  // Set cookies to expire immediately instead of deleting them
+  // This works in both Server Components and Server Actions
+  const expiredOptions = {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax" as const,
+    path: "/",
+    maxAge: 0,
+    expires: new Date(now * 1000),
+  };
+
+  cookieStore.set(COOKIE_NAMES.ACCESS, "", expiredOptions);
+  cookieStore.set(COOKIE_NAMES.REFRESH, "", expiredOptions);
+  cookieStore.set(COOKIE_NAMES.EXPIRES, "", expiredOptions);
 };
 
 const getValidAccessToken = async (baseUrl: string): Promise<string | null> => {
@@ -152,53 +167,53 @@ const getValidAccessToken = async (baseUrl: string): Promise<string | null> => {
   const encRefresh = cookieStore.get(COOKIE_NAMES.REFRESH)?.value;
   const encExpires = cookieStore.get(COOKIE_NAMES.EXPIRES)?.value;
 
-  // Case 1: No cookies at all - user not authenticated
+  // No cookies - user not authenticated
   if (!encAccess && !encRefresh && !encExpires) {
     return null;
   }
 
-  // Case 2: Incomplete cookie set - corrupted state, clear everything
+  // Incomplete cookie set - return null without cleaning
+  // (cookies might be mid-update or user might have partial state)
   if (!encAccess || !encRefresh || !encExpires) {
-    await deleteCookies();
     return null;
   }
 
-  // Case 3: Decrypt all tokens
+  // Decrypt all tokens in parallel
   const [accessToken, refreshToken, expiresStr] = await Promise.all([
     decrypt(encAccess),
     decrypt(encRefresh),
     decrypt(encExpires),
   ]);
 
-  // Case 4: Failed decryption - corrupted or tampered cookies
+  // Failed decryption - return null without cleaning
+  // (might be temporary crypto issue or wrong COOKIE_SECRET)
   if (!accessToken || !refreshToken || !expiresStr) {
-    await deleteCookies();
     return null;
   }
 
   const expiresAt = parseInt(expiresStr, 10);
 
-  // Case 5: Invalid expiration timestamp
+  // Invalid timestamp - return null without cleaning
   if (isNaN(expiresAt) || expiresAt <= 0) {
-    await deleteCookies();
     return null;
   }
 
-  // Case 6: Token still valid - return it directly
+  // Token still valid - return it directly (fast path)
   if (!isTokenExpired(expiresAt)) {
     return accessToken;
   }
 
-  // Case 7: Token expired/expiring - attempt refresh
+  // Token expired - attempt refresh using the refresh token
   const newTokens = await refreshAccessToken(refreshToken, baseUrl);
 
+  // Refresh failed - mark cookies as expired and return null
+  // We expire cookies instead of deleting to work in Server Components
   if (!newTokens) {
-    // Refresh failed - clear cookies and return null
     await deleteCookies();
     return null;
   }
 
-  // Case 8: Refresh successful - save new tokens and return new access token
+  // Refresh successful - save new tokens and return new access token
   await saveCookies(newTokens);
   return newTokens.access_token;
 };
