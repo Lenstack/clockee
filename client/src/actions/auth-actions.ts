@@ -4,8 +4,8 @@ import {
   createApi,
   saveTokens,
   clearTokens,
-  getCurrentTokens,
   isAuthenticated,
+  getTokens,
 } from "@/lib/api";
 import { dto } from "@/generated/client";
 import { redirect } from "next/navigation";
@@ -47,7 +47,7 @@ export async function signUpAction(params: dto.SignUpRequest) {
 export async function signOutAction() {
   try {
     const api = await createApi("private");
-    const tokens = await getCurrentTokens();
+    const tokens = await getTokens();
 
     if (tokens) {
       await api.authentication.SignOut({
