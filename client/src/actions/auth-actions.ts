@@ -8,8 +8,6 @@ import {
   getTokens,
 } from "@/lib/api";
 import { dto } from "@/generated/client";
-import { redirect } from "next/navigation";
-import { PRIVATE_ROUTES, PUBLIC_ROUTES } from "@/constants/routes";
 
 /* ============================================================================
    Authentication Actions
@@ -25,7 +23,6 @@ export async function signInAction(params: dto.SignInRequest) {
         refresh_token: response.refresh_token,
         expires_at: response.expires_at,
       });
-      redirect(PRIVATE_ROUTES.ORGS);
     }
     return response;
   } catch (error) {
@@ -59,7 +56,6 @@ export async function signOutAction() {
     console.warn("[signOut] Warning during API call:", error);
   } finally {
     await clearTokens();
-    redirect(PUBLIC_ROUTES.SIGN_IN);
   }
 }
 
@@ -75,7 +71,6 @@ export async function magicLinkVerifyAction(
         refresh_token: response.refresh_token,
         expires_at: response.expires_at,
       });
-      redirect(PRIVATE_ROUTES.ORGS);
     }
     return response;
   } catch (error) {
@@ -110,7 +105,6 @@ export async function signInSocialCallbackAction(
         refresh_token: response.refresh_token,
         expires_at: response.expires_at,
       });
-      redirect(PRIVATE_ROUTES.ORGS);
     }
     return response;
   } catch (error) {
