@@ -22,7 +22,7 @@ import {
   InputGroupInput,
 } from "@/components/ui/input-group";
 import { ScheduleDropdown } from "@/containers/scheduling/schedule-dropdown";
-import { createApi } from "@/lib/api";
+import { createServerApi } from "@/lib/api";
 import {
   CalendarPlus,
   ListChecks,
@@ -36,7 +36,7 @@ import {
 } from "lucide-react";
 
 export default async function SchedulingPage() {
-  const api = await createApi("private");
+  const api = await createServerApi("private");
   const appointmentsRes = await api.scheduling.GetAppointments({
     CustomerId: "cust-1",
     OrganizationId: "org-1",
