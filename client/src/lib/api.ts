@@ -1,5 +1,4 @@
-// lib/api-client.ts
-import Client from "@/generated/client"; // Your generated client
+import Client from "@/generated/client";
 import { cookies } from "next/headers";
 import { encrypt, decrypt } from "@/lib/encryption";
 
