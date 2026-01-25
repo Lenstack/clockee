@@ -33,7 +33,7 @@ interface RefreshResponse {
 const COOKIE_CONFIGS = {
   access_token: {
     name: "cka",
-    maxAge: 600, // 10 minutes
+    maxAge: 600, // 10 minutes - will auto-expire
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax" as const,
@@ -41,7 +41,7 @@ const COOKIE_CONFIGS = {
   },
   refresh_token: {
     name: "ckr",
-    maxAge: 1209600, // 14 days
+    maxAge: 1209600, // 14 days - will auto-expire
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax" as const,
@@ -49,7 +49,7 @@ const COOKIE_CONFIGS = {
   },
   expires_at: {
     name: "ckx",
-    maxAge: 600, // 10 minutes
+    maxAge: 1209600, // Match refresh token expiry - won't auto-delete
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax" as const,
@@ -89,7 +89,8 @@ class TokenManager {
         COOKIE_CONFIGS.expires_at.name,
       )?.value;
 
-      if (!accessToken || !refreshToken || !expiresAtStr) {
+      // If refresh token is missing, user is not authenticated
+      if (!refreshToken || !expiresAtStr) {
         return null;
       }
 
@@ -99,7 +100,7 @@ class TokenManager {
       }
 
       return {
-        access_token: accessToken,
+        access_token: accessToken || "", // May be empty if expired
         refresh_token: refreshToken,
         expires_at: expiresAt,
       };
@@ -158,23 +159,14 @@ class TokenManager {
 
   async isAuthenticated(): Promise<boolean> {
     try {
-      const tokens = await this.getTokens();
+      const cookieStore = await cookies();
+      const refreshToken = cookieStore.get(
+        COOKIE_CONFIGS.refresh_token.name,
+      )?.value;
 
-      if (!tokens) {
-        return false;
-      }
-
-      // Check if refresh token is still valid (not expired)
-      const now = Math.floor(Date.now() / 1000);
-      const refreshTokenMaxAge = COOKIE_CONFIGS.refresh_token.maxAge;
-      const refreshTokenExpiresAt =
-        tokens.expires_at +
-        refreshTokenMaxAge -
-        COOKIE_CONFIGS.access_token.maxAge;
-
-      // User is authenticated if refresh token hasn't expired
-      // (access token can be expired, as it will be refreshed automatically)
-      return now < refreshTokenExpiresAt;
+      // If refresh token cookie exists, user is authenticated
+      // (The cookie auto-expires after 14 days)
+      return !!refreshToken;
     } catch (error) {
       console.error("Error checking authentication status:", error);
       return false;
@@ -239,15 +231,23 @@ class ClientFactory {
       throw new Error("Authentication required: No tokens found");
     }
 
-    // Check if token needs refresh
-    if (this.tokenManager.isTokenExpired(tokenData.expires_at)) {
+    // If access token is missing (expired cookie) or token needs refresh
+    const needsRefresh =
+      !tokenData.access_token ||
+      this.tokenManager.isTokenExpired(tokenData.expires_at);
+
+    if (needsRefresh) {
       await this.refreshTokens(tokenData.refresh_token, baseUrl);
+
       // Get updated tokens after refresh
       const updatedTokenData = await this.tokenManager.getTokens();
-      if (!updatedTokenData) {
-        throw new Error("Failed to retrieve tokens after refresh");
+      if (!updatedTokenData?.access_token) {
+        throw new Error("Failed to retrieve access token after refresh");
       }
-      tokenData.access_token = updatedTokenData.access_token;
+
+      return new Client(baseUrl, {
+        auth: updatedTokenData.access_token,
+      });
     }
 
     return new Client(baseUrl, {
