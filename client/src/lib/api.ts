@@ -124,7 +124,7 @@ class TokenRepository {
  * Token Refresh Service (used only in Server Actions – cookie mutation allowed)
  */
 class TokenRefreshService {
-  private lockManager = new RefreshLockManager();
+  public lockManager = new RefreshLockManager();
   private tokenRepository = new TokenRepository();
 
   async refreshTokens(
@@ -182,17 +182,42 @@ class ApiClientFactory {
       return new Client(baseUrl, {});
     }
 
-    const tokens = await this.tokenRepository.getTokens();
+    let tokens = await this.tokenRepository.getTokens();
     if (!tokens) {
       throw new Error("Authentication required");
     }
 
-    // Check if token is expired or needs proactive refresh
+    // Check if token needs refresh
     if (
       this.tokenRepository.isExpired(tokens) ||
       this.tokenRepository.needsRefresh(tokens)
     ) {
-      // Token is expired or expiring soon, try to refresh
+      // Try to acquire lock
+      const hasLock = await this.refreshService.lockManager.acquireLock();
+
+      if (!hasLock) {
+        // Another process is refreshing, wait for it
+        await this.refreshService.lockManager.waitForLock();
+
+        // Get the refreshed tokens
+        tokens = await this.tokenRepository.getTokens();
+        if (!tokens) {
+          throw new Error("Authentication required");
+        }
+
+        // Check if refresh was successful
+        if (
+          !this.tokenRepository.isExpired(tokens) &&
+          !this.tokenRepository.needsRefresh(tokens)
+        ) {
+          return new Client(baseUrl, { auth: tokens.access_token });
+        }
+
+        // If still needs refresh, throw error to avoid retry storm
+        throw new Error("Session expired - please sign in again");
+      }
+
+      // We have the lock, proceed with refresh
       try {
         const refreshedTokens = await this.refreshService.refreshTokens(
           tokens.refresh_token,
