@@ -14,6 +14,9 @@ interface TokenData {
   expires_at: number;
 }
 
+// In-memory lock to prevent concurrent refresh attempts
+const activeRefreshes = new Map<string, Promise<TokenData>>();
+
 /**
  * Refresh Lock Manager (best-effort coordination via cookie for concurrent Server Actions)
  */
@@ -128,6 +131,35 @@ class TokenRefreshService {
   private tokenRepository = new TokenRepository();
 
   async refreshTokens(
+    refreshToken: string,
+    baseUrl: string,
+  ): Promise<TokenData> {
+    // Check if there's already a refresh in progress for this token
+    const existingRefresh = activeRefreshes.get(refreshToken);
+    if (existingRefresh) {
+      console.log("🔄 Reusing existing refresh promise");
+      return existingRefresh;
+    }
+
+    // Create new refresh promise
+    console.log("🆕 Starting new refresh");
+    const refreshPromise = this._performRefresh(refreshToken, baseUrl);
+    activeRefreshes.set(refreshToken, refreshPromise);
+
+    try {
+      const result = await refreshPromise;
+      return result;
+    } catch (error) {
+      throw error;
+    } finally {
+      // Remove from active refreshes after a small delay to catch concurrent calls
+      setTimeout(() => {
+        activeRefreshes.delete(refreshToken);
+      }, 1000);
+    }
+  }
+
+  private async _performRefresh(
     refreshToken: string,
     baseUrl: string,
   ): Promise<TokenData> {
