@@ -2,10 +2,10 @@
 
 import {
   createApi,
-  saveTokens,
-  clearTokens,
-  isAuthenticated,
+  deleteTokens,
   getTokens,
+  isAuthenticated,
+  saveTokens,
 } from "@/lib/api";
 import { dto } from "@/generated/client";
 import { redirect } from "next/navigation";
@@ -50,14 +50,14 @@ export async function signOutAction() {
 
     if (tokens) {
       await api.authentication.SignOut({
-        access_token: tokens.accessToken,
-        refresh_token: tokens.refreshToken,
+        access_token: tokens.access_token,
+        refresh_token: tokens.refresh_token,
       });
     }
   } catch (error) {
     console.warn("[signOut] Warning during API call:", error);
   } finally {
-    await clearTokens();
+    await deleteTokens();
     redirect(PUBLIC_ROUTES.SIGN_IN);
   }
 }
