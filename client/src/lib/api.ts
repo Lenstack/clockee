@@ -151,10 +151,10 @@ export async function getValidAccessToken(): Promise<string | null> {
     return null;
   }
 
-  const now = Date.now();
+  const now = Math.floor(Date.now() / 1000);
 
   // If token is expired or about to expire, refresh it
-  if (tokens.expires_at - now < 5 * 60 * 1000) {
+  if (tokens.expires_at - now < 5 * 60) {
     try {
       const baseUrl = getBaseUrl();
       const refreshed = await refreshTokens(tokens.refresh_token, baseUrl);
@@ -217,7 +217,7 @@ export async function isAuthenticated(): Promise<boolean> {
     return false;
   }
 
-  const now = Date.now();
+  const now = Math.floor(Date.now() / 1000);
 
   // Check if access token is still valid or can be refreshed
   if (tokens.expires_at > now) {
