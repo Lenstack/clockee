@@ -12,9 +12,24 @@ import { redirect } from "next/navigation";
 import { PUBLIC_ROUTES } from "@/constants/routes";
 
 /* ============================================================================
+   Helper: Require Authentication (with automatic refresh attempt)
+   ========================================================================== */
+/**
+ * Ensures the user is authenticated.
+ * - If token is valid → proceeds
+ * - If token is expired/near expiry → attempts refresh (safe in Server Actions)
+ * - If refresh fails or no tokens → redirects to sign-in
+ */
+async function requireAuth() {
+  const authenticated = await isAuthenticated();
+  if (!authenticated) {
+    redirect(PUBLIC_ROUTES.SIGN_IN);
+  }
+}
+
+/* ============================================================================
    Authentication Actions
    ========================================================================== */
-
 export async function signInAction(params: dto.SignInRequest) {
   const api = await createServerApi("public");
   try {
@@ -45,10 +60,9 @@ export async function signUpAction(params: dto.SignUpRequest) {
 
 export async function signOutAction() {
   try {
-    const api = await createServerApi("private");
     const tokens = await getAuthTokens();
-
     if (tokens) {
+      const api = await createServerApi("private");
       await api.authentication.SignOut({
         access_token: tokens.access_token,
         refresh_token: tokens.refresh_token,
@@ -129,25 +143,20 @@ export async function signInMagicLinkAction(
 }
 
 export async function isAuthenticatedAction(): Promise<boolean> {
-  try {
-    return await isAuthenticated();
-  } catch (error) {
-    console.error("[isAuthenticated] Error:", error);
-    return false;
-  }
+  return await isAuthenticated();
 }
 
 /* ============================================================================
    Password & Security Actions
    ========================================================================== */
-
 export async function changePasswordAction(request: dto.ChangePasswordRequest) {
+  await requireAuth();
   const api = await createServerApi("private");
   return await api.authentication.ChangePassword(request);
 }
 
 export async function forgetPasswordAction(request: dto.ForgetPasswordRequest) {
-  const api = await createServerApi("private");
+  const api = await createServerApi("public"); // Public endpoint
   try {
     return await api.authentication.ForgetPassword(request);
   } catch (error) {
@@ -157,7 +166,7 @@ export async function forgetPasswordAction(request: dto.ForgetPasswordRequest) {
 }
 
 export async function resetPasswordAction(request: dto.ResetPasswordRequest) {
-  const api = await createServerApi("private");
+  const api = await createServerApi("public"); // Public endpoint (uses token)
   try {
     return await api.authentication.ResetPassword(request);
   } catch (error) {
@@ -169,10 +178,10 @@ export async function resetPasswordAction(request: dto.ResetPasswordRequest) {
 /* ============================================================================
    Email Verification Actions
    ========================================================================== */
-
 export async function sendEmailVerificationAction(
   request: dto.SendEmailVerificationRequest,
 ) {
+  await requireAuth();
   const api = await createServerApi("private");
   try {
     return await api.authentication.SendEmailVerification(request);
@@ -183,7 +192,7 @@ export async function sendEmailVerificationAction(
 }
 
 export async function verifyEmailAction(request: dto.VerifyEmailRequest) {
-  const api = await createServerApi("private");
+  const api = await createServerApi("public"); // Usually public (uses token)
   try {
     return await api.authentication.VerifyEmail(request);
   } catch (error) {
@@ -193,12 +202,12 @@ export async function verifyEmailAction(request: dto.VerifyEmailRequest) {
 }
 
 /* ============================================================================
-   Two-Factor Authentication Actions (Usually Private)
+   Two-Factor Authentication Actions
    ========================================================================== */
-
 export async function enableTwoFactorAction(
   request: dto.EnableTwoFactorRequest,
 ) {
+  await requireAuth();
   const api = await createServerApi("private");
   try {
     return await api.authentication.EnableTwoFactor(request);
@@ -209,6 +218,7 @@ export async function enableTwoFactorAction(
 }
 
 export async function disableTwoFactorAction() {
+  await requireAuth();
   const api = await createServerApi("private");
   try {
     return await api.authentication.DisableTwoFactor();
@@ -221,11 +231,7 @@ export async function disableTwoFactorAction() {
 export async function verifyTwoFactorAction(
   request: dto.VerifyTwoFactorRequest,
 ) {
-  // NOTA: Depende del flujo. Si es durante el login (MFA challenge),
-  // puede que necesites un endpoint "public" que acepte un token temporal
-  // o usar "private" si el login inicial ya te dio un token de acceso parcial.
-  // Asumiré "private" bajo la premisa de que ya tienes una sesión parcial o completa.
-  const api = await createServerApi("private");
+  const api = await createServerApi("public");
   try {
     return await api.authentication.VerifyTwoFactor(request);
   } catch (error) {
@@ -235,6 +241,7 @@ export async function verifyTwoFactorAction(
 }
 
 export async function generateBackupCodesAction() {
+  await requireAuth();
   const api = await createServerApi("private");
   try {
     return await api.authentication.GenerateBackupCodes();
@@ -247,8 +254,8 @@ export async function generateBackupCodesAction() {
 /* ============================================================================
    Session Management Actions
    ========================================================================== */
-
 export async function getSessionsAction() {
+  await requireAuth();
   const api = await createServerApi("private");
   try {
     return await api.authentication.GetSessions();
@@ -259,6 +266,7 @@ export async function getSessionsAction() {
 }
 
 export async function deleteSessionAction(sessionId: string) {
+  await requireAuth();
   const api = await createServerApi("private");
   try {
     return await api.authentication.DeleteSession(sessionId);
@@ -271,10 +279,10 @@ export async function deleteSessionAction(sessionId: string) {
 /* ============================================================================
    Organization / Members / Invitations / Profile etc...
    ========================================================================== */
-
 export async function createOrganizationAction(
   request: dto.CreateOrganizationRequest,
 ) {
+  await requireAuth();
   const api = await createServerApi("private");
   try {
     return await api.authentication.CreateOrganization(request);
@@ -285,6 +293,7 @@ export async function createOrganizationAction(
 }
 
 export async function getOrganizationsAction(): Promise<dto.GetOrganizationsResponse> {
+  await requireAuth();
   const api = await createServerApi("private");
   try {
     return await api.authentication.GetOrganizations();
@@ -297,6 +306,7 @@ export async function getOrganizationsAction(): Promise<dto.GetOrganizationsResp
 export async function getOrganizationAction(
   organizationId: string,
 ): Promise<dto.GetOrganizationResponse> {
+  await requireAuth();
   const api = await createServerApi("private");
   try {
     return await api.authentication.GetOrganization(organizationId);
@@ -307,6 +317,7 @@ export async function getOrganizationAction(
 }
 
 export async function getUserAction() {
+  await requireAuth();
   const api = await createServerApi("private");
   try {
     return await api.authentication.Me();
@@ -319,6 +330,7 @@ export async function getUserAction() {
 export async function switchOrganizationAction(
   request: dto.SwitchOrganizationRequest,
 ) {
+  await requireAuth();
   const api = await createServerApi("private");
   try {
     return await api.authentication.SwitchOrganization(request);
