@@ -3,7 +3,7 @@ import Client from "@/generated/client"; // Your generated client
 import { cookies } from "next/headers";
 import { encrypt, decrypt } from "@/lib/encryption";
 
-const TOKEN_COOKIE_NAME = "auth_tokens";
+const TOKEN_COOKIE_NAME = "ckt";
 const MAX_AGE = 60 * 60 * 24 * 7; // 7 days
 
 interface TokenData {
@@ -35,9 +35,9 @@ export async function createServerApi(
   const tokens: TokenData = await decrypt(encryptedTokens);
 
   // Check if token needs refresh
-  const now = Date.now();
+  const now = Math.floor(Date.now() / 1000);
   const timeUntilExpiry = tokens.expires_at - now;
-  const shouldRefresh = timeUntilExpiry < 5 * 60 * 1000; // Refresh if less than 5 minutes
+  const shouldRefresh = timeUntilExpiry < 5 * 60;
 
   if (shouldRefresh) {
     const newTokens = await refreshTokens(tokens.refresh_token, baseUrl);
@@ -53,7 +53,7 @@ export async function createServerApi(
         throw new Error("Authentication required");
       }
 
-      const now = Date.now();
+      const now = Math.floor(Date.now() / 1000);
       if (currentTokens.expires_at <= now) {
         const refreshed = await refreshTokens(
           currentTokens.refresh_token,
