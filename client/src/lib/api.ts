@@ -5,7 +5,7 @@ import { encrypt, decrypt } from "@/lib/encryption";
 const TOKEN_COOKIE_NAME = "ckt";
 const REFRESH_LOCK_COOKIE_NAME = "ckt_lock";
 const MAX_AGE = 60 * 60 * 24 * 7; // 7 days
-const REFRESH_BUFFER = 5 * 60; // 5 minutes (only used client-side)
+const REFRESH_BUFFER = 5 * 60; // 5 minutes
 const LOCK_TIMEOUT = 10000; // 10 seconds
 
 interface TokenData {
@@ -72,12 +72,7 @@ class TokenRepository {
       if (!encryptedTokens) return null;
 
       const tokens: TokenData = await decrypt(encryptedTokens);
-      const now = Math.floor(Date.now() / 1000);
-      if (
-        !tokens.access_token ||
-        !tokens.refresh_token ||
-        tokens.expires_at <= now
-      ) {
+      if (!tokens.access_token || !tokens.refresh_token) {
         await this.clearTokens();
         return null;
       }
@@ -112,6 +107,11 @@ class TokenRepository {
   async clearTokens(): Promise<void> {
     const cookieStore = await cookies();
     cookieStore.delete(TOKEN_COOKIE_NAME);
+  }
+
+  isExpired(tokens: TokenData): boolean {
+    const now = Math.floor(Date.now() / 1000);
+    return tokens.expires_at <= now;
   }
 
   needsRefresh(tokens: TokenData): boolean {
@@ -187,8 +187,23 @@ class ApiClientFactory {
       throw new Error("Authentication required");
     }
 
-    // Server-side: use current token only if still valid (not expired).
-    // No proactive refresh or cookie mutation – avoids the Next.js cookie restriction during rendering.
+    // Check if token is expired or needs refresh
+    if (this.tokenRepository.isExpired(tokens)) {
+      // Token is expired, try to refresh
+      try {
+        const refreshedTokens = await this.refreshService.refreshTokens(
+          tokens.refresh_token,
+          baseUrl,
+        );
+        return new Client(baseUrl, { auth: refreshedTokens.access_token });
+      } catch (error) {
+        // Refresh failed, clear tokens and throw
+        await this.tokenRepository.clearTokens();
+        throw new Error("Session expired - please sign in again");
+      }
+    }
+
+    // Token is still valid
     return new Client(baseUrl, { auth: tokens.access_token });
   }
 
@@ -235,7 +250,8 @@ export async function getValidAccessToken(): Promise<string | null> {
   const tokens = await repo.getTokens();
   if (!tokens) return null;
 
-  if (repo.needsRefresh(tokens)) {
+  // If expired, try to refresh
+  if (repo.isExpired(tokens) || repo.needsRefresh(tokens)) {
     try {
       const baseUrl = getBaseUrl();
       const refreshed = await refreshService.refreshTokens(
@@ -245,6 +261,7 @@ export async function getValidAccessToken(): Promise<string | null> {
       return refreshed.access_token;
     } catch (error) {
       console.error("Token refresh failed in server action:", error);
+      await repo.clearTokens();
       return null;
     }
   }
@@ -288,9 +305,8 @@ export async function isAuthenticated(): Promise<boolean> {
   const tokens = await repo.getTokens();
   if (!tokens) return false;
 
-  // If still valid, authenticated
-  const now = Math.floor(Date.now() / 1000);
-  if (tokens.expires_at > now) return true;
+  // If not expired, authenticated
+  if (!repo.isExpired(tokens)) return true;
 
   // If expired, try refresh
   try {
