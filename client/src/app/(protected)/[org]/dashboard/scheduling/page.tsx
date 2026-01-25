@@ -36,7 +36,7 @@ import {
 } from "lucide-react";
 
 export default async function SchedulingPage() {
-  const api = await createServerApi("private");
+  const api = await createServerApi();
   const appointmentsRes = await api.scheduling.GetAppointments({
     CustomerId: "cust-1",
     OrganizationId: "org-1",
