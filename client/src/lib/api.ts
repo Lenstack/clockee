@@ -293,7 +293,7 @@ export const clearTokens = async (): Promise<void> => {
   await tokenManager.clearTokens();
 };
 
-export const createClient = async (
+export const createApi = async (
   mode: "public" | "private" = "public",
 ): Promise<Client> => {
   if (mode === "public") {

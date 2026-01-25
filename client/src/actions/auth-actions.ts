@@ -1,12 +1,6 @@
 "use server";
 
-import {
-  createApi,
-  deleteTokens,
-  getTokens,
-  isAuthenticated,
-  saveTokens,
-} from "@/lib/api";
+import { getTokens, createApi, setTokens, clearTokens } from "@/lib/api";
 import { dto } from "@/generated/client";
 import { redirect } from "next/navigation";
 import { PUBLIC_ROUTES } from "@/constants/routes";
@@ -20,11 +14,11 @@ export async function signInAction(params: dto.SignInRequest) {
   try {
     const response = await api.authentication.SignIn(params);
     if (response.code === 200) {
-      await saveTokens({
-        access_token: response.access_token,
-        refresh_token: response.refresh_token,
-        expires_at: response.expires_at,
-      });
+      await setTokens(
+        response.access_token,
+        response.refresh_token,
+        response.expires_at,
+      );
     }
     return response;
   } catch (error) {
@@ -57,7 +51,7 @@ export async function signOutAction() {
   } catch (error) {
     console.warn("[signOut] Warning during API call:", error);
   } finally {
-    await deleteTokens();
+    await clearTokens();
     redirect(PUBLIC_ROUTES.SIGN_IN);
   }
 }
@@ -69,11 +63,11 @@ export async function magicLinkVerifyAction(
   try {
     const response = await api.authentication.MagicLinkVerify(params);
     if (response.code === 200) {
-      await saveTokens({
-        access_token: response.access_token,
-        refresh_token: response.refresh_token,
-        expires_at: response.expires_at,
-      });
+      await setTokens(
+        response.access_token,
+        response.refresh_token,
+        response.expires_at,
+      );
     }
     return response;
   } catch (error) {
@@ -103,11 +97,11 @@ export async function signInSocialCallbackAction(
       request,
     );
     if (response.code === 200) {
-      await saveTokens({
-        access_token: response.access_token,
-        refresh_token: response.refresh_token,
-        expires_at: response.expires_at,
-      });
+      await setTokens(
+        response.access_token,
+        response.refresh_token,
+        response.expires_at,
+      );
     }
     return response;
   } catch (error) {
