@@ -50,6 +50,15 @@ export const setTokens = async (
   ]);
 };
 
+export const clearTokens = async (): Promise<void> => {
+  const cookieStore = await cookies();
+  await Promise.all([
+    cookieStore.delete(COOKIE_SETTINGS.access_token.name),
+    cookieStore.delete(COOKIE_SETTINGS.refresh_token.name),
+    cookieStore.delete(COOKIE_SETTINGS.expires_at.name),
+  ]);
+};
+
 const getBaseUrl = (): string => {
   return process.env.NODE_ENV === "development"
     ? Local
