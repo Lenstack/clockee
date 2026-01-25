@@ -134,15 +134,32 @@ class TokenRefreshService {
     refreshToken: string,
     baseUrl: string,
   ): Promise<TokenData> {
-    // Check if there's already a refresh in progress for this token
+    // FIRST: Check in-memory cache (fastest)
     const existingRefresh = activeRefreshes.get(refreshToken);
     if (existingRefresh) {
-      console.log("🔄 Reusing existing refresh promise");
+      console.log("🔄 Reusing existing refresh promise (in-memory)");
       return existingRefresh;
     }
 
-    // Create new refresh promise
-    console.log("🆕 Starting new refresh");
+    // SECOND: Try to acquire cookie-based lock (cross-request coordination)
+    const hasLock = await this.lockManager.acquireLock();
+
+    if (!hasLock) {
+      console.log("⏳ Waiting for other process to finish refresh...");
+      await this.lockManager.waitForLock();
+
+      // Check if tokens were refreshed by the other process
+      const tokens = await this.tokenRepository.getTokens();
+      if (tokens && !this.tokenRepository.needsRefresh(tokens)) {
+        console.log("✅ Using tokens refreshed by other process");
+        return tokens;
+      }
+
+      throw new Error("Token refresh conflict – please retry");
+    }
+
+    // We have the lock, create and store the refresh promise
+    console.log("🆕 Starting new refresh (acquired lock)");
     const refreshPromise = this._performRefresh(refreshToken, baseUrl);
     activeRefreshes.set(refreshToken, refreshPromise);
 
@@ -152,7 +169,8 @@ class TokenRefreshService {
     } catch (error) {
       throw error;
     } finally {
-      // Remove from active refreshes after a small delay to catch concurrent calls
+      // Clean up
+      await this.lockManager.releaseLock();
       setTimeout(() => {
         activeRefreshes.delete(refreshToken);
       }, 1000);
@@ -163,17 +181,6 @@ class TokenRefreshService {
     refreshToken: string,
     baseUrl: string,
   ): Promise<TokenData> {
-    const hasLock = await this.lockManager.acquireLock();
-
-    if (!hasLock) {
-      await this.lockManager.waitForLock();
-      const tokens = await this.tokenRepository.getTokens();
-      if (tokens && !this.tokenRepository.needsRefresh(tokens)) {
-        return tokens;
-      }
-      throw new Error("Token refresh conflict – please retry");
-    }
-
     try {
       const client = new Client(baseUrl, {});
       const response = await client.authentication.RefreshToken({
@@ -187,13 +194,12 @@ class TokenRefreshService {
       };
 
       await this.tokenRepository.setTokens(newTokens);
+      console.log("💾 Tokens refreshed and saved");
       return newTokens;
     } catch (error) {
-      console.error("Token refresh failed:", error);
+      console.error("❌ Token refresh failed:", error);
       await this.tokenRepository.clearTokens();
       throw error;
-    } finally {
-      await this.lockManager.releaseLock();
     }
   }
 }
