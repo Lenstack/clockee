@@ -187,9 +187,12 @@ class ApiClientFactory {
       throw new Error("Authentication required");
     }
 
-    // Check if token is expired or needs refresh
-    if (this.tokenRepository.isExpired(tokens)) {
-      // Token is expired, try to refresh
+    // Check if token is expired or needs proactive refresh
+    if (
+      this.tokenRepository.isExpired(tokens) ||
+      this.tokenRepository.needsRefresh(tokens)
+    ) {
+      // Token is expired or expiring soon, try to refresh
       try {
         const refreshedTokens = await this.refreshService.refreshTokens(
           tokens.refresh_token,
@@ -203,7 +206,7 @@ class ApiClientFactory {
       }
     }
 
-    // Token is still valid
+    // Token is still valid and not expiring soon
     return new Client(baseUrl, { auth: tokens.access_token });
   }
 
