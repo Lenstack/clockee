@@ -5,7 +5,7 @@ import { encrypt, decrypt } from "@/lib/encryption";
 const TOKEN_COOKIE_NAME = "ckt";
 const REFRESH_LOCK_COOKIE_NAME = "ckt_lock";
 const MAX_AGE = 60 * 60 * 24 * 7; // 7 days
-const REFRESH_BUFFER = 5 * 60; // 5 minutes
+const REFRESH_BUFFER = 5 * 60; // 5 minutes (only used client-side)
 const LOCK_TIMEOUT = 10000; // 10 seconds
 
 interface TokenData {
@@ -15,8 +15,7 @@ interface TokenData {
 }
 
 /**
- * Refresh Lock Manager
- * Uses cookies to coordinate refresh across requests (best-effort in serverless).
+ * Refresh Lock Manager (best-effort coordination via cookie for concurrent Server Actions)
  */
 class RefreshLockManager {
   async acquireLock(): Promise<boolean> {
@@ -28,12 +27,11 @@ class RefreshLockManager {
       const now = Date.now();
       if (now - lockTime > LOCK_TIMEOUT) {
         await this.releaseLock();
-        return this.acquireLock(); // retry after forced release
+        return this.acquireLock();
       }
       return false;
     }
 
-    // Set new lock
     cookieStore.set(REFRESH_LOCK_COOKIE_NAME, Date.now().toString(), {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
@@ -59,32 +57,7 @@ class RefreshLockManager {
       await new Promise((resolve) => setTimeout(resolve, 500));
       retries++;
     }
-    // Force release if still locked after retries
     await this.releaseLock();
-  }
-}
-
-/**
- * Token Validation Strategy
- */
-interface TokenValidationStrategy {
-  isValid(tokens: TokenData): boolean;
-  needsRefresh(tokens: TokenData): boolean;
-}
-
-class DefaultTokenValidationStrategy implements TokenValidationStrategy {
-  isValid(tokens: TokenData): boolean {
-    if (!tokens.access_token || !tokens.refresh_token || !tokens.expires_at) {
-      return false;
-    }
-    const now = Math.floor(Date.now() / 1000);
-    return tokens.expires_at > now;
-  }
-
-  needsRefresh(tokens: TokenData): boolean {
-    const now = Math.floor(Date.now() / 1000);
-    const timeUntilExpiry = tokens.expires_at - now;
-    return timeUntilExpiry < REFRESH_BUFFER;
   }
 }
 
@@ -92,8 +65,6 @@ class DefaultTokenValidationStrategy implements TokenValidationStrategy {
  * Token Repository
  */
 class TokenRepository {
-  private validationStrategy = new DefaultTokenValidationStrategy();
-
   async getTokens(): Promise<TokenData | null> {
     try {
       const cookieStore = await cookies();
@@ -101,7 +72,12 @@ class TokenRepository {
       if (!encryptedTokens) return null;
 
       const tokens: TokenData = await decrypt(encryptedTokens);
-      if (!this.validationStrategy.isValid(tokens)) {
+      const now = Math.floor(Date.now() / 1000);
+      if (
+        !tokens.access_token ||
+        !tokens.refresh_token ||
+        tokens.expires_at <= now
+      ) {
         await this.clearTokens();
         return null;
       }
@@ -114,7 +90,12 @@ class TokenRepository {
   }
 
   async setTokens(tokens: TokenData): Promise<void> {
-    if (!this.validationStrategy.isValid(tokens)) {
+    const now = Math.floor(Date.now() / 1000);
+    if (
+      !tokens.access_token ||
+      !tokens.refresh_token ||
+      tokens.expires_at <= now
+    ) {
       throw new Error("Invalid token data");
     }
     const cookieStore = await cookies();
@@ -134,12 +115,13 @@ class TokenRepository {
   }
 
   needsRefresh(tokens: TokenData): boolean {
-    return this.validationStrategy.needsRefresh(tokens);
+    const now = Math.floor(Date.now() / 1000);
+    return tokens.expires_at - now < REFRESH_BUFFER;
   }
 }
 
 /**
- * Token Refresh Service
+ * Token Refresh Service (used only in Server Actions – cookie mutation allowed)
  */
 class TokenRefreshService {
   private lockManager = new RefreshLockManager();
@@ -154,14 +136,10 @@ class TokenRefreshService {
     if (!hasLock) {
       await this.lockManager.waitForLock();
       const tokens = await this.tokenRepository.getTokens();
-      if (!tokens) {
-        throw new Error("Authentication required");
-      }
-      if (!this.tokenRepository.needsRefresh(tokens)) {
+      if (tokens && !this.tokenRepository.needsRefresh(tokens)) {
         return tokens;
       }
-      // If we get here, the previous refresh likely failed → force re-login
-      throw new Error("Token refresh failed");
+      throw new Error("Token refresh conflict – please retry");
     }
 
     try {
@@ -206,27 +184,12 @@ class ApiClientFactory {
 
     const tokens = await this.tokenRepository.getTokens();
     if (!tokens) {
-      throw new Error("No authentication tokens found");
+      throw new Error("Authentication required");
     }
 
-    // Always use dynamic async auth → checks & refreshes proactively before EVERY request
-    return new Client(baseUrl, {
-      auth: async () => {
-        let currentTokens = await this.tokenRepository.getTokens();
-        if (!currentTokens) {
-          throw new Error("Authentication required");
-        }
-
-        if (this.tokenRepository.needsRefresh(currentTokens)) {
-          currentTokens = await this.refreshService.refreshTokens(
-            currentTokens.refresh_token,
-            baseUrl,
-          );
-        }
-        console.log("Access token:", currentTokens.access_token);
-        return currentTokens.access_token;
-      },
-    });
+    // Server-side: use current token only if still valid (not expired).
+    // No proactive refresh or cookie mutation – avoids the Next.js cookie restriction during rendering.
+    return new Client(baseUrl, { auth: tokens.access_token });
   }
 
   createClientApi(mode: "public" | "private" = "public"): Client {
@@ -236,7 +199,7 @@ class ApiClientFactory {
       return new Client(baseUrl, {});
     }
 
-    // Client-side uses server action to get/refresh token before every request
+    // Client-side: proactive refresh via Server Action (cookie mutation allowed)
     return new Client(baseUrl, {
       auth: async () => {
         const token = await getValidAccessToken();
@@ -282,7 +245,6 @@ export async function getValidAccessToken(): Promise<string | null> {
       return refreshed.access_token;
     } catch (error) {
       console.error("Token refresh failed in server action:", error);
-      await repo.clearTokens();
       return null;
     }
   }
@@ -326,8 +288,11 @@ export async function isAuthenticated(): Promise<boolean> {
   const tokens = await repo.getTokens();
   if (!tokens) return false;
 
-  if (!repo.needsRefresh(tokens)) return true;
+  // If still valid, authenticated
+  const now = Math.floor(Date.now() / 1000);
+  if (tokens.expires_at > now) return true;
 
+  // If expired, try refresh
   try {
     const baseUrl = getBaseUrl();
     await refreshService.refreshTokens(tokens.refresh_token, baseUrl);
