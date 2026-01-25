@@ -1,6 +1,12 @@
 "use server";
 
-import { getTokens, createApi, setTokens, clearTokens } from "@/lib/api";
+import {
+  getTokens,
+  createApi,
+  setTokens,
+  clearTokens,
+  isAuthenticated,
+} from "@/lib/api";
 import { dto } from "@/generated/client";
 import { redirect } from "next/navigation";
 import { PUBLIC_ROUTES } from "@/constants/routes";

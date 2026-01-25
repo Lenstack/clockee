@@ -155,6 +155,31 @@ class TokenManager {
     const now = Math.floor(Date.now() / 1000);
     return now >= expiresAt - TOKEN_REFRESH_BUFFER;
   }
+
+  async isAuthenticated(): Promise<boolean> {
+    try {
+      const tokens = await this.getTokens();
+
+      if (!tokens) {
+        return false;
+      }
+
+      // Check if refresh token is still valid (not expired)
+      const now = Math.floor(Date.now() / 1000);
+      const refreshTokenMaxAge = COOKIE_CONFIGS.refresh_token.maxAge;
+      const refreshTokenExpiresAt =
+        tokens.expires_at +
+        refreshTokenMaxAge -
+        COOKIE_CONFIGS.access_token.maxAge;
+
+      // User is authenticated if refresh token hasn't expired
+      // (access token can be expired, as it will be refreshed automatically)
+      return now < refreshTokenExpiresAt;
+    } catch (error) {
+      console.error("Error checking authentication status:", error);
+      return false;
+    }
+  }
 }
 
 // ============================================================================
@@ -300,6 +325,11 @@ export const createApi = async (
     return ClientFactory.createPublicClient();
   }
   return ClientFactory.createPrivateClient();
+};
+
+export const isAuthenticated = async (): Promise<boolean> => {
+  const tokenManager = TokenManager.getInstance();
+  return tokenManager.isAuthenticated();
 };
 
 // Export factory for advanced use cases
