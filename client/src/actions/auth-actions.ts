@@ -119,7 +119,7 @@ export async function signInSocialCallbackAction(
 export async function signInMagicLinkAction(
   request: dto.SignInMagicLinkRequest,
 ) {
-  const api = await createServerApi("private");
+  const api = await createServerApi("public");
   try {
     return await api.authentication.SignInMagicLink(request);
   } catch (error) {
