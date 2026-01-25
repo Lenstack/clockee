@@ -16,7 +16,7 @@ import { PUBLIC_ROUTES } from "@/constants/routes";
    ========================================================================== */
 
 export async function signInAction(params: dto.SignInRequest) {
-  const api = await createServerApi();
+  const api = await createServerApi("public");
   try {
     const response = await api.authentication.SignIn(params);
     if (response.code === 200) {
@@ -34,7 +34,7 @@ export async function signInAction(params: dto.SignInRequest) {
 }
 
 export async function signUpAction(params: dto.SignUpRequest) {
-  const api = await createServerApi();
+  const api = await createServerApi("public");
   try {
     return await api.authentication.SignUp(params);
   } catch (error) {
@@ -45,7 +45,7 @@ export async function signUpAction(params: dto.SignUpRequest) {
 
 export async function signOutAction() {
   try {
-    const api = await createServerApi();
+    const api = await createServerApi("private");
     const tokens = await getAuthTokens();
 
     if (tokens) {
@@ -65,7 +65,7 @@ export async function signOutAction() {
 export async function magicLinkVerifyAction(
   params: dto.MagicLinkVerifyRequest,
 ) {
-  const api = await createServerApi();
+  const api = await createServerApi("public");
   try {
     const response = await api.authentication.MagicLinkVerify(params);
     if (response.code === 200) {
@@ -83,7 +83,7 @@ export async function magicLinkVerifyAction(
 }
 
 export async function signInSocialAction(params: dto.SignInSocialRequest) {
-  const api = await createServerApi();
+  const api = await createServerApi("public");
   try {
     return await api.authentication.SignInSocial(params);
   } catch (error) {
@@ -96,7 +96,7 @@ export async function signInSocialCallbackAction(
   provider: string,
   request: dto.SignInSocialCallbackRequest,
 ) {
-  const api = await createServerApi();
+  const api = await createServerApi("public");
   try {
     const response = await api.authentication.SignInSocialCallback(
       provider,
@@ -119,7 +119,7 @@ export async function signInSocialCallbackAction(
 export async function signInMagicLinkAction(
   request: dto.SignInMagicLinkRequest,
 ) {
-  const api = await createServerApi();
+  const api = await createServerApi("private");
   try {
     return await api.authentication.SignInMagicLink(request);
   } catch (error) {
@@ -142,12 +142,12 @@ export async function isAuthenticatedAction(): Promise<boolean> {
    ========================================================================== */
 
 export async function changePasswordAction(request: dto.ChangePasswordRequest) {
-  const api = await createServerApi();
+  const api = await createServerApi("private");
   return await api.authentication.ChangePassword(request);
 }
 
 export async function forgetPasswordAction(request: dto.ForgetPasswordRequest) {
-  const api = await createServerApi();
+  const api = await createServerApi("private");
   try {
     return await api.authentication.ForgetPassword(request);
   } catch (error) {
@@ -157,7 +157,7 @@ export async function forgetPasswordAction(request: dto.ForgetPasswordRequest) {
 }
 
 export async function resetPasswordAction(request: dto.ResetPasswordRequest) {
-  const api = await createServerApi();
+  const api = await createServerApi("private");
   try {
     return await api.authentication.ResetPassword(request);
   } catch (error) {
@@ -173,7 +173,7 @@ export async function resetPasswordAction(request: dto.ResetPasswordRequest) {
 export async function sendEmailVerificationAction(
   request: dto.SendEmailVerificationRequest,
 ) {
-  const api = await createServerApi();
+  const api = await createServerApi("private");
   try {
     return await api.authentication.SendEmailVerification(request);
   } catch (error) {
@@ -183,7 +183,7 @@ export async function sendEmailVerificationAction(
 }
 
 export async function verifyEmailAction(request: dto.VerifyEmailRequest) {
-  const api = await createServerApi();
+  const api = await createServerApi("private");
   try {
     return await api.authentication.VerifyEmail(request);
   } catch (error) {
@@ -199,7 +199,7 @@ export async function verifyEmailAction(request: dto.VerifyEmailRequest) {
 export async function enableTwoFactorAction(
   request: dto.EnableTwoFactorRequest,
 ) {
-  const api = await createServerApi();
+  const api = await createServerApi("private");
   try {
     return await api.authentication.EnableTwoFactor(request);
   } catch (error) {
@@ -209,7 +209,7 @@ export async function enableTwoFactorAction(
 }
 
 export async function disableTwoFactorAction() {
-  const api = await createServerApi();
+  const api = await createServerApi("private");
   try {
     return await api.authentication.DisableTwoFactor();
   } catch (error) {
@@ -225,7 +225,7 @@ export async function verifyTwoFactorAction(
   // puede que necesites un endpoint "public" que acepte un token temporal
   // o usar "private" si el login inicial ya te dio un token de acceso parcial.
   // Asumiré "private" bajo la premisa de que ya tienes una sesión parcial o completa.
-  const api = await createServerApi();
+  const api = await createServerApi("private");
   try {
     return await api.authentication.VerifyTwoFactor(request);
   } catch (error) {
@@ -235,7 +235,7 @@ export async function verifyTwoFactorAction(
 }
 
 export async function generateBackupCodesAction() {
-  const api = await createServerApi();
+  const api = await createServerApi("private");
   try {
     return await api.authentication.GenerateBackupCodes();
   } catch (error) {
@@ -249,7 +249,7 @@ export async function generateBackupCodesAction() {
    ========================================================================== */
 
 export async function getSessionsAction() {
-  const api = await createServerApi();
+  const api = await createServerApi("private");
   try {
     return await api.authentication.GetSessions();
   } catch (error) {
@@ -259,7 +259,7 @@ export async function getSessionsAction() {
 }
 
 export async function deleteSessionAction(sessionId: string) {
-  const api = await createServerApi();
+  const api = await createServerApi("private");
   try {
     return await api.authentication.DeleteSession(sessionId);
   } catch (error) {
@@ -275,7 +275,7 @@ export async function deleteSessionAction(sessionId: string) {
 export async function createOrganizationAction(
   request: dto.CreateOrganizationRequest,
 ) {
-  const api = await createServerApi();
+  const api = await createServerApi("private");
   try {
     return await api.authentication.CreateOrganization(request);
   } catch (error) {
@@ -285,7 +285,7 @@ export async function createOrganizationAction(
 }
 
 export async function getOrganizationsAction(): Promise<dto.GetOrganizationsResponse> {
-  const api = await createServerApi();
+  const api = await createServerApi("private");
   try {
     return await api.authentication.GetOrganizations();
   } catch (error) {
@@ -297,7 +297,7 @@ export async function getOrganizationsAction(): Promise<dto.GetOrganizationsResp
 export async function getOrganizationAction(
   organizationId: string,
 ): Promise<dto.GetOrganizationResponse> {
-  const api = await createServerApi();
+  const api = await createServerApi("private");
   try {
     return await api.authentication.GetOrganization(organizationId);
   } catch (error) {
@@ -307,7 +307,7 @@ export async function getOrganizationAction(
 }
 
 export async function getUserAction() {
-  const api = await createServerApi();
+  const api = await createServerApi("private");
   try {
     return await api.authentication.Me();
   } catch (error) {
@@ -319,7 +319,7 @@ export async function getUserAction() {
 export async function switchOrganizationAction(
   request: dto.SwitchOrganizationRequest,
 ) {
-  const api = await createServerApi();
+  const api = await createServerApi("private");
   try {
     return await api.authentication.SwitchOrganization(request);
   } catch (error) {
