@@ -14,81 +14,163 @@ interface TokenData {
   expires_at: number;
 }
 
-// In-memory lock to prevent concurrent refresh attempts
-const activeRefreshes = new Map<string, Promise<TokenData>>();
-
 /**
- * Refresh Lock Manager (best-effort coordination via cookie for concurrent Server Actions)
+ * SINGLETON: In-memory refresh coordination
+ * Critical: This prevents duplicate refresh calls within the same Node.js process
  */
-class RefreshLockManager {
-  async acquireLock(): Promise<boolean> {
-    const cookieStore = await cookies();
-    const existingLock = cookieStore.get(REFRESH_LOCK_COOKIE_NAME);
+class RefreshCoordinator {
+  private static instance: RefreshCoordinator;
+  private activeRefreshes = new Map<string, Promise<TokenData>>();
 
-    if (existingLock) {
-      const lockTime = parseInt(existingLock.value);
-      const now = Date.now();
-      if (now - lockTime > LOCK_TIMEOUT) {
-        await this.releaseLock();
-        return this.acquireLock();
-      }
-      return false;
+  private constructor() {}
+
+  static getInstance(): RefreshCoordinator {
+    if (!RefreshCoordinator.instance) {
+      RefreshCoordinator.instance = new RefreshCoordinator();
     }
-
-    cookieStore.set(REFRESH_LOCK_COOKIE_NAME, Date.now().toString(), {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
-      maxAge: 30,
-      path: "/",
-    });
-    return true;
+    return RefreshCoordinator.instance;
   }
 
-  async releaseLock(): Promise<void> {
-    const cookieStore = await cookies();
-    cookieStore.delete(REFRESH_LOCK_COOKIE_NAME);
+  async executeRefresh(
+    key: string,
+    refreshFn: () => Promise<TokenData>,
+  ): Promise<TokenData> {
+    // Check if refresh is already in progress
+    const existing = this.activeRefreshes.get(key);
+    if (existing) {
+      console.log(`🔄 [${key.slice(-8)}] Reusing in-flight refresh`);
+      return existing;
+    }
+
+    // Start new refresh
+    console.log(`🆕 [${key.slice(-8)}] Starting new refresh`);
+    const promise = refreshFn()
+      .then((result) => {
+        console.log(`✅ [${key.slice(-8)}] Refresh completed`);
+        return result;
+      })
+      .catch((error) => {
+        console.error(`❌ [${key.slice(-8)}] Refresh failed:`, error);
+        throw error;
+      })
+      .finally(() => {
+        // Cleanup after 2 seconds to catch any stragglers
+        setTimeout(() => {
+          this.activeRefreshes.delete(key);
+          console.log(`🧹 [${key.slice(-8)}] Cleaned up refresh promise`);
+        }, 2000);
+      });
+
+    this.activeRefreshes.set(key, promise);
+    return promise;
   }
 
-  async waitForLock(maxRetries: number = 10): Promise<void> {
-    let retries = 0;
-    while (retries < maxRetries) {
-      const cookieStore = await cookies();
-      if (!cookieStore.get(REFRESH_LOCK_COOKIE_NAME)) {
-        return;
-      }
-      await new Promise((resolve) => setTimeout(resolve, 500));
-      retries++;
-    }
-    await this.releaseLock();
+  clear(key: string): void {
+    this.activeRefreshes.delete(key);
   }
 }
 
 /**
- * Token Repository
+ * Cookie-based distributed lock for cross-request coordination
  */
-class TokenRepository {
-  async getTokens(): Promise<TokenData | null> {
+class DistributedLock {
+  async acquire(): Promise<boolean> {
     try {
       const cookieStore = await cookies();
-      const encryptedTokens = cookieStore.get(TOKEN_COOKIE_NAME)?.value;
-      if (!encryptedTokens) return null;
+      const existing = cookieStore.get(REFRESH_LOCK_COOKIE_NAME);
 
-      const tokens: TokenData = await decrypt(encryptedTokens);
+      if (existing) {
+        const lockTime = parseInt(existing.value, 10);
+        const now = Date.now();
+
+        // Lock expired, force release
+        if (now - lockTime > LOCK_TIMEOUT) {
+          console.log("🔓 Lock expired, forcing release");
+          await this.release();
+          return this.acquire();
+        }
+
+        return false;
+      }
+
+      // Acquire lock
+      cookieStore.set(REFRESH_LOCK_COOKIE_NAME, Date.now().toString(), {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === "production",
+        sameSite: "lax",
+        maxAge: 30,
+        path: "/",
+      });
+
+      return true;
+    } catch (error) {
+      console.error("Lock acquire error:", error);
+      return false;
+    }
+  }
+
+  async release(): Promise<void> {
+    try {
+      const cookieStore = await cookies();
+      cookieStore.delete(REFRESH_LOCK_COOKIE_NAME);
+    } catch (error) {
+      console.error("Lock release error:", error);
+    }
+  }
+
+  async waitForRelease(maxWaitMs: number = 5000): Promise<boolean> {
+    const startTime = Date.now();
+    const pollInterval = 100;
+
+    while (Date.now() - startTime < maxWaitMs) {
+      try {
+        const cookieStore = await cookies();
+        if (!cookieStore.get(REFRESH_LOCK_COOKIE_NAME)) {
+          return true;
+        }
+        await new Promise((resolve) => setTimeout(resolve, pollInterval));
+      } catch (error) {
+        console.error("Lock wait error:", error);
+        return false;
+      }
+    }
+
+    // Timeout: force release
+    console.log("⏱️ Lock wait timeout, forcing release");
+    await this.release();
+    return false;
+  }
+}
+
+/**
+ * Token storage and validation
+ */
+class TokenRepository {
+  async get(): Promise<TokenData | null> {
+    try {
+      const cookieStore = await cookies();
+      const encrypted = cookieStore.get(TOKEN_COOKIE_NAME)?.value;
+
+      if (!encrypted) return null;
+
+      const tokens: TokenData = await decrypt(encrypted);
+
       if (!tokens.access_token || !tokens.refresh_token) {
-        await this.clearTokens();
+        await this.clear();
         return null;
       }
+
       return tokens;
     } catch (error) {
-      console.error("Error getting tokens:", error);
-      await this.clearTokens();
+      console.error("Token get error:", error);
+      await this.clear();
       return null;
     }
   }
 
-  async setTokens(tokens: TokenData): Promise<void> {
+  async set(tokens: TokenData): Promise<void> {
     const now = Math.floor(Date.now() / 1000);
+
     if (
       !tokens.access_token ||
       !tokens.refresh_token ||
@@ -96,8 +178,10 @@ class TokenRepository {
     ) {
       throw new Error("Invalid token data");
     }
+
     const cookieStore = await cookies();
     const encrypted = await encrypt(tokens);
+
     cookieStore.set(TOKEN_COOKIE_NAME, encrypted, {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
@@ -107,81 +191,68 @@ class TokenRepository {
     });
   }
 
-  async clearTokens(): Promise<void> {
-    const cookieStore = await cookies();
-    cookieStore.delete(TOKEN_COOKIE_NAME);
+  async clear(): Promise<void> {
+    try {
+      const cookieStore = await cookies();
+      cookieStore.delete(TOKEN_COOKIE_NAME);
+    } catch (error) {
+      console.error("Token clear error:", error);
+    }
   }
 
   isExpired(tokens: TokenData): boolean {
-    const now = Math.floor(Date.now() / 1000);
-    return tokens.expires_at <= now;
+    return Math.floor(Date.now() / 1000) >= tokens.expires_at;
   }
 
   needsRefresh(tokens: TokenData): boolean {
-    const now = Math.floor(Date.now() / 1000);
-    return tokens.expires_at - now < REFRESH_BUFFER;
+    return tokens.expires_at - Math.floor(Date.now() / 1000) < REFRESH_BUFFER;
   }
 }
 
 /**
- * Token Refresh Service (used only in Server Actions – cookie mutation allowed)
+ * Core refresh logic with dual-layer locking
  */
 class TokenRefreshService {
-  public lockManager = new RefreshLockManager();
-  private tokenRepository = new TokenRepository();
+  private repo = new TokenRepository();
+  private lock = new DistributedLock();
+  private coordinator = RefreshCoordinator.getInstance();
 
-  async refreshTokens(
-    refreshToken: string,
-    baseUrl: string,
-  ): Promise<TokenData> {
-    // FIRST: Check in-memory cache (fastest)
-    const existingRefresh = activeRefreshes.get(refreshToken);
-    if (existingRefresh) {
-      console.log("🔄 Reusing existing refresh promise (in-memory)");
-      return existingRefresh;
-    }
+  async refresh(refreshToken: string): Promise<TokenData> {
+    const baseUrl = getBaseUrl();
+    const key = `refresh:${refreshToken}`;
 
-    // SECOND: Try to acquire cookie-based lock (cross-request coordination)
-    const hasLock = await this.lockManager.acquireLock();
-
-    if (!hasLock) {
-      console.log("⏳ Waiting for other process to finish refresh...");
-      await this.lockManager.waitForLock();
-
-      // Check if tokens were refreshed by the other process
-      const tokens = await this.tokenRepository.getTokens();
-      if (tokens && !this.tokenRepository.needsRefresh(tokens)) {
-        console.log("✅ Using tokens refreshed by other process");
-        return tokens;
-      }
-
-      throw new Error("Token refresh conflict – please retry");
-    }
-
-    // We have the lock, create and store the refresh promise
-    console.log("🆕 Starting new refresh (acquired lock)");
-    const refreshPromise = this._performRefresh(refreshToken, baseUrl);
-    activeRefreshes.set(refreshToken, refreshPromise);
-
-    try {
-      const result = await refreshPromise;
-      return result;
-    } catch (error) {
-      throw error;
-    } finally {
-      // Clean up
-      await this.lockManager.releaseLock();
-      setTimeout(() => {
-        activeRefreshes.delete(refreshToken);
-      }, 1000);
-    }
+    // LAYER 1: In-memory coordination (same process)
+    return this.coordinator.executeRefresh(key, async () => {
+      // LAYER 2: Distributed lock (cross-request)
+      return this.performLockedRefresh(refreshToken, baseUrl);
+    });
   }
 
-  private async _performRefresh(
+  private async performLockedRefresh(
     refreshToken: string,
     baseUrl: string,
   ): Promise<TokenData> {
+    const hasLock = await this.lock.acquire();
+
+    if (!hasLock) {
+      console.log("⏳ Lock held by another process, waiting...");
+      const released = await this.lock.waitForRelease();
+
+      if (released) {
+        // Check if other process completed refresh
+        const tokens = await this.repo.get();
+        if (tokens && !this.repo.needsRefresh(tokens)) {
+          console.log("✅ Using tokens from other process");
+          return tokens;
+        }
+      }
+
+      throw new Error("Token refresh coordination failed");
+    }
+
+    // We have the lock, perform refresh
     try {
+      console.log("🔐 Lock acquired, calling backend...");
       const client = new Client(baseUrl, {});
       const response = await client.authentication.RefreshToken({
         refresh_token: refreshToken,
@@ -193,146 +264,107 @@ class TokenRefreshService {
         expires_at: response.expires_at,
       };
 
-      await this.tokenRepository.setTokens(newTokens);
-      console.log("💾 Tokens refreshed and saved");
+      await this.repo.set(newTokens);
+      console.log("💾 New tokens saved");
+
       return newTokens;
     } catch (error) {
-      console.error("❌ Token refresh failed:", error);
-      await this.tokenRepository.clearTokens();
+      console.error("❌ Backend refresh failed:", error);
+      await this.repo.clear();
       throw error;
+    } finally {
+      await this.lock.release();
+      console.log("🔓 Lock released");
     }
   }
 }
 
 /**
- * API Client Factory
+ * High-level token access with auto-refresh
  */
-class ApiClientFactory {
-  private tokenRepository = new TokenRepository();
+class TokenManager {
+  private repo = new TokenRepository();
   private refreshService = new TokenRefreshService();
 
-  async createServerClient(
-    mode: "public" | "private" = "public",
-  ): Promise<Client> {
-    const baseUrl = getBaseUrl();
+  async getValidToken(): Promise<string> {
+    const tokens = await this.repo.get();
 
-    if (mode === "public") {
-      return new Client(baseUrl, {});
-    }
-
-    let tokens = await this.tokenRepository.getTokens();
     if (!tokens) {
       throw new Error("Authentication required");
     }
 
-    // Check if token needs refresh
-    if (
-      this.tokenRepository.isExpired(tokens) ||
-      this.tokenRepository.needsRefresh(tokens)
-    ) {
-      // Try to acquire lock
-      const hasLock = await this.refreshService.lockManager.acquireLock();
-
-      if (!hasLock) {
-        // Another process is refreshing, wait for it
-        await this.refreshService.lockManager.waitForLock();
-
-        // Get the refreshed tokens
-        tokens = await this.tokenRepository.getTokens();
-        if (!tokens) {
-          throw new Error("Authentication required");
-        }
-
-        // Check if refresh was successful
-        if (
-          !this.tokenRepository.isExpired(tokens) &&
-          !this.tokenRepository.needsRefresh(tokens)
-        ) {
-          return new Client(baseUrl, { auth: tokens.access_token });
-        }
-
-        // If still needs refresh, throw error to avoid retry storm
-        throw new Error("Session expired - please sign in again");
-      }
-
-      // We have the lock, proceed with refresh
-      try {
-        const refreshedTokens = await this.refreshService.refreshTokens(
-          tokens.refresh_token,
-          baseUrl,
-        );
-        return new Client(baseUrl, { auth: refreshedTokens.access_token });
-      } catch (error) {
-        // Refresh failed, clear tokens and throw
-        await this.tokenRepository.clearTokens();
-        throw new Error("Session expired - please sign in again");
-      }
+    // Token is valid and fresh
+    if (!this.repo.isExpired(tokens) && !this.repo.needsRefresh(tokens)) {
+      return tokens.access_token;
     }
 
-    // Token is still valid and not expiring soon
-    return new Client(baseUrl, { auth: tokens.access_token });
+    // Token expired or needs refresh
+    try {
+      const refreshed = await this.refreshService.refresh(tokens.refresh_token);
+      return refreshed.access_token;
+    } catch (error) {
+      await this.repo.clear();
+      throw new Error("Session expired - please sign in again");
+    }
   }
 
-  createClientApi(mode: "public" | "private" = "public"): Client {
-    const baseUrl = getBaseUrl();
-
-    if (mode === "public") {
-      return new Client(baseUrl, {});
+  async isAuthenticated(): Promise<boolean> {
+    try {
+      await this.getValidToken();
+      return true;
+    } catch {
+      return false;
     }
-
-    // Client-side: proactive refresh via Server Action (cookie mutation allowed)
-    return new Client(baseUrl, {
-      auth: async () => {
-        const token = await getValidAccessToken();
-        if (!token) {
-          throw new Error("Authentication required");
-        }
-        return token;
-      },
-    });
   }
 }
 
 /**
- * Exported helpers
+ * Singleton instances
  */
-const factory = new ApiClientFactory();
+const tokenManager = new TokenManager();
+const tokenRepo = new TokenRepository();
 
+/**
+ * Public API
+ */
 export async function createServerApi(
   mode: "public" | "private" = "public",
 ): Promise<Client> {
-  return factory.createServerClient(mode);
+  const baseUrl = getBaseUrl();
+
+  if (mode === "public") {
+    return new Client(baseUrl, {});
+  }
+
+  const token = await tokenManager.getValidToken();
+  return new Client(baseUrl, { auth: token });
 }
 
 export function createClientApi(mode: "public" | "private" = "public"): Client {
-  return factory.createClientApi(mode);
+  const baseUrl = getBaseUrl();
+
+  if (mode === "public") {
+    return new Client(baseUrl, {});
+  }
+
+  return new Client(baseUrl, {
+    auth: async () => {
+      const token = await getValidAccessToken();
+      if (!token) {
+        throw new Error("Authentication required");
+      }
+      return token;
+    },
+  });
 }
 
 export async function getValidAccessToken(): Promise<string | null> {
   "use server";
-  const repo = new TokenRepository();
-  const refreshService = new TokenRefreshService();
-
-  const tokens = await repo.getTokens();
-  if (!tokens) return null;
-
-  // If expired, try to refresh
-  if (repo.isExpired(tokens) || repo.needsRefresh(tokens)) {
-    try {
-      const baseUrl = getBaseUrl();
-      const refreshed = await refreshService.refreshTokens(
-        tokens.refresh_token,
-        baseUrl,
-      );
-      return refreshed.access_token;
-    } catch (error) {
-      console.error("Token refresh failed in server action:", error);
-      await repo.clearTokens();
-      return null;
-    }
+  try {
+    return await tokenManager.getValidToken();
+  } catch {
+    return null;
   }
-
-  return tokens.access_token;
 }
 
 export async function storeAuthTokens(
@@ -341,8 +373,7 @@ export async function storeAuthTokens(
   expiresAt: number,
 ): Promise<void> {
   "use server";
-  const repo = new TokenRepository();
-  await repo.setTokens({
+  await tokenRepo.set({
     access_token: accessToken,
     refresh_token: refreshToken,
     expires_at: expiresAt,
@@ -351,38 +382,26 @@ export async function storeAuthTokens(
 
 export async function clearAuthTokens(): Promise<void> {
   "use server";
-  const repo = new TokenRepository();
-  const lockManager = new RefreshLockManager();
-  await lockManager.releaseLock();
-  await repo.clearTokens();
+  const lock = new DistributedLock();
+  await lock.release();
+  await tokenRepo.clear();
+
+  // Clear in-memory state
+  const coordinator = RefreshCoordinator.getInstance();
+  const tokens = await tokenRepo.get();
+  if (tokens) {
+    coordinator.clear(`refresh:${tokens.refresh_token}`);
+  }
 }
 
 export async function getAuthTokens(): Promise<TokenData | null> {
   "use server";
-  const repo = new TokenRepository();
-  return repo.getTokens();
+  return tokenRepo.get();
 }
 
 export async function isAuthenticated(): Promise<boolean> {
   "use server";
-  const repo = new TokenRepository();
-  const refreshService = new TokenRefreshService();
-
-  const tokens = await repo.getTokens();
-  if (!tokens) return false;
-
-  // If not expired, authenticated
-  if (!repo.isExpired(tokens)) return true;
-
-  // If expired, try refresh
-  try {
-    const baseUrl = getBaseUrl();
-    await refreshService.refreshTokens(tokens.refresh_token, baseUrl);
-    return true;
-  } catch {
-    await repo.clearTokens();
-    return false;
-  }
+  return tokenManager.isAuthenticated();
 }
 
 function getBaseUrl(): string {
