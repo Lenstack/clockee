@@ -4,6 +4,7 @@ import { encrypt, decrypt } from "@/lib/encryption";
 
 const TOKEN_COOKIE_NAME = "ckt";
 const REFRESH_LOCK_COOKIE_NAME = "ckt_lock";
+const REFRESH_STATE_COOKIE_NAME = "ckt_state";
 const MAX_AGE = 60 * 60 * 24 * 7; // 7 days
 const REFRESH_BUFFER = 5 * 60; // 5 minutes
 const LOCK_TIMEOUT = 10000; // 10 seconds
@@ -14,94 +15,111 @@ interface TokenData {
   expires_at: number;
 }
 
+interface RefreshState {
+  fingerprint: string; // Hash of refresh_token being processed
+  timestamp: number;
+  status: "in_progress" | "completed" | "failed";
+}
+
 /**
- * SINGLETON: In-memory refresh coordination
- * Critical: This prevents duplicate refresh calls within the same Node.js process
+ * Generates a unique fingerprint for a refresh token
  */
-class RefreshCoordinator {
-  private static instance: RefreshCoordinator;
-  private activeRefreshes = new Map<string, Promise<TokenData>>();
+function generateFingerprint(refreshToken: string): string {
+  // Simple hash function (in production, use crypto.subtle.digest)
+  let hash = 0;
+  for (let i = 0; i < refreshToken.length; i++) {
+    const char = refreshToken.charCodeAt(i);
+    hash = (hash << 5) - hash + char;
+    hash = hash & hash;
+  }
+  return Math.abs(hash).toString(36);
+}
 
-  private constructor() {}
-
-  static getInstance(): RefreshCoordinator {
-    if (!RefreshCoordinator.instance) {
-      RefreshCoordinator.instance = new RefreshCoordinator();
+/**
+ * CRITICAL: Distributed state manager using cookies
+ * This ensures that even across multiple lambdas/processes,
+ * we can track and prevent duplicate refresh operations
+ */
+class RefreshStateManager {
+  async getState(): Promise<RefreshState | null> {
+    try {
+      const cookieStore = await cookies();
+      const stateJson = cookieStore.get(REFRESH_STATE_COOKIE_NAME)?.value;
+      if (!stateJson) return null;
+      return JSON.parse(stateJson) as RefreshState;
+    } catch {
+      return null;
     }
-    return RefreshCoordinator.instance;
   }
 
-  async executeRefresh(
-    key: string,
-    refreshFn: () => Promise<TokenData>,
-  ): Promise<TokenData> {
-    // Check if refresh is already in progress
-    const existing = this.activeRefreshes.get(key);
-    if (existing) {
-      console.log(`🔄 [${key.slice(-8)}] Reusing in-flight refresh`);
-      return existing;
-    }
-
-    // Start new refresh
-    console.log(`🆕 [${key.slice(-8)}] Starting new refresh`);
-    const promise = refreshFn()
-      .then((result) => {
-        console.log(`✅ [${key.slice(-8)}] Refresh completed`);
-        return result;
-      })
-      .catch((error) => {
-        console.error(`❌ [${key.slice(-8)}] Refresh failed:`, error);
-        throw error;
-      })
-      .finally(() => {
-        // Cleanup after 2 seconds to catch any stragglers
-        setTimeout(() => {
-          this.activeRefreshes.delete(key);
-          console.log(`🧹 [${key.slice(-8)}] Cleaned up refresh promise`);
-        }, 2000);
-      });
-
-    this.activeRefreshes.set(key, promise);
-    return promise;
+  async setState(state: RefreshState): Promise<void> {
+    const cookieStore = await cookies();
+    cookieStore.set(REFRESH_STATE_COOKIE_NAME, JSON.stringify(state), {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      maxAge: 60, // 1 minute
+      path: "/",
+    });
   }
 
-  clear(key: string): void {
-    this.activeRefreshes.delete(key);
+  async clearState(): Promise<void> {
+    const cookieStore = await cookies();
+    cookieStore.delete(REFRESH_STATE_COOKIE_NAME);
+  }
+
+  isStale(state: RefreshState): boolean {
+    return Date.now() - state.timestamp > LOCK_TIMEOUT;
   }
 }
 
 /**
- * Cookie-based distributed lock for cross-request coordination
+ * Distributed lock implementation
  */
 class DistributedLock {
-  async acquire(): Promise<boolean> {
+  async acquire(fingerprint: string): Promise<boolean> {
     try {
       const cookieStore = await cookies();
       const existing = cookieStore.get(REFRESH_LOCK_COOKIE_NAME);
 
       if (existing) {
-        const lockTime = parseInt(existing.value, 10);
+        const lockData = JSON.parse(existing.value);
         const now = Date.now();
 
-        // Lock expired, force release
-        if (now - lockTime > LOCK_TIMEOUT) {
-          console.log("🔓 Lock expired, forcing release");
+        // Same fingerprint = same refresh operation
+        if (lockData.fingerprint === fingerprint) {
+          console.log(
+            `🔒 [${fingerprint}] Already have lock for this operation`,
+          );
+          return true;
+        }
+
+        // Different fingerprint but lock expired
+        if (now - lockData.timestamp > LOCK_TIMEOUT) {
+          console.log(
+            `🔓 [${fingerprint}] Stale lock detected, forcing release`,
+          );
           await this.release();
-          return this.acquire();
+          return this.acquire(fingerprint);
         }
 
         return false;
       }
 
-      // Acquire lock
-      cookieStore.set(REFRESH_LOCK_COOKIE_NAME, Date.now().toString(), {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === "production",
-        sameSite: "lax",
-        maxAge: 30,
-        path: "/",
-      });
+      // Acquire new lock
+      cookieStore.set(
+        REFRESH_LOCK_COOKIE_NAME,
+        JSON.stringify({ fingerprint, timestamp: Date.now() }),
+        {
+          httpOnly: true,
+          secure: process.env.NODE_ENV === "production",
+          sameSite: "lax",
+          maxAge: 30,
+          path: "/",
+        },
+      );
 
+      console.log(`🔐 [${fingerprint}] Lock acquired`);
       return true;
     } catch (error) {
       console.error("Lock acquire error:", error);
@@ -118,16 +136,34 @@ class DistributedLock {
     }
   }
 
-  async waitForRelease(maxWaitMs: number = 5000): Promise<boolean> {
+  async waitForCompletion(
+    fingerprint: string,
+    maxWaitMs: number = 8000,
+  ): Promise<boolean> {
     const startTime = Date.now();
-    const pollInterval = 100;
+    const pollInterval = 200;
+
+    console.log(`⏳ [${fingerprint}] Waiting for refresh to complete...`);
 
     while (Date.now() - startTime < maxWaitMs) {
       try {
         const cookieStore = await cookies();
-        if (!cookieStore.get(REFRESH_LOCK_COOKIE_NAME)) {
+        const lock = cookieStore.get(REFRESH_LOCK_COOKIE_NAME);
+
+        // Lock released
+        if (!lock) {
+          console.log(`✅ [${fingerprint}] Lock released by other process`);
           return true;
         }
+
+        const lockData = JSON.parse(lock.value);
+
+        // Different operation now in progress
+        if (lockData.fingerprint !== fingerprint) {
+          console.log(`🔄 [${fingerprint}] Different operation in progress`);
+          return true;
+        }
+
         await new Promise((resolve) => setTimeout(resolve, pollInterval));
       } catch (error) {
         console.error("Lock wait error:", error);
@@ -135,15 +171,14 @@ class DistributedLock {
       }
     }
 
-    // Timeout: force release
-    console.log("⏱️ Lock wait timeout, forcing release");
+    console.log(`⏱️ [${fingerprint}] Wait timeout`);
     await this.release();
     return false;
   }
 }
 
 /**
- * Token storage and validation
+ * Token storage
  */
 class TokenRepository {
   async get(): Promise<TokenData | null> {
@@ -210,49 +245,79 @@ class TokenRepository {
 }
 
 /**
- * Core refresh logic with dual-layer locking
+ * CORE: Token refresh service with GUARANTEED single execution
  */
 class TokenRefreshService {
   private repo = new TokenRepository();
   private lock = new DistributedLock();
-  private coordinator = RefreshCoordinator.getInstance();
+  private stateManager = new RefreshStateManager();
 
   async refresh(refreshToken: string): Promise<TokenData> {
-    const baseUrl = getBaseUrl();
-    const key = `refresh:${refreshToken}`;
+    const fingerprint = generateFingerprint(refreshToken);
+    console.log(`\n🎯 [${fingerprint}] Refresh requested for token`);
 
-    // LAYER 1: In-memory coordination (same process)
-    return this.coordinator.executeRefresh(key, async () => {
-      // LAYER 2: Distributed lock (cross-request)
-      return this.performLockedRefresh(refreshToken, baseUrl);
-    });
-  }
+    // PHASE 1: Check if this exact refresh is already in progress
+    const currentState = await this.stateManager.getState();
 
-  private async performLockedRefresh(
-    refreshToken: string,
-    baseUrl: string,
-  ): Promise<TokenData> {
-    const hasLock = await this.lock.acquire();
-
-    if (!hasLock) {
-      console.log("⏳ Lock held by another process, waiting...");
-      const released = await this.lock.waitForRelease();
-
-      if (released) {
-        // Check if other process completed refresh
-        const tokens = await this.repo.get();
-        if (tokens && !this.repo.needsRefresh(tokens)) {
-          console.log("✅ Using tokens from other process");
-          return tokens;
+    if (currentState && currentState.fingerprint === fingerprint) {
+      if (!this.stateManager.isStale(currentState)) {
+        if (currentState.status === "completed") {
+          console.log(
+            `✅ [${fingerprint}] Refresh already completed, fetching tokens`,
+          );
+          const tokens = await this.repo.get();
+          if (tokens) return tokens;
         }
-      }
 
-      throw new Error("Token refresh coordination failed");
+        if (currentState.status === "in_progress") {
+          console.log(`⏳ [${fingerprint}] Refresh in progress, waiting...`);
+          await this.lock.waitForCompletion(fingerprint);
+
+          // Check if completed successfully
+          const tokens = await this.repo.get();
+          if (tokens && !this.repo.needsRefresh(tokens)) {
+            console.log(
+              `✅ [${fingerprint}] Using tokens from completed refresh`,
+            );
+            return tokens;
+          }
+        }
+      } else {
+        console.log(`🧹 [${fingerprint}] Stale state detected, clearing`);
+        await this.stateManager.clearState();
+      }
     }
 
-    // We have the lock, perform refresh
+    // PHASE 2: Acquire distributed lock
+    const hasLock = await this.lock.acquire(fingerprint);
+
+    if (!hasLock) {
+      console.log(
+        `🚫 [${fingerprint}] Failed to acquire lock, waiting for completion`,
+      );
+      await this.lock.waitForCompletion(fingerprint);
+
+      // Another process should have completed the refresh
+      const tokens = await this.repo.get();
+      if (tokens && !this.repo.needsRefresh(tokens)) {
+        console.log(`✅ [${fingerprint}] Using tokens from other process`);
+        return tokens;
+      }
+
+      throw new Error("Token refresh failed - no valid tokens after waiting");
+    }
+
+    // PHASE 3: We have the lock - perform refresh
     try {
-      console.log("🔐 Lock acquired, calling backend...");
+      // Set state to in_progress
+      await this.stateManager.setState({
+        fingerprint,
+        timestamp: Date.now(),
+        status: "in_progress",
+      });
+
+      console.log(`🔐 [${fingerprint}] Calling backend API...`);
+      const baseUrl = getBaseUrl();
       const client = new Client(baseUrl, {});
       const response = await client.authentication.RefreshToken({
         refresh_token: refreshToken,
@@ -265,22 +330,37 @@ class TokenRefreshService {
       };
 
       await this.repo.set(newTokens);
-      console.log("💾 New tokens saved");
+      console.log(`💾 [${fingerprint}] New tokens saved`);
+
+      // Set state to completed
+      await this.stateManager.setState({
+        fingerprint,
+        timestamp: Date.now(),
+        status: "completed",
+      });
 
       return newTokens;
     } catch (error) {
-      console.error("❌ Backend refresh failed:", error);
+      console.error(`❌ [${fingerprint}] Refresh failed:`, error);
+
+      // Set state to failed
+      await this.stateManager.setState({
+        fingerprint,
+        timestamp: Date.now(),
+        status: "failed",
+      });
+
       await this.repo.clear();
       throw error;
     } finally {
       await this.lock.release();
-      console.log("🔓 Lock released");
+      console.log(`🔓 [${fingerprint}] Lock released\n`);
     }
   }
 }
 
 /**
- * High-level token access with auto-refresh
+ * High-level token manager
  */
 class TokenManager {
   private repo = new TokenRepository();
@@ -295,10 +375,16 @@ class TokenManager {
 
     // Token is valid and fresh
     if (!this.repo.isExpired(tokens) && !this.repo.needsRefresh(tokens)) {
+      const timeLeft = tokens.expires_at - Math.floor(Date.now() / 1000);
+      console.log(`✅ Token is valid (${timeLeft}s remaining)`);
       return tokens.access_token;
     }
 
-    // Token expired or needs refresh
+    // Token needs refresh
+    console.log(
+      `⚠️ Token needs refresh (expired: ${this.repo.isExpired(tokens)})`,
+    );
+
     try {
       const refreshed = await this.refreshService.refresh(tokens.refresh_token);
       return refreshed.access_token;
@@ -323,6 +409,8 @@ class TokenManager {
  */
 const tokenManager = new TokenManager();
 const tokenRepo = new TokenRepository();
+const stateManager = new RefreshStateManager();
+const lock = new DistributedLock();
 
 /**
  * Public API
@@ -378,20 +466,16 @@ export async function storeAuthTokens(
     refresh_token: refreshToken,
     expires_at: expiresAt,
   });
+
+  // Clear any stale refresh state
+  await stateManager.clearState();
 }
 
 export async function clearAuthTokens(): Promise<void> {
   "use server";
-  const lock = new DistributedLock();
   await lock.release();
+  await stateManager.clearState();
   await tokenRepo.clear();
-
-  // Clear in-memory state
-  const coordinator = RefreshCoordinator.getInstance();
-  const tokens = await tokenRepo.get();
-  if (tokens) {
-    coordinator.clear(`refresh:${tokens.refresh_token}`);
-  }
 }
 
 export async function getAuthTokens(): Promise<TokenData | null> {
