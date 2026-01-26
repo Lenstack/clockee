@@ -12,7 +12,9 @@ interface TokenData {
 }
 
 /**
- * 1. IMPLEMENTACIÓN MUTEX
+ * MUTEX IMPLEMENTATION
+ * Note: This only works within a single Node.js process.
+ * For multi-instance deployments, consider Redis-based locking.
  */
 class Mutex {
   private queue: Array<() => void> = [];
@@ -37,7 +39,7 @@ class Mutex {
 }
 
 /**
- * Genera un fingerprint único para el token de refresco
+ * Generate unique fingerprint for refresh token
  */
 function generateFingerprint(refreshToken: string): string {
   let hash = 0;
@@ -50,7 +52,7 @@ function generateFingerprint(refreshToken: string): string {
 }
 
 /**
- * Repositorio de Tokens
+ * TOKEN REPOSITORY (Server-only)
  */
 class TokenRepository {
   async get(): Promise<TokenData | null> {
@@ -108,7 +110,7 @@ class TokenRepository {
 }
 
 /**
- * Servicio de Refresco de Token con Mutex
+ * TOKEN REFRESH SERVICE with Mutex (Server-only)
  */
 class TokenRefreshService {
   private repo = new TokenRepository();
@@ -116,7 +118,7 @@ class TokenRefreshService {
 
   async refresh(refreshToken: string): Promise<TokenData> {
     const fingerprint = generateFingerprint(refreshToken);
-    console.log(`🔍 [${fingerprint}] Iniciando secuencia de refresh...`);
+    console.log(`🔍 [${fingerprint}] Starting refresh sequence...`);
 
     let mutex = TokenRefreshService.locks.get(fingerprint);
     if (!mutex) {
@@ -128,19 +130,19 @@ class TokenRefreshService {
 
     try {
       console.log(
-        `🔒 [${fingerprint}] Lock adquirido. Ejecutando refresh exclusivo.`,
+        `🔒 [${fingerprint}] Lock acquired. Executing exclusive refresh.`,
       );
 
-      // DOBLE VERIFICACIÓN - verificar si otro proceso ya refrescó
+      // DOUBLE CHECK - verify if another process already refreshed
       const currentTokens = await this.repo.get();
       if (currentTokens && !this.repo.isExpired(currentTokens)) {
         console.log(
-          `✅ [${fingerprint}] Token ya fue refrescado por otro proceso. Reutilizando.`,
+          `✅ [${fingerprint}] Token already refreshed by another process. Reusing.`,
         );
         return currentTokens;
       }
 
-      console.log(`📡 [${fingerprint}] Llamando a la API de autenticación...`);
+      console.log(`📡 [${fingerprint}] Calling authentication API...`);
 
       const baseUrl = getBaseUrl();
       const client = new Client(baseUrl, {});
@@ -155,21 +157,21 @@ class TokenRefreshService {
       };
 
       await this.repo.set(newTokens);
-      console.log(`💾 [${fingerprint}] Nuevo token guardado exitosamente.`);
+      console.log(`💾 [${fingerprint}] New token saved successfully.`);
 
       return newTokens;
     } catch (error) {
-      console.error(`❌ [${fingerprint}] Error crítico en refresh:`, error);
+      console.error(`❌ [${fingerprint}] Critical error in refresh:`, error);
       throw error;
     } finally {
       release();
-      console.log(`🔓 [${fingerprint}] Lock liberado.`);
+      console.log(`🔓 [${fingerprint}] Lock released.`);
     }
   }
 }
 
 /**
- * Token Manager
+ * TOKEN MANAGER (Server-only)
  */
 class TokenManager {
   private repo = new TokenRepository();
@@ -182,16 +184,17 @@ class TokenManager {
       throw new Error("Authentication required");
     }
 
-    // Solo refrescar cuando realmente expire
+    // Only refresh when actually expired
     if (!this.repo.isExpired(tokens)) {
       return tokens.access_token;
     }
 
-    // Token expirado - hacer refresh
+    // Token expired - refresh
     try {
       const refreshed = await this.refreshService.refresh(tokens.refresh_token);
       return refreshed.access_token;
     } catch (error) {
+      await this.repo.clear(); // Clear invalid tokens
       throw new Error("Session expired - please sign in again");
     }
   }
@@ -206,12 +209,21 @@ class TokenManager {
   }
 }
 
-// Singleton instances
+// Singleton instances (server-side only)
 const tokenManager = new TokenManager();
 const tokenRepo = new TokenRepository();
 
+function getBaseUrl(): string {
+  return process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000";
+}
+
+// ============================================================================
+// SERVER-SIDE API (for Server Components, Server Actions, Route Handlers)
+// ============================================================================
+
 /**
- * Public API
+ * Create API client for server-side use
+ * Use in: Server Components, Server Actions, Route Handlers
  */
 export async function createServerApi(
   mode: "public" | "private" = "public",
@@ -226,24 +238,10 @@ export async function createServerApi(
   return new Client(baseUrl, { auth: token });
 }
 
-export function createClientApi(mode: "public" | "private" = "public"): Client {
-  const baseUrl = getBaseUrl();
-
-  if (mode === "public") {
-    return new Client(baseUrl, {});
-  }
-
-  return new Client(baseUrl, {
-    auth: async () => {
-      const token = await getValidAccessToken();
-      if (!token) {
-        throw new Error("Authentication required");
-      }
-      return token;
-    },
-  });
-}
-
+/**
+ * Server Actions for token management
+ * These can be called from Client Components
+ */
 export async function getValidAccessToken(): Promise<string | null> {
   "use server";
   try {
@@ -281,6 +279,41 @@ export async function isAuthenticated(): Promise<boolean> {
   return tokenManager.isAuthenticated();
 }
 
-function getBaseUrl(): string {
-  return process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000";
+// ============================================================================
+// CLIENT-SIDE API (for Client Components)
+// ============================================================================
+
+/**
+ * Create API client for client-side use
+ * Use in: Client Components ('use client')
+ *
+ * Note: This uses a server action to fetch tokens, respecting Next.js
+ * client/server boundaries. The token fetch happens on the server.
+ */
+export function createClientApi(mode: "public" | "private" = "public"): Client {
+  const baseUrl = getBaseUrl();
+
+  if (mode === "public") {
+    return new Client(baseUrl, {});
+  }
+
+  // For private mode, use async auth function that calls server action
+  return new Client(baseUrl, {
+    auth: async () => {
+      const token = await getValidAccessToken();
+      if (!token) {
+        throw new Error("Authentication required");
+      }
+      return token;
+    },
+  });
+}
+
+/**
+ * Client-side hook-friendly auth check
+ * Use in Client Components to check authentication status
+ */
+export async function checkAuth(): Promise<boolean> {
+  "use server";
+  return isAuthenticated();
 }
