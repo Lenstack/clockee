@@ -1,96 +1,99 @@
+// =============================================================================
+// 1. TYPES, CONFIG & ERRORS
+// =============================================================================
+
 import Client from "@/generated/client";
 import { cookies } from "next/headers";
 import { encrypt, decrypt } from "@/lib/encryption";
 
-const TOKEN_COOKIE_NAME = "ckt";
-const MAX_AGE = 60 * 60 * 24 * 7; // 7 days
+/**
+ * Centralized Configuration
+ */
+const CONFIG = {
+  COOKIE_NAME: "ckt",
+  MAX_AGE: 60 * 60 * 24 * 7, // 7 days
+  BASE_URL: process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000",
+  IS_PROD: process.env.NODE_ENV === "production",
+} as const;
 
-interface TokenData {
+export interface TokenData {
   access_token: string;
   refresh_token: string;
   expires_at: number;
 }
 
 /**
- * MUTEX IMPLEMENTATION
- * Note: This only works within a single Node.js process.
- * For multi-instance deployments, consider Redis-based locking.
+ * Custom Error Classes
  */
-class Mutex {
-  private queue: Array<() => void> = [];
-  private locked = false;
-
-  async acquire(): Promise<() => void> {
-    while (this.locked) {
-      await new Promise<void>((resolve) => this.queue.push(resolve));
-    }
-    this.locked = true;
-    return () => this.release();
-  }
-
-  private release() {
-    if (this.queue.length > 0) {
-      const nextResolve = this.queue.shift()!;
-      nextResolve();
-    } else {
-      this.locked = false;
-    }
+export class AuthenticationError extends Error {
+  constructor(message = "Authentication failed") {
+    super(message);
+    this.name = "AuthenticationError";
   }
 }
 
-/**
- * Generate unique fingerprint for refresh token
- */
-function generateFingerprint(refreshToken: string): string {
-  let hash = 0;
-  for (let i = 0; i < refreshToken.length; i++) {
-    const char = refreshToken.charCodeAt(i);
-    hash = (hash << 5) - hash + char;
-    hash = hash & hash;
+export class TokenRefreshError extends Error {
+  constructor(message = "Failed to refresh session") {
+    super(message);
+    this.name = "TokenRefreshError";
   }
-  return Math.abs(hash).toString(36);
 }
 
+// =============================================================================
+// 2. INFRASTRUCTURE (Storage & Concurrency)
+// =============================================================================
+
 /**
- * TOKEN REPOSITORY (Server-only)
+ * Token Repository
+ * Handles cookie storage, encryption, and data validation.
  */
 class TokenRepository {
   async get(): Promise<TokenData | null> {
     try {
       const cookieStore = await cookies();
-      const encrypted = cookieStore.get(TOKEN_COOKIE_NAME)?.value;
+      const encrypted = cookieStore.get(CONFIG.COOKIE_NAME)?.value;
       if (!encrypted) return null;
 
-      const tokens: TokenData = await decrypt(encrypted);
+      const data = await decrypt(encrypted);
 
-      if (!tokens.access_token || !tokens.refresh_token) {
+      // Runtime validation to ensure decrypted data is safe to use
+      if (
+        typeof data !== "object" ||
+        !data ||
+        typeof data.access_token !== "string" ||
+        typeof data.refresh_token !== "string" ||
+        typeof data.expires_at !== "number"
+      ) {
+        console.warn("[TokenRepo] Invalid token structure detected.");
         return null;
       }
-      return tokens;
+
+      return data as TokenData;
     } catch (error) {
-      console.error("Token get error:", error);
+      console.error("[TokenRepo] Get error:", error);
       return null;
     }
   }
 
   async set(tokens: TokenData): Promise<void> {
     const now = Math.floor(Date.now() / 1000);
+
     if (
       !tokens.access_token ||
       !tokens.refresh_token ||
       tokens.expires_at <= now
     ) {
-      throw new Error("Invalid token data");
+      throw new Error("Cannot set token: Invalid or expired data provided.");
     }
 
     const cookieStore = await cookies();
     const encrypted = await encrypt(tokens);
 
-    cookieStore.set(TOKEN_COOKIE_NAME, encrypted, {
+    cookieStore.set(CONFIG.COOKIE_NAME, encrypted, {
       httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
+      secure: CONFIG.IS_PROD,
       sameSite: "lax",
-      maxAge: MAX_AGE,
+      maxAge: CONFIG.MAX_AGE,
       path: "/",
     });
   }
@@ -98,56 +101,116 @@ class TokenRepository {
   async clear(): Promise<void> {
     try {
       const cookieStore = await cookies();
-      cookieStore.delete(TOKEN_COOKIE_NAME);
+      cookieStore.delete(CONFIG.COOKIE_NAME);
     } catch (error) {
-      console.error("Token clear error:", error);
+      console.error("[TokenRepo] Clear error:", error);
     }
   }
 
   isExpired(tokens: TokenData): boolean {
-    return Math.floor(Date.now() / 1000) >= tokens.expires_at;
+    // Buffer of 30 seconds to account for clock drift/network latency
+    const buffer = 30;
+    return Math.floor(Date.now() / 1000) >= tokens.expires_at - buffer;
   }
 }
 
 /**
- * TOKEN REFRESH SERVICE with Mutex (Server-only)
+ * Async Mutex with Cleanup
+ */
+class AsyncMutex {
+  private _locked = false;
+  private _resolvers: Array<() => void> = [];
+
+  async acquire(): Promise<() => void> {
+    // eslint-disable-next-line no-constant-condition
+    while (this._locked) {
+      await new Promise<void>((resolve) => this._resolvers.push(resolve));
+    }
+    this._locked = true;
+    return () => this.release();
+  }
+
+  private release() {
+    if (this._resolvers.length > 0) {
+      const resolve = this._resolvers.shift()!;
+      resolve();
+    } else {
+      this._locked = false;
+    }
+  }
+
+  isLocked(): boolean {
+    return this._locked;
+  }
+}
+
+/**
+ * Lock Manager
+ * Singleton to manage locks across different refresh tokens.
+ */
+class LockManager {
+  private static instance: LockManager;
+  private locks = new Map<string, AsyncMutex>();
+
+  private constructor() {}
+
+  static getInstance(): LockManager {
+    if (!LockManager.instance) {
+      LockManager.instance = new LockManager();
+    }
+    return LockManager.instance;
+  }
+
+  async acquire(key: string): Promise<() => void> {
+    let mutex = this.locks.get(key);
+    if (!mutex) {
+      mutex = new AsyncMutex();
+      this.locks.set(key, mutex);
+    }
+    return mutex.acquire();
+  }
+
+  cleanup(key: string) {
+    const mutex = this.locks.get(key);
+    if (mutex && !mutex.isLocked()) {
+      this.locks.delete(key);
+    }
+  }
+}
+
+// =============================================================================
+// 3. SERVICE LAYER (Business Logic)
+// =============================================================================
+
+/**
+ * Token Refresh Service
+ * Handles the logic of refreshing tokens using the API.
  */
 class TokenRefreshService {
-  private repo = new TokenRepository();
-  private static locks = new Map<string, Mutex>();
+  private repo: TokenRepository;
+  private lockManager: LockManager;
 
-  async refresh(refreshToken: string): Promise<TokenData> {
-    const fingerprint = generateFingerprint(refreshToken);
-    console.log(`🔍 [${fingerprint}] Starting refresh sequence...`);
+  constructor(repo: TokenRepository, lockManager: LockManager) {
+    this.repo = repo;
+    this.lockManager = lockManager;
+  }
 
-    let mutex = TokenRefreshService.locks.get(fingerprint);
-    if (!mutex) {
-      mutex = new Mutex();
-      TokenRefreshService.locks.set(fingerprint, mutex);
-    }
-
-    const release = await mutex.acquire();
+  async refresh(currentRefreshToken: string): Promise<TokenData> {
+    const fingerprint = this.hashToken(currentRefreshToken);
+    const release = await this.lockManager.acquire(fingerprint);
 
     try {
-      console.log(
-        `🔒 [${fingerprint}] Lock acquired. Executing exclusive refresh.`,
-      );
-
-      // DOUBLE CHECK - verify if another process already refreshed
-      const currentTokens = await this.repo.get();
-      if (currentTokens && !this.repo.isExpired(currentTokens)) {
-        console.log(
-          `✅ [${fingerprint}] Token already refreshed by another process. Reusing.`,
-        );
-        return currentTokens;
+      // Double-Checked Locking Pattern
+      const latestTokens = await this.repo.get();
+      if (latestTokens && !this.repo.isExpired(latestTokens)) {
+        // Token refreshed by another request while we waited
+        return latestTokens;
       }
 
-      console.log(`📡 [${fingerprint}] Calling authentication API...`);
-
-      const baseUrl = getBaseUrl();
-      const client = new Client(baseUrl, {});
+      // API Refresh
+      const client = new Client(CONFIG.BASE_URL, {});
       const response = await client.authentication.RefreshToken({
-        refresh_token: refreshToken,
+        refresh_token: currentRefreshToken,
       });
 
       const newTokens: TokenData = {
@@ -157,45 +220,63 @@ class TokenRefreshService {
       };
 
       await this.repo.set(newTokens);
-      console.log(`💾 [${fingerprint}] New token saved successfully.`);
-
       return newTokens;
     } catch (error) {
-      console.error(`❌ [${fingerprint}] Critical error in refresh:`, error);
-      throw error;
+      console.error("[RefreshService] API Error:", error);
+      await this.repo.clear();
+      throw new TokenRefreshError("Unable to refresh session");
     } finally {
       release();
-      console.log(`🔓 [${fingerprint}] Lock released.`);
+      this.lockManager.cleanup(fingerprint);
     }
+  }
+
+  private hashToken(token: string): string {
+    let hash = 0;
+    for (let i = 0; i < token.length; i++) {
+      const char = token.charCodeAt(i);
+      hash = (hash << 5) - hash + char;
+      hash |= 0;
+    }
+    return Math.abs(hash).toString(36);
   }
 }
 
 /**
- * TOKEN MANAGER (Server-only)
+ * Auth Manager
+ * Orchestrates retrieval and refresh.
  */
-class TokenManager {
-  private repo = new TokenRepository();
-  private refreshService = new TokenRefreshService();
+class AuthManager {
+  private repo: TokenRepository;
+  private refreshService: TokenRefreshService;
+
+  constructor(repo: TokenRepository, refreshService: TokenRefreshService) {
+    this.repo = repo;
+    this.refreshService = refreshService;
+  }
 
   async getValidToken(): Promise<string> {
     const tokens = await this.repo.get();
 
     if (!tokens) {
-      throw new Error("Authentication required");
+      throw new AuthenticationError("No session found");
     }
 
-    // Only refresh when actually expired
     if (!this.repo.isExpired(tokens)) {
       return tokens.access_token;
     }
 
-    // Token expired - refresh
+    // Token expired: trigger refresh
     try {
-      const refreshed = await this.refreshService.refresh(tokens.refresh_token);
-      return refreshed.access_token;
+      const refreshedTokens = await this.refreshService.refresh(
+        tokens.refresh_token,
+      );
+      return refreshedTokens.access_token;
     } catch (error) {
-      await this.repo.clear(); // Clear invalid tokens
-      throw new Error("Session expired - please sign in again");
+      if (error instanceof TokenRefreshError) {
+        throw error;
+      }
+      throw new AuthenticationError("Session expired. Please login again.");
     }
   }
 
@@ -209,48 +290,80 @@ class TokenManager {
   }
 }
 
-// Singleton instances (server-side only)
-const tokenManager = new TokenManager();
+// =============================================================================
+// 4. DEPENDENCY INJECTION & SINGLETONS
+// =============================================================================
+
 const tokenRepo = new TokenRepository();
+const lockManager = LockManager.getInstance();
+const tokenRefreshService = new TokenRefreshService(tokenRepo, lockManager);
+const authManager = new AuthManager(tokenRepo, tokenRefreshService);
 
-function getBaseUrl(): string {
-  return process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000";
-}
+// =============================================================================
+// 5. PUBLIC API (Factories & Server Actions)
+// =============================================================================
 
-// ============================================================================
-// SERVER-SIDE API (for Server Components, Server Actions, Route Handlers)
-// ============================================================================
+// --- Client / Server API Factories ---
 
 /**
- * Create API client for server-side use
- * Use in: Server Components, Server Actions, Route Handlers
+ * Create API Client for Server-Side usage
  */
 export async function createServerApi(
   mode: "public" | "private" = "public",
 ): Promise<Client> {
-  const baseUrl = getBaseUrl();
-
   if (mode === "public") {
-    return new Client(baseUrl, {});
+    return new Client(CONFIG.BASE_URL, {});
   }
 
-  const token = await tokenManager.getValidToken();
-  return new Client(baseUrl, { auth: token });
+  try {
+    const token = await authManager.getValidToken();
+    return new Client(CONFIG.BASE_URL, { auth: token });
+  } catch (error) {
+    throw new AuthenticationError("Unauthorized");
+  }
 }
 
 /**
- * Server Actions for token management
- * These can be called from Client Components
+ * Create API Client for Client-Side usage
  */
-export async function getValidAccessToken(): Promise<string | null> {
+export function createClientApi(mode: "public" | "private" = "public"): Client {
+  if (mode === "public") {
+    return new Client(CONFIG.BASE_URL, {});
+  }
+
+  return new Client(CONFIG.BASE_URL, {
+    auth: async () => {
+      try {
+        // Calls the server action defined below
+        const token = await getValidAccessToken();
+        if (!token) throw new Error("No token");
+        return token;
+      } catch (e) {
+        throw new AuthenticationError("Session expired");
+      }
+    },
+  });
+}
+
+// --- Required Server Actions (Called from Client Components) ---
+
+/**
+ * Get Valid Access Token
+ * Helper used by createClientApi
+ */
+async function getValidAccessToken(): Promise<string | null> {
   "use server";
   try {
-    return await tokenManager.getValidToken();
+    return await authManager.getValidToken();
   } catch {
     return null;
   }
 }
 
+/**
+ * Store Auth Tokens
+ * Saves provided tokens to the HTTP-only cookie.
+ */
 export async function storeAuthTokens(
   accessToken: string,
   refreshToken: string,
@@ -264,56 +377,29 @@ export async function storeAuthTokens(
   });
 }
 
+/**
+ * Clear Auth Tokens
+ * Removes the session cookie.
+ */
 export async function clearAuthTokens(): Promise<void> {
   "use server";
   await tokenRepo.clear();
 }
 
+/**
+ * Is Authenticated
+ * Checks if the current session is valid (and triggers refresh if needed).
+ */
+export async function isAuthenticated(): Promise<boolean> {
+  "use server";
+  return authManager.isAuthenticated();
+}
+
+/**
+ * Get Auth Tokens
+ * Retrieves the raw token data from storage.
+ */
 export async function getAuthTokens(): Promise<TokenData | null> {
   "use server";
   return tokenRepo.get();
-}
-
-export async function isAuthenticated(): Promise<boolean> {
-  "use server";
-  return tokenManager.isAuthenticated();
-}
-
-// ============================================================================
-// CLIENT-SIDE API (for Client Components)
-// ============================================================================
-
-/**
- * Create API client for client-side use
- * Use in: Client Components ('use client')
- *
- * Note: This uses a server action to fetch tokens, respecting Next.js
- * client/server boundaries. The token fetch happens on the server.
- */
-export function createClientApi(mode: "public" | "private" = "public"): Client {
-  const baseUrl = getBaseUrl();
-
-  if (mode === "public") {
-    return new Client(baseUrl, {});
-  }
-
-  // For private mode, use async auth function that calls server action
-  return new Client(baseUrl, {
-    auth: async () => {
-      const token = await getValidAccessToken();
-      if (!token) {
-        throw new Error("Authentication required");
-      }
-      return token;
-    },
-  });
-}
-
-/**
- * Client-side hook-friendly auth check
- * Use in Client Components to check authentication status
- */
-export async function checkAuth(): Promise<boolean> {
-  "use server";
-  return isAuthenticated();
 }
