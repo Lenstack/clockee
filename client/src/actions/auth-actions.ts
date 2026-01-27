@@ -6,7 +6,6 @@ import {
   clearAuthTokens,
   isAuthenticated,
   getAuthTokens,
-  checkAuth,
 } from "@/lib/api";
 import { dto } from "@/generated/client";
 import { redirect } from "next/navigation";
