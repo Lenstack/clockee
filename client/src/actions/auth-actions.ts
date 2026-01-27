@@ -135,7 +135,6 @@ export async function isAuthenticatedAction(): Promise<boolean> {
    Password & Security Actions
    ========================================================================== */
 export async function changePasswordAction(request: dto.ChangePasswordRequest) {
-  await checkAuth();
   const api = await createServerApi("private");
   return await api.authentication.ChangePassword(request);
 }
@@ -166,7 +165,6 @@ export async function resetPasswordAction(request: dto.ResetPasswordRequest) {
 export async function sendEmailVerificationAction(
   request: dto.SendEmailVerificationRequest,
 ) {
-  await checkAuth();
   const api = await createServerApi("private");
   try {
     return await api.authentication.SendEmailVerification(request);
@@ -192,7 +190,6 @@ export async function verifyEmailAction(request: dto.VerifyEmailRequest) {
 export async function enableTwoFactorAction(
   request: dto.EnableTwoFactorRequest,
 ) {
-  await checkAuth();
   const api = await createServerApi("private");
   try {
     return await api.authentication.EnableTwoFactor(request);
@@ -203,7 +200,6 @@ export async function enableTwoFactorAction(
 }
 
 export async function disableTwoFactorAction() {
-  await checkAuth();
   const api = await createServerApi("private");
   try {
     return await api.authentication.DisableTwoFactor();
@@ -226,7 +222,6 @@ export async function verifyTwoFactorAction(
 }
 
 export async function generateBackupCodesAction() {
-  await checkAuth();
   const api = await createServerApi("private");
   try {
     return await api.authentication.GenerateBackupCodes();
@@ -240,7 +235,6 @@ export async function generateBackupCodesAction() {
    Session Management Actions
    ========================================================================== */
 export async function getSessionsAction() {
-  await checkAuth();
   const api = await createServerApi("private");
   try {
     return await api.authentication.GetSessions();
@@ -251,7 +245,6 @@ export async function getSessionsAction() {
 }
 
 export async function deleteSessionAction(sessionId: string) {
-  await checkAuth();
   const api = await createServerApi("private");
   try {
     return await api.authentication.DeleteSession(sessionId);
@@ -267,7 +260,6 @@ export async function deleteSessionAction(sessionId: string) {
 export async function createOrganizationAction(
   request: dto.CreateOrganizationRequest,
 ) {
-  await checkAuth();
   const api = await createServerApi("private");
   try {
     return await api.authentication.CreateOrganization(request);
@@ -278,7 +270,6 @@ export async function createOrganizationAction(
 }
 
 export async function getOrganizationsAction(): Promise<dto.GetOrganizationsResponse> {
-  await checkAuth();
   const api = await createServerApi("private");
   try {
     return await api.authentication.GetOrganizations();
@@ -291,7 +282,6 @@ export async function getOrganizationsAction(): Promise<dto.GetOrganizationsResp
 export async function getOrganizationAction(
   organizationId: string,
 ): Promise<dto.GetOrganizationResponse> {
-  await checkAuth();
   const api = await createServerApi("private");
   try {
     return await api.authentication.GetOrganization(organizationId);
@@ -302,7 +292,6 @@ export async function getOrganizationAction(
 }
 
 export async function getUserAction() {
-  await checkAuth();
   const api = await createServerApi("private");
   try {
     return await api.authentication.Me();
@@ -315,7 +304,7 @@ export async function getUserAction() {
 export async function switchOrganizationAction(
   request: dto.SwitchOrganizationRequest,
 ) {
-  await checkAuth();
+  //
   const api = await createServerApi("private");
   try {
     return await api.authentication.SwitchOrganization(request);
