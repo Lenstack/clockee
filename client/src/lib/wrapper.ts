@@ -175,7 +175,6 @@ export async function isAuthenticated(): Promise<boolean> {
       await tokenRepository.set(newTokens);
       return true;
     } catch (error) {
-      await tokenRepository.clear();
       return false;
     }
   }
