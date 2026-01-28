@@ -29,9 +29,7 @@ export interface TokenData {
   expires_at: number; // Unix timestamp en SEGUNDOS
 }
 
-interface BackendAuthResponse {
-  code: number;
-  message: string;
+interface AuthResponse {
   access_token: string;
   refresh_token: string;
   expires_at: number;
@@ -260,9 +258,7 @@ export async function storeAuthTokens(
  * const response = await client.authentication.SignIn({ email, password });
  * await storeAuthResponse(response);
  */
-export async function storeAuthResponse(
-  response: BackendAuthResponse,
-): Promise<void> {
+export async function storeAuthResponse(response: AuthResponse): Promise<void> {
   "use server";
   await storeAuthTokens(
     response.access_token,
