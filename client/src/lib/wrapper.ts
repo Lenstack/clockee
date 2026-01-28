@@ -396,6 +396,7 @@ export async function getAuthTokens(): Promise<TokenData | null> {
 
 async function getValidToken(): Promise<string> {
   "use server";
+  const startTime = Date.now();
   log.debug("API", "getValidToken called");
 
   const tokens = await tokenRepository.get();
@@ -404,7 +405,32 @@ async function getValidToken(): Promise<string> {
     throw new AuthenticationError("Unauthorized");
   }
 
-  log.debug("API", "getValidToken: Returning access token");
+  // Check if tokens are expired and refresh if needed
+  const isExpired = await tokenRepository.isExpired(tokens);
+  if (isExpired) {
+    log.info("API", "getValidToken: Tokens expired, attempting refresh");
+
+    try {
+      const newTokens = await tokenRefreshService.refresh(tokens.refresh_token);
+      await tokenRepository.set(newTokens);
+
+      log.info("API", "getValidToken: Tokens refreshed successfully", {
+        executionTime: `${Date.now() - startTime}ms`,
+      });
+
+      return newTokens.access_token;
+    } catch (error) {
+      log.error("API", "getValidToken: Token refresh failed", {
+        error,
+        executionTime: `${Date.now() - startTime}ms`,
+      });
+      throw new AuthenticationError("Unauthorized");
+    }
+  }
+
+  log.debug("API", "getValidToken: Returning valid access token", {
+    executionTime: `${Date.now() - startTime}ms`,
+  });
   return tokens.access_token;
 }
 
