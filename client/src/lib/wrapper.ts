@@ -47,12 +47,6 @@ export interface TokenData {
   expires_at: number;
 }
 
-interface RefreshState {
-  id: string;
-  in_progress: boolean;
-  started_at: number;
-}
-
 export class AuthenticationError extends Error {
   constructor(message = "Authentication failed") {
     super(message);
