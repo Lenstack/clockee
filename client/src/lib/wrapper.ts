@@ -61,10 +61,62 @@ export class TokenRefreshError extends Error {
   }
 }
 
+class TokenCache {
+  private cachedTokens: TokenData | null = null;
+  private cacheTimestamp: number = 0;
+  private readonly CACHE_TTL = 5000; // 5 seconds in milliseconds
+
+  set(tokens: TokenData): void {
+    this.cachedTokens = tokens;
+    this.cacheTimestamp = Date.now();
+    log.debug("TokenCache", "Tokens cached", {
+      expiresAt: new Date(tokens.expires_at * 1000).toISOString(),
+      cacheValidUntil: new Date(
+        this.cacheTimestamp + this.CACHE_TTL,
+      ).toISOString(),
+    });
+  }
+
+  get(): TokenData | null {
+    const now = Date.now();
+    const cacheAge = now - this.cacheTimestamp;
+    const isValid = this.cachedTokens && cacheAge < this.CACHE_TTL;
+
+    log.debug("TokenCache", "Cache lookup", {
+      hasCache: !!this.cachedTokens,
+      cacheAge: `${cacheAge}ms`,
+      ttl: `${this.CACHE_TTL}ms`,
+      isValid,
+    });
+
+    return isValid ? this.cachedTokens : null;
+  }
+
+  clear(): void {
+    log.debug("TokenCache", "Clearing cache");
+    this.cachedTokens = null;
+    this.cacheTimestamp = 0;
+  }
+}
+
 class TokenRepository {
+  private tokenCache: TokenCache;
+
+  constructor(tokenCache: TokenCache) {
+    this.tokenCache = tokenCache;
+  }
+
   async get(): Promise<TokenData | null> {
     const startTime = Date.now();
     log.debug("TokenRepo", "Getting tokens from cookie");
+
+    const cachedTokens = this.tokenCache.get();
+    if (cachedTokens) {
+      log.debug("TokenRepo", "Returning tokens from cache", {
+        executionTime: `${Date.now() - startTime}ms`,
+      });
+      return cachedTokens;
+    }
 
     try {
       const cookieStore = await cookies();
@@ -103,6 +155,8 @@ class TokenRepository {
         expiresAt: new Date(tokenData.expires_at * 1000).toISOString(),
         executionTime: `${Date.now() - startTime}ms`,
       });
+
+      this.tokenCache.set(tokenData);
 
       return tokenData;
     } catch (error) {
@@ -152,6 +206,8 @@ class TokenRepository {
         path: "/",
       });
 
+      this.tokenCache.set(tokens);
+
       log.info("TokenRepo", "Tokens successfully stored", {
         executionTime: `${Date.now() - startTime}ms`,
         cookieMaxAge: CONFIG.MAX_AGE,
@@ -169,6 +225,9 @@ class TokenRepository {
     try {
       const cookieStore = await cookies();
       cookieStore.delete(CONFIG.COOKIE_NAME);
+
+      this.tokenCache.clear();
+
       log.info("TokenRepo", "Tokens cleared successfully");
     } catch (error) {
       log.error("TokenRepo", "Failed to clear tokens", error);
@@ -262,7 +321,8 @@ class TokenRefreshService {
   }
 }
 
-const tokenRepository = new TokenRepository();
+const tokenCache = new TokenCache();
+const tokenRepository = new TokenRepository(tokenCache);
 const tokenRefreshService = new TokenRefreshService(tokenRepository);
 
 export async function storeAuthTokens(
