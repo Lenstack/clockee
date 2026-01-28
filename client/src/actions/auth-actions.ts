@@ -6,7 +6,7 @@ import {
   clearAuthTokens,
   isAuthenticated,
   getAuthTokens,
-} from "@/lib/api";
+} from "@/lib/wrapper";
 import { dto } from "@/generated/client";
 import { redirect } from "next/navigation";
 import { PUBLIC_ROUTES } from "@/constants/routes";

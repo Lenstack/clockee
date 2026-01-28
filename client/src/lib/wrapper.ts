@@ -21,6 +21,13 @@ interface RefreshState {
   started_at: number;
 }
 
+export class AuthenticationError extends Error {
+  constructor(message = "Authentication failed") {
+    super(message);
+    this.name = "AuthenticationError";
+  }
+}
+
 export class TokenRefreshError extends Error {
   constructor(message = "Failed to refresh session") {
     super(message);
@@ -179,4 +186,28 @@ export async function isAuthenticated(): Promise<boolean> {
 export async function getAuthTokens(): Promise<TokenData | null> {
   "use server";
   return tokenRepository.get();
+}
+
+async function getValidToken(): Promise<string> {
+  "use server";
+  const tokens = await tokenRepository.get();
+  if (!tokens) {
+    throw new AuthenticationError("Unauthorized");
+  }
+  return tokens.access_token;
+}
+
+export async function createServerApi(
+  mode: "public" | "private" = "public",
+): Promise<Client> {
+  if (mode === "public") {
+    return new Client(CONFIG.BASE_URL, {});
+  }
+
+  try {
+    const token = await getValidToken();
+    return new Client(CONFIG.BASE_URL, { auth: token });
+  } catch (error) {
+    throw new AuthenticationError("Unauthorized");
+  }
 }
