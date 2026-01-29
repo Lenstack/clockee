@@ -338,7 +338,7 @@ async function getValidAccessToken(): Promise<string> {
       const newTokens = await tokenRefreshService.refresh(tokens.refresh_token);
       return newTokens.access_token;
     } catch (error) {
-      throw new AuthenticationError("Session expired, please login again");
+      console.error("Failed to refresh token:", error);
     }
   }
 
