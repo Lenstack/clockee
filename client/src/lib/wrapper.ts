@@ -3,16 +3,28 @@ import { decrypt, encrypt } from "@/lib/encryption";
 import Client from "@/generated/client";
 import { NextRequest, NextResponse } from "next/server";
 
+/**
+ * @file wrapper.ts
+ * @description Centralized authentication management for Next.js Server Components.
+ * Handles encrypted cookie storage, token refreshing, caching, and API client instantiation.
+ */
+
 // ============================================================================
 // CONFIGURATION
 // ============================================================================
 
 const CONFIG = {
+  /** Name of the cookie storing the encrypted token data */
   COOKIE_NAME: "ckt",
-  MAX_AGE: 1209600, // 14 días
+  /** Cookie max age in seconds (14 days) */
+  MAX_AGE: 1209600,
+  /** Environment check for secure cookie attributes */
   IS_PROD: process.env.NODE_ENV === "production",
+  /** Backend API URL */
   BASE_URL: process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000",
+  /** Time (in seconds) before actual expiry to trigger proactive refresh */
   EXPIRY_BUFFER_SECONDS: 30,
+  /** In-memory cache duration (5 seconds) to reduce decryption overhead per request */
   CACHE_TTL_MS: 5000,
 } as const;
 
@@ -23,7 +35,7 @@ const CONFIG = {
 export interface TokenData {
   access_token: string;
   refresh_token: string;
-  expires_at: number;
+  expires_at: number; // Unix timestamp in seconds
 }
 
 interface AuthResponse {
@@ -54,6 +66,10 @@ export class TokenRefreshError extends Error {
 // IN-MEMORY CACHE
 // ============================================================================
 
+/**
+ * Short-lived in-memory cache to prevent repeated decryption/cookie-access
+ * within the same request cycle or concurrent server actions.
+ */
 class TokenCache {
   private cachedTokens: TokenData | null = null;
   private cacheTimestamp: number = 0;
@@ -85,9 +101,17 @@ class TokenCache {
 // TOKEN REPOSITORY
 // ============================================================================
 
+/**
+ * Handles the persistence of tokens.
+ * Abstracts the logic of encryption, cookie storage, and in-memory caching.
+ */
 class TokenRepository {
   constructor(private cache: TokenCache) {}
 
+  /**
+   * Retrieves the current token data.
+   * Priority: Memory Cache -> Encrypted Cookie.
+   */
   async get(): Promise<TokenData | null> {
     const cached = this.cache.get();
     if (cached) return cached;
@@ -106,11 +130,15 @@ class TokenRepository {
       const tokens = data as TokenData;
       this.cache.set(tokens);
       return tokens;
-    } catch {
+    } catch (error) {
+      // If decryption fails, the cookie is likely tampered with or old.
       return null;
     }
   }
 
+  /**
+   * Encrypts and saves token data to httpOnly cookies and updates local cache.
+   */
   async set(tokens: TokenData): Promise<void> {
     const now = Math.floor(Date.now() / 1000);
 
@@ -136,12 +164,18 @@ class TokenRepository {
     this.cache.set(tokens);
   }
 
+  /**
+   * Removes tokens from cookies and cache.
+   */
   async clear(): Promise<void> {
     const cookieStore = await cookies();
     cookieStore.delete(CONFIG.COOKIE_NAME);
     this.cache.clear();
   }
 
+  /**
+   * Type guard to ensure decrypted data matches TokenData interface.
+   */
   private isValidTokenData(data: unknown): data is TokenData {
     if (typeof data !== "object" || !data) return false;
     const d = data as Record<string, unknown>;
@@ -152,11 +186,17 @@ class TokenRepository {
     );
   }
 
+  /**
+   * Checks if the token is within the "safe buffer" window before expiry.
+   */
   isExpiringSoon(tokens: TokenData): boolean {
     const now = Math.floor(Date.now() / 1000);
     return tokens.expires_at - now <= CONFIG.EXPIRY_BUFFER_SECONDS;
   }
 
+  /**
+   * Checks if the token has already passed its expiration time.
+   */
   isExpired(tokens: TokenData): boolean {
     const now = Math.floor(Date.now() / 1000);
     return tokens.expires_at <= now;
@@ -167,18 +207,25 @@ class TokenRepository {
 // TOKEN REFRESH SERVICE
 // ============================================================================
 
+/**
+ * Manages API calls to refresh tokens.
+ * Implements "Request Deduplication" to prevent multiple concurrent requests
+ * from firing multiple refresh calls simultaneously.
+ */
 class TokenRefreshService {
   private refreshPromise: Promise<TokenData> | null = null;
 
   constructor(private repo: TokenRepository) {}
 
   async refresh(currentRefreshToken: string): Promise<TokenData> {
+    // If a refresh is already in progress, return that existing promise
     if (this.refreshPromise) {
       return this.refreshPromise;
     }
 
     this.refreshPromise = this.executeRefresh(currentRefreshToken).finally(
       () => {
+        // Clear the promise reference once complete (success or fail)
         this.refreshPromise = null;
       },
     );
@@ -188,6 +235,7 @@ class TokenRefreshService {
 
   private async executeRefresh(refreshToken: string): Promise<TokenData> {
     try {
+      // Note: We use an unauthenticated client here to hit the refresh endpoint
       const client = new Client(CONFIG.BASE_URL, {});
       const response = await client.authentication.RefreshToken({
         refresh_token: refreshToken,
@@ -202,6 +250,7 @@ class TokenRefreshService {
       await this.repo.set(newTokens);
       return newTokens;
     } catch (error) {
+      // If refresh fails (e.g., refresh token invalid), log user out
       await this.repo.clear();
       throw new TokenRefreshError(
         error instanceof Error ? error.message : "Unknown refresh error",
@@ -222,6 +271,9 @@ const tokenRefreshService = new TokenRefreshService(tokenRepository);
 // UTILITIES
 // ============================================================================
 
+/**
+ * Safely decodes a JWT payload without verifying signature (client-side style decode).
+ */
 export function decodeTokenPayload(
   token: string,
 ): Record<string, unknown> | null {
@@ -230,6 +282,7 @@ export function decodeTokenPayload(
     if (parts.length !== 3) return null;
 
     const payload = parts[1];
+    // Replace URL-safe characters and decode
     const decoded = atob(payload.replace(/-/g, "+").replace(/_/g, "/"));
     return JSON.parse(decoded);
   } catch {
@@ -238,9 +291,12 @@ export function decodeTokenPayload(
 }
 
 // ============================================================================
-//
+// PUBLIC SERVER ACTIONS / EXPORTS
 // ============================================================================
 
+/**
+ * Server Action: Stores authentication tokens securely.
+ */
 export async function storeAuthTokens(
   accessToken: string,
   refreshToken: string,
@@ -254,6 +310,9 @@ export async function storeAuthTokens(
   });
 }
 
+/**
+ * Server Action: Helper to store tokens directly from an API Auth Response object.
+ */
 export async function storeAuthResponse(response: AuthResponse): Promise<void> {
   "use server";
   await storeAuthTokens(
@@ -263,11 +322,19 @@ export async function storeAuthResponse(response: AuthResponse): Promise<void> {
   );
 }
 
+/**
+ * Server Action: Clears all authentication data (Logout).
+ */
 export async function clearAuthTokens(): Promise<void> {
   "use server";
   await tokenRepository.clear();
 }
 
+/**
+ * Server Action: Checks if the user is authenticated.
+ * @description Automatically attempts to refresh the token if it is expired or expiring soon.
+ * @returns {Promise<boolean>} True if valid (or successfully refreshed), False otherwise.
+ */
 export async function isAuthenticated(): Promise<boolean> {
   "use server";
 
@@ -279,6 +346,7 @@ export async function isAuthenticated(): Promise<boolean> {
     return false;
   }
 
+  // Check for expiration or "near expiration" to trigger proactive refresh
   if (
     tokenRepository.isExpired(tokens) ||
     tokenRepository.isExpiringSoon(tokens)
@@ -296,11 +364,17 @@ export async function isAuthenticated(): Promise<boolean> {
   return true;
 }
 
+/**
+ * Server Action: Returns raw token data. Use cautiously.
+ */
 export async function getAuthTokens(): Promise<TokenData | null> {
   "use server";
   return tokenRepository.get();
 }
 
+/**
+ * Server Action: Extracts user ID and expiration from the stored access token.
+ */
 export async function getCurrentUserFromToken(): Promise<{
   userId: string;
   expiresAt: number;
@@ -318,6 +392,11 @@ export async function getCurrentUserFromToken(): Promise<{
   };
 }
 
+/**
+ * Server Action: Factory function to create a typed API Client.
+ * @param mode - 'public' for no auth, 'private' for attaching Bearer token.
+ * @throws {AuthenticationError} If mode is private but no tokens exist.
+ */
 export async function createServerApi(
   mode: "public" | "private" = "public",
 ): Promise<Client> {
@@ -335,6 +414,9 @@ export async function createServerApi(
   return new Client(CONFIG.BASE_URL, { auth: tokens.access_token });
 }
 
+/**
+ * Server Action: Manually triggers a token refresh.
+ */
 export async function forceTokenRefresh(): Promise<void> {
   "use server";
   const tokens = await tokenRepository.get();
@@ -344,6 +426,9 @@ export async function forceTokenRefresh(): Promise<void> {
   await tokenRefreshService.refresh(tokens.refresh_token);
 }
 
+/**
+ * Server Action: Returns seconds remaining until token expiry.
+ */
 export async function getTokenTimeToExpiry(): Promise<number | null> {
   "use server";
   const tokens = await tokenRepository.get();
