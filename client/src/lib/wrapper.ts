@@ -238,7 +238,7 @@ export function decodeTokenPayload(
 }
 
 // ============================================================================
-// PUBLIC API - Server Actions
+//
 // ============================================================================
 
 export async function storeAuthTokens(
@@ -268,19 +268,6 @@ export async function clearAuthTokens(): Promise<void> {
   await tokenRepository.clear();
 }
 
-/**
- * Verifica si el usuario está autenticado y REFRESCA el token si es necesario.
- * Esta función DEBE ser llamada desde el middleware, ya que necesita poder modificar cookies.
- *
- * @returns true si está autenticado (y se refrescó el token si era necesario), false si no
- *
- * @example
- * // En middleware.ts
- * const authenticated = await isAuthenticated();
- * if (!authenticated) {
- *   return NextResponse.redirect(new URL('/login', req.url));
- * }
- */
 export async function isAuthenticated(): Promise<boolean> {
   "use server";
 
@@ -292,18 +279,15 @@ export async function isAuthenticated(): Promise<boolean> {
     return false;
   }
 
-  // REFRESH AUTOMÁTICO: Si el token está expirado o próximo a expirar
   if (
     tokenRepository.isExpired(tokens) ||
     tokenRepository.isExpiringSoon(tokens)
   ) {
     try {
-      // Esto modificará las cookies con el nuevo token
       await tokenRefreshService.refresh(tokens.refresh_token);
       return true;
     } catch (error) {
       console.error("Failed to refresh token in isAuthenticated:", error);
-      // Si falla el refresh, limpiar tokens
       await clearAuthTokens();
       return false;
     }
@@ -334,18 +318,6 @@ export async function getCurrentUserFromToken(): Promise<{
   };
 }
 
-/**
- * Crea un cliente API autenticado.
- * IMPORTANTE: Asegúrate de llamar a isAuthenticated() antes en el middleware
- * para que el token esté fresco.
- *
- * @example
- * // En middleware, primero:
- * await isAuthenticated(); // Refresca el token si es necesario
- *
- * // Luego en tu Server Component:
- * const api = await createServerApi("private");
- */
 export async function createServerApi(
   mode: "public" | "private" = "public",
 ): Promise<Client> {
@@ -360,7 +332,6 @@ export async function createServerApi(
     throw new AuthenticationError("No authentication tokens found");
   }
 
-  // El token ya debería estar fresco gracias a isAuthenticated() en el middleware
   return new Client(CONFIG.BASE_URL, { auth: tokens.access_token });
 }
 
