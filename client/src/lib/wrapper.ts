@@ -339,6 +339,7 @@ async function getValidAccessToken(): Promise<string> {
       return newTokens.access_token;
     } catch (error) {
       console.error("Failed to refresh token:", error);
+      return tokens.access_token;
     }
   }
 
