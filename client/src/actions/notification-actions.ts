@@ -1,12 +1,12 @@
 "use server";
 
-import { createApi } from "@/lib/client";
+import { createServerApi } from "@/lib/wrapper";
 import { dto } from "@/generated/client";
 
 export async function getNotificationsAction(
   params: dto.GetNotificationsRequest,
 ): Promise<dto.GetNotificationsResponse> {
-  const api = createApi("action");
+  const api = await createServerApi("private");
   try {
     const response = await api.notifications.GetNotifications(params);
     return response;
