@@ -11,11 +11,7 @@ const CONFIG = {
   MAX_AGE: 1209600, // 14 días
   IS_PROD: process.env.NODE_ENV === "production",
   BASE_URL: process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000",
-
-  // Buffer de seguridad: refresh 30s antes de expiración
   EXPIRY_BUFFER_SECONDS: 30,
-
-  // Cache TTL en memoria (5s para reducir lecturas de cookies)
   CACHE_TTL_MS: 5000,
 } as const;
 
@@ -26,7 +22,7 @@ const CONFIG = {
 export interface TokenData {
   access_token: string;
   refresh_token: string;
-  expires_at: number; // Unix timestamp en SEGUNDOS
+  expires_at: number;
 }
 
 interface AuthResponse {
@@ -54,7 +50,7 @@ export class TokenRefreshError extends Error {
 }
 
 // ============================================================================
-// IN-MEMORY CACHE (Volátil, limitado al ciclo de vida de la request en Edge)
+// IN-MEMORY CACHE
 // ============================================================================
 
 class TokenCache {
@@ -85,18 +81,16 @@ class TokenCache {
 }
 
 // ============================================================================
-// TOKEN REPOSITORY (Manejo de persistencia vía cookies)
+// TOKEN REPOSITORY
 // ============================================================================
 
 class TokenRepository {
   constructor(private cache: TokenCache) {}
 
   async get(): Promise<TokenData | null> {
-    // 1. Intenta desde cache
     const cached = this.cache.get();
     if (cached) return cached;
 
-    // 2. Lee desde cookie
     const cookieStore = await cookies();
     const encrypted = cookieStore.get(CONFIG.COOKIE_NAME)?.value;
     if (!encrypted) return null;
@@ -157,9 +151,6 @@ class TokenRepository {
     );
   }
 
-  /**
-   * Verifica si el token está expirado o próximo a expirar
-   */
   isExpiringSoon(tokens: TokenData): boolean {
     const now = Math.floor(Date.now() / 1000);
     return tokens.expires_at - now <= CONFIG.EXPIRY_BUFFER_SECONDS;
@@ -167,7 +158,7 @@ class TokenRepository {
 }
 
 // ============================================================================
-// TOKEN REFRESH SERVICE (Lógica de renovación con mutex)
+// TOKEN REFRESH SERVICE
 // ============================================================================
 
 class TokenRefreshService {
@@ -175,10 +166,6 @@ class TokenRefreshService {
 
   constructor(private repo: TokenRepository) {}
 
-  /**
-   * Refresca el token. Si ya hay un refresh en progreso, retorna la misma promesa
-   * para evitar múltiples requests concurrentes (importante con token rotation)
-   */
   async refresh(currentRefreshToken: string): Promise<TokenData> {
     if (this.refreshPromise) {
       return this.refreshPromise;
@@ -200,7 +187,6 @@ class TokenRefreshService {
         refresh_token: refreshToken,
       });
 
-      // El backend retorna code, message, access_token, refresh_token, expires_at
       const newTokens: TokenData = {
         access_token: response.access_token,
         refresh_token: response.refresh_token,
@@ -219,7 +205,7 @@ class TokenRefreshService {
 }
 
 // ============================================================================
-// SINGLETON INSTANCES (Por módulo, compatible con Edge)
+// SINGLETON INSTANCES
 // ============================================================================
 
 const tokenCache = new TokenCache();
@@ -227,163 +213,9 @@ const tokenRepository = new TokenRepository(tokenCache);
 const tokenRefreshService = new TokenRefreshService(tokenRepository);
 
 // ============================================================================
-// PUBLIC API - Server Actions
-// ============================================================================
-
-/**
- * Almacena tokens de autenticación desde la respuesta del backend
- *
- * @example
- * const response = await client.authentication.SignIn({ email, password });
- * await storeAuthTokens(response.access_token, response.refresh_token, response.expires_at);
- */
-export async function storeAuthTokens(
-  accessToken: string,
-  refreshToken: string,
-  expiresAt: number,
-): Promise<void> {
-  "use server";
-  await tokenRepository.set({
-    access_token: accessToken,
-    refresh_token: refreshToken,
-    expires_at: expiresAt,
-  });
-}
-
-/**
- * Almacena tokens directamente desde la respuesta completa del backend
- * (helper para simplificar código en login/signup)
- *
- * @example
- * const response = await client.authentication.SignIn({ email, password });
- * await storeAuthResponse(response);
- */
-export async function storeAuthResponse(response: AuthResponse): Promise<void> {
-  "use server";
-  await storeAuthTokens(
-    response.access_token,
-    response.refresh_token,
-    response.expires_at,
-  );
-}
-
-/**
- * Limpia tokens (llamado desde logout)
- */
-export async function clearAuthTokens(): Promise<void> {
-  "use server";
-  await tokenRepository.clear();
-}
-
-/**
- * Verifica si el usuario está autenticado (con refresh automático si es necesario)
- */
-export async function isAuthenticated(): Promise<boolean> {
-  "use server";
-
-  const tokens = await tokenRepository.get();
-  if (!tokens) return false;
-
-  if (!tokens.refresh_token) {
-    await clearAuthTokens();
-    return false;
-  }
-
-  return true;
-}
-
-/**
- * Obtiene tokens actuales sin refresh (usar con precaución)
- */
-export async function getAuthTokens(): Promise<TokenData | null> {
-  "use server";
-  return tokenRepository.get();
-}
-
-/**
- * Obtiene información del usuario actual sin hacer request al backend
- * (extrae del payload del JWT almacenado)
- */
-export async function getCurrentUserFromToken(): Promise<{
-  userId: string;
-  expiresAt: number;
-} | null> {
-  "use server";
-
-  const tokens = await tokenRepository.get();
-  if (!tokens) return null;
-
-  const payload = decodeTokenPayload(tokens.access_token);
-  if (!payload) return null;
-
-  return {
-    userId: payload.sub as string,
-    expiresAt: tokens.expires_at,
-  };
-}
-
-// ============================================================================
-// PRIVATE HELPER - Obtiene un token válido con refresh proactivo
-// ============================================================================
-
-async function getValidAccessToken(): Promise<string> {
-  const tokens = await tokenRepository.get();
-  if (!tokens) {
-    throw new AuthenticationError("No authentication tokens found");
-  }
-
-  // Si está próximo a expirar o expirado, refresca primero
-  if (tokenRepository.isExpiringSoon(tokens)) {
-    try {
-      const newTokens = await tokenRefreshService.refresh(tokens.refresh_token);
-      return newTokens.access_token;
-    } catch (error) {
-      console.error("Failed to refresh token:", error);
-      return tokens.access_token;
-    }
-  }
-
-  return tokens.access_token;
-}
-
-// ============================================================================
-// MAIN WRAPPER - Cliente autenticado garantizando token válido
-// ============================================================================
-
-/**
- * Crea una instancia del cliente API con autenticación automática
- *
- * @param mode - "public" para endpoints públicos, "private" para autenticados
- * @returns Cliente configurado con token válido (si mode="private")
- *
- * @throws {AuthenticationError} Si mode="private" y no hay sesión válida
- *
- * @example
- * // En Server Component o Route Handler
- * const api = await createServerApi("private");
- * const user = await api.authentication.Me();
- */
-export async function createServerApi(
-  mode: "public" | "private" = "public",
-): Promise<Client> {
-  "use server";
-
-  if (mode === "public") {
-    return new Client(CONFIG.BASE_URL, {});
-  }
-
-  const accessToken = await getValidAccessToken();
-  return new Client(CONFIG.BASE_URL, { auth: accessToken });
-}
-
-// ============================================================================
 // UTILITIES
 // ============================================================================
 
-/**
- * Extrae información del payload del token (sin verificar firma)
- * Útil para debugging o mostrar info del usuario sin hacer request
- */
 export function decodeTokenPayload(
   token: string,
 ): Record<string, unknown> | null {
@@ -399,26 +231,108 @@ export function decodeTokenPayload(
   }
 }
 
-/**
- * Hook para forzar refresh manual (útil en casos especiales)
- */
-export async function forceTokenRefresh(): Promise<void> {
+// ============================================================================
+// PUBLIC API - Server Actions
+// ============================================================================
+
+export async function storeAuthTokens(
+  accessToken: string,
+  refreshToken: string,
+  expiresAt: number,
+): Promise<void> {
+  "use server";
+  await tokenRepository.set({
+    access_token: accessToken,
+    refresh_token: refreshToken,
+    expires_at: expiresAt,
+  });
+}
+
+export async function storeAuthResponse(response: AuthResponse): Promise<void> {
+  "use server";
+  await storeAuthTokens(
+    response.access_token,
+    response.refresh_token,
+    response.expires_at,
+  );
+}
+
+export async function clearAuthTokens(): Promise<void> {
+  "use server";
+  await tokenRepository.clear();
+}
+
+export async function isAuthenticated(): Promise<boolean> {
+  "use server";
+  const tokens = await tokenRepository.get();
+  if (!tokens) return false;
+  if (!tokens.refresh_token) {
+    await clearAuthTokens();
+    return false;
+  }
+  return true;
+}
+
+export async function getAuthTokens(): Promise<TokenData | null> {
+  "use server";
+  return tokenRepository.get();
+}
+
+export async function getCurrentUserFromToken(): Promise<{
+  userId: string;
+  expiresAt: number;
+} | null> {
+  "use server";
+  const tokens = await tokenRepository.get();
+  if (!tokens) return null;
+
+  const payload = decodeTokenPayload(tokens.access_token);
+  if (!payload) return null;
+
+  return {
+    userId: payload.sub as string,
+    expiresAt: tokens.expires_at,
+  };
+}
+
+export async function createServerApi(
+  mode: "public" | "private" = "public",
+): Promise<Client> {
   "use server";
 
+  if (mode === "public") {
+    return new Client(CONFIG.BASE_URL, {});
+  }
+
+  const tokens = await tokenRepository.get();
+  if (!tokens) {
+    throw new AuthenticationError("No authentication tokens found");
+  }
+
+  if (tokenRepository.isExpiringSoon(tokens)) {
+    try {
+      const newTokens = await tokenRefreshService.refresh(tokens.refresh_token);
+      return new Client(CONFIG.BASE_URL, { auth: newTokens.access_token });
+    } catch (error) {
+      console.error("Failed to refresh token:", error);
+      return new Client(CONFIG.BASE_URL, { auth: tokens.access_token });
+    }
+  }
+
+  return new Client(CONFIG.BASE_URL, { auth: tokens.access_token });
+}
+
+export async function forceTokenRefresh(): Promise<void> {
+  "use server";
   const tokens = await tokenRepository.get();
   if (!tokens) {
     throw new AuthenticationError("No tokens to refresh");
   }
-
   await tokenRefreshService.refresh(tokens.refresh_token);
 }
 
-/**
- * Obtiene el tiempo restante hasta la expiración del token (en segundos)
- */
 export async function getTokenTimeToExpiry(): Promise<number | null> {
   "use server";
-
   const tokens = await tokenRepository.get();
   if (!tokens) return null;
 
