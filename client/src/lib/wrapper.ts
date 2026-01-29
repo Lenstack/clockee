@@ -430,3 +430,23 @@ export async function sessionHandler(req: NextRequest): Promise<NextResponse> {
     );
   }
 }
+
+/**
+ * POST /api/auth/sign-out
+ * Endpoint para cerrar sesión
+ */
+export async function signOutHandler(req: NextRequest): Promise<NextResponse> {
+  try {
+    await tokenRepository.clear();
+
+    return NextResponse.json({
+      success: true,
+    });
+  } catch (error) {
+    console.error("Sign out error:", error);
+    return NextResponse.json(
+      { error: "Internal server error" },
+      { status: 500 },
+    );
+  }
+}
