@@ -7,13 +7,16 @@ import { Menu, User, X } from "lucide-react";
 import { AppLogo } from "@/components/app-logo";
 import { AppDropdown } from "@/components/app-dropdown";
 import { AppNotifications } from "@/components/app-notifications";
+import { entities } from "@/generated/client";
 
 export const AppHeader = ({
   navItems = [],
   user,
+  notifications = [],
 }: {
   navItems?: { href: string; label: string }[];
   user?: { name: string; email: string; image: string };
+  notifications?: entities.Notification[];
 }) => {
   const [menuState, setMenuState] = useState(false);
 
@@ -93,7 +96,7 @@ export const AppHeader = ({
 
               {/* User Dropdown */}
               <div className="flex w-full justify-end gap-4 md:w-fit">
-                <AppNotifications />
+                <AppNotifications notifications={notifications} />
                 <AppDropdown user={user} dropdownItems={userDropdownItems} />
               </div>
             </div>
