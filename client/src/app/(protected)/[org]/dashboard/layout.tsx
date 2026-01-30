@@ -28,8 +28,13 @@ export default async function DashboardLayout({
   params: Promise<{ org: string }>;
 }) {
   const { org } = await params;
-  const api = await createServerApi();
-  // const user = await api.authentication.Me();
+  const api = await createServerApi("private");
+  const response = await api.notifications.GetNotifications({
+    type: "",
+    category: "",
+    priority: 0,
+    unread_only: false,
+  });
 
   const sidebarItems = [
     {
@@ -110,7 +115,7 @@ export default async function DashboardLayout({
   ];
   return (
     <div className="min-h-screen">
-      <AppHeader />
+      <AppHeader notifications={response.notifications} />
       <div className="relative flex min-h-screen">
         <AppSidebar sidebarItems={sidebarItems} />
         <main className="flex-1 pt-16 transition-all duration-300 pl-16 md:pl-16 lg:pl-16">
