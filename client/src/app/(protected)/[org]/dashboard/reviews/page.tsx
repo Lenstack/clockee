@@ -29,10 +29,10 @@ import {
   CardFooter,
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { createApi } from "@/lib/client";
+import { createServerApi } from "@/lib/wrapper";
 
 export default async function ReviewsPage() {
-  const api = createApi("server");
+  const api = await createServerApi("private");
   const reviewsRes = await api.reviews.GetReviews();
 
   const reviews = [

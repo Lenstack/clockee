@@ -21,11 +21,11 @@ import {
   InputGroupAddon,
   InputGroupInput,
 } from "@/components/ui/input-group";
-import { createApi } from "@/lib/client";
+import { createServerApi } from "@/lib/wrapper";
 import { Map, MoreHorizontal, Plus, Search } from "lucide-react";
 
 export default async function LocationsPage() {
-  const api = createApi("server");
+  const api = await createServerApi("private");
   const locationsRes = await api.scheduling.GetLocations({
     organization_id: "org-1",
   });

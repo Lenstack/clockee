@@ -21,7 +21,7 @@ import {
   InputGroupAddon,
   InputGroupInput,
 } from "@/components/ui/input-group";
-import { createApi } from "@/lib/client";
+import { createServerApi } from "@/lib/wrapper";
 import {
   Bell,
   ListCheck,
@@ -32,7 +32,7 @@ import {
 } from "lucide-react";
 
 export default async function WaitlistPage() {
-  const api = createApi("server");
+  const api = await createServerApi("private");
   const WaitlistRes = await api.scheduling.GetWaitlistEntries("org-1", {});
 
   const waitlists = [

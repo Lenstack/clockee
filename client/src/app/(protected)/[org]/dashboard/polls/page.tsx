@@ -1,7 +1,7 @@
-import { createApi } from "@/lib/client";
+import { createServerApi } from "@/lib/wrapper";
 
 export default async function PollsPage() {
-  const api = createApi();
+  const api = await createServerApi();
   const meetingPollsRes = await api.scheduling.GetMeetingPolls({});
   return (
     <div>

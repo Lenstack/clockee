@@ -21,11 +21,11 @@ import {
   InputGroupAddon,
   InputGroupInput,
 } from "@/components/ui/input-group";
-import { createApi } from "@/lib/client";
+import { createServerApi } from "@/lib/wrapper";
 import { Contact, MoreHorizontal, Plus, Search, UserCheck } from "lucide-react";
 
 export default async function StaffPage() {
-  const api = createApi("server");
+  const api = await createServerApi("private");
   const staffsRes = await api.scheduling.GetStaffs({
     organization_id: "org-1",
   });

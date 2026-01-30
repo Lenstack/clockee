@@ -21,7 +21,7 @@ import {
   InputGroupAddon,
   InputGroupInput,
 } from "@/components/ui/input-group";
-import { createApi } from "@/lib/client";
+import { createServerApi } from "@/lib/wrapper";
 import {
   CloudDownload,
   CloudUpload,
@@ -32,7 +32,7 @@ import {
 } from "lucide-react";
 
 export default async function ContactsPage() {
-  const api = createApi("server");
+  const api = await createServerApi("private");
   const customersRes = await api.scheduling.GetCustomers({
     organization_id: "org-1",
   });

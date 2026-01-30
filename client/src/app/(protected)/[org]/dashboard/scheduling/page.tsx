@@ -11,9 +11,7 @@ import {
 import {
   DropdownMenu,
   DropdownMenuContent,
-  DropdownMenuGroup,
   DropdownMenuItem,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
@@ -22,21 +20,11 @@ import {
   InputGroupInput,
 } from "@/components/ui/input-group";
 import { ScheduleDropdown } from "@/containers/scheduling/schedule-dropdown";
-import { createServerApi } from "@/lib/api";
-import {
-  CalendarPlus,
-  ListChecks,
-  MoreHorizontal,
-  NetworkIcon,
-  Plus,
-  RefreshCw,
-  Search,
-  User,
-  Users,
-} from "lucide-react";
+import { createServerApi } from "@/lib/wrapper";
+import { MoreHorizontal, Search } from "lucide-react";
 
 export default async function SchedulingPage() {
-  const api = await createServerApi();
+  const api = await createServerApi("private");
   const appointmentsRes = await api.scheduling.GetAppointments({
     CustomerId: "cust-1",
     OrganizationId: "org-1",

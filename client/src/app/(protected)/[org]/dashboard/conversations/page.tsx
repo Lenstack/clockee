@@ -1,8 +1,8 @@
 import { ConversationsContainer } from "@/containers/conversations/conversations";
-import { createApi } from "@/lib/client";
+import { createServerApi } from "@/lib/wrapper";
 
 export default async function ConversationsPage() {
-  const api = createApi();
+  const api = await createServerApi("private");
   const conversationsRes = await api.messaging.GetConversations({
     page: 1,
     pageSize: 10,

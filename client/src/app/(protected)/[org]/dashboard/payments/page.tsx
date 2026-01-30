@@ -21,7 +21,7 @@ import {
   InputGroupAddon,
   InputGroupInput,
 } from "@/components/ui/input-group";
-import { createApi } from "@/lib/client";
+import { createServerApi } from "@/lib/wrapper";
 import {
   Banknote,
   CreditCard,
@@ -32,7 +32,7 @@ import {
 } from "lucide-react";
 
 export default async function PaymentsPage() {
-  const api = createApi();
+  const api = await createServerApi("private");
   const paymentsRes = await api.payments.GetPayments();
 
   const payments = [
