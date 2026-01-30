@@ -11,10 +11,11 @@ import {
 import { OrgsList } from "@/containers/orgs-list";
 import { Pen, Plus } from "lucide-react";
 import Link from "next/link";
-import { getOrganizationsAction } from "@/actions/auth-actions";
+import { createServerApi } from "@/lib/wrapper";
 
 export default async function OrganizationsPage() {
-  const { organizations } = await getOrganizationsAction();
+  const api = await createServerApi("private");
+  const { organizations } = await api.authentication.GetOrganizations();
 
   return (
     <div>
