@@ -1,7 +1,6 @@
 import { cookies } from "next/headers";
 import { decrypt, encrypt } from "@/lib/encryption";
 import Client from "@/generated/client";
-import { NextRequest, NextResponse } from "next/server";
 
 /**
  * @file wrapper.ts
