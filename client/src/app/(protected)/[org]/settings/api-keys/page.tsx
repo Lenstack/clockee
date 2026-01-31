@@ -1,7 +1,163 @@
+import { Button } from "@/components/ui/button";
+import { ButtonGroup } from "@/components/ui/button-group";
+import {
+  Card,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+  CardFooter,
+} from "@/components/ui/card";
+import {
+  InputGroup,
+  InputGroupInput,
+  InputGroupAddon,
+} from "@/components/ui/input-group";
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+} from "@/components/ui/dropdown-menu";
+import { Search, Plus, MoreHorizontal } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+
 export default function ApiKeysPage() {
+  const apiKeys = [
+    {
+      id: "1",
+      prefix: "api-key-",
+      name: "API Key 1",
+      isActive: true,
+      permissions: ["read", "write"],
+      lastUsedAt: "2023-01-01",
+      expiresAt: "2023-01-01",
+      createdAt: "2023-01-01",
+    },
+  ];
+
   return (
-    <div>
-      <h1>API Keys Page</h1>
+    <div className="p-4 space-y-4">
+      <div className="flex justify-between items-center gap-4">
+        <InputGroup>
+          <InputGroupInput placeholder="Search API key..." />
+          <InputGroupAddon>
+            <Search />
+          </InputGroupAddon>
+        </InputGroup>
+        <ButtonGroup>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" className="pl-2">
+                <Plus className="w-4 h-4" />
+                Create API Key
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="[--radius:1rem]">
+              <DropdownMenuGroup>
+                <DropdownMenuItem>
+                  <Plus className="h-4 w-4" />
+                  New
+                </DropdownMenuItem>
+              </DropdownMenuGroup>
+              <DropdownMenuSeparator />
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </ButtonGroup>
+      </div>
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+        <Card className="shadow-none">
+          <CardHeader>
+            <CardTitle className="text-sm">Total API Keys</CardTitle>
+            <CardDescription className="text-2xl font-semibold">
+              {apiKeys.length}
+            </CardDescription>
+          </CardHeader>
+        </Card>
+        <Card className="shadow-none">
+          <CardHeader>
+            <CardTitle className="text-sm">Active</CardTitle>
+            <CardDescription className="text-2xl font-semibold">
+              {apiKeys.filter((k) => k.isActive).length}
+            </CardDescription>
+          </CardHeader>
+        </Card>
+        <Card className="shadow-none">
+          <CardHeader>
+            <CardTitle className="text-sm">Inactive</CardTitle>
+            <CardDescription className="text-2xl font-semibold">
+              {apiKeys.filter((k) => !k.isActive).length}
+            </CardDescription>
+          </CardHeader>
+        </Card>
+        <Card className="shadow-none">
+          <CardHeader>
+            <CardTitle className="text-sm">Expired</CardTitle>
+            <CardDescription className="text-2xl font-semibold">
+              {
+                apiKeys.filter(
+                  (k) => k.expiresAt && new Date(k.expiresAt) < new Date(),
+                ).length
+              }
+            </CardDescription>
+          </CardHeader>
+        </Card>
+      </div>
+      <div className="grid grid-cols-1 gap-2 md:grid-cols-4">
+        {apiKeys.map((apiKey) => (
+          <Card key={apiKey.id} className="shadow-none">
+            <CardHeader>
+              <div className="space-y-1">
+                <CardTitle className="text-base">{apiKey.name}</CardTitle>
+                <CardDescription>{apiKey.prefix}...</CardDescription>
+                <div className="text-xs text-muted-foreground">
+                  Last Used:{" "}
+                  {apiKey.lastUsedAt
+                    ? new Date(apiKey.lastUsedAt).toLocaleString()
+                    : "Never"}
+                </div>
+                <div className="text-xs text-muted-foreground">
+                  Expires:{" "}
+                  {apiKey.expiresAt
+                    ? new Date(apiKey.expiresAt).toLocaleDateString()
+                    : "Never"}
+                </div>
+              </div>
+            </CardHeader>
+            <CardFooter className="flex justify-between border-t">
+              <div className="flex items-center gap-2">
+                <Badge variant="secondary" className="capitalize">
+                  {apiKey.isActive ? "Active" : "Inactive"}
+                </Badge>
+                {apiKey.permissions.slice(0, 2).map((perm) => (
+                  <Badge key={perm} variant="outline" className="capitalize">
+                    {perm}
+                  </Badge>
+                ))}
+                {apiKey.permissions.length > 2 && (
+                  <Badge variant="outline" className="capitalize">
+                    +{apiKey.permissions.length - 2} more
+                  </Badge>
+                )}
+              </div>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="secondary" size="icon">
+                    <MoreHorizontal className="h-4 w-4" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem>Rotate</DropdownMenuItem>
+                  <DropdownMenuItem variant="destructive">
+                    Revoke
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </CardFooter>
+          </Card>
+        ))}
+      </div>
     </div>
   );
 }
