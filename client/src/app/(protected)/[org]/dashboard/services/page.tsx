@@ -37,8 +37,6 @@ export default async function ServicesPage() {
     organization_id: "org-1",
   });
 
-  console.log("services:", servicesRes);
-
   const services = [
     {
       id: "srv-1",
