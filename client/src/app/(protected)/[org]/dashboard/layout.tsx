@@ -30,9 +30,9 @@ export default async function DashboardLayout({
   const { org } = await params;
   const api = await createServerApi("private");
   const response = await api.notifications.GetNotifications({
-    type: "",
-    category: "",
-    priority: 0,
+    type: "email",
+    category: "system",
+    priority: 5,
     unread_only: false,
   });
 
