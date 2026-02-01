@@ -28,7 +28,7 @@ export function AppSidebar({ sidebarItems }: AppSidebarProps) {
   return (
     <aside
       className={`
-        fixed pt-16 top-0 left-0 z-40 h-full bg-background/80 backdrop-blur-lg border-r transition-all duration-300
+        fixed pt-16 top-0 left-0 z-40 h-screen bg-background/80 backdrop-blur-lg border-r border-border transition-all duration-300
         ${open ? "w-64" : "w-16"}
       `}
     >
