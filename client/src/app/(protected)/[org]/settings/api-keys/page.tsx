@@ -25,7 +25,6 @@ import {
 import { Search, Plus, MoreHorizontal, Copy } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
-import { Input } from "@/components/ui/input";
 
 export default function ApiKeysPage() {
   const apiKeys = [
@@ -35,7 +34,7 @@ export default function ApiKeysPage() {
       name: "API Key 1",
       description: "This is a description for API Key 1",
       key: "f933651e-1340-46b3-8a77-cf089430d31f",
-      isActive: true,
+      isActive: false,
       permissions: ["read", "write"],
       lastUsedAt: "2023-01-01",
       expiresAt: "2023-01-01",
@@ -47,7 +46,7 @@ export default function ApiKeysPage() {
       name: "API Key 2",
       description: "This is a description for API Key 2",
       key: "f933651e-1340-46b3-8a77-cf089430d31f",
-      isActive: true,
+      isActive: false,
       permissions: ["read", "write"],
       lastUsedAt: "2023-01-01",
       expiresAt: "2023-01-01",
