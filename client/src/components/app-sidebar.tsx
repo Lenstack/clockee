@@ -42,7 +42,6 @@ export function AppSidebar({ sidebarItems }: AppSidebarProps) {
         {open ? <ToggleRight size={14} /> : <ToggleLeft size={14} />}
       </Button>
 
-      {/* Navigation */}
       <nav className="p-4 pt-8 flex flex-col gap-2">
         {sidebarItems.map((item, index) => {
           const isActive = isLinkActive(item.href);
@@ -75,7 +74,6 @@ export function AppSidebar({ sidebarItems }: AppSidebarProps) {
             </Link>
           );
 
-          // When sidebar is closed → wrap with tooltip
           return open ? (
             link
           ) : (
