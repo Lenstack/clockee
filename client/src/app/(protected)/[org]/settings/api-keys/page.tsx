@@ -127,17 +127,19 @@ export default function ApiKeysPage() {
                   {apiKey.prefix}
                   {apiKey.key.slice(-15)}...
                 </CardDescription>
-                <div className="text-xs text-muted-foreground">
-                  Last Used:{" "}
-                  {apiKey.lastUsedAt
-                    ? new Date(apiKey.lastUsedAt).toLocaleString()
-                    : "Never"}
-                </div>
-                <div className="text-xs text-muted-foreground">
-                  Expires:{" "}
-                  {apiKey.expiresAt
-                    ? new Date(apiKey.expiresAt).toLocaleDateString()
-                    : "Never"}
+                <div className="text-xs text-muted-foreground flex items-center justify-between gap-2">
+                  <span className="capitalize">
+                    Last Used:{" "}
+                    {apiKey.lastUsedAt
+                      ? new Date(apiKey.lastUsedAt).toLocaleDateString()
+                      : "Never"}
+                  </span>
+                  <span className="capitalize">
+                    Expires:{" "}
+                    {apiKey.expiresAt
+                      ? new Date(apiKey.expiresAt).toLocaleDateString()
+                      : "Never"}
+                  </span>
                 </div>
               </div>
             </CardHeader>
