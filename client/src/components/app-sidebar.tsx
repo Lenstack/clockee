@@ -9,6 +9,7 @@ import { ToggleLeft, ToggleRight } from "lucide-react";
 import {
   Tooltip,
   TooltipContent,
+  TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 
@@ -42,50 +43,53 @@ export function AppSidebar({ sidebarItems }: AppSidebarProps) {
         {open ? <ToggleRight size={14} /> : <ToggleLeft size={14} />}
       </Button>
 
-      <nav className="p-4 pt-8 flex flex-col gap-2">
-        {sidebarItems.map((item, index) => {
-          const isActive = isLinkActive(item.href);
-          const link = (
-            <Link
-              key={index}
-              href={item.href}
-              className={`
-                flex items-center rounded-lg px-3 py-2 transition-colors
-                ${isActive ? "bg-secondary text-primary" : "hover:bg-secondary"}
-                ${open ? "gap-3 justify-start" : "gap-0 justify-center"}
-              `}
-            >
-              {item.icon ? (
-                <span className="shrink-0 flex items-center justify-center">
-                  {item.icon}
-                </span>
-              ) : (
-                <div className="h-5 w-5 rounded-full border flex items-center justify-center" />
-              )}
+      {/* Wrap in Provider to ensure tooltips work if not wrapped globally */}
+      <TooltipProvider delayDuration={0}>
+        <nav className="p-4 pt-8 flex flex-col gap-2">
+          {sidebarItems.map((item, index) => {
+            const isActive = isLinkActive(item.href);
 
-              <span
-                className={`
-                  transition-all duration-300
-                  ${open ? "opacity-100 w-auto" : "opacity-0 w-0 overflow-hidden"}
-                `}
-              >
-                {item.label}
-              </span>
-            </Link>
-          );
+            return (
+              <Tooltip key={index}>
+                <TooltipTrigger asChild>
+                  <Link
+                    href={item.href}
+                    className={`
+                      flex items-center rounded-lg px-3 py-2 transition-all duration-300
+                      ${isActive ? "bg-secondary text-primary" : "hover:bg-secondary"}
+                      ${open ? "gap-3 justify-start" : "gap-0 justify-center"}
+                    `}
+                  >
+                    {item.icon ? (
+                      <span className="shrink-0 flex items-center justify-center">
+                        {item.icon}
+                      </span>
+                    ) : (
+                      <div className="h-5 w-5 rounded-full border flex items-center justify-center shrink-0" />
+                    )}
 
-          return open ? (
-            link
-          ) : (
-            <Tooltip key={index}>
-              <TooltipTrigger asChild>{link}</TooltipTrigger>
-              <TooltipContent side="right">
-                <p>{item.label}</p>
-              </TooltipContent>
-            </Tooltip>
-          );
-        })}
-      </nav>
+                    <span
+                      className={`
+                        overflow-hidden whitespace-nowrap transition-all duration-300
+                        ${open ? "w-full opacity-100 ml-0" : "w-0 opacity-0 ml-0"}
+                      `}
+                    >
+                      {item.label}
+                    </span>
+                  </Link>
+                </TooltipTrigger>
+
+                {/* Only render tooltip content if the sidebar is closed */}
+                {!open && (
+                  <TooltipContent side="right">
+                    <p>{item.label}</p>
+                  </TooltipContent>
+                )}
+              </Tooltip>
+            );
+          })}
+        </nav>
+      </TooltipProvider>
     </aside>
   );
 }
