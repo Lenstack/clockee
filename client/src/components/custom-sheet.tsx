@@ -45,7 +45,9 @@ export function CustomSheet({
           {description && <SheetDescription>{description}</SheetDescription>}
         </SheetHeader>
 
-        <div className="flex-1 overflow-y-auto p-4">{children}</div>
+        <div className="flex-1 no-scrollbar overflow-y-auto p-4">
+          {children}
+        </div>
 
         {footer && <SheetFooter>{footer}</SheetFooter>}
       </SheetContent>
