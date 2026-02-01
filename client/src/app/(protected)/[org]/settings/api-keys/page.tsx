@@ -29,6 +29,8 @@ export default function ApiKeysPage() {
       id: "1",
       prefix: "api-key-",
       name: "API Key 1",
+      description: "This is a description for API Key 1",
+      key: "f933651e-1340-46b3-8a77-cf089430d31f",
       isActive: true,
       permissions: ["read", "write"],
       lastUsedAt: "2023-01-01",
@@ -110,7 +112,7 @@ export default function ApiKeysPage() {
             <CardHeader>
               <div className="space-y-1">
                 <CardTitle className="text-base">{apiKey.name}</CardTitle>
-                <CardDescription>{apiKey.prefix}...</CardDescription>
+                <CardDescription>{apiKey.key.slice(-10)}...</CardDescription>
                 <div className="text-xs text-muted-foreground">
                   Last Used:{" "}
                   {apiKey.lastUsedAt
@@ -148,6 +150,7 @@ export default function ApiKeysPage() {
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
+                  <DropdownMenuItem>Copy</DropdownMenuItem>
                   <DropdownMenuItem>Rotate</DropdownMenuItem>
                   <DropdownMenuItem variant="destructive">
                     Revoke
