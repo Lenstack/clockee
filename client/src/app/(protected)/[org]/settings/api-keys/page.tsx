@@ -6,11 +6,13 @@ import {
   CardTitle,
   CardDescription,
   CardFooter,
+  CardContent,
 } from "@/components/ui/card";
 import {
   InputGroup,
   InputGroupInput,
   InputGroupAddon,
+  InputGroupButton,
 } from "@/components/ui/input-group";
 import {
   DropdownMenu,
@@ -20,8 +22,10 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
-import { Search, Plus, MoreHorizontal } from "lucide-react";
+import { Search, Plus, MoreHorizontal, Copy } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { Switch } from "@/components/ui/switch";
+import { Input } from "@/components/ui/input";
 
 export default function ApiKeysPage() {
   const apiKeys = [
@@ -33,6 +37,42 @@ export default function ApiKeysPage() {
       key: "f933651e-1340-46b3-8a77-cf089430d31f",
       isActive: true,
       permissions: ["read", "write"],
+      lastUsedAt: "2023-01-01",
+      expiresAt: "2023-01-01",
+      createdAt: "2023-01-01",
+    },
+    {
+      id: "2",
+      prefix: "api-key-",
+      name: "API Key 2",
+      description: "This is a description for API Key 2",
+      key: "f933651e-1340-46b3-8a77-cf089430d31f",
+      isActive: true,
+      permissions: ["read", "write"],
+      lastUsedAt: "2023-01-01",
+      expiresAt: "2023-01-01",
+      createdAt: "2023-01-01",
+    },
+    {
+      id: "3",
+      prefix: "api-key-",
+      name: "API Key 3",
+      description: "This is a description for API Key 3",
+      key: "f933651e-1340-46b3-8a77-cf089430d31f",
+      isActive: true,
+      permissions: ["read", "write"],
+      lastUsedAt: "2023-01-01",
+      expiresAt: "2023-01-01",
+      createdAt: "2023-01-01",
+    },
+    {
+      id: "4",
+      prefix: "api-key-",
+      name: "API Key 4",
+      description: "This is a description for API Key 4",
+      key: "f933651e-1340-46b3-8a77-cf089430d31f",
+      isActive: true,
+      permissions: ["read", "write", "booking"],
       lastUsedAt: "2023-01-01",
       expiresAt: "2023-01-01",
       createdAt: "2023-01-01",
@@ -109,40 +149,32 @@ export default function ApiKeysPage() {
       <div className="grid grid-cols-1 gap-2 md:grid-cols-4">
         {apiKeys.map((apiKey) => (
           <Card key={apiKey.id} className="shadow-none">
-            <CardHeader>
+            <CardHeader className="flex flex-row items-start justify-between space-y-0">
               <div className="space-y-1">
-                <CardTitle className="text-base">
-                  {apiKey.name}
-                  {apiKey.isActive ? (
-                    <Badge variant="secondary" className="capitalize">
-                      Active
-                    </Badge>
-                  ) : (
-                    <Badge variant="secondary" className="capitalize">
-                      Inactive
-                    </Badge>
-                  )}
-                </CardTitle>
-                <CardDescription>
-                  {apiKey.prefix}
-                  {apiKey.key.slice(-15)}...
-                </CardDescription>
-                <div className="text-xs text-muted-foreground flex items-center justify-between gap-2">
-                  <span className="capitalize">
-                    Last Used:{" "}
-                    {apiKey.lastUsedAt
-                      ? new Date(apiKey.lastUsedAt).toLocaleDateString()
-                      : "Never"}
-                  </span>
-                  <span className="capitalize">
-                    Expires:{" "}
-                    {apiKey.expiresAt
-                      ? new Date(apiKey.expiresAt).toLocaleDateString()
-                      : "Never"}
-                  </span>
-                </div>
+                <CardTitle className="text-base">{apiKey.name}</CardTitle>
+                <CardDescription>{apiKey.description}</CardDescription>
               </div>
+              <Switch
+                checked={apiKey.isActive}
+                aria-label="Toggle API key status"
+              />
             </CardHeader>
+            <CardContent>
+              <div className="flex flex-col items-start justify-between space-y-2">
+                <InputGroup>
+                  <InputGroupInput placeholder={apiKey.key} readOnly />
+                  <InputGroupAddon align="inline-end">
+                    <InputGroupButton
+                      aria-label="Copy"
+                      title="Copy"
+                      size="icon-xs"
+                    >
+                      <Copy />
+                    </InputGroupButton>
+                  </InputGroupAddon>
+                </InputGroup>
+              </div>
+            </CardContent>
             <CardFooter className="flex justify-between border-t">
               <div className="flex items-center gap-2">
                 {apiKey.permissions.slice(0, 2).map((perm) => (
@@ -163,7 +195,6 @@ export default function ApiKeysPage() {
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
-                  <DropdownMenuItem>Copy</DropdownMenuItem>
                   <DropdownMenuItem>Rotate</DropdownMenuItem>
                   <DropdownMenuItem variant="destructive">
                     Revoke
