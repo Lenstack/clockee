@@ -111,8 +111,22 @@ export default function ApiKeysPage() {
           <Card key={apiKey.id} className="shadow-none">
             <CardHeader>
               <div className="space-y-1">
-                <CardTitle className="text-base">{apiKey.name}</CardTitle>
-                <CardDescription>{apiKey.key.slice(-10)}...</CardDescription>
+                <CardTitle className="text-base">
+                  {apiKey.name}
+                  {apiKey.isActive ? (
+                    <Badge variant="secondary" className="capitalize">
+                      Active
+                    </Badge>
+                  ) : (
+                    <Badge variant="secondary" className="capitalize">
+                      Inactive
+                    </Badge>
+                  )}
+                </CardTitle>
+                <CardDescription>
+                  {apiKey.prefix}
+                  {apiKey.key.slice(-15)}...
+                </CardDescription>
                 <div className="text-xs text-muted-foreground">
                   Last Used:{" "}
                   {apiKey.lastUsedAt
@@ -129,9 +143,6 @@ export default function ApiKeysPage() {
             </CardHeader>
             <CardFooter className="flex justify-between border-t">
               <div className="flex items-center gap-2">
-                <Badge variant="secondary" className="capitalize">
-                  {apiKey.isActive ? "Active" : "Inactive"}
-                </Badge>
                 {apiKey.permissions.slice(0, 2).map((perm) => (
                   <Badge key={perm} variant="outline" className="capitalize">
                     {perm}
