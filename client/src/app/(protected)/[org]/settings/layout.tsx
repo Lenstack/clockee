@@ -35,7 +35,7 @@ export default async function SettingsLayout({
     },
     {
       label: "Branding",
-      href: `/${org}/branding`,
+      href: `/${org}/settings/branding`,
       icon: <Brush className="w-5 h-5" />,
     },
     {
