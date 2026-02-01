@@ -44,7 +44,7 @@ export function AppSidebar({ sidebarItems }: AppSidebarProps) {
       </Button>
 
       {/* Wrap in Provider to ensure tooltips work if not wrapped globally */}
-      <TooltipProvider delayDuration={0}>
+      <TooltipProvider>
         <nav className="p-4 pt-8 flex flex-col gap-2">
           {sidebarItems.map((item, index) => {
             const isActive = isLinkActive(item.href);
