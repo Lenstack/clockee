@@ -2,14 +2,14 @@ import { AppHeader } from "@/components/app-header";
 import { AppSidebar } from "@/components/app-sidebar";
 import {
   Bell,
-  Brush,
   ChartPie,
   CreditCard,
-  Globe,
   Key,
-  Plug,
+  Palette,
+  Puzzle,
   Settings,
   Users,
+  Webhook,
 } from "lucide-react";
 import { ReactNode } from "react";
 
@@ -36,7 +36,7 @@ export default async function SettingsLayout({
     {
       label: "Branding",
       href: `/${org}/settings/branding`,
-      icon: <Brush className="w-5 h-5" />,
+      icon: <Palette className="w-5 h-5" />,
     },
     {
       label: "Billing",
@@ -56,7 +56,7 @@ export default async function SettingsLayout({
     {
       label: "Integrations",
       href: `/${org}/settings/integrations`,
-      icon: <Plug className="w-5 h-5" />,
+      icon: <Puzzle className="w-5 h-5" />,
     },
     {
       label: "Notifications",
@@ -66,7 +66,7 @@ export default async function SettingsLayout({
     {
       label: "Webhooks",
       href: `/${org}/settings/webhooks`,
-      icon: <Globe className="w-5 h-5" />,
+      icon: <Webhook className="w-5 h-5" />,
     },
   ];
 
