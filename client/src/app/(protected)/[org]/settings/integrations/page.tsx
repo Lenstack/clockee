@@ -8,13 +8,11 @@ import { Switch } from "@/components/ui/switch";
 
 export default function IntegrationsPage() {
   return (
-    <div className="p-4 grid grid-cols-1 md:grid-cols-3 gap-2">
+    <div className="p-4 grid grid-cols-1 md:grid-cols-2 gap-2">
       <Card className="shadow-none">
         <CardHeader className="flex flex-row items-center justify-between">
           <div>
-            <CardTitle className="text-sm">
-              Google Calendar Integration
-            </CardTitle>
+            <CardTitle className="text-sm">Google Calendar</CardTitle>
             <CardDescription>
               Sync bookings with Google Calendar.
             </CardDescription>
@@ -25,9 +23,7 @@ export default function IntegrationsPage() {
       <Card className="shadow-none">
         <CardHeader className="flex flex-row items-center justify-between">
           <div>
-            <CardTitle className="text-sm">
-              Outlook Calendar Integration
-            </CardTitle>
+            <CardTitle className="text-sm">Outlook Calendar</CardTitle>
             <CardDescription>
               Sync bookings with Microsoft Outlook.
             </CardDescription>
@@ -38,9 +34,7 @@ export default function IntegrationsPage() {
       <Card className="shadow-none">
         <CardHeader className="flex flex-row items-center justify-between">
           <div>
-            <CardTitle className="text-sm">
-              Apple Calendar Integration
-            </CardTitle>
+            <CardTitle className="text-sm">Apple Calendar</CardTitle>
             <CardDescription>
               Sync bookings with Apple iCalendar.
             </CardDescription>
@@ -53,7 +47,7 @@ export default function IntegrationsPage() {
       <Card className="shadow-none">
         <CardHeader className="flex flex-row items-center justify-between">
           <div>
-            <CardTitle className="text-sm">WhatsApp Integration</CardTitle>
+            <CardTitle className="text-sm">WhatsApp</CardTitle>
             <CardDescription>
               Handle conversations and bookings via WhatsApp.
             </CardDescription>
@@ -64,7 +58,7 @@ export default function IntegrationsPage() {
       <Card className="shadow-none">
         <CardHeader className="flex flex-row items-center justify-between">
           <div>
-            <CardTitle className="text-sm">Instagram Integration</CardTitle>
+            <CardTitle className="text-sm">Instagram</CardTitle>
             <CardDescription>
               Manage DMs and AI responses on Instagram.
             </CardDescription>
@@ -75,11 +69,20 @@ export default function IntegrationsPage() {
       <Card className="shadow-none">
         <CardHeader className="flex flex-row items-center justify-between">
           <div>
-            <CardTitle className="text-sm">
-              Facebook Messenger Integration
-            </CardTitle>
+            <CardTitle className="text-sm">Messenger</CardTitle>
             <CardDescription>
               Integrate with Messenger for customer interactions.
+            </CardDescription>
+          </div>
+          <Switch />
+        </CardHeader>
+      </Card>
+      <Card className="shadow-none">
+        <CardHeader className="flex flex-row items-center justify-between">
+          <div>
+            <CardTitle className="text-sm">Telegram</CardTitle>
+            <CardDescription>
+              Integrate with Telegram for customer interactions.
             </CardDescription>
           </div>
           <Switch />
