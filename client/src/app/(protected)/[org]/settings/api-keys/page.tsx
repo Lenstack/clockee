@@ -22,7 +22,7 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
-import { Search, Plus, MoreHorizontal, Copy } from "lucide-react";
+import { Search, Plus, MoreHorizontal, Copy, Check } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 
@@ -161,14 +161,14 @@ export default function ApiKeysPage() {
             <CardContent>
               <div className="flex flex-col items-start justify-between space-y-2">
                 <InputGroup>
-                  <InputGroupInput placeholder={apiKey.key} readOnly />
+                  <InputGroupInput placeholder="ck-..." readOnly />
                   <InputGroupAddon align="inline-end">
                     <InputGroupButton
-                      aria-label="Copy"
-                      title="Copy"
+                      aria-label="copy"
+                      title="copy"
                       size="icon-xs"
                     >
-                      <Copy />
+                      {false ? <Check /> : <Copy />}
                     </InputGroupButton>
                   </InputGroupAddon>
                 </InputGroup>
