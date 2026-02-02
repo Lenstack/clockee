@@ -161,7 +161,10 @@ export default function ApiKeysPage() {
             <CardContent>
               <div className="flex flex-col items-start justify-between space-y-2">
                 <InputGroup>
-                  <InputGroupInput placeholder="ck-..." readOnly />
+                  <InputGroupInput
+                    placeholder={"sk-..." + apiKey.key.substring(0, 7) + "..."}
+                    readOnly
+                  />
                   <InputGroupAddon align="inline-end">
                     <InputGroupButton
                       aria-label="copy"
