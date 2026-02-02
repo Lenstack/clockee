@@ -150,7 +150,6 @@ export default function WebhooksPage() {
             <CardHeader className="flex flex-row items-start justify-between space-y-0">
               <div className="space-y-1">
                 <CardTitle className="text-base">{webhook.name}</CardTitle>
-                <CardDescription>{webhook.url}</CardDescription>
               </div>
               <Switch
                 checked={webhook.isActive}
@@ -160,10 +159,7 @@ export default function WebhooksPage() {
             <CardContent>
               <div className="flex flex-col items-start justify-between space-y-2">
                 <InputGroup>
-                  <InputGroupInput
-                    placeholder={`${webhook.prefix}${webhook.secret.substring(0, 7)}...`}
-                    readOnly
-                  />
+                  <InputGroupInput placeholder={webhook.url} readOnly />
                   <InputGroupAddon align="inline-end">
                     <InputGroupButton
                       aria-label="copy"
@@ -179,12 +175,12 @@ export default function WebhooksPage() {
             <CardFooter className="flex justify-between border-t">
               <div className="flex items-center gap-2">
                 {webhook.events.slice(0, 2).map((event) => (
-                  <Badge key={event} variant="outline" className="capitalize">
+                  <Badge key={event} variant="outline">
                     {event}
                   </Badge>
                 ))}
                 {webhook.events.length > 2 && (
-                  <Badge variant="outline" className="capitalize">
+                  <Badge variant="outline">
                     +{webhook.events.length - 2} more
                   </Badge>
                 )}
@@ -196,7 +192,6 @@ export default function WebhooksPage() {
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
-                  <DropdownMenuItem>Regenerate</DropdownMenuItem>
                   <DropdownMenuItem variant="destructive">
                     Delete
                   </DropdownMenuItem>
