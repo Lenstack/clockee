@@ -35,7 +35,7 @@ export default function NotificationsPage() {
           </CardHeader>
         </Card>
       </div>
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
         <Card className="shadow-none">
           <CardHeader className="flex flex-row items-center justify-between">
             <div>
