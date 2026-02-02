@@ -15,6 +15,55 @@ export default function IntegrationsPage() {
       isConfigured: false,
       isActive: false,
     },
+    {
+      type: "calendar",
+      name: "Outlook",
+      description: "Sync bookings with Outlook Calendar.",
+      isConfigured: false,
+      isActive: false,
+    },
+    {
+      type: "calendar",
+      name: "Apple",
+      description: "Sync bookings with Apple Calendar.",
+      isConfigured: false,
+      isActive: false,
+    },
+    {
+      type: "conversation",
+      name: "WhatsApp",
+      description: "Handle conversations and bookings via WhatsApp.",
+      isConfigured: false,
+      isActive: false,
+    },
+    {
+      type: "conversation",
+      name: "Messenger",
+      description: "Handle conversations and bookings via Messenger.",
+      isConfigured: false,
+      isActive: false,
+    },
+    {
+      type: "conversation",
+      name: "Instagram",
+      description: "Handle conversations and bookings via Instagram.",
+      isConfigured: false,
+      isActive: false,
+    },
+    {
+      type: "conversation",
+      name: "Telegram",
+      description: "Handle conversations and bookings via Telegram.",
+      isConfigured: false,
+      isActive: false,
+    },
+    {
+      type: "conversation",
+      name: "Slack",
+      description: "Handle conversations and bookings via Slack.",
+      isConfigured: false,
+      isActive: false,
+    },
   ];
 
   return (
