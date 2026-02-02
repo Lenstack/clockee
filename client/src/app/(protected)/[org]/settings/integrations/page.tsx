@@ -1,3 +1,4 @@
+import { Badge } from "@/components/ui/badge";
 import {
   Card,
   CardHeader,
@@ -95,85 +96,22 @@ export default function IntegrationsPage() {
         </Card>
       </div>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-        <Card className="shadow-none">
-          <CardHeader className="flex flex-row items-center justify-between">
-            <div>
-              <CardTitle className="text-sm">Google Calendar</CardTitle>
-              <CardDescription>
-                Sync bookings with Google Calendar.
-              </CardDescription>
-            </div>
-            <Switch />
-          </CardHeader>
-        </Card>
-        <Card className="shadow-none">
-          <CardHeader className="flex flex-row items-center justify-between">
-            <div>
-              <CardTitle className="text-sm">Outlook Calendar</CardTitle>
-              <CardDescription>
-                Sync bookings with Microsoft Outlook.
-              </CardDescription>
-            </div>
-            <Switch />
-          </CardHeader>
-        </Card>
-        <Card className="shadow-none">
-          <CardHeader className="flex flex-row items-center justify-between">
-            <div>
-              <CardTitle className="text-sm">Apple Calendar</CardTitle>
-              <CardDescription>
-                Sync bookings with Apple iCalendar.
-              </CardDescription>
-            </div>
-            <Switch />
-          </CardHeader>
-        </Card>
-
-        {/* Social Integrations */}
-        <Card className="shadow-none">
-          <CardHeader className="flex flex-row items-center justify-between">
-            <div>
-              <CardTitle className="text-sm">WhatsApp</CardTitle>
-              <CardDescription>
-                Handle conversations and bookings via WhatsApp.
-              </CardDescription>
-            </div>
-            <Switch />
-          </CardHeader>
-        </Card>
-        <Card className="shadow-none">
-          <CardHeader className="flex flex-row items-center justify-between">
-            <div>
-              <CardTitle className="text-sm">Instagram</CardTitle>
-              <CardDescription>
-                Manage DMs and AI responses on Instagram.
-              </CardDescription>
-            </div>
-            <Switch />
-          </CardHeader>
-        </Card>
-        <Card className="shadow-none">
-          <CardHeader className="flex flex-row items-center justify-between">
-            <div>
-              <CardTitle className="text-sm">Messenger</CardTitle>
-              <CardDescription>
-                Integrate with Messenger for customer interactions.
-              </CardDescription>
-            </div>
-            <Switch />
-          </CardHeader>
-        </Card>
-        <Card className="shadow-none">
-          <CardHeader className="flex flex-row items-center justify-between">
-            <div>
-              <CardTitle className="text-sm">Telegram</CardTitle>
-              <CardDescription>
-                Integrate with Telegram for customer interactions.
-              </CardDescription>
-            </div>
-            <Switch />
-          </CardHeader>
-        </Card>
+        {integrations.map((integration, key) => (
+          <Card className="shadow-none" key={key}>
+            <CardHeader className="flex flex-row items-center justify-between">
+              <div>
+                <CardTitle className="text-sm">{integration.name}</CardTitle>
+                <CardDescription>{integration.description}</CardDescription>
+              </div>
+              <div className="flex flex-row items-center gap-2">
+                <Badge variant="secondary">
+                  {integration.isConfigured ? "Configured" : "Not Configured"}
+                </Badge>
+                <Switch />
+              </div>
+            </CardHeader>
+          </Card>
+        ))}
       </div>
     </div>
   );
