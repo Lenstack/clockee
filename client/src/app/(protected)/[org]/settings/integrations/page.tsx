@@ -7,6 +7,16 @@ import {
 import { Switch } from "@/components/ui/switch";
 
 export default function IntegrationsPage() {
+  const integrations = [
+    {
+      type: "calendar",
+      name: "Google",
+      description: "Sync bookings with Google Calendar.",
+      isConfigured: false,
+      isActive: false,
+    },
+  ];
+
   return (
     <div className="p-4 space-y-4">
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
