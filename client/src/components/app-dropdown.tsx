@@ -12,6 +12,7 @@ import { signOutAction } from "@/actions/auth-actions";
 import { ReactNode } from "react";
 import { Button } from "./ui/button";
 import { LogOut } from "lucide-react";
+import Link from "next/link";
 
 export const AppDropdown = ({
   dropdownItems = [],
@@ -45,7 +46,7 @@ export const AppDropdown = ({
           {dropdownItems?.map((item) => (
             <DropdownMenuItem key={item.href}>
               {item.icon && item.icon}
-              {item.label}
+              <Link href={item.href}>{item.label}</Link>
             </DropdownMenuItem>
           ))}
         </DropdownMenuGroup>
