@@ -3,6 +3,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
@@ -12,6 +13,7 @@ import { signOutAction } from "@/actions/auth-actions";
 import { LogOut } from "lucide-react";
 import Link from "next/link";
 import { ReactNode } from "react";
+import { Button } from "./ui/button";
 
 export const AppDropdown = ({
   dropdownItems = [],
@@ -29,25 +31,29 @@ export const AppDropdown = ({
   };
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger>
-        <Avatar>
-          <AvatarImage src={user?.image} className="grayscale" />
-          <AvatarFallback>{user?.name || "US"}</AvatarFallback>
-        </Avatar>
+      <DropdownMenuTrigger asChild>
+        <Button variant="ghost" size="icon" className="rounded-full">
+          <Avatar>
+            <AvatarImage
+              src={user?.image || "https://github.com/shadcn.png"}
+              alt={user?.name || "User"}
+            />
+            <AvatarFallback>{user?.name?.charAt(0) || "U"}</AvatarFallback>
+          </Avatar>
+        </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent className="w-56 mr-4 mt-4">
-        <DropdownMenuLabel>{user?.email || "User"}</DropdownMenuLabel>
+      <DropdownMenuContent className="w-32">
+        <DropdownMenuGroup>
+          {dropdownItems?.map((item) => (
+            <DropdownMenuItem key={item.href}>{item.label}</DropdownMenuItem>
+          ))}
+        </DropdownMenuGroup>
         <DropdownMenuSeparator />
-        {dropdownItems.map((item) => (
-          <DropdownMenuItem key={item.href}>
-            {item.icon && <span>{item.icon}</span>}
-            <Link href={item.href}>{item.label}</Link>
+        <DropdownMenuGroup>
+          <DropdownMenuItem variant="destructive" onClick={handleSignOut}>
+            Sign Out
           </DropdownMenuItem>
-        ))}
-        <DropdownMenuItem onClick={handleSignOut} variant="destructive">
-          <LogOut className="h-4 w-4" />
-          Sign Out
-        </DropdownMenuItem>
+        </DropdownMenuGroup>
       </DropdownMenuContent>
     </DropdownMenu>
   );
