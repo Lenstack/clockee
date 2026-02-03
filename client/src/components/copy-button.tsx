@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { Copy, Check } from "lucide-react";
+import { Copy, CheckCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 interface CopyButtonProps {
@@ -38,7 +38,11 @@ export function CopyButton({
       disabled={disabled}
       aria-label={copied ? "Copied" : "Copy"}
     >
-      {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+      {copied ? (
+        <CheckCheck className="h-4 w-4" />
+      ) : (
+        <Copy className="h-4 w-4" />
+      )}
     </Button>
   );
 }
