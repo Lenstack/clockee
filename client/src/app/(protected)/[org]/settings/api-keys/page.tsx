@@ -175,9 +175,11 @@ export default function ApiKeysPage() {
                 )}
               </div>
               <div className="flex items-center gap-2">
-                <Badge variant="secondary" className="capitalize">
-                  {apiKey.createdAt}
-                </Badge>
+                {apiKey.permissions.length <= 2 && (
+                  <Badge variant="secondary" className="capitalize">
+                    {apiKey.createdAt}
+                  </Badge>
+                )}
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <Button variant="secondary" size="icon">

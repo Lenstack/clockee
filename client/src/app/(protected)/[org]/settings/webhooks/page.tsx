@@ -173,9 +173,11 @@ export default function WebhooksPage() {
                 )}
               </div>
               <div className="flex items-center gap-2">
-                <Badge variant="secondary" className="capitalize">
-                  {webhook.createdAt}
-                </Badge>
+                {webhook.events.length <= 2 && (
+                  <Badge variant="secondary" className="capitalize">
+                    {webhook.createdAt}
+                  </Badge>
+                )}
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <Button variant="secondary" size="icon">
