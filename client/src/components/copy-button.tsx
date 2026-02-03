@@ -38,11 +38,7 @@ export function CopyButton({
       disabled={disabled}
       aria-label={copied ? "Copied" : "Copy"}
     >
-      {copied ? (
-        <Check className="h-4 w-4 text-green-300" />
-      ) : (
-        <Copy className="h-4 w-4" />
-      )}
+      {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
     </Button>
   );
 }
