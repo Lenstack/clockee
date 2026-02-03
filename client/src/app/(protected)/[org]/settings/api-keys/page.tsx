@@ -6,13 +6,11 @@ import {
   CardTitle,
   CardDescription,
   CardFooter,
-  CardContent,
 } from "@/components/ui/card";
 import {
   InputGroup,
   InputGroupInput,
   InputGroupAddon,
-  InputGroupButton,
 } from "@/components/ui/input-group";
 import {
   DropdownMenu,
@@ -22,9 +20,8 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
-import { Search, Plus, MoreHorizontal, Copy, Check } from "lucide-react";
+import { Search, Plus, MoreHorizontal, Copy } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { Switch } from "@/components/ui/switch";
 
 export default function ApiKeysPage() {
   const apiKeys = [

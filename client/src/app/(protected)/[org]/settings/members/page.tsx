@@ -6,7 +6,6 @@ import {
   CardTitle,
   CardDescription,
   CardFooter,
-  CardContent,
 } from "@/components/ui/card";
 import {
   InputGroup,
@@ -135,9 +134,6 @@ export default function MembersPage() {
                 <CardDescription>{member.email}</CardDescription>
               </div>
             </CardHeader>
-            <CardContent>
-              <div className="flex flex-col items-start justify-between space-y-2"></div>
-            </CardContent>
             <CardFooter className="flex justify-between border-t">
               <div className="flex items-center gap-2">
                 {member.roles.slice(0, 2).map((role) => (
