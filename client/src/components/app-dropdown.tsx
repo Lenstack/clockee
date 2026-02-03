@@ -31,8 +31,8 @@ export const AppDropdown = ({
     <DropdownMenu>
       <DropdownMenuTrigger>
         <Avatar>
-          <AvatarImage src={""} />
-          <AvatarFallback>{""}</AvatarFallback>
+          <AvatarImage src={user?.image} />
+          <AvatarFallback>{user?.name || "US"}</AvatarFallback>
         </Avatar>
       </DropdownMenuTrigger>
       <DropdownMenuContent className="w-56 mr-4 mt-4">
