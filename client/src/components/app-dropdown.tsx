@@ -36,6 +36,7 @@ export const AppDropdown = ({
             <AvatarImage
               src={user?.image || "https://github.com/shadcn.png"}
               alt={user?.name || "User"}
+              className="grayscale"
             />
             <AvatarFallback>{user?.name?.charAt(0) || "U"}</AvatarFallback>
           </Avatar>
