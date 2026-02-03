@@ -29,9 +29,9 @@ export default function NotificationsPage() {
     },
     {
       id: 4,
-      name: "System Notifications",
+      name: "Web Notifications",
       description:
-        "Receive notifications within the app for selected categories.",
+        "Receive notifications via web notifications for selected categories.",
       isActive: false,
     },
   ];
