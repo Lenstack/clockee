@@ -151,32 +151,19 @@ export default function ApiKeysPage() {
             <CardHeader className="flex flex-row items-start justify-between space-y-0">
               <div className="space-y-1">
                 <CardTitle className="text-base">{apiKey.name}</CardTitle>
-                <CardDescription>{apiKey.description}</CardDescription>
+                <div className="flex items-center gap-4">
+                  <CardDescription className="text-sm">
+                    {apiKey.key.substring(0, 12)}...
+                    {apiKey.key.substring(apiKey.key.length - 12)}...
+                  </CardDescription>
+                  {apiKey.expiresAt && (
+                    <Button variant="secondary" size="icon-xs">
+                      <Copy className="h-4 w-4" />
+                    </Button>
+                  )}
+                </div>
               </div>
-              <Switch
-                checked={apiKey.isActive}
-                aria-label="Toggle API key status"
-              />
             </CardHeader>
-            <CardContent>
-              <div className="flex flex-col items-start justify-between space-y-2">
-                <InputGroup>
-                  <InputGroupInput
-                    placeholder={"sk-..." + apiKey.key.substring(0, 7) + "..."}
-                    readOnly
-                  />
-                  <InputGroupAddon align="inline-end">
-                    <InputGroupButton
-                      aria-label="copy"
-                      title="copy"
-                      size="icon-xs"
-                    >
-                      {false ? <Check /> : <Copy />}
-                    </InputGroupButton>
-                  </InputGroupAddon>
-                </InputGroup>
-              </div>
-            </CardContent>
             <CardFooter className="flex justify-between border-t">
               <div className="flex items-center gap-2">
                 {apiKey.permissions.slice(0, 2).map((perm) => (
