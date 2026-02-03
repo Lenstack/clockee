@@ -22,6 +22,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Search, Plus, MoreHorizontal, Copy } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { CopyButton } from "@/components/copy-button";
 
 export default function WebhooksPage() {
   const webhooks = [
@@ -151,11 +152,7 @@ export default function WebhooksPage() {
                   <CardDescription className="text-sm">
                     {webhook.url}
                   </CardDescription>
-                  {webhook.expiresAt && (
-                    <Button variant="secondary" size="icon-xs">
-                      <Copy className="h-4 w-4" />
-                    </Button>
-                  )}
+                  {webhook.expiresAt && <CopyButton value={webhook.url} />}
                 </div>
               </div>
             </CardHeader>
