@@ -4,6 +4,7 @@ import {
   CardHeader,
   CardTitle,
   CardDescription,
+  CardContent,
 } from "@/components/ui/card";
 import { Plus } from "lucide-react";
 
@@ -20,23 +21,19 @@ export default function BillingPage() {
         <Card className="shadow-none">
           <CardHeader>
             <CardTitle className="text-sm">Current Plan</CardTitle>
-            <CardDescription className="text-2xl font-semibold">
-              Free
-            </CardDescription>
+            <CardDescription className="font-semibold">Free</CardDescription>
           </CardHeader>
         </Card>
         <Card className="shadow-none">
           <CardHeader>
             <CardTitle className="text-sm">Payment Methods</CardTitle>
-            <CardDescription className="text-2xl font-semibold">
-              Card Visa 1234* 1234* 1234* 1234*
-            </CardDescription>
+            <CardDescription className="font-semibold">Card</CardDescription>
           </CardHeader>
         </Card>
         <Card className="shadow-none">
           <CardHeader>
             <CardTitle className="text-sm">Stripe Status</CardTitle>
-            <CardDescription className="text-2xl font-semibold">
+            <CardDescription className="font-semibold">
               Connected
             </CardDescription>
           </CardHeader>
@@ -46,7 +43,7 @@ export default function BillingPage() {
         <Card className="shadow-none">
           <CardHeader>
             <CardTitle className="text-sm">Billing History</CardTitle>
-            <CardDescription className="text-2xl font-semibold">
+            <CardDescription className="font-semibold">
               No billing history available
             </CardDescription>
           </CardHeader>
