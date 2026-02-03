@@ -11,6 +11,7 @@ import {
 import { signOutAction } from "@/actions/auth-actions";
 import { ReactNode } from "react";
 import { Button } from "./ui/button";
+import { LogOut } from "lucide-react";
 
 export const AppDropdown = ({
   dropdownItems = [],
@@ -48,6 +49,7 @@ export const AppDropdown = ({
         <DropdownMenuSeparator />
         <DropdownMenuGroup>
           <DropdownMenuItem variant="destructive" onClick={handleSignOut}>
+            <LogOut className="h-4 w-4" />
             Sign Out
           </DropdownMenuItem>
         </DropdownMenuGroup>
