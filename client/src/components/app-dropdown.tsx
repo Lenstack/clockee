@@ -40,7 +40,7 @@ export const AppDropdown = ({
           </Avatar>
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent className="w-32">
+      <DropdownMenuContent className="w-32 mr-4 mt-4">
         <DropdownMenuGroup>
           {dropdownItems?.map((item) => (
             <DropdownMenuItem key={item.href}>
