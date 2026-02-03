@@ -183,9 +183,8 @@ export default function WebhooksPage() {
                     </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end">
-                    <DropdownMenuItem>Rotate</DropdownMenuItem>
                     <DropdownMenuItem variant="destructive">
-                      Revoke
+                      Delete
                     </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
