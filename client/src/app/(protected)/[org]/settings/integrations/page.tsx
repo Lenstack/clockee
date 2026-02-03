@@ -6,6 +6,7 @@ import {
   CardDescription,
 } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
+import { BadgeCheck, BadgeX } from "lucide-react";
 
 export default function IntegrationsPage() {
   const integrations = [
@@ -55,7 +56,7 @@ export default function IntegrationsPage() {
       type: "conversation",
       name: "Telegram",
       description: "Handle conversations and bookings via Telegram.",
-      isConfigured: false,
+      isConfigured: true,
       isActive: false,
     },
     {
@@ -104,7 +105,19 @@ export default function IntegrationsPage() {
                 <CardDescription>{integration.description}</CardDescription>
               </div>
               <div className="flex flex-row items-center gap-2">
-                <Badge variant="secondary">
+                <Badge
+                  variant="secondary"
+                  className={
+                    integration.isConfigured
+                      ? "bg-green-50 text-green-700 dark:bg-green-950 dark:text-green-300"
+                      : ""
+                  }
+                >
+                  {integration.isConfigured ? (
+                    <BadgeCheck data-icon="inline-start" />
+                  ) : (
+                    <BadgeX data-icon="inline-start" />
+                  )}
                   {integration.isConfigured ? "Configured" : "Not Configured"}
                 </Badge>
                 <Switch />
