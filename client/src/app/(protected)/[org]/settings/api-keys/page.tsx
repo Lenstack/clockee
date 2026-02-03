@@ -143,8 +143,8 @@ export default function ApiKeysPage() {
         </Card>
       </div>
       <div className="grid grid-cols-1 gap-2 md:grid-cols-4">
-        {apiKeys.map((apiKey) => (
-          <Card key={apiKey.id} className="shadow-none">
+        {apiKeys.map((apiKey, key) => (
+          <Card key={key} className="shadow-none">
             <CardHeader className="flex flex-row items-start justify-between space-y-0">
               <div className="space-y-1">
                 <CardTitle className="text-base">{apiKey.name}</CardTitle>
@@ -164,7 +164,7 @@ export default function ApiKeysPage() {
             <CardFooter className="flex justify-between border-t">
               <div className="flex items-center gap-2">
                 {apiKey.permissions.slice(0, 2).map((perm) => (
-                  <Badge key={perm} variant="outline" className="capitalize">
+                  <Badge key={perm} variant="outline">
                     {perm}
                   </Badge>
                 ))}

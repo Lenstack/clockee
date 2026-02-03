@@ -6,13 +6,11 @@ import {
   CardTitle,
   CardDescription,
   CardFooter,
-  CardContent,
 } from "@/components/ui/card";
 import {
   InputGroup,
   InputGroupInput,
   InputGroupAddon,
-  InputGroupButton,
 } from "@/components/ui/input-group";
 import {
   DropdownMenu,
@@ -22,9 +20,8 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
-import { Search, Plus, MoreHorizontal, Copy, Check } from "lucide-react";
+import { Search, Plus, MoreHorizontal, Copy } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { Switch } from "@/components/ui/switch";
 
 export default function WebhooksPage() {
   const webhooks = [
@@ -145,58 +142,54 @@ export default function WebhooksPage() {
         </Card>
       </div>
       <div className="grid grid-cols-1 gap-2 md:grid-cols-4">
-        {webhooks.map((webhook) => (
-          <Card key={webhook.id} className="shadow-none">
+        {webhooks.map((webhook, key) => (
+          <Card key={key} className="shadow-none">
             <CardHeader className="flex flex-row items-start justify-between space-y-0">
               <div className="space-y-1">
                 <CardTitle className="text-base">{webhook.name}</CardTitle>
+                <div className="flex items-center gap-4">
+                  <CardDescription className="text-sm">
+                    {webhook.url}
+                  </CardDescription>
+                  {webhook.expiresAt && (
+                    <Button variant="secondary" size="icon-xs">
+                      <Copy className="h-4 w-4" />
+                    </Button>
+                  )}
+                </div>
               </div>
-              <Switch
-                checked={webhook.isActive}
-                aria-label="Toggle webhook status"
-              />
             </CardHeader>
-            <CardContent>
-              <div className="flex flex-col items-start justify-between space-y-2">
-                <InputGroup>
-                  <InputGroupInput placeholder={webhook.url} readOnly />
-                  <InputGroupAddon align="inline-end">
-                    <InputGroupButton
-                      aria-label="copy"
-                      title="copy"
-                      size="icon-xs"
-                    >
-                      {false ? <Check /> : <Copy />}
-                    </InputGroupButton>
-                  </InputGroupAddon>
-                </InputGroup>
-              </div>
-            </CardContent>
             <CardFooter className="flex justify-between border-t">
               <div className="flex items-center gap-2">
-                {webhook.events.slice(0, 2).map((event) => (
-                  <Badge key={event} variant="outline">
+                {webhook.events.slice(0, 2).map((event, key) => (
+                  <Badge key={key} variant="outline">
                     {event}
                   </Badge>
                 ))}
                 {webhook.events.length > 2 && (
-                  <Badge variant="outline">
+                  <Badge variant="outline" className="capitalize">
                     +{webhook.events.length - 2} more
                   </Badge>
                 )}
               </div>
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="secondary" size="icon">
-                    <MoreHorizontal className="h-4 w-4" />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
-                  <DropdownMenuItem variant="destructive">
-                    Delete
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
+              <div className="flex items-center gap-2">
+                <Badge variant="secondary" className="capitalize">
+                  {webhook.createdAt}
+                </Badge>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="secondary" size="icon">
+                      <MoreHorizontal className="h-4 w-4" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuItem>Rotate</DropdownMenuItem>
+                    <DropdownMenuItem variant="destructive">
+                      Revoke
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </div>
             </CardFooter>
           </Card>
         ))}
