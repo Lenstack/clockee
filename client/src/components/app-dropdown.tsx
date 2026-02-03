@@ -5,13 +5,10 @@ import {
   DropdownMenuContent,
   DropdownMenuGroup,
   DropdownMenuItem,
-  DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { signOutAction } from "@/actions/auth-actions";
-import { LogOut } from "lucide-react";
-import Link from "next/link";
 import { ReactNode } from "react";
 import { Button } from "./ui/button";
 
