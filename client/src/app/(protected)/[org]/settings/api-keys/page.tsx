@@ -22,6 +22,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Search, Plus, MoreHorizontal, Copy } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { CopyButton } from "@/components/copy-button";
 
 export default function ApiKeysPage() {
   const apiKeys = [
@@ -153,11 +154,7 @@ export default function ApiKeysPage() {
                     {apiKey.key.substring(0, 12)}...
                     {apiKey.key.substring(apiKey.key.length - 12)}...
                   </CardDescription>
-                  {apiKey.expiresAt && (
-                    <Button variant="secondary" size="icon-xs">
-                      <Copy className="h-4 w-4" />
-                    </Button>
-                  )}
+                  {apiKey.expiresAt && <CopyButton value={apiKey.key} />}
                 </div>
               </div>
             </CardHeader>
