@@ -43,7 +43,10 @@ export const AppDropdown = ({
       <DropdownMenuContent className="w-32">
         <DropdownMenuGroup>
           {dropdownItems?.map((item) => (
-            <DropdownMenuItem key={item.href}>{item.label}</DropdownMenuItem>
+            <DropdownMenuItem key={item.href}>
+              {item.icon && item.icon}
+              {item.label}
+            </DropdownMenuItem>
           ))}
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
