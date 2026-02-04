@@ -6,6 +6,7 @@ import {
   CardTitle,
   CardDescription,
   CardContent,
+  CardFooter,
 } from "@/components/ui/card";
 import { BadgeCheck, CreditCard, Plus, Target } from "lucide-react";
 
@@ -22,17 +23,22 @@ export default function BillingPage() {
         <Card className="shadow-none">
           <CardHeader>
             <CardTitle className="text-sm">Current Plan</CardTitle>
-            <CardDescription className="font-semibold">
-              Detailed plan information
+            <CardDescription className="text-2xl font-semibold">
+              $49 / month
             </CardDescription>
             <Badge
               variant="secondary"
               className="bg-sky-50 text-sky-700 dark:bg-sky-950 dark:text-sky-300"
             >
               <Target data-icon="inline-start" />
-              Pro - Monthly
+              Pro
             </Badge>
           </CardHeader>
+          <CardFooter>
+            <Button variant="outline" className="w-full">
+              Upgrade Plan
+            </Button>
+          </CardFooter>
         </Card>
         <Card className="shadow-none">
           <CardHeader>
