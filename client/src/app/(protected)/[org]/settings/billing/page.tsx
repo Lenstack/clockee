@@ -18,7 +18,7 @@ import {
 } from "@/components/ui/table";
 import { PLANS } from "@/constants/plans";
 import { createServerApi } from "@/lib/wrapper";
-import { BadgeCheck, Plus } from "lucide-react";
+import { BadgeCheck, Download, Plus } from "lucide-react";
 
 export default async function BillingPage() {
   const api = await createServerApi("private");
@@ -86,7 +86,7 @@ export default async function BillingPage() {
       <div className="space-y-4">
         {invoices.map((invoice, index) => (
           <Card key={index} className="shadow-none">
-            <CardHeader className="flex">
+            <CardHeader className="flex justify-between items-center gap-2">
               <CardTitle className="text-sm">{invoice.id}</CardTitle>
               <CardDescription className="font-semibold">
                 {invoice.plan}
@@ -100,9 +100,9 @@ export default async function BillingPage() {
               <CardDescription className="font-semibold">
                 {invoice.date}
               </CardDescription>
-              <CardDescription className="font-semibold">
-                {invoice.pdfUrl}
-              </CardDescription>
+              <Button variant="secondary" size="icon-xs">
+                <Download className="w-4 h-4" />
+              </Button>
               <CardDescription className="font-semibold">
                 {invoice.status}
               </CardDescription>
