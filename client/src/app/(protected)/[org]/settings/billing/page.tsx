@@ -348,7 +348,7 @@ export default async function BillingPage() {
           </CardHeader>
         </Card>
       </div>
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
         {invoices.map((invoice, key) => (
           <Item variant="outline" key={key} className="bg-card">
             <ItemMedia variant="icon">
