@@ -8,9 +8,12 @@ import {
   CardFooter,
 } from "@/components/ui/card";
 import { PLANS } from "@/constants/plans";
+import { createServerApi } from "@/lib/wrapper";
 import { Plus } from "lucide-react";
 
-export default function BillingPage() {
+export default async function BillingPage() {
+  const api = await createServerApi("private");
+
   return (
     <div className="p-4 space-y-4">
       <div className="flex justify-end items-center gap-4">
