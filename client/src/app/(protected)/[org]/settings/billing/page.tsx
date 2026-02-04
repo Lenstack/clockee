@@ -8,14 +8,6 @@ import {
   CardContent,
   CardFooter,
 } from "@/components/ui/card";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { PLANS } from "@/constants/plans";
 import { createServerApi } from "@/lib/wrapper";
 import { BadgeCheck, Download, Plus } from "lucide-react";
