@@ -23,8 +23,8 @@ export default async function BillingPage() {
         </Button>
       </div>
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-        {PLANS.map((plan) => (
-          <Card key={plan.id} className="shadow-none">
+        {PLANS.map((plan, key) => (
+          <Card key={key} className="shadow-none">
             <CardHeader>
               <CardTitle className="text-sm">{plan.name}</CardTitle>
               <CardDescription className="font-semibold">
