@@ -22,7 +22,7 @@ export default function BillingPage() {
         <Card className="shadow-none">
           <CardHeader>
             <CardTitle className="text-sm">Plan Limits</CardTitle>
-            <CardDescription className="text-xl font-semibold">
+            <CardDescription className="text-2xl font-semibold">
               1000
             </CardDescription>
           </CardHeader>
@@ -30,7 +30,7 @@ export default function BillingPage() {
         <Card className="shadow-none">
           <CardHeader>
             <CardTitle className="text-sm">Credit Limits</CardTitle>
-            <CardDescription className="text-xl font-semibold">
+            <CardDescription className="text-2xl font-semibold">
               $1000
             </CardDescription>
           </CardHeader>
