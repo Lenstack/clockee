@@ -1,3 +1,4 @@
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -14,7 +15,7 @@ import {
   ItemTitle,
 } from "@/components/ui/item";
 import { Switch } from "@/components/ui/switch";
-import { Cookie, LogOut } from "lucide-react";
+import { BadgeX, Cookie, LogOut } from "lucide-react";
 
 export default function AccountSecurityPage() {
   const securitySettings = [
@@ -53,6 +54,23 @@ export default function AccountSecurityPage() {
       ip: "192.168.1.1",
       createdAt: new Date("2023-01-01T12:00:00Z"),
       lastActivityAt: new Date("2023-01-01T12:00:00Z"),
+      isActive: false,
+    },
+    {
+      id: "24662add-3bf8-49b8-a082-c957ee6679be",
+      userAgent: "Chrome 91.0.4472.124",
+      ip: "192.168.1.1",
+      createdAt: new Date("2023-01-01T12:00:00Z"),
+      lastActivityAt: new Date("2023-01-01T12:00:00Z"),
+      isActive: true,
+    },
+    {
+      id: "34662add-3bf8-49b8-a082-c957ee6679be",
+      userAgent: "Chrome 91.0.4472.124",
+      ip: "192.168.1.1",
+      createdAt: new Date("2023-01-01T12:00:00Z"),
+      lastActivityAt: new Date("2023-01-01T12:00:00Z"),
+      isActive: false,
     },
   ];
 
@@ -108,7 +126,7 @@ export default function AccountSecurityPage() {
       <div>
         <Card className="shadow-none">
           <CardHeader>
-            <CardTitle className="text-sm">Session History</CardTitle>
+            <CardTitle className="text-sm">Current Session History</CardTitle>
             <CardDescription className="text-sm">Last 30 days</CardDescription>
           </CardHeader>
         </Card>
@@ -124,6 +142,17 @@ export default function AccountSecurityPage() {
               <ItemDescription>{session.ip}</ItemDescription>
             </ItemContent>
             <ItemActions>
+              <Badge
+                variant="secondary"
+                className={
+                  session.isActive
+                    ? "bg-green-50 text-green-700 dark:bg-green-950 dark:text-green-300"
+                    : ""
+                }
+              >
+                <BadgeX data-icon="inline-start" />
+                {session.isActive ? "Active" : "Inactive"}
+              </Badge>
               <Button variant="outline" size="icon-sm">
                 <LogOut className="w-4 h-4" />
               </Button>
