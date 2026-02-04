@@ -1,4 +1,3 @@
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -8,7 +7,8 @@ import {
   CardContent,
   CardFooter,
 } from "@/components/ui/card";
-import { BadgeCheck, CreditCard, Plus, Target } from "lucide-react";
+import { PLANS } from "@/constants/plans";
+import { Plus } from "lucide-react";
 
 export default function BillingPage() {
   return (
@@ -20,24 +20,26 @@ export default function BillingPage() {
         </Button>
       </div>
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-        <Card className="shadow-none">
-          <CardHeader>
-            <CardTitle className="text-sm"></CardTitle>
-            <CardDescription className="text-2xl font-semibold"></CardDescription>
-          </CardHeader>
-        </Card>
-        <Card className="shadow-none">
-          <CardHeader>
-            <CardTitle className="text-sm"></CardTitle>
-            <CardDescription className="font-semibold"></CardDescription>
-          </CardHeader>
-        </Card>
-        <Card className="shadow-none">
-          <CardHeader>
-            <CardTitle className="text-sm"></CardTitle>
-            <CardDescription className="font-semibold"></CardDescription>
-          </CardHeader>
-        </Card>
+        {PLANS.map((plan) => (
+          <Card key={plan.id} className="shadow-none">
+            <CardHeader>
+              <CardTitle className="text-sm">{plan.name}</CardTitle>
+              <CardDescription className="font-semibold">
+                Billed monthly
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <CardDescription className="text-3xl font-semibold">
+                ${plan.price} <span className="text-sm">/ month</span>
+              </CardDescription>
+            </CardContent>
+            <CardFooter>
+              <Button variant="outline" className="w-full">
+                Upgrade Plan
+              </Button>
+            </CardFooter>
+          </Card>
+        ))}
       </div>
       <div>
         <Card className="shadow-none">
