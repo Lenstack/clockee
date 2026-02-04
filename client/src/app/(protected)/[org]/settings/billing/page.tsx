@@ -1,3 +1,4 @@
+import { CopyButton } from "@/components/copy-button";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -310,7 +311,10 @@ export default async function BillingPage() {
             <CardHeader>
               <CardTitle className="text-sm">
                 {plan.name}
-                <Badge variant="secondary" className="ml-2">
+                <Badge
+                  variant="secondary"
+                  className="ml-2 bg-sky-50 text-sky-700 dark:bg-sky-950 dark:text-sky-300"
+                >
                   <BadgeCheck data-icon="inline-start" />
                   Active
                 </Badge>
@@ -351,8 +355,11 @@ export default async function BillingPage() {
               <Scroll className="w-4 h-4" />
             </ItemMedia>
             <ItemContent>
-              <ItemTitle>{invoice.id}</ItemTitle>
+              <ItemTitle>
+                {invoice.plan} <CopyButton value={invoice.id} />
+              </ItemTitle>
               <ItemDescription>{invoice.date}</ItemDescription>
+              <ItemDescription>${invoice.amount}</ItemDescription>
             </ItemContent>
             <ItemActions>
               <Button variant="outline" size="icon-xs">
