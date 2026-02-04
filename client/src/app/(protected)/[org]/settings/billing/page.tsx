@@ -27,7 +27,7 @@ export default function BillingPage() {
             </CardDescription>
             <Badge
               variant="secondary"
-              className="bg-purple-50 text-purple-700 dark:bg-purple-950 dark:text-purple-300"
+              className="bg-sky-50 text-sky-700 dark:bg-sky-950 dark:text-sky-300"
             >
               <BadgeCheck data-icon="inline-start" />
               Pro
@@ -42,7 +42,7 @@ export default function BillingPage() {
             </CardDescription>
             <Badge variant="secondary">
               <CreditCard data-icon="inline-start" />
-              Visa 4242 **** **** **** 4242
+              Visa Ending in 4242
             </Badge>
           </CardHeader>
         </Card>
