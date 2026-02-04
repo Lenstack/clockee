@@ -14,7 +14,7 @@ export const Pricing = ({}: PricingProps) => {
   return (
     <section className="py-14">
       <div className="mx-auto max-w-6xl px-6">
-        <div className="mt-8 grid gap-1.5 md:mt-20 md:grid-cols-3">
+        <div className="mt-8 grid gap-1.5 md:mt-20 md:grid-cols-4">
           {PLANS.map((plan, index) => (
             <Card key={index}>
               <CardHeader>
