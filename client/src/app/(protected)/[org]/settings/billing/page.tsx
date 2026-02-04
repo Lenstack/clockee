@@ -30,7 +30,7 @@ export default function BillingPage() {
               className="bg-sky-50 text-sky-700 dark:bg-sky-950 dark:text-sky-300"
             >
               <Target data-icon="inline-start" />
-              Pro
+              Pro - Monthly
             </Badge>
           </CardHeader>
         </Card>
