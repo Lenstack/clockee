@@ -8,9 +8,17 @@ import {
   CardContent,
   CardFooter,
 } from "@/components/ui/card";
+import {
+  Item,
+  ItemActions,
+  ItemContent,
+  ItemDescription,
+  ItemMedia,
+  ItemTitle,
+} from "@/components/ui/item";
 import { PLANS } from "@/constants/plans";
 import { createServerApi } from "@/lib/wrapper";
-import { BadgeCheck, Download, Plus } from "lucide-react";
+import { BadgeCheck, Download, InboxIcon, Plus, Scroll } from "lucide-react";
 
 export default async function BillingPage() {
   const api = await createServerApi("private");
@@ -337,30 +345,21 @@ export default async function BillingPage() {
         </Card>
       </div>
       <div className="space-y-4">
-        {invoices.map((invoice, index) => (
-          <Card key={index} className="shadow-none">
-            <CardHeader className="flex justify-between items-center gap-2">
-              <CardTitle className="text-sm">{invoice.id}</CardTitle>
-              <CardDescription className="font-semibold">
-                {invoice.plan}
-              </CardDescription>
-              <CardDescription className="font-semibold">
-                {invoice.amount}
-              </CardDescription>
-              <CardDescription className="font-semibold">
-                {invoice.paymentMethod}
-              </CardDescription>
-              <CardDescription className="font-semibold">
-                {invoice.date}
-              </CardDescription>
-              <Button variant="secondary" size="icon-xs">
+        {invoices.map((invoice, key) => (
+          <Item variant="outline" key={key} className="bg-card">
+            <ItemMedia variant="icon">
+              <Scroll className="w-4 h-4" />
+            </ItemMedia>
+            <ItemContent>
+              <ItemTitle>{invoice.id}</ItemTitle>
+              <ItemDescription>{invoice.date}</ItemDescription>
+            </ItemContent>
+            <ItemActions>
+              <Button variant="outline" size="icon-xs">
                 <Download className="w-4 h-4" />
               </Button>
-              <CardDescription className="font-semibold">
-                {invoice.status}
-              </CardDescription>
-            </CardHeader>
-          </Card>
+            </ItemActions>
+          </Item>
         ))}
       </div>
     </div>
