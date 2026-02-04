@@ -26,7 +26,7 @@ export default async function BillingPage() {
 
   const invoices = [
     {
-      id: "d299a6ed-8e8a-4482-996b-a6a52ffeaf04",
+      id: "inv_d299a6ed-8e8a-4482-996b-a6a52ffeaf04",
       plan: "Basic",
       status: "Overdue",
       amount: 126,
@@ -35,7 +35,7 @@ export default async function BillingPage() {
       pdfUrl: "/pdf/invoice1.pdf",
     },
     {
-      id: "e12ec3dd-495f-4432-804d-dae268d7382c",
+      id: "inv_e12ec3dd-495f-4432-804d-dae268d7382c",
       plan: "Standard",
       status: "Paid",
       amount: 255,
@@ -44,7 +44,7 @@ export default async function BillingPage() {
       pdfUrl: "/pdf/invoice2.pdf",
     },
     {
-      id: "bb78835f-8283-416b-aead-c3816cb1d379",
+      id: "inv_bb78835f-8283-416b-aead-c3816cb1d379",
       plan: "Basic",
       status: "Paid",
       amount: 228,
@@ -53,7 +53,7 @@ export default async function BillingPage() {
       pdfUrl: "/pdf/invoice3.pdf",
     },
     {
-      id: "903ec043-4857-403f-beca-e2611bd8837c",
+      id: "inv_903ec043-4857-403f-beca-e2611bd8837c",
       plan: "Basic",
       status: "Pending",
       amount: 175,
@@ -62,7 +62,7 @@ export default async function BillingPage() {
       pdfUrl: "/pdf/invoice4.pdf",
     },
     {
-      id: "2e60826c-21de-459e-ae75-7259e6e29901",
+      id: "inv_2e60826c-21de-459e-ae75-7259e6e29901",
       plan: "Basic",
       status: "Cancelled",
       amount: 170,
@@ -71,7 +71,7 @@ export default async function BillingPage() {
       pdfUrl: "/pdf/invoice5.pdf",
     },
     {
-      id: "99200bc0-dc40-40fb-ab81-a3981eaf38ad",
+      id: "inv_99200bc0-dc40-40fb-ab81-a3981eaf38ad",
       plan: "Enterprise",
       status: "Paid",
       amount: 541,
@@ -80,7 +80,7 @@ export default async function BillingPage() {
       pdfUrl: "/pdf/invoice6.pdf",
     },
     {
-      id: "c18daeed-4ffc-4135-8068-631d56a90c46",
+      id: "inv_c18daeed-4ffc-4135-8068-631d56a90c46",
       plan: "Enterprise",
       status: "Overdue",
       amount: 557,
@@ -89,7 +89,7 @@ export default async function BillingPage() {
       pdfUrl: "/pdf/invoice7.pdf",
     },
     {
-      id: "156852b0-3852-47bc-9fc5-6c6f2cd15627",
+      id: "inv_156852b0-3852-47bc-9fc5-6c6f2cd15627",
       plan: "Standard",
       status: "Paid",
       amount: 306,
@@ -98,7 +98,7 @@ export default async function BillingPage() {
       pdfUrl: "/pdf/invoice8.pdf",
     },
     {
-      id: "48117aa8-6652-453c-aa31-60cb92988ec1",
+      id: "inv_48117aa8-6652-453c-aa31-60cb92988ec1",
       plan: "Enterprise",
       status: "Overdue",
       amount: 494,
@@ -107,7 +107,7 @@ export default async function BillingPage() {
       pdfUrl: "/pdf/invoice9.pdf",
     },
     {
-      id: "5149d95e-2c39-407b-8c83-80341da4cd93",
+      id: "inv_5149d95e-2c39-407b-8c83-80341da4cd93",
       plan: "Premium",
       status: "Cancelled",
       amount: 331,
@@ -116,7 +116,7 @@ export default async function BillingPage() {
       pdfUrl: "/pdf/invoice10.pdf",
     },
     {
-      id: "d2fc4d70-c02e-4d88-afd3-0390cae56ce6",
+      id: "inv_d2fc4d70-c02e-4d88-afd3-0390cae56ce6",
       plan: "Basic",
       status: "Paid",
       amount: 216,
@@ -125,7 +125,7 @@ export default async function BillingPage() {
       pdfUrl: "/pdf/invoice11.pdf",
     },
     {
-      id: "2022ed62-5060-4011-a6d0-3fa5d606b9db",
+      id: "inv_2022ed62-5060-4011-a6d0-3fa5d606b9db",
       plan: "Premium",
       status: "Pending",
       amount: 412,
@@ -134,7 +134,7 @@ export default async function BillingPage() {
       pdfUrl: "/pdf/invoice12.pdf",
     },
     {
-      id: "1e8e25c0-27b1-41b9-a2eb-f3fe715864ad",
+      id: "inv_1e8e25c0-27b1-41b9-a2eb-f3fe715864ad",
       plan: "Basic",
       status: "Pending",
       amount: 131,
@@ -143,7 +143,7 @@ export default async function BillingPage() {
       pdfUrl: "/pdf/invoice13.pdf",
     },
     {
-      id: "b114e56d-cb5a-4d04-a417-9fb31066e34a",
+      id: "inv_b114e56d-cb5a-4d04-a417-9fb31066e34a",
       plan: "Basic",
       status: "Paid",
       amount: 179,
@@ -152,7 +152,7 @@ export default async function BillingPage() {
       pdfUrl: "/pdf/invoice14.pdf",
     },
     {
-      id: "a0dbdc8a-f30a-4b67-acc5-2ce7a5719a5b",
+      id: "inv_a0dbdc8a-f30a-4b67-acc5-2ce7a5719a5b",
       plan: "Premium",
       status: "Overdue",
       amount: 436,
@@ -161,7 +161,7 @@ export default async function BillingPage() {
       pdfUrl: "/pdf/invoice15.pdf",
     },
     {
-      id: "f58cfab3-9c8f-4a59-9e22-199d04221457",
+      id: "inv_f58cfab3-9c8f-4a59-9e22-199d04221457",
       plan: "Premium",
       status: "Pending",
       amount: 410,
@@ -170,7 +170,7 @@ export default async function BillingPage() {
       pdfUrl: "/pdf/invoice16.pdf",
     },
     {
-      id: "249abd8b-d761-4664-ae87-b5197f4f2bae",
+      id: "inv_249abd8b-d761-4664-ae87-b5197f4f2bae",
       plan: "Premium",
       status: "Pending",
       amount: 338,
@@ -179,7 +179,7 @@ export default async function BillingPage() {
       pdfUrl: "/pdf/invoice17.pdf",
     },
     {
-      id: "c50a1a95-6043-487b-b94f-5fac4f03feed",
+      id: "inv_c50a1a95-6043-487b-b94f-5fac4f03feed",
       plan: "Standard",
       status: "Cancelled",
       amount: 261,
@@ -188,7 +188,7 @@ export default async function BillingPage() {
       pdfUrl: "/pdf/invoice18.pdf",
     },
     {
-      id: "cbdbb4f0-3652-465c-a0a7-c24c4cf4106a",
+      id: "inv_cbdbb4f0-3652-465c-a0a7-c24c4cf4106a",
       plan: "Premium",
       status: "Overdue",
       amount: 376,
@@ -197,7 +197,7 @@ export default async function BillingPage() {
       pdfUrl: "/pdf/invoice19.pdf",
     },
     {
-      id: "9b52cadc-90c6-4901-befc-eca72bc9cf53",
+      id: "inv_9b52cadc-90c6-4901-befc-eca72bc9cf53",
       plan: "Standard",
       status: "Overdue",
       amount: 228,
@@ -206,7 +206,7 @@ export default async function BillingPage() {
       pdfUrl: "/pdf/invoice20.pdf",
     },
     {
-      id: "b2fb6c14-735d-4985-a7f6-88481ec52df6",
+      id: "inv_b2fb6c14-735d-4985-a7f6-88481ec52df6",
       plan: "Premium",
       status: "Pending",
       amount: 336,
@@ -215,7 +215,7 @@ export default async function BillingPage() {
       pdfUrl: "/pdf/invoice21.pdf",
     },
     {
-      id: "423ad78e-789a-478e-b6d0-3eff9fb913d0",
+      id: "inv_423ad78e-789a-478e-b6d0-3eff9fb913d0",
       plan: "Premium",
       status: "Cancelled",
       amount: 374,
@@ -224,7 +224,7 @@ export default async function BillingPage() {
       pdfUrl: "/pdf/invoice22.pdf",
     },
     {
-      id: "2863801e-d3b6-41e8-8193-396b8143a932",
+      id: "inv_2863801e-d3b6-41e8-8193-396b8143a932",
       plan: "Enterprise",
       status: "Overdue",
       amount: 506,
@@ -233,7 +233,7 @@ export default async function BillingPage() {
       pdfUrl: "/pdf/invoice23.pdf",
     },
     {
-      id: "570c47f3-a663-4791-9150-c75aeb04ecf5",
+      id: "inv_570c47f3-a663-4791-9150-c75aeb04ecf5",
       plan: "Standard",
       status: "Cancelled",
       amount: 287,
@@ -242,7 +242,7 @@ export default async function BillingPage() {
       pdfUrl: "/pdf/invoice24.pdf",
     },
     {
-      id: "e01a48be-5f72-48a1-8b83-ec371b883c52",
+      id: "inv_e01a48be-5f72-48a1-8b83-ec371b883c52",
       plan: "Enterprise",
       status: "Pending",
       amount: 562,
@@ -251,7 +251,7 @@ export default async function BillingPage() {
       pdfUrl: "/pdf/invoice25.pdf",
     },
     {
-      id: "f19771be-9592-400e-8c3a-372d67c4ea2d",
+      id: "inv_f19771be-9592-400e-8c3a-372d67c4ea2d",
       plan: "Enterprise",
       status: "Paid",
       amount: 493,
@@ -260,7 +260,7 @@ export default async function BillingPage() {
       pdfUrl: "/pdf/invoice26.pdf",
     },
     {
-      id: "eb40abdd-99f4-416e-ab00-a2df57671a42",
+      id: "inv_eb40abdd-99f4-416e-ab00-a2df57671a42",
       plan: "Standard",
       status: "Cancelled",
       amount: 260,
@@ -269,7 +269,7 @@ export default async function BillingPage() {
       pdfUrl: "/pdf/invoice27.pdf",
     },
     {
-      id: "f86c3367-1d8f-4a16-8714-6ce9cf2e751c",
+      id: "inv_f86c3367-1d8f-4a16-8714-6ce9cf2e751c",
       plan: "Basic",
       status: "Cancelled",
       amount: 218,
@@ -278,7 +278,7 @@ export default async function BillingPage() {
       pdfUrl: "/pdf/invoice28.pdf",
     },
     {
-      id: "f3ee25d5-3827-4f1c-8426-db27fafbe750",
+      id: "inv_f3ee25d5-3827-4f1c-8426-db27fafbe750",
       plan: "Enterprise",
       status: "Paid",
       amount: 534,
@@ -287,7 +287,7 @@ export default async function BillingPage() {
       pdfUrl: "/pdf/invoice29.pdf",
     },
     {
-      id: "65f4ad5d-dcf3-4a27-8f8f-b68d23280a48",
+      id: "inv_65f4ad5d-dcf3-4a27-8f8f-b68d23280a48",
       plan: "Basic",
       status: "Overdue",
       amount: 188,
@@ -356,7 +356,7 @@ export default async function BillingPage() {
             </ItemMedia>
             <ItemContent>
               <ItemTitle>
-                {invoice.id} <CopyButton value={invoice.id} />
+                {invoice.id.slice(0, 8)}... <CopyButton value={invoice.id} />
               </ItemTitle>
               <ItemDescription>{invoice.status}</ItemDescription>
               <ItemDescription>${invoice.amount}</ItemDescription>
