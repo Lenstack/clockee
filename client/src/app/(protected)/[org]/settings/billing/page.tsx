@@ -1,3 +1,4 @@
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -6,7 +7,7 @@ import {
   CardDescription,
   CardContent,
 } from "@/components/ui/card";
-import { Plus } from "lucide-react";
+import { BadgeCheck, Plus } from "lucide-react";
 
 export default function BillingPage() {
   return (
@@ -20,22 +21,32 @@ export default function BillingPage() {
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
         <Card className="shadow-none">
           <CardHeader>
-            <CardTitle className="text-sm">Current Plan</CardTitle>
-            <CardDescription className="font-semibold">Free</CardDescription>
+            <CardTitle className="text-sm">Plan Limits</CardTitle>
+            <CardDescription className="text-xl font-semibold">
+              1000
+            </CardDescription>
           </CardHeader>
         </Card>
         <Card className="shadow-none">
           <CardHeader>
-            <CardTitle className="text-sm">Payment Methods</CardTitle>
-            <CardDescription className="font-semibold">Card</CardDescription>
+            <CardTitle className="text-sm">Credit Limits</CardTitle>
+            <CardDescription className="text-xl font-semibold">
+              $1000
+            </CardDescription>
           </CardHeader>
         </Card>
         <Card className="shadow-none">
           <CardHeader>
             <CardTitle className="text-sm">Stripe Status</CardTitle>
-            <CardDescription className="font-semibold">
-              Connected
-            </CardDescription>
+            <div className="pt-1">
+              <Badge
+                variant="secondary"
+                className="bg-green-50 text-green-700 dark:bg-green-950 dark:text-green-300"
+              >
+                <BadgeCheck data-icon="inline-start" />
+                Connected
+              </Badge>
+            </div>
           </CardHeader>
         </Card>
       </div>
