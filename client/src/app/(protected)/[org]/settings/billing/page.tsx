@@ -19,7 +19,14 @@ import {
 } from "@/components/ui/item";
 import { PLANS } from "@/constants/plans";
 import { createServerApi } from "@/lib/wrapper";
-import { BadgeCheck, Download, InboxIcon, Plus, Scroll } from "lucide-react";
+import {
+  BadgeCheck,
+  Download,
+  InboxIcon,
+  Plus,
+  Scroll,
+  View,
+} from "lucide-react";
 
 export default async function BillingPage() {
   const api = await createServerApi("private");
@@ -348,7 +355,7 @@ export default async function BillingPage() {
           </CardHeader>
         </Card>
       </div>
-      <div className="space-y-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
         {invoices.map((invoice, key) => (
           <Item variant="outline" key={key} className="bg-card">
             <ItemMedia variant="icon">
@@ -356,14 +363,15 @@ export default async function BillingPage() {
             </ItemMedia>
             <ItemContent>
               <ItemTitle>
-                {invoice.plan} <CopyButton value={invoice.id} />
+                {invoice.id} <CopyButton value={invoice.id} />
               </ItemTitle>
-              <ItemDescription>{invoice.date}</ItemDescription>
+              <ItemDescription>{invoice.status}</ItemDescription>
               <ItemDescription>${invoice.amount}</ItemDescription>
+              <ItemDescription>{invoice.date}</ItemDescription>
             </ItemContent>
             <ItemActions>
               <Button variant="outline" size="icon-xs">
-                <Download className="w-4 h-4" />
+                <View className="w-4 h-4" />
               </Button>
             </ItemActions>
           </Item>
