@@ -53,4 +53,22 @@ export const PLANS: TPlan[] = [
       tasks: 5,
     },
   },
+  {
+    id: "enterprise",
+    name: "Enterprise",
+    price: 20,
+    features: [
+      "Unlimited users",
+      "Unlimited projects",
+      "Unlimited tasks",
+      "Priority support",
+      "Custom branding",
+    ],
+    seats: 10,
+    limits: {
+      users: 10,
+      projects: 10,
+      tasks: 10,
+    },
+  },
 ];

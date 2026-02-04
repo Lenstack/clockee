@@ -19,7 +19,7 @@ export default function BillingPage() {
           Manage Billing
         </Button>
       </div>
-      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
         {PLANS.map((plan) => (
           <Card key={plan.id} className="shadow-none">
             <CardHeader>
