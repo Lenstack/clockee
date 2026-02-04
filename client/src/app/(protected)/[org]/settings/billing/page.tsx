@@ -19,14 +19,7 @@ import {
 } from "@/components/ui/item";
 import { PLANS } from "@/constants/plans";
 import { createServerApi } from "@/lib/wrapper";
-import {
-  BadgeCheck,
-  Download,
-  InboxIcon,
-  Plus,
-  Scroll,
-  View,
-} from "lucide-react";
+import { BadgeCheck, Download, Plus, Scroll } from "lucide-react";
 
 export default async function BillingPage() {
   const api = await createServerApi("private");
@@ -370,8 +363,8 @@ export default async function BillingPage() {
               <ItemDescription>{invoice.date}</ItemDescription>
             </ItemContent>
             <ItemActions>
-              <Button variant="outline" size="icon-xs">
-                <View className="w-4 h-4" />
+              <Button variant="outline" size="icon">
+                <Download className="w-4 h-4" />
               </Button>
             </ItemActions>
           </Item>
