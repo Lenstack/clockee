@@ -8,12 +8,37 @@ import {
   CardContent,
   CardFooter,
 } from "@/components/ui/card";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { PLANS } from "@/constants/plans";
 import { createServerApi } from "@/lib/wrapper";
 import { BadgeCheck, Plus } from "lucide-react";
 
 export default async function BillingPage() {
   const api = await createServerApi("private");
+
+  const invoices = [
+    {
+      id: "1",
+      status: "Paid",
+      amount: 100,
+      date: "2023-01-01",
+      pdfUrl: "/path/to/pdf",
+    },
+    {
+      id: "2",
+      status: "Pending",
+      amount: 200,
+      date: "2023-02-01",
+      pdfUrl: "/path/to/pdf",
+    },
+  ];
 
   return (
     <div className="p-4 space-y-4">
@@ -56,10 +81,24 @@ export default async function BillingPage() {
           <CardHeader>
             <CardTitle className="text-sm">Billing History</CardTitle>
             <CardDescription className="font-semibold">
-              No billing history available
+              {invoices && invoices.length > 0
+                ? "Available"
+                : "No billing history available"}
             </CardDescription>
           </CardHeader>
         </Card>
+      </div>
+      <div className="space-y-4">
+        {invoices.map((invoice, index) => (
+          <Card key={index} className="shadow-none">
+            <CardHeader className="flex">
+              <CardTitle className="text-sm">Invoice #{invoice.id}</CardTitle>
+              <CardDescription className="font-semibold">
+                {invoice.amount}
+              </CardDescription>
+            </CardHeader>
+          </Card>
+        ))}
       </div>
     </div>
   );
