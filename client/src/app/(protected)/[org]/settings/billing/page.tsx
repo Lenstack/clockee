@@ -38,15 +38,13 @@ export default function BillingPage() {
         <Card className="shadow-none">
           <CardHeader>
             <CardTitle className="text-sm">Stripe Status</CardTitle>
-            <div className="pt-1">
-              <Badge
-                variant="secondary"
-                className="bg-green-50 text-green-700 dark:bg-green-950 dark:text-green-300"
-              >
-                <BadgeCheck data-icon="inline-start" />
-                Connected
-              </Badge>
-            </div>
+            <Badge
+              variant="secondary"
+              className="bg-green-50 text-green-700 dark:bg-green-950 dark:text-green-300"
+            >
+              <BadgeCheck data-icon="inline-start" />
+              Connected
+            </Badge>
           </CardHeader>
         </Card>
       </div>
