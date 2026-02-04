@@ -1,3 +1,4 @@
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -9,7 +10,7 @@ import {
 } from "@/components/ui/card";
 import { PLANS } from "@/constants/plans";
 import { createServerApi } from "@/lib/wrapper";
-import { Plus } from "lucide-react";
+import { BadgeCheck, Plus } from "lucide-react";
 
 export default async function BillingPage() {
   const api = await createServerApi("private");
@@ -26,7 +27,13 @@ export default async function BillingPage() {
         {PLANS.map((plan, key) => (
           <Card key={key} className="shadow-none">
             <CardHeader>
-              <CardTitle className="text-sm">{plan.name}</CardTitle>
+              <CardTitle className="text-sm">
+                {plan.name}
+                <Badge variant="secondary" className="ml-2">
+                  <BadgeCheck data-icon="inline-start" />
+                  Active
+                </Badge>
+              </CardTitle>
               <CardDescription className="font-semibold">
                 Billed monthly
               </CardDescription>
