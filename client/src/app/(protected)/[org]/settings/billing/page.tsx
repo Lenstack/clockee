@@ -7,7 +7,7 @@ import {
   CardDescription,
   CardContent,
 } from "@/components/ui/card";
-import { BadgeCheck, CreditCard, Plus } from "lucide-react";
+import { BadgeCheck, CreditCard, Plus, Target } from "lucide-react";
 
 export default function BillingPage() {
   return (
@@ -29,7 +29,7 @@ export default function BillingPage() {
               variant="secondary"
               className="bg-sky-50 text-sky-700 dark:bg-sky-950 dark:text-sky-300"
             >
-              <BadgeCheck data-icon="inline-start" />
+              <Target data-icon="inline-start" />
               Pro
             </Badge>
           </CardHeader>
