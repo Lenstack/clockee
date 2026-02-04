@@ -1,10 +1,20 @@
+import { Button } from "@/components/ui/button";
 import {
   Card,
   CardHeader,
   CardTitle,
   CardDescription,
 } from "@/components/ui/card";
+import {
+  Item,
+  ItemActions,
+  ItemContent,
+  ItemDescription,
+  ItemMedia,
+  ItemTitle,
+} from "@/components/ui/item";
 import { Switch } from "@/components/ui/switch";
+import { Cookie, LogOut } from "lucide-react";
 
 export default function AccountSecurityPage() {
   const securitySettings = [
@@ -33,6 +43,16 @@ export default function AccountSecurityPage() {
       name: "Password Strength Enforcement",
       description: "Require strong passwords with regular updates.",
       isActive: true,
+    },
+  ];
+
+  const sessionHistory = [
+    {
+      id: "14662add-3bf8-49b8-a082-c957ee6679be",
+      userAgent: "Chrome 91.0.4472.124",
+      ip: "192.168.1.1",
+      createdAt: new Date("2023-01-01T12:00:00Z"),
+      lastActivityAt: new Date("2023-01-01T12:00:00Z"),
     },
   ];
 
@@ -83,6 +103,32 @@ export default function AccountSecurityPage() {
               <Switch checked={setting.isActive} />
             </CardHeader>
           </Card>
+        ))}
+      </div>
+      <div>
+        <Card className="shadow-none">
+          <CardHeader>
+            <CardTitle className="text-sm">Session History</CardTitle>
+            <CardDescription className="text-sm">Last 30 days</CardDescription>
+          </CardHeader>
+        </Card>
+      </div>
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-2">
+        {sessionHistory.map((session, key) => (
+          <Item variant="outline" key={key} className="bg-card">
+            <ItemMedia variant="icon">
+              <Cookie className="w-4 h-4" />
+            </ItemMedia>
+            <ItemContent>
+              <ItemTitle>{session.userAgent}</ItemTitle>
+              <ItemDescription>{session.ip}</ItemDescription>
+            </ItemContent>
+            <ItemActions>
+              <Button variant="outline" size="icon-sm">
+                <LogOut className="w-4 h-4" />
+              </Button>
+            </ItemActions>
+          </Item>
         ))}
       </div>
     </div>
