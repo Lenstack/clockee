@@ -339,16 +339,21 @@ export default async function BillingPage() {
       <div>
         <Card className="shadow-none">
           <CardHeader>
-            <CardTitle className="text-sm">Billing History</CardTitle>
-            <Badge
-              variant="secondary"
-              className="bg-purple-50 text-purple-700 dark:bg-purple-950 dark:text-purple-300"
-            >
-              <BadgeCheck data-icon="inline-start" />
-              {invoices && invoices.length > 0
-                ? "Available"
-                : "No billing history available"}
-            </Badge>
+            <CardTitle className="text-sm">
+              Billing History
+              <Badge
+                variant="secondary"
+                className="ml-2 bg-purple-50 text-purple-700 dark:bg-purple-950 dark:text-purple-300"
+              >
+                <BadgeCheck data-icon="inline-start" />
+                {invoices && invoices.length > 0
+                  ? "Available"
+                  : "No billing history available"}
+              </Badge>
+            </CardTitle>
+            <CardDescription className="font-semibold">
+              This is the billing history of your organization.
+            </CardDescription>
           </CardHeader>
         </Card>
       </div>
