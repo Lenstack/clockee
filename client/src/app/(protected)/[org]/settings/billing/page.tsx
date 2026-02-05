@@ -365,7 +365,7 @@ export default async function BillingPage() {
             </ItemMedia>
             <ItemContent>
               <ItemTitle>
-                {invoice.id.slice(0, 8)}... <CopyButton value={invoice.id} />
+                {invoice.id.slice(0, 16)}... <CopyButton value={invoice.id} />
               </ItemTitle>
               <ItemDescription>{invoice.status}</ItemDescription>
               <ItemDescription>${invoice.amount}</ItemDescription>
