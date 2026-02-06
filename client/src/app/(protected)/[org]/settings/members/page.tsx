@@ -26,6 +26,7 @@ import {
   User,
   Trash,
   EllipsisVertical,
+  BadgeCheck,
 } from "lucide-react";
 import {
   Item,
@@ -34,6 +35,7 @@ import {
   ItemDescription,
   ItemActions,
 } from "@/components/ui/item";
+import { Badge } from "@/components/ui/badge";
 
 export default function MembersPage() {
   const members = [
@@ -172,6 +174,25 @@ export default function MembersPage() {
         </Card>
       </div>
       <div className="flex flex-col gap-4">
+        <div>
+          <Card className="shadow-none">
+            <CardHeader>
+              <CardTitle className="text-sm">
+                Invitations
+                <Badge
+                  variant="secondary"
+                  className="ml-2 bg-orange-50 text-orange-700 dark:bg-orange-950 dark:text-orange-300"
+                >
+                  <BadgeCheck data-icon="inline-start" />
+                  {invitations.length} Pending Invitations
+                </Badge>
+              </CardTitle>
+              <CardDescription className="font-semibold">
+                Manage pending invitations to join your organization.
+              </CardDescription>
+            </CardHeader>
+          </Card>
+        </div>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-2">
           {invitations.map((invitation, key) => (
             <Item variant="outline" key={key} className="bg-card">
@@ -186,6 +207,25 @@ export default function MembersPage() {
               </ItemActions>
             </Item>
           ))}
+        </div>
+        <div>
+          <Card className="shadow-none">
+            <CardHeader>
+              <CardTitle className="text-sm">
+                Members of your organization
+                <Badge
+                  variant="secondary"
+                  className="ml-2 bg-purple-50 text-purple-700 dark:bg-purple-950 dark:text-purple-300"
+                >
+                  <BadgeCheck data-icon="inline-start" />
+                  {members.length} members
+                </Badge>
+              </CardTitle>
+              <CardDescription className="font-semibold">
+                Here you can manage the members of your organization.
+              </CardDescription>
+            </CardHeader>
+          </Card>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-2">
           {members.map((member, key) => (
