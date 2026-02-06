@@ -19,7 +19,14 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
-import { Search, Plus, ArrowUpRight, User } from "lucide-react";
+import {
+  Search,
+  Plus,
+  ArrowUpRight,
+  User,
+  Trash,
+  EllipsisVertical,
+} from "lucide-react";
 import {
   Item,
   ItemContent,
@@ -144,24 +151,7 @@ export default function MembersPage() {
           </CardHeader>
         </Card>
       </div>
-      <div className="grid grid-cols-1 gap-2 md:grid-cols-4">
-        <div className="col-span-2 space-y-2">
-          {members.map((member, key) => (
-            <Item variant="outline" key={key} className="bg-card">
-              <ItemContent>
-                <ItemTitle></ItemTitle>
-                <ItemDescription></ItemDescription>
-                <ItemDescription></ItemDescription>
-                <ItemDescription></ItemDescription>
-              </ItemContent>
-              <ItemActions>
-                <Button variant="outline" size="icon-sm">
-                  <User className="w-4 h-4" />
-                </Button>
-              </ItemActions>
-            </Item>
-          ))}
-        </div>
+      <div className="">
         <div className="col-span-2 space-y-2">
           {invitations.map((invitation, key) => (
             <Item variant="outline" key={key} className="bg-card">
@@ -173,7 +163,24 @@ export default function MembersPage() {
               </ItemContent>
               <ItemActions>
                 <Button variant="outline" size="icon-sm">
-                  <ArrowUpRight className="w-4 h-4" />
+                  <Trash className="w-4 h-4" />
+                </Button>
+              </ItemActions>
+            </Item>
+          ))}
+        </div>
+        <div className="col-span-2 space-y-2">
+          {members.map((member, key) => (
+            <Item variant="outline" key={key} className="bg-card">
+              <ItemContent>
+                <ItemTitle></ItemTitle>
+                <ItemDescription></ItemDescription>
+                <ItemDescription></ItemDescription>
+                <ItemDescription></ItemDescription>
+              </ItemContent>
+              <ItemActions>
+                <Button variant="outline" size="icon-sm">
+                  <EllipsisVertical className="w-4 h-4" />
                 </Button>
               </ItemActions>
             </Item>
