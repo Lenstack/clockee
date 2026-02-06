@@ -151,7 +151,7 @@ export default function MembersPage() {
           </CardHeader>
         </Card>
       </div>
-      <div className="">
+      <div className="flex flex-col gap-4">
         <div className="col-span-2 space-y-2">
           {invitations.map((invitation, key) => (
             <Item variant="outline" key={key} className="bg-card">
