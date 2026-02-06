@@ -178,13 +178,13 @@ export default function MembersPage() {
           <Card className="shadow-none">
             <CardHeader>
               <CardTitle className="text-sm">
-                Invitations
+                Pending Invitations
                 <Badge
                   variant="secondary"
                   className="ml-2 bg-orange-50 text-orange-700 dark:bg-orange-950 dark:text-orange-300"
                 >
                   <BadgeCheck data-icon="inline-start" />
-                  {invitations.length} Pending Invitations
+                  {invitations.length} Invitations
                 </Badge>
               </CardTitle>
               <CardDescription className="font-semibold">
@@ -212,10 +212,10 @@ export default function MembersPage() {
           <Card className="shadow-none">
             <CardHeader>
               <CardTitle className="text-sm">
-                Members of your organization
+                Organization Members
                 <Badge
                   variant="secondary"
-                  className="ml-2 bg-purple-50 text-purple-700 dark:bg-purple-950 dark:text-purple-300"
+                  className="ml-2 bg-sky-50 text-sky-700 dark:bg-sky-950 dark:text-sky-300"
                 >
                   <BadgeCheck data-icon="inline-start" />
                   {members.length} members
