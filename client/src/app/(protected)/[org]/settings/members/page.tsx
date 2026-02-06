@@ -84,7 +84,27 @@ export default function MembersPage() {
     {
       id: "6",
       email: "john.smith@example.com",
-      status: "accepted",
+      status: "pending",
+    },
+    {
+      id: "7",
+      email: "jane.doe@example.com",
+      status: "pending",
+    },
+    {
+      id: "8",
+      email: "john.smith@example.com",
+      status: "pending",
+    },
+    {
+      id: "9",
+      email: "jane.doe@example.com",
+      status: "pending",
+    },
+    {
+      id: "10",
+      email: "john.smith@example.com",
+      status: "pending",
     },
   ];
 
