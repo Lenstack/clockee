@@ -27,6 +27,7 @@ import {
   Trash,
   EllipsisVertical,
   BadgeCheck,
+  Send,
 } from "lucide-react";
 import {
   Item,
@@ -81,31 +82,37 @@ export default function MembersPage() {
     {
       id: "5",
       email: "jane.doe@example.com",
+      roles: ["admin"],
       status: "pending",
     },
     {
       id: "6",
       email: "john.smith@example.com",
+      roles: ["member"],
       status: "pending",
     },
     {
       id: "7",
       email: "jane.doe@example.com",
+      roles: ["member"],
       status: "pending",
     },
     {
       id: "8",
       email: "john.smith@example.com",
+      roles: ["member"],
       status: "pending",
     },
     {
       id: "9",
       email: "jane.doe@example.com",
+      roles: ["member"],
       status: "pending",
     },
     {
       id: "10",
       email: "john.smith@example.com",
+      roles: ["member"],
       status: "pending",
     },
   ];
@@ -198,9 +205,13 @@ export default function MembersPage() {
             <Item variant="outline" key={key} className="bg-card">
               <ItemContent>
                 <ItemTitle>{invitation.email}</ItemTitle>
+                <ItemDescription>{invitation.roles.join(", ")}</ItemDescription>
                 <ItemDescription>{invitation.status}</ItemDescription>
               </ItemContent>
               <ItemActions>
+                <Button variant="outline" size="icon-sm">
+                  <Send className="w-4 h-4" />
+                </Button>
                 <Button variant="outline" size="icon-sm">
                   <Trash className="w-4 h-4" />
                 </Button>
