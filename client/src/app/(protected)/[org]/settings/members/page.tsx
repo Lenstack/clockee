@@ -152,14 +152,12 @@ export default function MembersPage() {
         </Card>
       </div>
       <div className="flex flex-col gap-4">
-        <div className="col-span-2 space-y-2">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-2">
           {invitations.map((invitation, key) => (
             <Item variant="outline" key={key} className="bg-card">
               <ItemContent>
-                <ItemTitle></ItemTitle>
-                <ItemDescription></ItemDescription>
-                <ItemDescription></ItemDescription>
-                <ItemDescription></ItemDescription>
+                <ItemTitle>{invitation.email}</ItemTitle>
+                <ItemDescription>{invitation.status}</ItemDescription>
               </ItemContent>
               <ItemActions>
                 <Button variant="outline" size="icon-sm">
@@ -169,14 +167,14 @@ export default function MembersPage() {
             </Item>
           ))}
         </div>
-        <div className="col-span-2 space-y-2">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-2">
           {members.map((member, key) => (
             <Item variant="outline" key={key} className="bg-card">
               <ItemContent>
-                <ItemTitle></ItemTitle>
-                <ItemDescription></ItemDescription>
-                <ItemDescription></ItemDescription>
-                <ItemDescription></ItemDescription>
+                <ItemTitle>{member.name}</ItemTitle>
+                <ItemDescription>{member.email}</ItemDescription>
+                <ItemDescription>{member.roles.join(", ")}</ItemDescription>
+                <ItemDescription>{member.joinedAt}</ItemDescription>
               </ItemContent>
               <ItemActions>
                 <Button variant="outline" size="icon-sm">
