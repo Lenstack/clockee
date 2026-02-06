@@ -222,7 +222,7 @@ export default function MembersPage() {
                 </Badge>
               </CardTitle>
               <CardDescription className="font-semibold">
-                Here you can manage the members of your organization.
+                Manage the members of your organization.
               </CardDescription>
             </CardHeader>
           </Card>
