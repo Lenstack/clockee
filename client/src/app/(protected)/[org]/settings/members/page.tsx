@@ -5,7 +5,6 @@ import {
   CardHeader,
   CardTitle,
   CardDescription,
-  CardFooter,
 } from "@/components/ui/card";
 import {
   InputGroup,
@@ -20,8 +19,14 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
-import { Search, Plus, MoreHorizontal } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { Search, Plus, ArrowUpRight, User } from "lucide-react";
+import {
+  Item,
+  ItemContent,
+  ItemTitle,
+  ItemDescription,
+  ItemActions,
+} from "@/components/ui/item";
 
 export default function MembersPage() {
   const members = [
@@ -62,6 +67,20 @@ export default function MembersPage() {
       lastActiveAt: "2024-02-02",
     },
   ];
+
+  const invitations = [
+    {
+      id: "5",
+      email: "jane.doe@example.com",
+      status: "pending",
+    },
+    {
+      id: "6",
+      email: "john.smith@example.com",
+      status: "accepted",
+    },
+  ];
+
   return (
     <div className="p-4 space-y-4">
       <div className="flex justify-between items-center gap-4">
@@ -126,43 +145,40 @@ export default function MembersPage() {
         </Card>
       </div>
       <div className="grid grid-cols-1 gap-2 md:grid-cols-4">
-        {members.map((member) => (
-          <Card key={member.id} className="shadow-none">
-            <CardHeader className="flex flex-row items-start justify-between space-y-0">
-              <div className="space-y-1">
-                <CardTitle className="text-base">{member.name}</CardTitle>
-                <CardDescription>{member.email}</CardDescription>
-              </div>
-            </CardHeader>
-            <CardFooter className="flex justify-between border-t">
-              <div className="flex items-center gap-2">
-                {member.roles.slice(0, 2).map((role) => (
-                  <Badge key={role} variant="outline" className="capitalize">
-                    {role}
-                  </Badge>
-                ))}
-                {member.roles.length > 2 && (
-                  <Badge variant="outline" className="capitalize">
-                    +{member.roles.length - 2} more
-                  </Badge>
-                )}
-              </div>
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="secondary" size="icon">
-                    <MoreHorizontal className="h-4 w-4" />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
-                  <DropdownMenuItem>Edit</DropdownMenuItem>
-                  <DropdownMenuItem variant="destructive">
-                    Remove
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </CardFooter>
-          </Card>
-        ))}
+        <div className="col-span-2 space-y-2">
+          {members.map((member, key) => (
+            <Item variant="outline" key={key} className="bg-card">
+              <ItemContent>
+                <ItemTitle></ItemTitle>
+                <ItemDescription></ItemDescription>
+                <ItemDescription></ItemDescription>
+                <ItemDescription></ItemDescription>
+              </ItemContent>
+              <ItemActions>
+                <Button variant="outline" size="icon-sm">
+                  <User className="w-4 h-4" />
+                </Button>
+              </ItemActions>
+            </Item>
+          ))}
+        </div>
+        <div className="col-span-2 space-y-2">
+          {invitations.map((invitation, key) => (
+            <Item variant="outline" key={key} className="bg-card">
+              <ItemContent>
+                <ItemTitle></ItemTitle>
+                <ItemDescription></ItemDescription>
+                <ItemDescription></ItemDescription>
+                <ItemDescription></ItemDescription>
+              </ItemContent>
+              <ItemActions>
+                <Button variant="outline" size="icon-sm">
+                  <ArrowUpRight className="w-4 h-4" />
+                </Button>
+              </ItemActions>
+            </Item>
+          ))}
+        </div>
       </div>
     </div>
   );
