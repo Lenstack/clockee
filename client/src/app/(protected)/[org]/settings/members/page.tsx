@@ -38,6 +38,7 @@ import {
 } from "@/components/ui/item";
 import { Badge } from "@/components/ui/badge";
 import { createServerApi } from "@/lib/wrapper";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 export default async function MembersPage({
   params,
@@ -117,8 +118,13 @@ export default async function MembersPage({
           </CardHeader>
         </Card>
       </div>
-      <div className="flex flex-col gap-4">
-        <div>
+
+      <Tabs defaultValue="members">
+        <TabsList>
+          <TabsTrigger value="invitations">Invitations</TabsTrigger>
+          <TabsTrigger value="members">Members</TabsTrigger>
+        </TabsList>
+        <TabsContent value="invitations" className="flex flex-col gap-4">
           <Card className="shadow-none">
             <CardHeader>
               <CardTitle className="text-sm">
@@ -136,63 +142,66 @@ export default async function MembersPage({
               </CardDescription>
             </CardHeader>
           </Card>
-        </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-2">
-          {invitationsResponse.invitations.map((invitation, key) => (
-            <Item variant="outline" key={key} className="bg-card">
-              <ItemContent>
-                <ItemTitle>{invitation.Email}</ItemTitle>
-                <ItemDescription>{invitation.Role}</ItemDescription>
-                <ItemDescription>{invitation.Status}</ItemDescription>
-              </ItemContent>
-              <ItemActions>
-                <Button variant="outline" size="icon-sm">
-                  <Send className="w-4 h-4" />
-                </Button>
-                <Button variant="outline" size="icon-sm">
-                  <Trash className="w-4 h-4" />
-                </Button>
-              </ItemActions>
-            </Item>
-          ))}
-        </div>
-        <div>
-          <Card className="shadow-none">
-            <CardHeader>
-              <CardTitle className="text-sm">
-                Organization Members
-                <Badge
-                  variant="secondary"
-                  className="ml-2 bg-sky-50 text-sky-700 dark:bg-sky-950 dark:text-sky-300"
-                >
-                  <BadgeCheck data-icon="inline-start" />
-                  {membersResponse.members.length} members
-                </Badge>
-              </CardTitle>
-              <CardDescription className="font-semibold">
-                Manage the members of your organization.
-              </CardDescription>
-            </CardHeader>
-          </Card>
-        </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-2">
-          {membersResponse.members.map((member, key) => (
-            <Item variant="outline" key={key} className="bg-card">
-              <ItemContent>
-                <ItemTitle>{member.UserId}</ItemTitle>
 
-                <ItemDescription>{member.Role}</ItemDescription>
-                <ItemDescription>{member.CreatedAt}</ItemDescription>
-              </ItemContent>
-              <ItemActions>
-                <Button variant="outline" size="icon-sm">
-                  <EllipsisVertical className="w-4 h-4" />
-                </Button>
-              </ItemActions>
-            </Item>
-          ))}
-        </div>
-      </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-2">
+            {invitationsResponse.invitations.map((invitation, key) => (
+              <Item variant="outline" key={key} className="bg-card">
+                <ItemContent>
+                  <ItemTitle>{invitation.Email}</ItemTitle>
+                  <ItemDescription>{invitation.Role}</ItemDescription>
+                  <ItemDescription>{invitation.Status}</ItemDescription>
+                </ItemContent>
+                <ItemActions>
+                  <Button variant="outline" size="icon-sm">
+                    <Send className="w-4 h-4" />
+                  </Button>
+                  <Button variant="outline" size="icon-sm">
+                    <Trash className="w-4 h-4" />
+                  </Button>
+                </ItemActions>
+              </Item>
+            ))}
+          </div>
+        </TabsContent>
+        <TabsContent value="members" className="flex flex-col gap-4">
+          <div>
+            <Card className="shadow-none">
+              <CardHeader>
+                <CardTitle className="text-sm">
+                  Organization Members
+                  <Badge
+                    variant="secondary"
+                    className="ml-2 bg-sky-50 text-sky-700 dark:bg-sky-950 dark:text-sky-300"
+                  >
+                    <BadgeCheck data-icon="inline-start" />
+                    {membersResponse.members.length} members
+                  </Badge>
+                </CardTitle>
+                <CardDescription className="font-semibold">
+                  Manage the members of your organization.
+                </CardDescription>
+              </CardHeader>
+            </Card>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-2">
+            {membersResponse.members.map((member, key) => (
+              <Item variant="outline" key={key} className="bg-card">
+                <ItemContent>
+                  <ItemTitle>{member.UserId}</ItemTitle>
+
+                  <ItemDescription>{member.Role}</ItemDescription>
+                  <ItemDescription>{member.CreatedAt}</ItemDescription>
+                </ItemContent>
+                <ItemActions>
+                  <Button variant="outline" size="icon-sm">
+                    <EllipsisVertical className="w-4 h-4" />
+                  </Button>
+                </ItemActions>
+              </Item>
+            ))}
+          </div>
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }
