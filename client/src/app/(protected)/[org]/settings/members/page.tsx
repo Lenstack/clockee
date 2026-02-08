@@ -28,6 +28,7 @@ import {
   EllipsisVertical,
   BadgeCheck,
   Send,
+  X,
 } from "lucide-react";
 import {
   Item,
@@ -153,7 +154,7 @@ export default async function MembersPage({
                     <Send className="w-4 h-4" />
                   </Button>
                   <Button variant="outline" size="icon-sm">
-                    <Trash className="w-4 h-4" />
+                    <X className="w-4 h-4" />
                   </Button>
                 </ItemActions>
               </Item>
