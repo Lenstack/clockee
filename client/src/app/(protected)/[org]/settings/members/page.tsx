@@ -92,7 +92,15 @@ export default async function MembersPage({
         </Card>
         <Card className="shadow-none">
           <CardHeader>
-            <CardTitle className="text-sm">Active</CardTitle>
+            <CardTitle className="text-sm">Total Invitations</CardTitle>
+            <CardDescription className="text-2xl font-semibold">
+              {invitationsResponse.invitations.length}
+            </CardDescription>
+          </CardHeader>
+        </Card>
+        <Card className="shadow-none">
+          <CardHeader>
+            <CardTitle className="text-sm">Active Members</CardTitle>
             <CardDescription className="text-2xl font-semibold">
               {membersResponse.members.filter((m) => m.Id).length}
             </CardDescription>
@@ -100,20 +108,9 @@ export default async function MembersPage({
         </Card>
         <Card className="shadow-none">
           <CardHeader>
-            <CardTitle className="text-sm">Inactive</CardTitle>
+            <CardTitle className="text-sm">Inactive Members</CardTitle>
             <CardDescription className="text-2xl font-semibold">
               {membersResponse.members.filter((m) => !m.Id).length}
-            </CardDescription>
-          </CardHeader>
-        </Card>
-        <Card className="shadow-none">
-          <CardHeader>
-            <CardTitle className="text-sm">Admins</CardTitle>
-            <CardDescription className="text-2xl font-semibold">
-              {
-                membersResponse.members.filter((m) => m.Role.includes("admin"))
-                  .length
-              }
             </CardDescription>
           </CardHeader>
         </Card>
