@@ -178,7 +178,10 @@ func SignIn(ctx context.Context, req *dto.SignInRequest) (*dto.SignInResponse, e
         FROM users WHERE email = $1`, req.Email).Scan(&isLocked, &lockoutUntil)
 	if err == nil && isLocked {
 		record_failed_login(ctx, req.Email, net.ParseIP(ip).String(), ua, deviceFingerprint) // Record even lockout attempts
-		return nil, errors.New("too many failed attempts, please try again later")
+		return nil, &errs.Error{
+			Code:    errs.Unauthenticated,
+			Message: "too many failed attempts, please try again later",
+		}
 	}
 	// Find user by email
 	var user entities.User
