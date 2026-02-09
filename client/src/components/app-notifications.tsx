@@ -1,4 +1,4 @@
-import { entities } from "@/generated/client";
+import { type entities } from "@/generated/client";
 import { Button } from "@/components/ui/button";
 import { Bell } from "lucide-react";
 import { CustomSheet } from "@/components/custom-sheet";
@@ -10,12 +10,41 @@ import {
   EmptyTitle,
   EmptyDescription,
 } from "@/components/ui/empty";
+import { useEffect, useState } from "react";
+import { createServerApi } from "@/lib/api";
+import { Loader2 } from "lucide-react";
 
-export const AppNotifications = ({
-  notifications,
-}: {
-  notifications?: entities.Notification[];
-}) => {
+export const AppNotifications = () => {
+  const [notifications, setNotifications] = useState<entities.Notification[]>(
+    [],
+  );
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const getNotifications = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const api = await createServerApi("private");
+      const { notifications } = await api.notifications.GetNotifications({
+        category: "all",
+        priority: 5,
+        type: "all",
+        unread_only: true,
+      });
+      setNotifications(notifications || []);
+    } catch (err) {
+      setError("Failed to load notifications. Please try again.");
+      console.error(err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    getNotifications();
+  }, []);
+
   return (
     <CustomSheet
       trigger={
@@ -31,7 +60,24 @@ export const AppNotifications = ({
         </SheetClose>
       }
     >
-      {notifications && notifications.length > 0 ? (
+      {loading ? (
+        <div className="flex flex-col items-center justify-center py-8">
+          <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
+          <p className="mt-2 text-sm text-muted-foreground">
+            Loading notifications...
+          </p>
+        </div>
+      ) : error ? (
+        <Empty>
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <Bell className="w-4 h-4" />
+            </EmptyMedia>
+            <EmptyTitle>Error</EmptyTitle>
+            <EmptyDescription>{error}</EmptyDescription>
+          </EmptyHeader>
+        </Empty>
+      ) : notifications.length > 0 ? (
         <div className="space-y-4">
           {notifications.map((notification) => (
             <div
@@ -51,9 +97,9 @@ export const AppNotifications = ({
             <EmptyMedia variant="icon">
               <Bell className="w-4 h-4" />
             </EmptyMedia>
-            <EmptyTitle>Without notifications</EmptyTitle>
+            <EmptyTitle>No notifications</EmptyTitle>
             <EmptyDescription>
-              Currently, you have no notifications.
+              You currently have no unread notifications.
             </EmptyDescription>
           </EmptyHeader>
         </Empty>

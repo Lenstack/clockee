@@ -1,4 +1,3 @@
-"use client";
 import { useState } from "react";
 import { Copy, CheckCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -10,11 +9,11 @@ interface CopyButtonProps {
   disabled?: boolean;
 }
 
-export function CopyButton({
+export const CopyButton = ({
   value,
   copiedDuration = 1500,
   disabled = false,
-}: CopyButtonProps) {
+}: CopyButtonProps) => {
   const [copied, setCopied] = useState(false);
 
   const handleCopy = async () => {
@@ -46,4 +45,4 @@ export function CopyButton({
       )}
     </Button>
   );
-}
+};

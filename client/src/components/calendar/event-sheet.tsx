@@ -1,5 +1,3 @@
-"use client";
-
 import type { CalendarEvent } from "@/components/calendar/calendar";
 import {
   Sheet,

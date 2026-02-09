@@ -1,6 +1,4 @@
-"use client";
-
-import { useState } from "react";
+import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -10,24 +8,16 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { SheetClose } from "@/components/ui/sheet";
-import { Button } from "@/components/ui/button";
 import {
-  Plus,
-  User,
-  Users,
-  RefreshCw,
-  NetworkIcon,
   CalendarPlus,
   ListChecks,
+  NetworkIcon,
+  Plus,
+  RefreshCw,
+  User,
+  Users,
 } from "lucide-react";
-
-// Importa aquí tus formularios
-import { OneOnOneAppointmentForm } from "@/forms/scheduling/one-on-one";
-import { GroupAppointmentForm } from "@/forms/scheduling/group";
-import { RoundRobinAppointmentForm } from "@/forms/scheduling/round-robin";
-import { CollectiveAppointmentForm } from "@/forms/scheduling/collective";
-import { OneOffMeetingAppointmentForm } from "@/forms/scheduling/one-off-meeting";
-import { MeetingPollForm } from "@/forms/scheduling/meeting-poll";
+import { useState } from "react";
 import { CustomSheet } from "@/components/custom-sheet";
 
 type ScheduleType =
@@ -47,32 +37,32 @@ export function ScheduleDropdown() {
     "one-on-one": {
       title: "Schedule One-on-One",
       description: "Schedule a one-on-one meeting with a mentor or a mentee.",
-      form: <OneOnOneAppointmentForm />,
+      form: <div />,
     },
     group: {
       title: "Schedule Group Meeting",
       description: "Schedule a meeting with multiple participants.",
-      form: <GroupAppointmentForm />,
+      form: <div />,
     },
     "round-robin": {
       title: "Schedule Round Robin",
       description: "Distribute meetings fairly among team members.",
-      form: <RoundRobinAppointmentForm />,
+      form: <div />,
     },
     collective: {
       title: "Schedule Collective",
       description: "Coordinate availability across the entire team.",
-      form: <CollectiveAppointmentForm />,
+      form: <div />,
     },
     "one-off": {
       title: "Schedule One-off Meeting",
       description: "Create a single meeting without recurring settings.",
-      form: <OneOffMeetingAppointmentForm />,
+      form: <div />,
     },
     "meeting-poll": {
       title: "Create Meeting Poll",
       description: "Let participants vote on the best time.",
-      form: <MeetingPollForm />,
+      form: <div />,
     },
   };
 

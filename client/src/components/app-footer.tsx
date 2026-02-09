@@ -1,5 +1,5 @@
-import Link from "next/link";
 import { AppLogo } from "@/components/app-logo";
+import { Link } from "react-router";
 
 export const AppFooter = ({
   navItems,
@@ -10,7 +10,7 @@ export const AppFooter = ({
     <footer className="p-8 pt-20 bg-background/50 backdrop-blur-3xl dark:bg-transparent">
       <div className="grid gap-12 md:grid-cols-5 mx-auto max-w-7xl">
         <div className="md:col-span-2">
-          <Link href="/" aria-label="go home" className="block size-fit">
+          <Link to="/" aria-label="go home" className="block size-fit">
             <AppLogo
               src="https://html.tailus.io/blocks/customers/column.svg"
               alt="column"
@@ -25,7 +25,7 @@ export const AppFooter = ({
               {link.items.map((item, index) => (
                 <Link
                   key={index}
-                  href={item.href}
+                  to={item.href}
                   className="text-muted-foreground hover:text-primary block duration-150"
                 >
                   <span>{item.title}</span>

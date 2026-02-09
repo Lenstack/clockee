@@ -1,6 +1,6 @@
 "use client";
 import { motion, useAnimation } from "framer-motion";
-import { useRef, useEffect, useState, ReactNode } from "react";
+import { useRef, useEffect, useState, type ReactNode } from "react";
 
 interface InfiniteSliderProps {
   children: ReactNode;

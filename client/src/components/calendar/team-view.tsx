@@ -1,5 +1,3 @@
-"use client";
-
 import type { CalendarEvent } from "@/components/calendar/calendar";
 import { CurrentTimeIndicator } from "@/components/calendar/current-time-indicator";
 import { cn } from "@/lib/utils";

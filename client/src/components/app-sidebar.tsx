@@ -1,8 +1,4 @@
-"use client";
-
-import Link from "next/link";
-import { ReactNode, useState } from "react";
-import { usePathname } from "next/navigation";
+import { type ReactNode, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ToggleLeft, ToggleRight } from "lucide-react";
 
@@ -12,6 +8,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { Link, useLocation } from "react-router";
 
 interface AppSidebarProps {
   sidebarItems: { label: string; href: string; icon?: ReactNode }[];
@@ -19,11 +16,11 @@ interface AppSidebarProps {
 
 export function AppSidebar({ sidebarItems }: AppSidebarProps) {
   const [open, setOpen] = useState(false);
-  const pathname = usePathname();
+  let location = useLocation();
 
   const isLinkActive = (href: string) => {
-    if (href === "/") return pathname === href;
-    return pathname.endsWith(href);
+    if (href === "/") return location.pathname === href;
+    return location.pathname.endsWith(href);
   };
 
   return (
@@ -53,7 +50,7 @@ export function AppSidebar({ sidebarItems }: AppSidebarProps) {
               <Tooltip key={index}>
                 <TooltipTrigger asChild>
                   <Link
-                    href={item.href}
+                    to={item.href}
                     className={`
                       flex items-center rounded-lg px-3 py-2 transition-all duration-300
                       ${isActive ? "bg-secondary text-primary" : "hover:bg-secondary"}

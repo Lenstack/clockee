@@ -1,5 +1,5 @@
-"use client";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -8,11 +8,12 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { signOutAction } from "@/actions/auth-actions";
-import { ReactNode } from "react";
-import { Button } from "./ui/button";
+import { PUBLIC_ROUTES } from "@/constants/routes";
+import { createServerApi } from "@/lib/api";
+import { $auth, clearAuth } from "@/stores/auth";
 import { LogOut } from "lucide-react";
-import Link from "next/link";
+import type { ReactNode } from "react";
+import { Link, useNavigate } from "react-router";
 
 export const AppDropdown = ({
   dropdownItems = [],
@@ -21,11 +22,27 @@ export const AppDropdown = ({
   dropdownItems?: { label: string; href: string; icon?: ReactNode }[];
   user?: { name: string; email: string; image: string };
 }) => {
+  const navigate = useNavigate();
+
   const handleSignOut = async () => {
+    const api = await createServerApi("private");
+
     try {
-      await signOutAction();
+      const auth = $auth.get();
+      if (!auth) throw new Error("No auth state");
+
+      const response = await api.authentication.SignOut({
+        access_token: auth.accessToken,
+        refresh_token: auth.refreshToken,
+      });
+
+      if (response.code === 200) {
+        clearAuth();
+        navigate(PUBLIC_ROUTES.SIGN_IN);
+      }
     } catch (error) {
-      console.error("Sign out failed:", error);
+      console.error("Error signing out:", error);
+      return null;
     }
   };
   return (
@@ -47,7 +64,7 @@ export const AppDropdown = ({
           {dropdownItems?.map((item) => (
             <DropdownMenuItem key={item.href}>
               {item.icon && item.icon}
-              <Link href={item.href}>{item.label}</Link>
+              <Link to={item.href}>{item.label}</Link>
             </DropdownMenuItem>
           ))}
         </DropdownMenuGroup>
