@@ -8,14 +8,6 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import {
   InputGroup,
   InputGroupAddon,
   InputGroupInput,
@@ -28,17 +20,11 @@ import {
   ItemTitle,
 } from "@/components/ui/item";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { MemberDropdown } from "@/containers/members/member-dropdown";
 import type { entities } from "@/generated/client";
 import { createServerApi } from "@/lib/api";
-import {
-  BadgeCheck,
-  EllipsisVertical,
-  Plus,
-  Search,
-  Send,
-  X,
-} from "lucide-react";
-import { useState, useEffect } from "react";
+import { BadgeCheck, EllipsisVertical, Search, Send, X } from "lucide-react";
+import { useEffect, useState } from "react";
 
 export const MembersPage = () => {
   const [members, setMembers] = useState<entities.Member[]>([]);
@@ -70,23 +56,7 @@ export const MembersPage = () => {
           </InputGroupAddon>
         </InputGroup>
         <ButtonGroup>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="outline" className="pl-2">
-                <Plus className="w-4 h-4" />
-                Invite Member
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="[--radius:1rem]">
-              <DropdownMenuGroup>
-                <DropdownMenuItem>
-                  <Plus className="h-4 w-4" />
-                  New Invitation
-                </DropdownMenuItem>
-              </DropdownMenuGroup>
-              <DropdownMenuSeparator />
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <MemberDropdown />
         </ButtonGroup>
       </div>
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
