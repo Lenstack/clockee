@@ -155,6 +155,7 @@ export const MembersPage = () => {
                       </Button>
                     }
                     icon={<Trash2 />}
+                    destructive
                     onConfirm={() => handleCancelInvitation(invitation.Id)}
                   />
                 </ItemActions>

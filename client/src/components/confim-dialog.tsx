@@ -37,7 +37,6 @@ export function ConfirmDialog({
   return (
     <AlertDialog>
       <AlertDialogTrigger asChild>{trigger}</AlertDialogTrigger>
-
       <AlertDialogContent size={size}>
         <AlertDialogHeader>
           {icon && (
@@ -45,9 +44,7 @@ export function ConfirmDialog({
               {icon}
             </div>
           )}
-
           <AlertDialogTitle>{title}</AlertDialogTitle>
-
           {description && (
             <AlertDialogDescription>{description}</AlertDialogDescription>
           )}
@@ -55,7 +52,6 @@ export function ConfirmDialog({
 
         <AlertDialogFooter>
           <AlertDialogCancel variant="outline">{cancelText}</AlertDialogCancel>
-
           <AlertDialogAction
             variant={destructive ? "destructive" : "default"}
             onClick={onConfirm}
