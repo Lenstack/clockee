@@ -147,8 +147,8 @@ export const MembersPage = () => {
                     <Send className="w-4 h-4" />
                   </Button>
                   <ConfirmDialog
-                    title="Are you sure you want to cancel this invitation?"
-                    description="This action cannot be undone."
+                    title="Cancel Invitation?"
+                    description="Are you sure you want to cancel this invitation?. This action cannot be undone."
                     trigger={
                       <Button variant="outline" size="icon-sm">
                         <X className="w-4 h-4" />
