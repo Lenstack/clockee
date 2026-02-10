@@ -49,7 +49,6 @@ export const MembersPage = () => {
       "75be493e-57b6-4b5c-8885-6a6243f3a767",
       invitationId,
     );
-    await getMembersAndInvitations();
   };
 
   useEffect(() => {
