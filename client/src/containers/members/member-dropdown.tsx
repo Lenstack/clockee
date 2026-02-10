@@ -8,6 +8,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { SheetClose } from "@/components/ui/sheet";
+import { InviteMemberForm } from "@/forms/(settings)/invite-member";
 import { Plus } from "lucide-react";
 import { useState } from "react";
 
@@ -21,7 +22,7 @@ export function MemberDropdown() {
     "new-invitation": {
       title: "Send New Invitation",
       description: "Invite a new member to join your team or organization.",
-      form: <div />,
+      form: <InviteMemberForm />,
     },
   };
 
