@@ -1,3 +1,4 @@
+import { ConfirmDialog } from "@/components/confim-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
@@ -40,6 +41,15 @@ export const MembersPage = () => {
 
     setMembers(membersResponse.members);
     setInvitations(invitationsResponse.invitations);
+  };
+
+  const handleCancelInvitation = async (invitationId: string) => {
+    const api = await createServerApi("private");
+    await api.authentication.CancelInvitation(
+      "75be493e-57b6-4b5c-8885-6a6243f3a767",
+      invitationId,
+    );
+    await getMembersAndInvitations();
   };
 
   useEffect(() => {
@@ -130,9 +140,16 @@ export const MembersPage = () => {
                   <Button variant="outline" size="icon-sm">
                     <Send className="w-4 h-4" />
                   </Button>
-                  <Button variant="outline" size="icon-sm">
-                    <X className="w-4 h-4" />
-                  </Button>
+                  <ConfirmDialog
+                    title="Are you sure you want to cancel this invitation?"
+                    description="This action cannot be undone."
+                    trigger={
+                      <Button variant="outline" size="icon-sm">
+                        <X className="w-4 h-4" />
+                      </Button>
+                    }
+                    onConfirm={() => handleCancelInvitation(invitation.Id)}
+                  />
                 </ItemActions>
               </Item>
             ))}
