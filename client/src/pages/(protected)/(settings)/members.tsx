@@ -146,18 +146,20 @@ export const MembersPage = () => {
                   <Button variant="outline" size="icon-sm">
                     <Send className="w-4 h-4" />
                   </Button>
-                  <ConfirmDialog
-                    title="Cancel Invitation?"
-                    description="Are you sure you want to cancel this invitation?. This action cannot be undone."
-                    trigger={
-                      <Button variant="outline" size="icon-sm">
-                        <X className="w-4 h-4" />
-                      </Button>
-                    }
-                    icon={<Trash2 />}
-                    destructive
-                    onConfirm={() => handleCancelInvitation(invitation.Id)}
-                  />
+                  {invitation.Status === "pending" && (
+                    <ConfirmDialog
+                      title="Cancel Invitation?"
+                      description="Are you sure you want to cancel this invitation?. This action cannot be undone."
+                      trigger={
+                        <Button variant="outline" size="icon-sm">
+                          <X className="w-4 h-4" />
+                        </Button>
+                      }
+                      icon={<Trash2 />}
+                      destructive
+                      onConfirm={() => handleCancelInvitation(invitation.Id)}
+                    />
+                  )}
                 </ItemActions>
               </Item>
             ))}
