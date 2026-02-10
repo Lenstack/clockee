@@ -41,7 +41,7 @@ export function ConfirmDialog({
       <AlertDialogContent size={size}>
         <AlertDialogHeader>
           {icon && (
-            <div className="flex h-9 w-9 items-center justify-center rounded-full bg-destructive/10 text-destructive dark:bg-destructive/20">
+            <div className="flex h-10 w-10 items-center justify-center rounded bg-destructive/10 text-destructive dark:bg-destructive/20">
               {icon}
             </div>
           )}

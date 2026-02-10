@@ -24,7 +24,14 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { MemberDropdown } from "@/containers/members/member-dropdown";
 import type { entities } from "@/generated/client";
 import { createServerApi } from "@/lib/api";
-import { BadgeCheck, EllipsisVertical, Search, Send, X } from "lucide-react";
+import {
+  BadgeCheck,
+  EllipsisVertical,
+  Search,
+  Send,
+  Trash2,
+  X,
+} from "lucide-react";
 import { useEffect, useState } from "react";
 
 export const MembersPage = () => {
@@ -147,6 +154,7 @@ export const MembersPage = () => {
                         <X className="w-4 h-4" />
                       </Button>
                     }
+                    icon={<Trash2 />}
                     onConfirm={() => handleCancelInvitation(invitation.Id)}
                   />
                 </ItemActions>
