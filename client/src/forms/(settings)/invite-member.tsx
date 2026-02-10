@@ -102,7 +102,6 @@ export const InviteMemberForm = () => {
 
                   <SelectContent>
                     <SelectGroup>
-                      <SelectItem value="owner">Owner</SelectItem>
                       <SelectItem value="admin">Admin</SelectItem>
                       <SelectItem value="member">Member</SelectItem>
                     </SelectGroup>
