@@ -61,6 +61,7 @@ import {
   Search,
   Send,
   Trash2,
+  User,
   X,
 } from "lucide-react";
 import { useEffect } from "react";
@@ -195,14 +196,11 @@ export const MembersPage = () => {
     membersContent = (
       <Item variant="outline" className="bg-card">
         <ItemMedia variant="icon">
-          <Send className="w-4 h-4" />
+          <User className="w-4 h-4" />
         </ItemMedia>
         <ItemContent>
           <ItemTitle>No members</ItemTitle>
-          <ItemDescription>
-            You currently have no members. Invite someone to join your
-            organization.
-          </ItemDescription>
+          <ItemDescription>You currently have no members.</ItemDescription>
         </ItemContent>
       </Item>
     );
