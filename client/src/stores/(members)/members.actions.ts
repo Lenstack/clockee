@@ -29,7 +29,21 @@ export const getMembersAndInvitations = async () => {
   }
 };
 
-export const cancelInvitation = async (invitationId: string) => {
+export const createMemberInvitation = async (email: string, role: string) => {
+  try {
+    const api = await createServerApi("private");
+    const { invitation } = await api.authentication.CreateInvitation(ORG_ID, {
+      email,
+      role,
+    });
+
+    $invitations.set([...$invitations.get(), invitation]);
+  } catch (error) {
+    $membersError.set("Failed to create invitation");
+  }
+};
+
+export const cancelMemberInvitation = async (invitationId: string) => {
   try {
     const api = await createServerApi("private");
     await api.authentication.CancelInvitation(ORG_ID, invitationId);

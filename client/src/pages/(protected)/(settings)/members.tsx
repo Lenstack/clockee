@@ -23,7 +23,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { MemberDropdown } from "@/containers/members/member-dropdown";
 import {
-  cancelInvitation,
+  cancelMemberInvitation,
   getMembersAndInvitations,
 } from "@/stores/(members)/members.actions";
 import {
@@ -151,7 +151,7 @@ export const MembersPage = () => {
                       }
                       icon={<Trash2 />}
                       destructive
-                      onConfirm={() => cancelInvitation(invitation.Id)}
+                      onConfirm={() => cancelMemberInvitation(invitation.Id)}
                     />
                   )}
                 </ItemActions>
