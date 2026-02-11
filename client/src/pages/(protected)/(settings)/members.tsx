@@ -19,6 +19,7 @@ import {
   ItemActions,
   ItemContent,
   ItemDescription,
+  ItemMedia,
   ItemTitle,
 } from "@/components/ui/item";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -55,6 +56,7 @@ import {
 import { useStore } from "@nanostores/react";
 import {
   BadgeCheck,
+  CircleAlert,
   EllipsisVertical,
   Search,
   Send,
@@ -97,19 +99,32 @@ export const MembersPage = () => {
     ));
   } else if (invitationsError) {
     invitationsContent = (
-      <div className="col-span-full flex justify-center items-center py-10 text-destructive">
-        Failed to load invitations
-      </div>
+      <Item variant="outline" className="bg-card">
+        <ItemMedia variant="icon">
+          <CircleAlert className="w-4 h-4" />
+        </ItemMedia>
+        <ItemContent>
+          <ItemTitle>Error loading invitations</ItemTitle>
+          <ItemDescription>Please try again later.</ItemDescription>
+        </ItemContent>
+        <ItemActions>
+          <Button>Retry</Button>
+        </ItemActions>
+      </Item>
     );
   } else if (!invitations || invitations.length === 0) {
     invitationsContent = (
-      <div className="col-span-full flex flex-col items-center py-10 text-muted-foreground">
-        <div className="mb-2">
-          <Send className="w-8 h-8 opacity-60" />
-        </div>
-        <p className="font-medium">No invitations</p>
-        <p className="text-sm">You currently have no pending invitations.</p>
-      </div>
+      <Item variant="outline" className="bg-card">
+        <ItemMedia variant="icon">
+          <Send className="w-4 h-4" />
+        </ItemMedia>
+        <ItemContent>
+          <ItemTitle>No invitations</ItemTitle>
+          <ItemDescription>
+            You currently have no pending invitations.
+          </ItemDescription>
+        </ItemContent>
+      </Item>
     );
   } else {
     invitationsContent = invitations.map((invitation) => (
@@ -163,19 +178,33 @@ export const MembersPage = () => {
     ));
   } else if (membersError) {
     membersContent = (
-      <div className="col-span-full flex justify-center items-center py-10 text-destructive">
-        Failed to load members
-      </div>
+      <Item variant="outline" className="bg-card">
+        <ItemMedia variant="icon">
+          <CircleAlert className="w-4 h-4" />
+        </ItemMedia>
+        <ItemContent>
+          <ItemTitle>Error loading members</ItemTitle>
+          <ItemDescription>Please try again later.</ItemDescription>
+        </ItemContent>
+        <ItemActions>
+          <Button>Retry</Button>
+        </ItemActions>
+      </Item>
     );
   } else if (!members || members.length === 0) {
     membersContent = (
-      <div className="col-span-full flex flex-col items-center py-10 text-muted-foreground">
-        <div className="mb-2">
-          <BadgeCheck className="w-8 h-8 opacity-60" />
-        </div>
-        <p className="font-medium">No members</p>
-        <p className="text-sm">Invite someone to join your organization.</p>
-      </div>
+      <Item variant="outline" className="bg-card">
+        <ItemMedia variant="icon">
+          <Send className="w-4 h-4" />
+        </ItemMedia>
+        <ItemContent>
+          <ItemTitle>No members</ItemTitle>
+          <ItemDescription>
+            You currently have no members. Invite someone to join your
+            organization.
+          </ItemDescription>
+        </ItemContent>
+      </Item>
     );
   } else {
     membersContent = members.map((member) => (
