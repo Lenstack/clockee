@@ -29,7 +29,11 @@ import {
   setInvitationsSearchQuery,
 } from "@/stores/(invitations)/invitations.actions";
 import { $filteredInvitations } from "@/stores/(invitations)/invitations.selectors";
-import { $invitationsSearchQuery } from "@/stores/(invitations)/invitations.store";
+import {
+  $invitationsError,
+  $invitationsLoading,
+  $invitationsSearchQuery,
+} from "@/stores/(invitations)/invitations.store";
 import {
   getMembers,
   setMembersSearchQuery,
@@ -70,20 +74,20 @@ export const MembersPage = () => {
   const membersSearchQuery = useStore($membersSearchQuery);
   const invitationsSearchQuery = useStore($invitationsSearchQuery);
 
-  const loading = useStore($membersLoading);
-  const error = useStore($membersError);
+  const membersLoading = useStore($membersLoading);
+  const membersError = useStore($membersError);
+
+  const invitationsLoading = useStore($invitationsLoading);
+  const invitationsError = useStore($invitationsError);
 
   useEffect(() => {
     getMembers();
     getInvitations();
   }, []);
 
-  if (loading) return <div>Loading…</div>;
-  if (error) return <div>{error}</div>;
-
   return (
     <div className="p-4 space-y-4">
-      <div className="flex justify-between items-center gap-4">
+      <div className="flex justify-end items-center gap-4">
         <ButtonGroup>
           <MemberDropdown />
         </ButtonGroup>
