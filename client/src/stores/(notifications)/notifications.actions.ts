@@ -26,3 +26,33 @@ export const getNotifications = async () => {
     $notificationsLoading.set(false);
   }
 };
+
+export const markNotificationAsRead = async (notificationId: string) => {
+  $notificationsLoading.set(true);
+  $notificationsError.set(null);
+
+  try {
+    const api = await createServerApi("private");
+
+    await api.notifications.MarkNotificationRead(notificationId);
+  } catch (error) {
+    $notificationsError.set("Failed to mark notification as read");
+  } finally {
+    $notificationsLoading.set(false);
+  }
+};
+
+export const markAllNotificationsAsRead = async () => {
+  $notificationsLoading.set(true);
+  $notificationsError.set(null);
+
+  try {
+    const api = await createServerApi("private");
+
+    await api.notifications.MarkAllNotificationRead();
+  } catch (error) {
+    $notificationsError.set("Failed to mark all notifications as read");
+  } finally {
+    $notificationsLoading.set(false);
+  }
+};
