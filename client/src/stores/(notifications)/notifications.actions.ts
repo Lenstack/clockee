@@ -21,7 +21,7 @@ export const getNotifications = async () => {
 
     $notifications.set(notificationsResponse.notifications);
   } catch (error) {
-    $notificationsError.set("Failed to load members");
+    $notificationsError.set("Failed to load notifications");
   } finally {
     $notificationsLoading.set(false);
   }
