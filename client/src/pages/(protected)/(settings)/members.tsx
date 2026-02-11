@@ -95,16 +95,17 @@ export const MembersPage = () => {
     invitationsContent = Array.from({ length: 4 }).map((_, i) => (
       <Item
         variant="outline"
-        className="bg-card/60 animate-pulse col-span-1"
+        className="bg-card animate-pulse"
         key={`inv-skel-${i}`}
       >
-        <ItemMedia variant="icon">
-          <div className="w-4 h-4 rounded-full bg-muted" />
-        </ItemMedia>
         <ItemContent>
-          <div className="h-4 w-24 bg-muted rounded mb-2" />
-          <div className="h-3 w-32 bg-muted rounded" />
+          <div className="h-4 w-32 bg-muted rounded mb-2" />
+          <div className="h-3 w-24 bg-muted rounded mb-1.5" />
+          <div className="h-3 w-28 bg-muted rounded" />
         </ItemContent>
+        <ItemActions>
+          <div className="h-8 w-8 bg-muted rounded-md" />
+        </ItemActions>
       </Item>
     ));
   } else if (invitationsError) {
@@ -183,16 +184,17 @@ export const MembersPage = () => {
     membersContent = Array.from({ length: 4 }).map((_, i) => (
       <Item
         variant="outline"
-        className="bg-card/60 animate-pulse col-span-1"
-        key={`inv-skel-${i}`}
+        className="bg-card animate-pulse"
+        key={`mem-skel-${i}`}
       >
-        <ItemMedia variant="icon">
-          <div className="w-4 h-4 rounded-full bg-muted" />
-        </ItemMedia>
         <ItemContent>
-          <div className="h-4 w-24 bg-muted rounded mb-2" />
-          <div className="h-3 w-32 bg-muted rounded" />
+          <div className="h-4 w-32 bg-muted rounded mb-2" />
+          <div className="h-3 w-24 bg-muted rounded mb-1.5" />
+          <div className="h-3 w-28 bg-muted rounded" />
         </ItemContent>
+        <ItemActions>
+          <div className="h-8 w-8 bg-muted rounded-md" />
+        </ItemActions>
       </Item>
     ));
   } else if (membersError) {
