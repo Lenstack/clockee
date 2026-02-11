@@ -11,6 +11,22 @@ export const $filteredMembers = computed(
 
     const q = query.toLowerCase();
 
-    return members.filter((member) => member.Role?.toLowerCase().includes(q));
+    return members.filter(
+      (member) =>
+        member.UserId?.toLowerCase().includes(q) ||
+        member.Role?.toLowerCase().includes(q),
+    );
   },
+);
+
+export const $totalMembers = computed($members, (members) => members.length);
+
+export const $activeMembers = computed(
+  $members,
+  (members) => members.filter((m) => m.Id).length,
+);
+
+export const $inactiveMembers = computed(
+  $members,
+  (members) => members.filter((m) => !m.Id).length,
 );
