@@ -56,3 +56,31 @@ export const cancelMemberInvitation = async (invitationId: string) => {
     $membersError.set("Failed to cancel invitation");
   }
 };
+
+export const updateMemberRole = async (memberId: string, role: string) => {
+  try {
+    const api = await createServerApi("private");
+    await api.authentication.UpdateMemberRole(ORG_ID, memberId, { role });
+
+    $members.set(
+      $members
+        .get()
+        .map((member) =>
+          member.Id === memberId ? { ...member, Role: role } : member,
+        ),
+    );
+  } catch (error) {
+    $membersError.set("Failed to update member role");
+  }
+};
+
+export const deleteMember = async (memberId: string) => {
+  try {
+    const api = await createServerApi("private");
+    await api.authentication.DeleteMember(ORG_ID, memberId);
+
+    $members.set($members.get().filter((member) => member.Id !== memberId));
+  } catch (error) {
+    $membersError.set("Failed to delete member");
+  }
+};
