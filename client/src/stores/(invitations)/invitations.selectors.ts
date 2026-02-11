@@ -23,13 +23,3 @@ export const $totalInvitations = computed(
   $invitations,
   (invitations) => invitations.length,
 );
-
-export const $activeInvitations = computed(
-  $invitations,
-  (invitations) => invitations.filter((i) => i.Id).length,
-);
-
-export const $pendingInvitations = computed(
-  $invitations,
-  (invitations) => invitations.filter((i) => !i.Id).length,
-);

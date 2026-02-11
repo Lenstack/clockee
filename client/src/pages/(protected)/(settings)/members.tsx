@@ -28,7 +28,10 @@ import {
   getInvitations,
   setInvitationsSearchQuery,
 } from "@/stores/(invitations)/invitations.actions";
-import { $filteredInvitations } from "@/stores/(invitations)/invitations.selectors";
+import {
+  $filteredInvitations,
+  $totalInvitations,
+} from "@/stores/(invitations)/invitations.selectors";
 import {
   $invitationsError,
   $invitationsLoading,
@@ -42,7 +45,6 @@ import {
   $activeMembers,
   $filteredMembers,
   $inactiveMembers,
-  $totalInvitations,
   $totalMembers,
 } from "@/stores/(members)/members.selectors";
 import {

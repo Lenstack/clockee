@@ -1,6 +1,5 @@
 import { computed } from "nanostores";
 import {
-  $invitations,
   $members,
   $membersSearchQuery,
 } from "@/stores/(members)/members.store";
@@ -21,11 +20,6 @@ export const $filteredMembers = computed(
 );
 
 export const $totalMembers = computed($members, (members) => members.length);
-
-export const $totalInvitations = computed(
-  $invitations,
-  (invitations) => invitations.length,
-);
 
 export const $activeMembers = computed(
   $members,
