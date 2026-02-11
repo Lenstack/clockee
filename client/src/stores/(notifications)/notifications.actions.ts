@@ -19,9 +19,10 @@ export const getNotifications = async () => {
       unread_only: true,
     });
 
-    $notifications.set(response.notifications);
+    $notifications.set(response.notifications ?? []);
   } catch (error) {
     $notificationsError.set("Failed to load notifications");
+    $notifications.set([]);
   } finally {
     $notificationsLoading.set(false);
   }
