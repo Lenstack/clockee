@@ -27,7 +27,13 @@ import {
   getMembersAndInvitations,
   setMembersSearchQuery,
 } from "@/stores/(members)/members.actions";
-import { $filteredMembers } from "@/stores/(members)/members.selectors";
+import {
+  $activeMembers,
+  $filteredMembers,
+  $inactiveMembers,
+  $totalInvitations,
+  $totalMembers,
+} from "@/stores/(members)/members.selectors";
 import {
   $invitations,
   $membersError,
@@ -47,6 +53,10 @@ import { useEffect } from "react";
 
 export const MembersPage = () => {
   const members = useStore($filteredMembers);
+  const totalMembers = useStore($totalMembers);
+  const activeMembers = useStore($activeMembers);
+  const inactiveMembers = useStore($inactiveMembers);
+  const totalInvitations = useStore($totalInvitations);
   const searchQuery = useStore($membersSearchQuery);
 
   const invitations = useStore($invitations);
@@ -82,7 +92,7 @@ export const MembersPage = () => {
           <CardHeader>
             <CardTitle className="text-sm">Total Members</CardTitle>
             <CardDescription className="text-2xl font-semibold">
-              {members.length}
+              {totalMembers}
             </CardDescription>
           </CardHeader>
         </Card>
@@ -90,7 +100,7 @@ export const MembersPage = () => {
           <CardHeader>
             <CardTitle className="text-sm">Total Invitations</CardTitle>
             <CardDescription className="text-2xl font-semibold">
-              {invitations.length}
+              {totalInvitations}
             </CardDescription>
           </CardHeader>
         </Card>
@@ -98,7 +108,7 @@ export const MembersPage = () => {
           <CardHeader>
             <CardTitle className="text-sm">Active Members</CardTitle>
             <CardDescription className="text-2xl font-semibold">
-              {members.filter((m) => m.Id).length}
+              {activeMembers}
             </CardDescription>
           </CardHeader>
         </Card>
@@ -106,7 +116,7 @@ export const MembersPage = () => {
           <CardHeader>
             <CardTitle className="text-sm">Inactive Members</CardTitle>
             <CardDescription className="text-2xl font-semibold">
-              {members.filter((m) => !m.Id).length}
+              {inactiveMembers}
             </CardDescription>
           </CardHeader>
         </Card>
@@ -127,7 +137,7 @@ export const MembersPage = () => {
                   className="ml-2 bg-orange-50 text-orange-700 dark:bg-orange-950 dark:text-orange-300"
                 >
                   <BadgeCheck data-icon="inline-start" />
-                  {invitations.length} Invitations
+                  {totalInvitations}
                 </Badge>
               </CardTitle>
               <CardDescription className="font-semibold">
