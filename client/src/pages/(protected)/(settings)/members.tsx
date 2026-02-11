@@ -22,8 +22,17 @@ import {
 } from "@/components/ui/item";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { MemberDropdown } from "@/containers/members/member-dropdown";
-import type { entities } from "@/generated/client";
-import { createServerApi } from "@/lib/api";
+import {
+  cancelInvitation,
+  getMembersAndInvitations,
+} from "@/stores/(members)/members.actions";
+import {
+  $invitations,
+  $members,
+  $membersError,
+  $membersLoading,
+} from "@/stores/(members)/members.store";
+import { useStore } from "@nanostores/react";
 import {
   BadgeCheck,
   EllipsisVertical,
@@ -32,35 +41,20 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 
 export const MembersPage = () => {
-  const [members, setMembers] = useState<entities.Member[]>([]);
-  const [invitations, setInvitations] = useState<entities.Invitation[]>([]);
-
-  const getMembersAndInvitations = async () => {
-    const api = await createServerApi("private");
-
-    const [membersResponse, invitationsResponse] = await Promise.all([
-      api.authentication.GetMembers("75be493e-57b6-4b5c-8885-6a6243f3a767"),
-      api.authentication.GetInvitations("75be493e-57b6-4b5c-8885-6a6243f3a767"),
-    ]);
-
-    setMembers(membersResponse.members);
-    setInvitations(invitationsResponse.invitations);
-  };
-
-  const handleCancelInvitation = async (invitationId: string) => {
-    const api = await createServerApi("private");
-    await api.authentication.CancelInvitation(
-      "75be493e-57b6-4b5c-8885-6a6243f3a767",
-      invitationId,
-    );
-  };
+  const members = useStore($members);
+  const invitations = useStore($invitations);
+  const loading = useStore($membersLoading);
+  const error = useStore($membersError);
 
   useEffect(() => {
     getMembersAndInvitations();
   }, []);
+
+  if (loading) return <div>Loading…</div>;
+  if (error) return <div>{error}</div>;
 
   return (
     <div className="p-4 space-y-4">
@@ -157,7 +151,7 @@ export const MembersPage = () => {
                       }
                       icon={<Trash2 />}
                       destructive
-                      onConfirm={() => handleCancelInvitation(invitation.Id)}
+                      onConfirm={() => cancelInvitation(invitation.Id)}
                     />
                   )}
                 </ItemActions>

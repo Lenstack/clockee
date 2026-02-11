@@ -7,7 +7,7 @@ import { HomeLogoCloud } from "@/containers/home/logo-cloud";
 import { HomePricing } from "@/containers/home/pricing";
 import { HomeSolution } from "@/containers/home/solution";
 import { HomeUseCases } from "@/containers/home/usecases";
-import { $isAuthenticated } from "@/stores/auth";
+import { $isAuthenticated } from "@/stores/(auth)/auth";
 
 export const HomePage = () => {
   const navItemsHeader = [

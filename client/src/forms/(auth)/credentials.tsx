@@ -9,7 +9,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { PRIVATE_ROUTES } from "@/constants/routes";
 import { createServerApi } from "@/lib/api";
-import { setAuth } from "@/stores/auth";
+import { setAuth } from "@/stores/(auth)/auth";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Controller, useForm } from "react-hook-form";
 import { useNavigate } from "react-router";

@@ -1,6 +1,6 @@
 import { Navigate, Outlet } from "react-router";
 import { useStore } from "@nanostores/react";
-import { $isAuthenticated } from "@/stores/auth";
+import { $isAuthenticated } from "@/stores/(auth)/auth";
 import { PUBLIC_ROUTES } from "@/constants/routes";
 
 export function ProtectedRoute() {

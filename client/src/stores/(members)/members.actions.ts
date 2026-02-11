@@ -1,0 +1,43 @@
+import { createServerApi } from "@/lib/api";
+import {
+  $invitations,
+  $members,
+  $membersError,
+  $membersLoading,
+} from "@/stores/(members)/members.store";
+
+const ORG_ID = "75be493e-57b6-4b5c-8885-6a6243f3a767";
+
+export const getMembersAndInvitations = async () => {
+  $membersLoading.set(true);
+  $membersError.set(null);
+
+  try {
+    const api = await createServerApi("private");
+
+    const [membersResponse, invitationsResponse] = await Promise.all([
+      api.authentication.GetMembers(ORG_ID),
+      api.authentication.GetInvitations(ORG_ID),
+    ]);
+
+    $members.set(membersResponse.members);
+    $invitations.set(invitationsResponse.invitations);
+  } catch (error) {
+    $membersError.set("Failed to load members");
+  } finally {
+    $membersLoading.set(false);
+  }
+};
+
+export const cancelInvitation = async (invitationId: string) => {
+  try {
+    const api = await createServerApi("private");
+    await api.authentication.CancelInvitation(ORG_ID, invitationId);
+
+    $invitations.set(
+      $invitations.get().filter((inv) => inv.Id !== invitationId),
+    );
+  } catch (error) {
+    $membersError.set("Failed to cancel invitation");
+  }
+};

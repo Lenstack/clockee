@@ -8,7 +8,7 @@ import {
 import { Spinner } from "@/components/ui/spinner";
 import { PRIVATE_ROUTES, PUBLIC_ROUTES } from "@/constants/routes";
 import { createServerApi } from "@/lib/api";
-import { setAuth } from "@/stores/auth";
+import { setAuth } from "@/stores/auth/auth";
 import { useEffect, useRef } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router";
 import { toast } from "sonner";

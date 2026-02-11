@@ -10,7 +10,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { PUBLIC_ROUTES } from "@/constants/routes";
 import { createServerApi } from "@/lib/api";
-import { $auth, clearAuth } from "@/stores/auth";
+import { $auth, clearAuth } from "@/stores/auth/auth";
 import { LogOut } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
