@@ -1,5 +1,5 @@
 import Client, { Local } from "@/generated/client";
-import { $auth, setAuth, clearAuth } from "@/stores/auth/auth";
+import { $auth, setAuth, clearAuth } from "@/stores/(auth)/auth";
 
 let refreshPromise: Promise<void> | null = null;
 
