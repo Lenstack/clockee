@@ -44,6 +44,7 @@ export const InviteMemberForm = () => {
     const response = await createMemberInvitation(data.email, data.role);
     if (response?.code === 201) {
       toast.success("Invitation sent successfully");
+      form.reset();
     } else {
       toast.error(response?.message);
     }
