@@ -15,7 +15,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { createServerApi } from "@/lib/api";
+import { createMemberInvitation } from "@/stores/(members)/members.actions";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
@@ -41,27 +41,11 @@ export const InviteMemberForm = () => {
   });
 
   async function onSubmit(data: InviteMemberFormValues) {
-    try {
-      const api = await createServerApi("private");
-      const response = await api.authentication.CreateInvitation(
-        "75be493e-57b6-4b5c-8885-6a6243f3a767",
-        {
-          email: data.email,
-          role: data.role,
-        },
-      );
-
-      if (response.code === 201) {
-        toast.success("Invitation sent successfully!");
-        form.reset();
-        return;
-      }
-
-      toast.error(response.message ?? "Failed to send invitation.");
-      console.error(response);
-    } catch (error) {
-      console.error(error);
-      toast.error("Unexpected error occurred.");
+    const response = await createMemberInvitation(data.email, data.role);
+    if (response?.code === 201) {
+      toast.success("Invitation sent successfully");
+    } else {
+      toast.error(response?.message);
     }
   }
 

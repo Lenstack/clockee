@@ -32,12 +32,13 @@ export const getMembersAndInvitations = async () => {
 export const createMemberInvitation = async (email: string, role: string) => {
   try {
     const api = await createServerApi("private");
-    const { invitation } = await api.authentication.CreateInvitation(ORG_ID, {
+    const response = await api.authentication.CreateInvitation(ORG_ID, {
       email,
       role,
     });
 
-    $invitations.set([...$invitations.get(), invitation]);
+    $invitations.set([...$invitations.get(), response.invitation]);
+    return { code: response.code, message: response.message };
   } catch (error) {
     $membersError.set("Failed to create invitation");
   }
