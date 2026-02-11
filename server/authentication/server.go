@@ -1408,7 +1408,7 @@ SELECT role FROM members WHERE user_id = $1 AND organization_id = $2`,
 	}
 	rows, err := databaseManager.Query(ctx, `
 SELECT id, organization_id, inviter_id, email, role, status, token, expires_at, accepted_at, created_at, updated_at
-FROM invitations WHERE organization_id = $1 AND deleted_at IS NULL`, organizationId)
+FROM invitations WHERE organization_id = $1 AND status = 'pending' AND deleted_at IS NULL`, organizationId)
 	if err != nil {
 		return nil, errors.New("failed to fetch invitations: " + err.Error())
 	}
