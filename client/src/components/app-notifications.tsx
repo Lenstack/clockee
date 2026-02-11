@@ -1,49 +1,34 @@
-import { type entities } from "@/generated/client";
-import { Button } from "@/components/ui/button";
-import { Bell } from "lucide-react";
 import { CustomSheet } from "@/components/custom-sheet";
-import { SheetClose } from "@/components/ui/sheet";
+import { Button } from "@/components/ui/button";
 import {
   Empty,
+  EmptyDescription,
   EmptyHeader,
   EmptyMedia,
   EmptyTitle,
-  EmptyDescription,
 } from "@/components/ui/empty";
-import { useEffect, useState } from "react";
-import { createServerApi } from "@/lib/api";
-import { Loader2 } from "lucide-react";
+import { SheetClose } from "@/components/ui/sheet";
+import { getNotifications } from "@/stores/(notifications)/notifications.actions";
+import {
+  $notifications,
+  $notificationsError,
+  $notificationsLoading,
+} from "@/stores/(notifications)/notifications.store";
+import { useStore } from "@nanostores/react";
+import { Bell, Loader2 } from "lucide-react";
+import { useEffect } from "react";
 
 export const AppNotifications = () => {
-  const [notifications, setNotifications] = useState<entities.Notification[]>(
-    [],
-  );
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  const getNotifications = async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const api = await createServerApi("private");
-      const { notifications } = await api.notifications.GetNotifications({
-        category: "all",
-        priority: 5,
-        type: "all",
-        unread_only: true,
-      });
-      setNotifications(notifications || []);
-    } catch (err) {
-      setError("Failed to load notifications. Please try again.");
-      console.error(err);
-    } finally {
-      setLoading(false);
-    }
-  };
+  const notifications = useStore($notifications);
+  const loading = useStore($notificationsLoading);
+  const error = useStore($notificationsError);
 
   useEffect(() => {
     getNotifications();
   }, []);
+
+  if (loading) return <div>Loading…</div>;
+  if (error) return <div>{error}</div>;
 
   return (
     <CustomSheet
