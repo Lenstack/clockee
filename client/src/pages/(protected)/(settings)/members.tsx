@@ -89,7 +89,6 @@ export const MembersPage = () => {
 
   let invitationsContent;
   if (invitationsLoading) {
-    // skeleton cards to avoid layout shift
     invitationsContent = Array.from({ length: 4 }).map((_, i) => (
       <div
         key={`inv-skel-${i}`}
