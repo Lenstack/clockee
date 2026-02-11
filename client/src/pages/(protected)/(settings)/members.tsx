@@ -93,10 +93,19 @@ export const MembersPage = () => {
   let invitationsContent;
   if (invitationsLoading) {
     invitationsContent = Array.from({ length: 4 }).map((_, i) => (
-      <div
+      <Item
+        variant="outline"
+        className="bg-card/60 animate-pulse col-span-1"
         key={`inv-skel-${i}`}
-        className="col-span-1 rounded-lg border bg-muted/60 p-4 animate-pulse h-28"
-      />
+      >
+        <ItemMedia variant="icon">
+          <div className="w-4 h-4 rounded-full bg-muted" />
+        </ItemMedia>
+        <ItemContent>
+          <div className="h-4 w-24 bg-muted rounded mb-2" />
+          <div className="h-3 w-32 bg-muted rounded" />
+        </ItemContent>
+      </Item>
     ));
   } else if (invitationsError) {
     invitationsContent = (
@@ -172,10 +181,19 @@ export const MembersPage = () => {
   let membersContent;
   if (membersLoading) {
     membersContent = Array.from({ length: 4 }).map((_, i) => (
-      <div
-        key={`mem-skel-${i}`}
-        className="col-span-1 rounded-lg border bg-muted/60 p-4 animate-pulse h-28"
-      />
+      <Item
+        variant="outline"
+        className="bg-card/60 animate-pulse col-span-1"
+        key={`inv-skel-${i}`}
+      >
+        <ItemMedia variant="icon">
+          <div className="w-4 h-4 rounded-full bg-muted" />
+        </ItemMedia>
+        <ItemContent>
+          <div className="h-4 w-24 bg-muted rounded mb-2" />
+          <div className="h-3 w-32 bg-muted rounded" />
+        </ItemContent>
+      </Item>
     ));
   } else if (membersError) {
     membersContent = (
