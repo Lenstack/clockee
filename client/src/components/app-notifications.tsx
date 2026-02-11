@@ -8,7 +8,10 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty";
 import { SheetClose } from "@/components/ui/sheet";
-import { getNotifications } from "@/stores/(notifications)/notifications.actions";
+import {
+  getNotifications,
+  markNotificationAsRead,
+} from "@/stores/(notifications)/notifications.actions";
 import {
   $notifications,
   $notificationsError,
@@ -68,6 +71,7 @@ export const AppNotifications = () => {
             <div
               key={notification.id}
               className="rounded-lg border bg-card p-4 text-card-foreground"
+              onClick={() => markNotificationAsRead(notification.id)}
             >
               <p className="font-medium">{notification.title}</p>
               <p className="text-sm text-muted-foreground">

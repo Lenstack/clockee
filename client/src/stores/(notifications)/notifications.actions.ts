@@ -12,14 +12,14 @@ export const getNotifications = async () => {
   try {
     const api = await createServerApi("private");
 
-    const notificationsResponse = await api.notifications.GetNotifications({
+    const response = await api.notifications.GetNotifications({
       category: "all",
       priority: 5,
       type: "all",
       unread_only: true,
     });
 
-    $notifications.set(notificationsResponse.notifications);
+    $notifications.set(response.notifications);
   } catch (error) {
     $notificationsError.set("Failed to load notifications");
   } finally {
@@ -28,31 +28,33 @@ export const getNotifications = async () => {
 };
 
 export const markNotificationAsRead = async (notificationId: string) => {
-  $notificationsLoading.set(true);
-  $notificationsError.set(null);
+  const previous = $notifications.get();
+
+  $notifications.set(
+    previous.map((n) =>
+      n.id === notificationId ? { ...n, unread: false } : n,
+    ),
+  );
 
   try {
     const api = await createServerApi("private");
-
     await api.notifications.MarkNotificationRead(notificationId);
   } catch (error) {
+    $notifications.set(previous);
     $notificationsError.set("Failed to mark notification as read");
-  } finally {
-    $notificationsLoading.set(false);
   }
 };
 
 export const markAllNotificationsAsRead = async () => {
-  $notificationsLoading.set(true);
-  $notificationsError.set(null);
+  const previous = $notifications.get();
+
+  $notifications.set(previous.map((n) => ({ ...n, unread: false })));
 
   try {
     const api = await createServerApi("private");
-
     await api.notifications.MarkAllNotificationRead();
   } catch (error) {
+    $notifications.set(previous);
     $notificationsError.set("Failed to mark all notifications as read");
-  } finally {
-    $notificationsLoading.set(false);
   }
 };
