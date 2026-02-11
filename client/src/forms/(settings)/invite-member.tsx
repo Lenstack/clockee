@@ -15,7 +15,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { createMemberInvitation } from "@/stores/(members)/members.actions";
+import { createInvitation } from "@/stores/(invitations)/invitations.actions";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
@@ -41,7 +41,7 @@ export const InviteMemberForm = () => {
   });
 
   async function onSubmit(data: InviteMemberFormValues) {
-    const response = await createMemberInvitation(data.email, data.role);
+    const response = await createInvitation(data.email, data.role);
     if (response?.code === 201) {
       toast.success("Invitation sent successfully");
       form.reset();

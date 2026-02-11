@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
 import {
   Card,
+  CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
@@ -23,8 +24,14 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { MemberDropdown } from "@/containers/members/member-dropdown";
 import {
-  cancelMemberInvitation,
-  getMembersAndInvitations,
+  cancelInvitation,
+  getInvitations,
+  setInvitationsSearchQuery,
+} from "@/stores/(invitations)/invitations.actions";
+import { $filteredInvitations } from "@/stores/(invitations)/invitations.selectors";
+import { $invitationsSearchQuery } from "@/stores/(invitations)/invitations.store";
+import {
+  getMembers,
   setMembersSearchQuery,
 } from "@/stores/(members)/members.actions";
 import {
@@ -35,7 +42,6 @@ import {
   $totalMembers,
 } from "@/stores/(members)/members.selectors";
 import {
-  $invitations,
   $membersError,
   $membersLoading,
   $membersSearchQuery,
@@ -53,18 +59,23 @@ import { useEffect } from "react";
 
 export const MembersPage = () => {
   const members = useStore($filteredMembers);
+  const invitations = useStore($filteredInvitations);
+
   const totalMembers = useStore($totalMembers);
   const activeMembers = useStore($activeMembers);
   const inactiveMembers = useStore($inactiveMembers);
-  const totalInvitations = useStore($totalInvitations);
-  const searchQuery = useStore($membersSearchQuery);
 
-  const invitations = useStore($invitations);
+  const totalInvitations = useStore($totalInvitations);
+
+  const membersSearchQuery = useStore($membersSearchQuery);
+  const invitationsSearchQuery = useStore($invitationsSearchQuery);
+
   const loading = useStore($membersLoading);
   const error = useStore($membersError);
 
   useEffect(() => {
-    getMembersAndInvitations();
+    getMembers();
+    getInvitations();
   }, []);
 
   if (loading) return <div>Loading…</div>;
@@ -73,16 +84,6 @@ export const MembersPage = () => {
   return (
     <div className="p-4 space-y-4">
       <div className="flex justify-between items-center gap-4">
-        <InputGroup>
-          <InputGroupInput
-            placeholder="Search members..."
-            onChange={(e) => setMembersSearchQuery(e.target.value)}
-            value={searchQuery}
-          />
-          <InputGroupAddon>
-            <Search />
-          </InputGroupAddon>
-        </InputGroup>
         <ButtonGroup>
           <MemberDropdown />
         </ButtonGroup>
@@ -144,6 +145,18 @@ export const MembersPage = () => {
                 Manage pending invitations to join your organization.
               </CardDescription>
             </CardHeader>
+            <CardContent className="flex justify-between items-center gap-4">
+              <InputGroup>
+                <InputGroupInput
+                  placeholder="Search invitations..."
+                  onChange={(e) => setInvitationsSearchQuery(e.target.value)}
+                  value={invitationsSearchQuery}
+                />
+                <InputGroupAddon>
+                  <Search />
+                </InputGroupAddon>
+              </InputGroup>
+            </CardContent>
           </Card>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-2">
@@ -169,7 +182,7 @@ export const MembersPage = () => {
                       }
                       icon={<Trash2 />}
                       destructive
-                      onConfirm={() => cancelMemberInvitation(invitation.Id)}
+                      onConfirm={() => cancelInvitation(invitation.Id)}
                     />
                   )}
                 </ItemActions>
@@ -195,6 +208,18 @@ export const MembersPage = () => {
                   Manage the members of your organization.
                 </CardDescription>
               </CardHeader>
+              <CardContent className="flex justify-between items-center gap-4">
+                <InputGroup>
+                  <InputGroupInput
+                    placeholder="Search members..."
+                    onChange={(e) => setMembersSearchQuery(e.target.value)}
+                    value={membersSearchQuery}
+                  />
+                  <InputGroupAddon>
+                    <Search />
+                  </InputGroupAddon>
+                </InputGroup>
+              </CardContent>
             </Card>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-2">
