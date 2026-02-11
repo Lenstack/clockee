@@ -131,7 +131,7 @@ export const MembersPage = () => {
           <Card className="shadow-none">
             <CardHeader>
               <CardTitle className="text-sm">
-                Pending Invitations
+                Invitations
                 <Badge
                   variant="secondary"
                   className="ml-2 bg-orange-50 text-orange-700 dark:bg-orange-950 dark:text-orange-300"
