@@ -25,12 +25,14 @@ import { MemberDropdown } from "@/containers/members/member-dropdown";
 import {
   cancelMemberInvitation,
   getMembersAndInvitations,
+  setMembersSearchQuery,
 } from "@/stores/(members)/members.actions";
+import { $filteredMembers } from "@/stores/(members)/members.selectors";
 import {
   $invitations,
-  $members,
   $membersError,
   $membersLoading,
+  $membersSearchQuery,
 } from "@/stores/(members)/members.store";
 import { useStore } from "@nanostores/react";
 import {
@@ -44,7 +46,9 @@ import {
 import { useEffect } from "react";
 
 export const MembersPage = () => {
-  const members = useStore($members);
+  const members = useStore($filteredMembers);
+  const searchQuery = useStore($membersSearchQuery);
+
   const invitations = useStore($invitations);
   const loading = useStore($membersLoading);
   const error = useStore($membersError);
@@ -60,7 +64,11 @@ export const MembersPage = () => {
     <div className="p-4 space-y-4">
       <div className="flex justify-between items-center gap-4">
         <InputGroup>
-          <InputGroupInput placeholder="Search members..." />
+          <InputGroupInput
+            placeholder="Search members..."
+            onChange={(e) => setMembersSearchQuery(e.target.value)}
+            value={searchQuery}
+          />
           <InputGroupAddon>
             <Search />
           </InputGroupAddon>
