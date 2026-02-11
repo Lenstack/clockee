@@ -85,6 +85,114 @@ export const MembersPage = () => {
     getInvitations();
   }, []);
 
+  let invitationsContent;
+  if (invitationsLoading) {
+    // skeleton cards to avoid layout shift
+    invitationsContent = Array.from({ length: 4 }).map((_, i) => (
+      <div
+        key={`inv-skel-${i}`}
+        className="col-span-1 rounded-lg border bg-muted/60 p-4 animate-pulse h-28"
+      />
+    ));
+  } else if (invitationsError) {
+    invitationsContent = (
+      <div className="col-span-full flex justify-center items-center py-10 text-destructive">
+        Failed to load invitations
+      </div>
+    );
+  } else if (!invitations || invitations.length === 0) {
+    invitationsContent = (
+      <div className="col-span-full flex flex-col items-center py-10 text-muted-foreground">
+        <div className="mb-2">
+          <Send className="w-8 h-8 opacity-60" />
+        </div>
+        <p className="font-medium">No invitations</p>
+        <p className="text-sm">You currently have no pending invitations.</p>
+      </div>
+    );
+  } else {
+    invitationsContent = invitations.map((invitation) => (
+      <Item variant="outline" key={invitation.Id} className="bg-card">
+        <ItemContent>
+          <ItemTitle>{invitation.Email}</ItemTitle>
+          <ItemDescription>{invitation.Role}</ItemDescription>
+          <ItemDescription className="capitalize">
+            {invitation.Status}
+          </ItemDescription>
+        </ItemContent>
+        <ItemActions>
+          <Button
+            variant="outline"
+            size="icon-sm"
+            aria-label="Resend invitation"
+          >
+            <Send className="w-4 h-4" />
+          </Button>
+
+          {invitation.Status === "pending" && (
+            <ConfirmDialog
+              title="Cancel Invitation?"
+              description="Are you sure you want to cancel this invitation? This action cannot be undone."
+              trigger={
+                <Button
+                  variant="outline"
+                  size="icon-sm"
+                  aria-label="Cancel invitation"
+                >
+                  <X className="w-4 h-4" />
+                </Button>
+              }
+              icon={<Trash2 />}
+              destructive
+              onConfirm={() => cancelInvitation(invitation.Id)}
+            />
+          )}
+        </ItemActions>
+      </Item>
+    ));
+  }
+
+  let membersContent;
+  if (membersLoading) {
+    membersContent = Array.from({ length: 4 }).map((_, i) => (
+      <div
+        key={`mem-skel-${i}`}
+        className="col-span-1 rounded-lg border bg-muted/60 p-4 animate-pulse h-28"
+      />
+    ));
+  } else if (membersError) {
+    membersContent = (
+      <div className="col-span-full flex justify-center items-center py-10 text-destructive">
+        Failed to load members
+      </div>
+    );
+  } else if (!members || members.length === 0) {
+    membersContent = (
+      <div className="col-span-full flex flex-col items-center py-10 text-muted-foreground">
+        <div className="mb-2">
+          <BadgeCheck className="w-8 h-8 opacity-60" />
+        </div>
+        <p className="font-medium">No members</p>
+        <p className="text-sm">Invite someone to join your organization.</p>
+      </div>
+    );
+  } else {
+    membersContent = members.map((member) => (
+      <Item variant="outline" key={member.Id} className="bg-card">
+        <ItemContent>
+          <ItemTitle>{member.UserId}</ItemTitle>
+          <ItemDescription>{member.Role}</ItemDescription>
+          <ItemDescription>{member.CreatedAt}</ItemDescription>
+        </ItemContent>
+        <ItemActions>
+          <Button variant="outline" size="icon-sm" aria-label="Member actions">
+            <EllipsisVertical className="w-4 h-4" />
+          </Button>
+        </ItemActions>
+      </Item>
+    ));
+  }
+
   return (
     <div className="p-4 space-y-4">
       <div className="flex justify-end items-center gap-4">
@@ -92,6 +200,7 @@ export const MembersPage = () => {
           <MemberDropdown />
         </ButtonGroup>
       </div>
+
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
         <Card className="shadow-none">
           <CardHeader>
@@ -101,6 +210,7 @@ export const MembersPage = () => {
             </CardDescription>
           </CardHeader>
         </Card>
+
         <Card className="shadow-none">
           <CardHeader>
             <CardTitle className="text-sm">Total Invitations</CardTitle>
@@ -109,6 +219,7 @@ export const MembersPage = () => {
             </CardDescription>
           </CardHeader>
         </Card>
+
         <Card className="shadow-none">
           <CardHeader>
             <CardTitle className="text-sm">Active Members</CardTitle>
@@ -117,6 +228,7 @@ export const MembersPage = () => {
             </CardDescription>
           </CardHeader>
         </Card>
+
         <Card className="shadow-none">
           <CardHeader>
             <CardTitle className="text-sm">Inactive Members</CardTitle>
@@ -132,6 +244,7 @@ export const MembersPage = () => {
           <TabsTrigger value="invitations">Invitations</TabsTrigger>
           <TabsTrigger value="members">Members</TabsTrigger>
         </TabsList>
+
         <TabsContent value="invitations" className="flex flex-col gap-4">
           <Card className="shadow-none">
             <CardHeader>
@@ -149,6 +262,7 @@ export const MembersPage = () => {
                 Manage pending invitations to join your organization.
               </CardDescription>
             </CardHeader>
+
             <CardContent className="flex justify-between items-center gap-4">
               <InputGroup>
                 <InputGroupInput
@@ -164,84 +278,44 @@ export const MembersPage = () => {
           </Card>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-2">
-            {invitations.map((invitation, key) => (
-              <Item variant="outline" key={key} className="bg-card">
-                <ItemContent>
-                  <ItemTitle>{invitation.Email}</ItemTitle>
-                  <ItemDescription>{invitation.Role}</ItemDescription>
-                  <ItemDescription>{invitation.Status}</ItemDescription>
-                </ItemContent>
-                <ItemActions>
-                  <Button variant="outline" size="icon-sm">
-                    <Send className="w-4 h-4" />
-                  </Button>
-                  {invitation.Status === "pending" && (
-                    <ConfirmDialog
-                      title="Cancel Invitation?"
-                      description="Are you sure you want to cancel this invitation?. This action cannot be undone."
-                      trigger={
-                        <Button variant="outline" size="icon-sm">
-                          <X className="w-4 h-4" />
-                        </Button>
-                      }
-                      icon={<Trash2 />}
-                      destructive
-                      onConfirm={() => cancelInvitation(invitation.Id)}
-                    />
-                  )}
-                </ItemActions>
-              </Item>
-            ))}
+            {invitationsContent}
           </div>
         </TabsContent>
-        <TabsContent value="members" className="flex flex-col gap-4">
-          <div>
-            <Card className="shadow-none">
-              <CardHeader>
-                <CardTitle className="text-sm">
-                  Organization Members
-                  <Badge
-                    variant="secondary"
-                    className="ml-2 bg-sky-50 text-sky-700 dark:bg-sky-950 dark:text-sky-300"
-                  >
-                    <BadgeCheck data-icon="inline-start" />
-                    {members.length} members
-                  </Badge>
-                </CardTitle>
-                <CardDescription className="font-semibold">
-                  Manage the members of your organization.
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="flex justify-between items-center gap-4">
-                <InputGroup>
-                  <InputGroupInput
-                    placeholder="Search members..."
-                    onChange={(e) => setMembersSearchQuery(e.target.value)}
-                    value={membersSearchQuery}
-                  />
-                  <InputGroupAddon>
-                    <Search />
-                  </InputGroupAddon>
-                </InputGroup>
-              </CardContent>
-            </Card>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-2">
-            {members.map((member, key) => (
-              <Item variant="outline" key={key} className="bg-card">
-                <ItemContent>
-                  <ItemTitle>{member.UserId}</ItemTitle>
 
-                  <ItemDescription>{member.Role}</ItemDescription>
-                  <ItemDescription>{member.CreatedAt}</ItemDescription>
-                </ItemContent>
-                <ItemActions>
-                  <Button variant="outline" size="icon-sm">
-                    <EllipsisVertical className="w-4 h-4" />
-                  </Button>
-                </ItemActions>
-              </Item>
-            ))}
+        <TabsContent value="members" className="flex flex-col gap-4">
+          <Card className="shadow-none">
+            <CardHeader>
+              <CardTitle className="text-sm">
+                Organization Members
+                <Badge
+                  variant="secondary"
+                  className="ml-2 bg-sky-50 text-sky-700 dark:bg-sky-950 dark:text-sky-300"
+                >
+                  <BadgeCheck data-icon="inline-start" />
+                  {totalMembers} members
+                </Badge>
+              </CardTitle>
+              <CardDescription className="font-semibold">
+                Manage the members of your organization.
+              </CardDescription>
+            </CardHeader>
+
+            <CardContent className="flex justify-between items-center gap-4">
+              <InputGroup>
+                <InputGroupInput
+                  placeholder="Search members..."
+                  onChange={(e) => setMembersSearchQuery(e.target.value)}
+                  value={membersSearchQuery}
+                />
+                <InputGroupAddon>
+                  <Search />
+                </InputGroupAddon>
+              </InputGroup>
+            </CardContent>
+          </Card>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-2">
+            {membersContent}
           </div>
         </TabsContent>
       </Tabs>
