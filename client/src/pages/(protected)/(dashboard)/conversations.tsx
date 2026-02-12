@@ -19,6 +19,7 @@ import {
   ItemTitle,
 } from "@/components/ui/item";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { SheetClose } from "@/components/ui/sheet";
 import { ConversationChat } from "@/containers/conversations/chat";
 import { CreateConversationForm } from "@/forms/(conversations)/create";
 import {
@@ -141,6 +142,11 @@ export const ConversationsPage = () => {
                     <Plus className="w-4 h-4" />
                   </Button>
                 }
+                footer={
+                  <SheetClose asChild>
+                    <Button variant="outline">Close</Button>
+                  </SheetClose>
+                }
               >
                 <CreateConversationForm />
               </CustomSheet>
@@ -177,6 +183,11 @@ export const ConversationsPage = () => {
                       <Plus className="w-4 h-4" />
                       Create Conversation
                     </Button>
+                  }
+                  footer={
+                    <SheetClose asChild>
+                      <Button variant="outline">Close</Button>
+                    </SheetClose>
                   }
                 >
                   <CreateConversationForm />
