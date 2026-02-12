@@ -22,6 +22,7 @@ import { ConversationChat } from "@/containers/conversations/chat";
 import {
   clearSelectedConversation,
   getConversations,
+  selectConversation,
   setConversationsSearchQuery,
 } from "@/stores/(conversations)/conversations.actions";
 import {
@@ -97,7 +98,12 @@ export const ConversationsPage = () => {
     );
   } else {
     conversationListContent = conversations.map((conversation, key) => (
-      <Item variant="outline" className="border-none" key={key}>
+      <Item
+        variant="outline"
+        className={`border-none p-4 cursor-pointer hover:bg-muted/50 ${conversation.Id === selectedConversation?.Id ? "bg-muted/50" : ""}`}
+        key={key}
+        onClick={() => selectConversation(conversation.Id)}
+      >
         <ItemMedia variant="icon">
           <MessageCircle className="w-4 h-4" />
         </ItemMedia>
