@@ -48,6 +48,7 @@ export const CreateConversationForm = () => {
             </Item>
           ))}
         </div>
+        <form onSubmit={form.handleSubmit(onSubmit)}></form>
       </TabsContent>
       <TabsContent value="create_contact"></TabsContent>
     </Tabs>
