@@ -36,7 +36,7 @@ export const CreateConversationForm = () => {
       </TabsList>
       <TabsContent value="select_contact" className="pt-8">
         <div className="flex flex-col gap-7">
-          {Array.from({ length: 3 }).map((_, key) => (
+          {Array.from({ length: 9 }).map((_, key) => (
             <Item key={key} className="p-0">
               <ItemContent className="grid gap-2">
                 <Skeleton className="h-4 w-48" />
