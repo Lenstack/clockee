@@ -7,7 +7,6 @@ import {
   FieldSet,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { createServerApi } from "@/lib/api";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
@@ -36,6 +35,7 @@ export const CreateConversationForm = () => {
 
   async function onSubmit(data: z.infer<typeof createConversationFormSchema>) {
     try {
+      console.log(data);
     } catch (error) {
       console.error(error);
       toast.error("Unexpected error occurred.");
