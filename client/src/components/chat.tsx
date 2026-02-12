@@ -14,14 +14,14 @@ import { useStore } from "@nanostores/react";
 import type { Atom, WritableAtom } from "nanostores";
 import { useEffect, useRef, type KeyboardEvent } from "react";
 
-export type Message = {
+export type ChatMessage = {
   id: string;
   role: "user" | "assistant";
   content: string;
 };
 
 type ChatProps = {
-  messagesStore: Atom<Message[]>;
+  messagesStore: Atom<ChatMessage[]>;
   draftMessageStore: WritableAtom<string>;
   addUserMessage: (content: string) => void;
   title?: string;
