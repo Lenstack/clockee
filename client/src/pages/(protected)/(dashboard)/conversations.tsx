@@ -8,7 +8,7 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
-import { Input } from "@/components/ui/input";
+import { InputGroup, InputGroupInput } from "@/components/ui/input-group";
 import {
   Item,
   ItemActions,
@@ -36,7 +36,7 @@ import {
 } from "@/stores/(conversations)/conversations.store";
 
 import { useStore } from "@nanostores/react";
-import { CircleAlert, MessageCircle, Plus, Search } from "lucide-react";
+import { CircleAlert, MessageCircle, Plus } from "lucide-react";
 import { useEffect } from "react";
 
 export const ConversationsPage = () => {
@@ -120,17 +120,20 @@ export const ConversationsPage = () => {
       <div className="border-b md:border-b-0 md:border-r bg-background/50 md:basis-1/5 flex flex-col">
         <div className="p-4 border-b">
           <ButtonGroup className="w-full">
-            <Input
-              placeholder="Search Conversations..."
-              onChange={(e) => setConversationsSearchQuery(e.target.value)}
-              value={conversationsSearchQuery}
-            />
-            <Button variant="outline" aria-label="Search">
-              <Search className="w-4 h-4" />
-            </Button>
-            <Button variant="outline" aria-label="Create Conversation">
-              <Plus className="w-4 h-4" />
-            </Button>
+            <ButtonGroup className="w-full">
+              <InputGroup>
+                <InputGroupInput
+                  placeholder="Search Conversations..."
+                  onChange={(e) => setConversationsSearchQuery(e.target.value)}
+                  value={conversationsSearchQuery}
+                />
+              </InputGroup>
+            </ButtonGroup>
+            <ButtonGroup>
+              <Button variant="outline" size="icon">
+                <Plus className="w-4 h-4" />
+              </Button>
+            </ButtonGroup>
           </ButtonGroup>
         </div>
 
