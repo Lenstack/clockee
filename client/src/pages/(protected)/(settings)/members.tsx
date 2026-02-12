@@ -22,6 +22,7 @@ import {
   ItemMedia,
   ItemTitle,
 } from "@/components/ui/item";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { MemberDropdown } from "@/containers/members/member-dropdown";
 import {
@@ -92,19 +93,15 @@ export const MembersPage = () => {
 
   let invitationsContent;
   if (invitationsLoading) {
-    invitationsContent = Array.from({ length: 4 }).map((_, i) => (
-      <Item
-        variant="outline"
-        className="bg-card animate-pulse"
-        key={`inv-skel-${i}`}
-      >
-        <ItemContent>
-          <div className="h-4 w-32 bg-muted rounded mb-2" />
-          <div className="h-3 w-24 bg-muted rounded mb-1.5" />
-          <div className="h-3 w-28 bg-muted rounded" />
+    invitationsContent = Array.from({ length: 12 }).map((_, key) => (
+      <Item key={key} className="p-0">
+        <ItemContent className="grid gap-2">
+          <Skeleton className="h-4 w-48" />
+          <Skeleton className="h-4 w-32" />
+          <Skeleton className="h-4 w-48" />
         </ItemContent>
         <ItemActions>
-          <div className="h-8 w-8 bg-muted rounded-md" />
+          <Skeleton className="size-10 shrink-0 rounded-full" />
         </ItemActions>
       </Item>
     ));
@@ -178,19 +175,15 @@ export const MembersPage = () => {
 
   let membersContent;
   if (membersLoading) {
-    membersContent = Array.from({ length: 4 }).map((_, i) => (
-      <Item
-        variant="outline"
-        className="bg-card animate-pulse"
-        key={`mem-skel-${i}`}
-      >
-        <ItemContent>
-          <div className="h-4 w-32 bg-muted rounded mb-2" />
-          <div className="h-3 w-24 bg-muted rounded mb-1.5" />
-          <div className="h-3 w-28 bg-muted rounded" />
+    membersContent = Array.from({ length: 12 }).map((_, key) => (
+      <Item key={key} className="p-0">
+        <ItemContent className="grid gap-2">
+          <Skeleton className="h-4 w-48" />
+          <Skeleton className="h-4 w-32" />
+          <Skeleton className="h-4 w-48" />
         </ItemContent>
         <ItemActions>
-          <div className="h-8 w-8 bg-muted rounded-md" />
+          <Skeleton className="size-10 shrink-0 rounded-full" />
         </ItemActions>
       </Item>
     ));
