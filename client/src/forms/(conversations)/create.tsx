@@ -1,26 +1,12 @@
-import { Button } from "@/components/ui/button";
-import {
-  Field,
-  FieldError,
-  FieldGroup,
-  FieldLabel,
-  FieldSet,
-} from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Controller, useForm } from "react-hook-form";
+import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import * as z from "zod";
 
 const createConversationFormSchema = z.object({
-  title: z
-    .string()
-    .min(2, "Title must be at least 2 characters.")
-    .max(150, "Title must be at most 150 characters."),
-  description: z
-    .string()
-    .max(500, "Description must be at most 500 characters.")
-    .optional(),
+  contactId: z.string(),
 });
 
 export const CreateConversationForm = () => {
@@ -28,8 +14,7 @@ export const CreateConversationForm = () => {
     resolver: zodResolver(createConversationFormSchema),
     mode: "onChange",
     defaultValues: {
-      title: "",
-      description: "",
+      contactId: "",
     },
   });
 
@@ -43,61 +28,25 @@ export const CreateConversationForm = () => {
   }
 
   return (
-    <form id="form-create-conversation" onSubmit={form.handleSubmit(onSubmit)}>
-      <FieldSet>
-        <FieldGroup>
-          <Controller
-            name="title"
-            control={form.control}
-            render={({ field, fieldState }) => (
-              <Field>
-                <FieldLabel htmlFor="title">Conversation Title</FieldLabel>
-                <Input
-                  {...field}
-                  id="title"
-                  type="text"
-                  placeholder="Project Discussion"
-                />
-                {fieldState.error && (
-                  <FieldError>{fieldState.error.message}</FieldError>
-                )}
-              </Field>
-            )}
-          />
-
-          <Controller
-            name="description"
-            control={form.control}
-            render={({ field, fieldState }) => (
-              <Field>
-                <FieldLabel htmlFor="description">
-                  Description (Optional)
-                </FieldLabel>
-                <Input
-                  {...field}
-                  id="description"
-                  type="text"
-                  placeholder="Short description about this conversation"
-                />
-                {fieldState.error && (
-                  <FieldError>{fieldState.error.message}</FieldError>
-                )}
-              </Field>
-            )}
-          />
-
-          <Field>
-            <Button
-              type="submit"
-              disabled={form.formState.isSubmitting || !form.formState.isValid}
-            >
-              {form.formState.isSubmitting
-                ? "Creating..."
-                : "Create Conversation"}
-            </Button>
-          </Field>
-        </FieldGroup>
-      </FieldSet>
-    </form>
+    <Tabs defaultValue="select_contact">
+      <TabsList>
+        <TabsTrigger value="select_contact">Select contact</TabsTrigger>
+        <TabsTrigger value="create_contact">New contact</TabsTrigger>
+      </TabsList>
+      <TabsContent value="select_contact" className="pt-8">
+        <div className="flex w-full max-w-xs flex-col gap-7">
+          <div className="flex flex-col gap-3">
+            <Skeleton className="h-4 w-20" />
+            <Skeleton className="h-8 w-full" />
+          </div>
+          <div className="flex flex-col gap-3">
+            <Skeleton className="h-4 w-24" />
+            <Skeleton className="h-8 w-full" />
+          </div>
+          <Skeleton className="h-8 w-24" />
+        </div>
+      </TabsContent>
+      <TabsContent value="create_contact"></TabsContent>
+    </Tabs>
   );
 };

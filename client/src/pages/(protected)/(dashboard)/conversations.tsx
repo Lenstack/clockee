@@ -20,6 +20,7 @@ import {
 } from "@/components/ui/item";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { SheetClose } from "@/components/ui/sheet";
+import { Skeleton } from "@/components/ui/skeleton";
 import { ConversationChat } from "@/containers/conversations/chat";
 import { CreateConversationForm } from "@/forms/(conversations)/create";
 import {
@@ -59,18 +60,13 @@ export const ConversationsPage = () => {
   let conversationListContent;
   if (conversationsLoading) {
     conversationListContent = Array.from({ length: 5 }).map((_, i) => (
-      <Item
-        variant="outline"
-        className="bg-card animate-pulse"
-        key={`conv-skel-${i}`}
-      >
+      <Item variant="outline" key={`conv-skel-${i}`}>
         <ItemContent>
-          <div className="h-4 w-32 bg-muted rounded mb-2" />
-          <div className="h-3 w-24 bg-muted rounded mb-1.5" />
-          <div className="h-3 w-28 bg-muted rounded" />
+          <Skeleton className="h-4 w-20" />
+          <Skeleton className="h-4 w-20" />
         </ItemContent>
         <ItemActions>
-          <div className="h-8 w-8 bg-muted rounded-md" />
+          <Skeleton className="size-10 shrink-0 rounded-full" />
         </ItemActions>
       </Item>
     ));
