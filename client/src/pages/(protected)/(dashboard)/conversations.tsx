@@ -61,7 +61,7 @@ export const ConversationsPage = () => {
   if (conversationsLoading) {
     conversationListContent = Array.from({ length: 5 }).map((_, i) => (
       <Item variant="outline" key={`conv-skel-${i}`}>
-        <ItemContent>
+        <ItemContent className="grid gap-2">
           <Skeleton className="h-4 w-20" />
           <Skeleton className="h-4 w-20" />
         </ItemContent>
