@@ -31,6 +31,7 @@ import {
   $selectedConversation,
 } from "@/stores/(conversations)/conversations.selectors";
 import {
+  $conversationSelected,
   $conversationsError,
   $conversationsLoading,
   $conversationsSearchQuery,
@@ -151,7 +152,7 @@ export const ConversationsPage = () => {
       <div className="hidden md:flex md:basis-4/5 justify-center items-center">
         {selectedConversation ? (
           <ConversationChat
-            messages={[]}
+            conversation={$conversationSelected.get() || null}
             unSelectConversation={() => clearSelectedConversation()}
           />
         ) : (

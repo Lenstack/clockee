@@ -1,5 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import type { entities } from "@/generated/client";
 import { cn } from "@/lib/utils";
 import {
   ArrowLeft,
@@ -12,12 +13,42 @@ import {
 } from "lucide-react";
 
 export const ConversationChat = ({
-  messages,
+  conversation,
   unSelectConversation,
 }: {
-  messages: any[];
+  conversation: entities.Conversation | null;
   unSelectConversation: () => void;
 }) => {
+  const messages = [
+    {
+      id: "1",
+      role: "assistant",
+      content: "Hello! How can I help you today?",
+    },
+    {
+      id: "2",
+      role: "user",
+      content: "Can you explain how this chat UI works?",
+    },
+    {
+      id: "3",
+      role: "assistant",
+      content:
+        "Sure. Messages are rendered from an array, and their alignment and styling change based on the role (user vs assistant).",
+    },
+    {
+      id: "4",
+      role: "user",
+      content: "That makes sense. Can I customize the styles?",
+    },
+    {
+      id: "5",
+      role: "assistant",
+      content:
+        "Yes. You can modify the Tailwind classes or extend them conditionally using your `cn` utility.",
+    },
+  ];
+
   return (
     <div className="flex h-full w-full flex-col justify-between">
       {/* Header */}
@@ -31,7 +62,7 @@ export const ConversationChat = ({
           >
             <ArrowLeft className="h-5 w-5" />
           </Button>
-          <h2 className="text-base font-medium">Conversation</h2>
+          <h2 className="text-base font-medium">{conversation?.Channel}</h2>
         </div>
         <div className="flex items-center gap-2">
           <Button variant="outline" size="icon" className="rounded-full">
