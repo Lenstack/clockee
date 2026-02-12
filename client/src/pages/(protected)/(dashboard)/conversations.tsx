@@ -168,10 +168,18 @@ export const ConversationsPage = () => {
                 </EmptyDescription>
               </EmptyHeader>
               <EmptyContent>
-                <Button variant="outline" size="sm">
-                  <Plus className="w-4 h-4" />
-                  Create Conversation
-                </Button>
+                <CustomSheet
+                  title="Create a conversation"
+                  description="Create a conversation with a contact"
+                  trigger={
+                    <Button variant="outline" size="sm">
+                      <Plus className="w-4 h-4" />
+                      Create Conversation
+                    </Button>
+                  }
+                >
+                  CreateConversationForm
+                </CustomSheet>
               </EmptyContent>
             </Empty>
           </div>
