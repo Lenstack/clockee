@@ -1,3 +1,4 @@
+import { Item, ItemActions, ItemContent } from "@/components/ui/item";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -34,16 +35,19 @@ export const CreateConversationForm = () => {
         <TabsTrigger value="create_contact">New contact</TabsTrigger>
       </TabsList>
       <TabsContent value="select_contact" className="pt-8">
-        <div className="flex w-full max-w-xs flex-col gap-7">
-          <div className="flex flex-col gap-3">
-            <Skeleton className="h-4 w-20" />
-            <Skeleton className="h-8 w-full" />
-          </div>
-          <div className="flex flex-col gap-3">
-            <Skeleton className="h-4 w-24" />
-            <Skeleton className="h-8 w-full" />
-          </div>
-          <Skeleton className="h-8 w-24" />
+        <div className="flex flex-col gap-7">
+          {Array.from({ length: 3 }).map((_, key) => (
+            <Item key={key} className="p-0">
+              <ItemContent className="grid gap-2">
+                <Skeleton className="h-4 w-48" />
+                <Skeleton className="h-4 w-32" />
+              </ItemContent>
+              <ItemActions>
+                <Skeleton className="size-10 shrink-0 rounded-full" />
+              </ItemActions>
+            </Item>
+          ))}
+          <Skeleton className="h-8 w-full" />
         </div>
       </TabsContent>
       <TabsContent value="create_contact"></TabsContent>
