@@ -118,9 +118,6 @@ export const MembersPage = () => {
           <ItemTitle>Error loading invitations</ItemTitle>
           <ItemDescription>Please try again later.</ItemDescription>
         </ItemContent>
-        <ItemActions>
-          <Button>Retry</Button>
-        </ItemActions>
       </Item>
     );
   } else if (!invitations || invitations.length === 0) {
@@ -207,9 +204,6 @@ export const MembersPage = () => {
           <ItemTitle>Error loading members</ItemTitle>
           <ItemDescription>Please try again later.</ItemDescription>
         </ItemContent>
-        <ItemActions>
-          <Button>Retry</Button>
-        </ItemActions>
       </Item>
     );
   } else if (!members || members.length === 0) {
