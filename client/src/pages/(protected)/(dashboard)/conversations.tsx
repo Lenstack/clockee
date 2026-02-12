@@ -57,7 +57,7 @@ export const ConversationsPage = () => {
       <Item
         variant="outline"
         className="bg-card animate-pulse"
-        key={`inv-skel-${i}`}
+        key={`conv-skel-${i}`}
       >
         <ItemContent>
           <div className="h-4 w-32 bg-muted rounded mb-2" />
