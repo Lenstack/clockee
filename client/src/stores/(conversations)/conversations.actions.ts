@@ -1,6 +1,7 @@
 import { createServerApi } from "@/lib/api";
 import {
   $conversations,
+  $conversationSelected,
   $conversationsError,
   $conversationsLoading,
   $conversationsSearchQuery,
@@ -41,4 +42,15 @@ export const setConversationsSearchQuery = (value: string) => {
 
 export const clearConversationsSearch = () => {
   $conversationsSearchQuery.set("");
+};
+
+export const selectConversation = (conversationId: string) => {
+  const conversations = $conversations.get();
+  const found = conversations.find((c) => c.Id === conversationId) ?? null;
+
+  $conversationSelected.set(found);
+};
+
+export const clearSelectedConversation = () => {
+  $conversationSelected.set(null);
 };

@@ -1,18 +1,163 @@
-import { ConversationsContainer } from "@/containers/conversations/conversations";
-import { getConversations } from "@/stores/(conversations)/conversations.actions";
-import { $filteredConversations } from "@/stores/(conversations)/conversations.selectors";
+import { Button } from "@/components/ui/button";
+import { ButtonGroup } from "@/components/ui/button-group";
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
+import { Input } from "@/components/ui/input";
+import {
+  Item,
+  ItemActions,
+  ItemContent,
+  ItemDescription,
+  ItemMedia,
+  ItemTitle,
+} from "@/components/ui/item";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { ConversationChat } from "@/containers/conversations/chat";
+import {
+  clearSelectedConversation,
+  getConversations,
+  setConversationsSearchQuery,
+} from "@/stores/(conversations)/conversations.actions";
+import {
+  $filteredConversations,
+  $selectedConversation,
+} from "@/stores/(conversations)/conversations.selectors";
+import {
+  $conversationsError,
+  $conversationsLoading,
+  $conversationsSearchQuery,
+} from "@/stores/(conversations)/conversations.store";
+
 import { useStore } from "@nanostores/react";
+import { CircleAlert, MessageCircle, Plus, Search } from "lucide-react";
 import { useEffect } from "react";
 
 export const ConversationsPage = () => {
   const conversations = useStore($filteredConversations);
+  const selectedConversation = useStore($selectedConversation);
+
+  const conversationsLoading = useStore($conversationsLoading);
+  const conversationsError = useStore($conversationsError);
+
+  const conversationsSearchQuery = useStore($conversationsSearchQuery);
+
   useEffect(() => {
     getConversations();
   }, []);
 
+  let conversationListContent;
+  if (conversationsLoading) {
+    conversationListContent = Array.from({ length: 5 }).map((_, i) => (
+      <Item
+        variant="outline"
+        className="bg-card animate-pulse"
+        key={`inv-skel-${i}`}
+      >
+        <ItemContent>
+          <div className="h-4 w-32 bg-muted rounded mb-2" />
+          <div className="h-3 w-24 bg-muted rounded mb-1.5" />
+          <div className="h-3 w-28 bg-muted rounded" />
+        </ItemContent>
+        <ItemActions>
+          <div className="h-8 w-8 bg-muted rounded-md" />
+        </ItemActions>
+      </Item>
+    ));
+  } else if (conversationsError) {
+    conversationListContent = (
+      <Item variant="outline" className="border-none">
+        <ItemMedia variant="icon">
+          <CircleAlert className="w-4 h-4" />
+        </ItemMedia>
+        <ItemContent>
+          <ItemTitle>Error loading conversations</ItemTitle>
+          <ItemDescription>Please try again later.</ItemDescription>
+        </ItemContent>
+      </Item>
+    );
+  } else if (!conversations || conversations.length === 0) {
+    conversationListContent = (
+      <Item variant="outline" className="border-none">
+        <ItemMedia variant="icon">
+          <MessageCircle className="w-4 h-4" />
+        </ItemMedia>
+        <ItemContent>
+          <ItemTitle>No conversations</ItemTitle>
+          <ItemDescription>
+            You currently have no conversations.
+          </ItemDescription>
+        </ItemContent>
+      </Item>
+    );
+  } else {
+    conversationListContent = conversations.map((conversation, key) => (
+      <Item variant="outline" className="border-none" key={key}>
+        <ItemMedia variant="icon">
+          <MessageCircle className="w-4 h-4" />
+        </ItemMedia>
+        <ItemContent>
+          <ItemTitle>{conversation.Id}</ItemTitle>
+          <ItemDescription>{conversation.ExternalId}</ItemDescription>
+        </ItemContent>
+      </Item>
+    ));
+  }
+
   return (
     <div className="h-full flex flex-col md:flex-row">
-      <ConversationsContainer conversations={conversations} />
+      <div className="border-b md:border-b-0 md:border-r bg-background/50 md:basis-1/5 flex flex-col">
+        <div className="p-4 border-b">
+          <ButtonGroup className="w-full">
+            <Input
+              placeholder="Search Conversations..."
+              onChange={(e) => setConversationsSearchQuery(e.target.value)}
+              value={conversationsSearchQuery}
+            />
+            <Button variant="outline" aria-label="Search">
+              <Search className="w-4 h-4" />
+            </Button>
+            <Button variant="outline" aria-label="Create Conversation">
+              <Plus className="w-4 h-4" />
+            </Button>
+          </ButtonGroup>
+        </div>
+
+        <ScrollArea className="flex-1">{conversationListContent}</ScrollArea>
+      </div>
+      <div className="hidden md:flex md:basis-4/5 justify-center items-center">
+        {selectedConversation ? (
+          <ConversationChat
+            messages={[]}
+            unSelectConversation={() => clearSelectedConversation()}
+          />
+        ) : (
+          <div className="h-full flex items-center justify-center">
+            <Empty>
+              <EmptyHeader>
+                <EmptyMedia variant="icon">
+                  <MessageCircle />
+                </EmptyMedia>
+                <EmptyTitle>No conversation selected</EmptyTitle>
+                <EmptyDescription>
+                  Select a conversation to start chatting.
+                </EmptyDescription>
+              </EmptyHeader>
+              <EmptyContent>
+                <Button variant="outline" size="sm">
+                  <Plus className="w-4 h-4" />
+                  Create Conversation
+                </Button>
+              </EmptyContent>
+            </Empty>
+          </div>
+        )}
+      </div>
     </div>
   );
 };
