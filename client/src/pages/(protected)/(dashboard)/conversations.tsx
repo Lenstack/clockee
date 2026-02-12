@@ -1,3 +1,4 @@
+import { CustomSheet } from "@/components/custom-sheet";
 import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
 import {
@@ -130,9 +131,17 @@ export const ConversationsPage = () => {
               </InputGroup>
             </ButtonGroup>
             <ButtonGroup>
-              <Button variant="outline" size="icon">
-                <Plus className="w-4 h-4" />
-              </Button>
+              <CustomSheet
+                title="Create a conversation"
+                description="Create a conversation with a contact"
+                trigger={
+                  <Button variant="outline" size="icon">
+                    <Plus className="w-4 h-4" />
+                  </Button>
+                }
+              >
+                CreateConversationForm
+              </CustomSheet>
             </ButtonGroup>
           </ButtonGroup>
         </div>
