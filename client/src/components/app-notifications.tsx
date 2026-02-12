@@ -46,12 +46,17 @@ export const AppNotifications = () => {
       }
     >
       {loading ? (
-        <div className="flex flex-col items-center justify-center py-8">
-          <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
-          <p className="mt-2 text-sm text-muted-foreground">
-            Loading notifications...
-          </p>
-        </div>
+        <Empty>
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <Loader2 className="w-4 h-4 animate-spin" />
+            </EmptyMedia>
+            <EmptyTitle>Loading notifications</EmptyTitle>
+            <EmptyDescription>
+              Please wait while we fetch your notifications.
+            </EmptyDescription>
+          </EmptyHeader>
+        </Empty>
       ) : error ? (
         <Empty>
           <EmptyHeader>
