@@ -20,6 +20,7 @@ import {
 } from "@/components/ui/item";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { ConversationChat } from "@/containers/conversations/chat";
+import { CreateConversationForm } from "@/forms/(conversations)/create";
 import {
   clearSelectedConversation,
   getConversations,
@@ -141,7 +142,7 @@ export const ConversationsPage = () => {
                   </Button>
                 }
               >
-                CreateConversationForm
+                <CreateConversationForm />
               </CustomSheet>
             </ButtonGroup>
           </ButtonGroup>
@@ -178,7 +179,7 @@ export const ConversationsPage = () => {
                     </Button>
                   }
                 >
-                  CreateConversationForm
+                  <CreateConversationForm />
                 </CustomSheet>
               </EmptyContent>
             </Empty>
