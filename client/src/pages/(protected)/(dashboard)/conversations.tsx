@@ -102,7 +102,7 @@ export const ConversationsPage = () => {
     conversationListContent = conversations.map((conversation, key) => (
       <Item
         variant="outline"
-        className={`border-none p-4 cursor-pointer hover:bg-muted/50 ${conversation.Id === selectedConversation?.Id ? "bg-muted/50" : ""}`}
+        className={`border-none rounded-none p-4 cursor-pointer hover:bg-muted ${conversation.Id === selectedConversation?.Id ? "bg-muted" : ""}`}
         key={key}
         onClick={() => selectConversation(conversation.Id)}
       >
@@ -119,7 +119,7 @@ export const ConversationsPage = () => {
 
   return (
     <div className="h-full flex flex-col md:flex-row">
-      <div className="border-b md:border-b-0 md:border-r bg-background/50 md:basis-1/5 flex flex-col">
+      <div className="border-b md:border-b-0 md:border-r md:basis-1/5 flex flex-col">
         <div className="p-4 border-b">
           <ButtonGroup className="w-full">
             <ButtonGroup className="w-full">
