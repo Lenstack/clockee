@@ -14,7 +14,8 @@ export const $filteredConversations = computed(
     return conversations.filter(
       (conversation) =>
         conversation.Channel?.toLowerCase().includes(q) ||
-        conversation.ExternalId?.toLowerCase().includes(q),
+        conversation.ExternalId?.toLowerCase().includes(q) ||
+        conversation.Status?.toLowerCase().includes(q),
     );
   },
 );
