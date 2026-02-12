@@ -34,9 +34,9 @@ export const CreateConversationForm = () => {
         <TabsTrigger value="select_contact">Select contact</TabsTrigger>
         <TabsTrigger value="create_contact">New contact</TabsTrigger>
       </TabsList>
-      <TabsContent value="select_contact" className="pt-8">
+      <TabsContent value="select_contact">
         <div className="flex flex-col gap-7">
-          {Array.from({ length: 9 }).map((_, key) => (
+          {Array.from({ length: 10 }).map((_, key) => (
             <Item key={key} className="p-0">
               <ItemContent className="grid gap-2">
                 <Skeleton className="h-4 w-48" />
@@ -47,7 +47,6 @@ export const CreateConversationForm = () => {
               </ItemActions>
             </Item>
           ))}
-          <Skeleton className="h-8 w-full" />
         </div>
       </TabsContent>
       <TabsContent value="create_contact"></TabsContent>
