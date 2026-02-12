@@ -222,8 +222,18 @@ export const MembersPage = () => {
     membersContent = members.map((member) => (
       <Item variant="outline" key={member.Id} className="bg-card">
         <ItemContent>
-          <ItemTitle>{member.UserId}</ItemTitle>
-          <ItemDescription>{member.Role}</ItemDescription>
+          <ItemTitle>
+            {member.UserId}
+            <Badge
+              variant={member.Role === "owner" ? "outline" : "secondary"}
+              className="ml-2 capitalize"
+            >
+              {member.Role}
+            </Badge>
+          </ItemTitle>
+          <ItemDescription>
+            {member.Permissions?.toString() || "No permissions"}
+          </ItemDescription>
           <ItemDescription>{member.CreatedAt}</ItemDescription>
         </ItemContent>
         <ItemActions>
