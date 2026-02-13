@@ -100,7 +100,7 @@ export const ContactsPage = () => {
         <ItemContent>
           <ItemTitle>
             {contact.Name}
-            <Badge variant="secondary">+{contact.Phone}</Badge>
+            <Badge variant="secondary">{contact.Phone}</Badge>
           </ItemTitle>
           <ItemDescription>{contact.Email}</ItemDescription>
         </ItemContent>
