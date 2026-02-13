@@ -12,6 +12,7 @@ import (
 	"encore.dev/rlog"
 	"encore.dev/storage/cache"
 	"encore.dev/storage/sqldb"
+	"github.com/google/uuid"
 )
 
 var (
@@ -684,15 +685,49 @@ func CreateCustomer(ctx context.Context, req *dto.CreateCustomerRequest) (*dto.C
 	if userID == "" {
 		return nil, errors.New("unauthorized")
 	}
+
+	orgID, err := getActiveOrganization(ctx, string(userID))
+	if err != nil {
+		return nil, err
+	}
+
+	var memberRole string
+	err = databaseManager.QueryRow(ctx, `
+        SELECT role FROM members
+        WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL
+    `, userID, orgID).Scan(&memberRole)
+	if err != nil {
+		return nil, errors.New("not a member of this organization")
+	}
+
+	if memberRole != "owner" && memberRole != "admin" {
+		return nil, errors.New("insufficient permissions")
+	}
+
+	newCustomer := &entities.Customer{
+		Id:             uuid.New().String(),
+		UserId:         string(userID),
+		OrganizationId: string(orgID),
+		Email:          req.Email,
+		Name:           req.Name,
+		Phone:          req.Phone,
+		Notes:          req.Notes,
+	}
+
+	err = databaseManager.QueryRow(ctx, `
+		INSERT INTO customers (id, user_id, organization_id, email, name, phone, notes)
+		VALUES ($1, $2, $3, $4, $5, $6, $7)
+		RETURNING id
+	`, newCustomer.Id, newCustomer.UserId, newCustomer.OrganizationId, newCustomer.Email,
+		newCustomer.Name, newCustomer.Phone, newCustomer.Notes).Scan(&newCustomer.Id)
+	if err != nil {
+		return nil, errors.New("failed to create customer")
+	}
+
 	return &dto.CreateCustomerResponse{
-		Code:    201,
-		Message: "customer created successfully",
-		Customer: &entities.Customer{
-			Email: req.Email,
-			Name:  req.Name,
-			Phone: req.Phone,
-			Notes: req.Notes,
-		},
+		Code:     201,
+		Message:  "customer created successfully",
+		Customer: newCustomer,
 	}, nil
 }
 
