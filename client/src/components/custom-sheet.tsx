@@ -8,6 +8,7 @@ import {
   SheetDescription,
   SheetFooter,
 } from "@/components/ui/sheet";
+import { ScrollArea } from "@/components/ui/scroll-area";
 
 type CustomSheetProps = {
   trigger?: ReactNode;
@@ -45,9 +46,9 @@ export function CustomSheet({
           {description && <SheetDescription>{description}</SheetDescription>}
         </SheetHeader>
 
-        <div className="flex-1 no-scrollbar overflow-y-auto px-4">
+        <ScrollArea className="h-[calc(90vh-10rem)] px-4">
           {children}
-        </div>
+        </ScrollArea>
 
         {footer && <SheetFooter>{footer}</SheetFooter>}
       </SheetContent>
