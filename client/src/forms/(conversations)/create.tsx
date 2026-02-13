@@ -8,7 +8,10 @@ import {
 } from "@/components/ui/item";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { selectContact } from "@/stores/(contacts)/contacts.actions";
+import {
+  getContacts,
+  selectContact,
+} from "@/stores/(contacts)/contacts.actions";
 import { $filteredContacts } from "@/stores/(contacts)/contacts.selectors";
 import {
   $contactsError,
@@ -17,6 +20,7 @@ import {
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useStore } from "@nanostores/react";
 import { CircleAlert, Send } from "lucide-react";
+import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import * as z from "zod";
@@ -30,6 +34,10 @@ export const CreateConversationForm = () => {
 
   const contactsLoading = useStore($contactsLoading);
   const contactsError = useStore($contactsError);
+
+  useEffect(() => {
+    getContacts();
+  }, []);
 
   const form = useForm<z.infer<typeof createConversationFormSchema>>({
     resolver: zodResolver(createConversationFormSchema),
