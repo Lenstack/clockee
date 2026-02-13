@@ -7,6 +7,7 @@ import {
   FieldSet,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { createContact } from "@/stores/(contacts)/contacts.actions";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Controller, useForm } from "react-hook-form";
@@ -154,11 +155,10 @@ export const CreateContactForm = () => {
             control={form.control}
             render={({ field, fieldState }) => (
               <Field>
-                <FieldLabel htmlFor="notes">Notes (Optional)</FieldLabel>
-                <Input
+                <FieldLabel htmlFor="notes">Notes</FieldLabel>
+                <Textarea
                   {...field}
                   id="notes"
-                  type="text"
                   placeholder="Additional information..."
                 />
                 {fieldState.error && (
