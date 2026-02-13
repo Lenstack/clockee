@@ -1756,6 +1756,10 @@ export namespace dto {
         email: string
         phone: string
         address: string
+        /**
+         * optional
+         */
+        notes: string
     }
 
     export interface CreateCustomerResponse {

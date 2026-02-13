@@ -29,6 +29,7 @@ export const createContact = async (
   email: string,
   phone: string,
   address: string,
+  notes: string,
 ) => {
   try {
     const api = await createServerApi("private");
@@ -37,6 +38,7 @@ export const createContact = async (
       email,
       phone,
       address,
+      notes,
     });
 
     $contacts.set([...$contacts.get(), response.customer]);

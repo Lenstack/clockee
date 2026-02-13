@@ -7,6 +7,7 @@ type CreateCustomerRequest struct {
 	Email   string `json:"email"`
 	Phone   string `json:"phone"`
 	Address string `json:"address"`
+	Notes   string `json:"notes,omitempty"` // optional
 }
 
 type CreateCustomerResponse struct {
