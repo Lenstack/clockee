@@ -657,13 +657,68 @@ func GetCustomers(ctx context.Context, req *dto.GetCustomersRequest) (*dto.GetCu
 		return nil, errors.New("unauthorized")
 	}
 
+	orgID, err := getActiveOrganization(ctx, string(userID))
+	if err != nil {
+		return nil, err
+	}
+
+	var exists bool
+	err = databaseManager.QueryRow(ctx, `
+        SELECT EXISTS(
+            SELECT 1 FROM members
+            WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL
+        )
+    `, userID, orgID).Scan(&exists)
+	if err != nil || !exists {
+		return nil, errors.New("access denied to this organization")
+	}
+
 	req.PageRequest.Normalize()
+
+	var total int
+	err = databaseManager.QueryRow(ctx, `
+        SELECT COUNT(*) FROM customers
+        WHERE organization_id = $1 AND deleted_at IS NULL
+    `, orgID).Scan(&total)
+	if err != nil {
+		return nil, err
+	}
+
+	customers := []*entities.Customer{}
+	rows, err := databaseManager.Query(ctx, `
+        SELECT id, organization_id, user_id, name, email, phone, avatar,
+               notes, tags, custom_fields, stripe_customer_id, total_bookings,
+               total_no_shows, total_cancellations, total_spent, last_booking_at,
+               metadata, created_at, updated_at
+        FROM customers
+        WHERE organization_id = $1 AND deleted_at IS NULL
+        ORDER BY created_at DESC
+        LIMIT $2 OFFSET $3
+    `, orgID, req.PageRequest.Limit, req.PageRequest.Offset())
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	for rows.Next() {
+		var c entities.Customer
+		err := rows.Scan(
+			&c.Id, &c.OrganizationId, &c.UserId, &c.Name, &c.Email, &c.Phone,
+			&c.Avatar, &c.Notes, &c.Tags, &c.CustomFields, &c.StripeCustomerId,
+			&c.TotalBookings, &c.TotalNoShows, &c.TotalCancellations,
+			&c.TotalSpent, &c.LastBookingAt, &c.Metadata, &c.CreatedAt, &c.UpdatedAt,
+		)
+		if err != nil {
+			return nil, err
+		}
+		customers = append(customers, &c)
+	}
 
 	return &dto.GetCustomersResponse{
 		Code:         200,
 		Message:      "customers retrieved successfully",
-		Customers:    []*entities.Customer{},
-		PageResponse: req.BuildResponse(100),
+		Customers:    customers,
+		PageResponse: req.PageRequest.BuildResponse(total),
 	}, nil
 }
 
