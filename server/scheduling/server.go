@@ -1565,3 +1565,22 @@ func DeleteWebhook(ctx context.Context, id string, req *dto.DeleteWebhookRequest
 		Message: "webhook deleted successfully",
 	}, nil
 }
+
+func getActiveOrganization(ctx context.Context, userID string) (string, error) {
+	var orgID string
+	err := databaseManager.QueryRow(ctx, `
+        SELECT active_organization_id
+        FROM sessions
+        WHERE user_id = $1
+          AND deleted_at IS NULL
+          AND refresh_token_expires_at > NOW()
+        ORDER BY created_at DESC
+        LIMIT 1
+    `, userID).Scan(&orgID)
+
+	if err != nil || orgID == "" {
+		return "", errors.New("no active organization found")
+	}
+
+	return orgID, nil
+}
