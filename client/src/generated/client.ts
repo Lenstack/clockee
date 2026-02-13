@@ -3400,25 +3400,25 @@ export namespace entities {
     }
 
     export interface Customer {
-        id: string
-        "organization_id": string
-        "user_id": string
-        name: string
-        email: string
-        phone: string
-        avatar: string
-        notes: string
-        tags: string[]
-        "custom_fields": JSONValue
-        "stripe_customer_id": string
-        "total_bookings": number
-        "total_no_shows": number
-        "total_cancellations": number
-        "total_spent": number
-        "last_booking_at": string
-        metadata: JSONValue
-        "created_at": string
-        "updated_at": string
+        Id: string
+        OrganizationId: string
+        UserId: string
+        Name: string
+        Email: string
+        Phone: string
+        Avatar: string
+        Notes: string
+        Tags: string[]
+        CustomFields: JSONValue
+        StripeCustomerId: string
+        TotalBookings: number
+        TotalNoShows: number
+        TotalCancellations: number
+        TotalSpent: number
+        LastBookingAt: string
+        Metadata: JSONValue
+        CreatedAt: string
+        UpdatedAt: string
     }
 
     export interface Form {
