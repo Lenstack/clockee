@@ -685,8 +685,9 @@ func CreateCustomer(ctx context.Context, req *dto.CreateCustomerRequest) (*dto.C
 		return nil, errors.New("unauthorized")
 	}
 	return &dto.CreateCustomerResponse{
-		Code:    201,
-		Message: "customer created successfully",
+		Code:     201,
+		Message:  "customer created successfully",
+		Customer: &entities.Customer{},
 	}, nil
 }
 
