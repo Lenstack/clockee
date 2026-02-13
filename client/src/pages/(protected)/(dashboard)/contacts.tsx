@@ -27,9 +27,13 @@ import {
 } from "@/components/ui/item";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ContactDropdown } from "@/containers/contacts/contact-dropdown";
-import { getContacts } from "@/stores/(contacts)/contacts.actions";
+import {
+  getContacts,
+  setContactSearchQuery,
+} from "@/stores/(contacts)/contacts.actions";
 import { $filteredContacts } from "@/stores/(contacts)/contacts.selectors";
 import {
+  $contactSearchQuery,
   $contactsError,
   $contactsLoading,
 } from "@/stores/(contacts)/contacts.store";
@@ -42,6 +46,8 @@ export const ContactsPage = () => {
 
   const contactsLoading = useStore($contactsLoading);
   const contactsError = useStore($contactsError);
+
+  const contactSearchQuery = useStore($contactSearchQuery);
 
   useEffect(() => {
     getContacts();
@@ -118,7 +124,11 @@ export const ContactsPage = () => {
     <div className="p-4 space-y-4">
       <div className="flex justify-between items-center gap-4">
         <InputGroup>
-          <InputGroupInput placeholder="Search contact..." />
+          <InputGroupInput
+            placeholder="Search contact..."
+            value={contactSearchQuery}
+            onChange={(e) => setContactSearchQuery(e.target.value)}
+          />
           <InputGroupAddon>
             <Search />
           </InputGroupAddon>
