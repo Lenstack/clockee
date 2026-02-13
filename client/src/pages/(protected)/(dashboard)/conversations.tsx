@@ -140,7 +140,6 @@ export const ConversationsPage = () => {
                 }
                 footer={
                   <div className="flex flex-col gap-2">
-                    <Button variant="default">Save Changes</Button>
                     <SheetClose asChild>
                       <Button variant="outline">Close</Button>
                     </SheetClose>
@@ -184,9 +183,11 @@ export const ConversationsPage = () => {
                     </Button>
                   }
                   footer={
-                    <SheetClose asChild>
-                      <Button variant="outline">Close</Button>
-                    </SheetClose>
+                    <div className="flex flex-col gap-2">
+                      <SheetClose asChild>
+                        <Button variant="outline">Close</Button>
+                      </SheetClose>
+                    </div>
                   }
                 >
                   <CreateConversationForm />
