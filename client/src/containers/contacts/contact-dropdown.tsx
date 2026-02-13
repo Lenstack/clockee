@@ -9,6 +9,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { SheetClose } from "@/components/ui/sheet";
+import { CreateContactForm } from "@/forms/(contacts)/create";
 import { CloudDownload, CloudUpload, Contact, Plus } from "lucide-react";
 import { useState } from "react";
 
@@ -22,7 +23,7 @@ export function ContactDropdown() {
     new: {
       title: "Create New Contact",
       description: "Add a new contact to your list.",
-      form: <div />,
+      form: <CreateContactForm />,
     },
     import: {
       title: "Import Contacts",
