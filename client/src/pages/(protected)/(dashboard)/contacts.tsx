@@ -1,3 +1,4 @@
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
 import {
@@ -98,7 +99,8 @@ export const ContactsPage = () => {
         </ItemMedia>
         <ItemContent>
           <ItemTitle>
-            {contact.Name} {contact.Phone}
+            {contact.Name}
+            <Badge variant="secondary">{contact.Phone}</Badge>
           </ItemTitle>
           <ItemDescription>{contact.Email}</ItemDescription>
         </ItemContent>
