@@ -30,24 +30,19 @@ export const createContact = async (
   phone: string,
   address: string,
 ) => {
-  $contactsLoading.set(true);
-  $contactsError.set(null);
-
   try {
     const api = await createServerApi("private");
-
-    const contactResponse = await api.scheduling.CreateCustomer({
+    const response = await api.scheduling.CreateCustomer({
       name,
       email,
       phone,
       address,
     });
 
-    $contacts.set([...$contacts.get(), contactResponse.customer]);
+    $contacts.set([...$contacts.get(), response.customer]);
+    return { code: response.code, message: response.message };
   } catch (error) {
     $contactsError.set("Failed to create contact");
-  } finally {
-    $contactsLoading.set(false);
   }
 };
 
