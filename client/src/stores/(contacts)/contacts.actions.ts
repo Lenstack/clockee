@@ -4,7 +4,7 @@ import {
   $contactSelected,
   $contactsError,
   $contactsLoading,
-  $contactsSearchQuery,
+  $contactSearchQuery,
 } from "@/stores/(contacts)/contacts.store";
 
 export const getContacts = async () => {
@@ -24,12 +24,12 @@ export const getContacts = async () => {
   }
 };
 
-export const setContactsSearchQuery = (value: string) => {
-  $contactsSearchQuery.set(value);
+export const setContactSearchQuery = (value: string) => {
+  $contactSearchQuery.set(value);
 };
 
-export const clearContactsSearch = () => {
-  $contactsSearchQuery.set("");
+export const clearContactSearch = () => {
+  $contactSearchQuery.set("");
 };
 
 export const selectContact = (contactId: string) => {

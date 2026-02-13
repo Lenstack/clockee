@@ -2,11 +2,11 @@ import { computed } from "nanostores";
 import {
   $contacts,
   $contactSelected,
-  $contactsSearchQuery,
+  $contactSearchQuery,
 } from "@/stores/(contacts)/contacts.store";
 
 export const $filteredContacts = computed(
-  [$contacts, $contactsSearchQuery],
+  [$contacts, $contactSearchQuery],
   (contacts, query) => {
     if (!query.trim()) return contacts;
 
