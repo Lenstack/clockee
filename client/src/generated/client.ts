@@ -842,7 +842,7 @@ export namespace scheduling {
 
         public async CreateCustomer(params: dto.CreateCustomerRequest): Promise<dto.CreateCustomerResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/customers`)
+            const resp = await this.baseClient.callTypedAPI("POST", `/customers`, JSON.stringify(params))
             return await resp.json() as dto.CreateCustomerResponse
         }
 
@@ -1752,11 +1752,16 @@ export namespace dto {
     }
 
     export interface CreateCustomerRequest {
+        name: string
+        email: string
+        phone: string
+        address: string
     }
 
     export interface CreateCustomerResponse {
         code: number
         message: string
+        customer: entities.Customer
     }
 
     export interface CreateFormRequest {
