@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"time"
 
 	"encore.app/server/shared"
 	"encore.app/server/shared/dto"
@@ -712,14 +713,16 @@ func CreateCustomer(ctx context.Context, req *dto.CreateCustomerRequest) (*dto.C
 		Name:           req.Name,
 		Phone:          req.Phone,
 		Notes:          req.Notes,
+		CreatedAt:      shared.Ptr(time.Now()),
+		UpdatedAt:      shared.Ptr(time.Now()),
 	}
 
 	err = databaseManager.QueryRow(ctx, `
-		INSERT INTO customers (id, user_id, organization_id, email, name, phone, notes)
-		VALUES ($1, $2, $3, $4, $5, $6, $7)
+		INSERT INTO customers (id, user_id, organization_id, email, name, phone, notes, created_at, updated_at)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
 		RETURNING id
 	`, newCustomer.Id, newCustomer.UserId, newCustomer.OrganizationId, newCustomer.Email,
-		newCustomer.Name, newCustomer.Phone, newCustomer.Notes).Scan(&newCustomer.Id)
+		newCustomer.Name, newCustomer.Phone, newCustomer.Notes, newCustomer.CreatedAt, newCustomer.UpdatedAt).Scan(&newCustomer.Id)
 	if err != nil {
 		return nil, errors.New("failed to create customer")
 	}
