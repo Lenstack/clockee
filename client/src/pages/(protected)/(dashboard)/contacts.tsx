@@ -97,9 +97,10 @@ export const ContactsPage = () => {
           <Send className="w-4 h-4" />
         </ItemMedia>
         <ItemContent>
-          <ItemTitle>{contact.Name}</ItemTitle>
+          <ItemTitle>
+            {contact.Name} {contact.Phone}
+          </ItemTitle>
           <ItemDescription>{contact.Email}</ItemDescription>
-          <ItemDescription>{contact.Phone}</ItemDescription>
         </ItemContent>
         <ItemActions>
           <DropdownMenu>
