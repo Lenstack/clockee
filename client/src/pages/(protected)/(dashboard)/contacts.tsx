@@ -99,6 +99,7 @@ export const ContactsPage = () => {
         <ItemContent>
           <ItemTitle>{contact.Name}</ItemTitle>
           <ItemDescription>{contact.Email}</ItemDescription>
+          <ItemDescription>{contact.Phone}</ItemDescription>
         </ItemContent>
         <ItemActions>
           <DropdownMenu>
@@ -107,7 +108,6 @@ export const ContactsPage = () => {
                 <MoreHorizontal className="h-4 w-4" />
               </Button>
             </DropdownMenuTrigger>
-
             <DropdownMenuContent align="end">
               <DropdownMenuItem>View profile</DropdownMenuItem>
               <DropdownMenuItem>Edit</DropdownMenuItem>
