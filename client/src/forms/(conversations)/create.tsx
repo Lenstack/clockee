@@ -1,7 +1,21 @@
-import { Item, ItemActions, ItemContent } from "@/components/ui/item";
+import {
+  Item,
+  ItemActions,
+  ItemContent,
+  ItemDescription,
+  ItemMedia,
+  ItemTitle,
+} from "@/components/ui/item";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { $filteredContacts } from "@/stores/(contacts)/contacts.selectors";
+import {
+  $contactsError,
+  $contactsLoading,
+} from "@/stores/(contacts)/contacts.store";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useStore } from "@nanostores/react";
+import { CircleAlert, Send } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import * as z from "zod";
@@ -11,6 +25,11 @@ const createConversationFormSchema = z.object({
 });
 
 export const CreateConversationForm = () => {
+  const contacts = useStore($filteredContacts);
+
+  const contactsLoading = useStore($contactsLoading);
+  const contactsError = useStore($contactsError);
+
   const form = useForm<z.infer<typeof createConversationFormSchema>>({
     resolver: zodResolver(createConversationFormSchema),
     mode: "onChange",
@@ -28,6 +47,45 @@ export const CreateConversationForm = () => {
     }
   }
 
+  let contactsContent;
+  if (contactsLoading) {
+    contactsContent = Array.from({ length: 10 }).map((_, key) => (
+      <Item key={key} className="p-0">
+        <ItemContent className="grid gap-2">
+          <Skeleton className="h-4 w-48" />
+          <Skeleton className="h-4 w-32" />
+        </ItemContent>
+        <ItemActions>
+          <Skeleton className="size-10 shrink-0 rounded-full" />
+        </ItemActions>
+      </Item>
+    ));
+  } else if (contactsError) {
+    contactsContent = (
+      <Item variant="outline" className="bg-card">
+        <ItemMedia variant="icon">
+          <CircleAlert className="w-4 h-4" />
+        </ItemMedia>
+        <ItemContent>
+          <ItemTitle>Error loading contacts</ItemTitle>
+          <ItemDescription>Please try again later.</ItemDescription>
+        </ItemContent>
+      </Item>
+    );
+  } else if (!contacts || contacts.length === 0) {
+    contactsContent = (
+      <Item variant="outline" className="bg-card">
+        <ItemMedia variant="icon">
+          <Send className="w-4 h-4" />
+        </ItemMedia>
+        <ItemContent>
+          <ItemTitle>No contacts</ItemTitle>
+          <ItemDescription>You currently have no contacts.</ItemDescription>
+        </ItemContent>
+      </Item>
+    );
+  }
+
   return (
     <Tabs defaultValue="select_contact">
       <TabsList>
@@ -35,19 +93,7 @@ export const CreateConversationForm = () => {
         <TabsTrigger value="create_contact">New contact</TabsTrigger>
       </TabsList>
       <TabsContent value="select_contact">
-        <div className="flex flex-col gap-7 pt-4">
-          {Array.from({ length: 10 }).map((_, key) => (
-            <Item key={key} className="p-0">
-              <ItemContent className="grid gap-2">
-                <Skeleton className="h-4 w-48" />
-                <Skeleton className="h-4 w-32" />
-              </ItemContent>
-              <ItemActions>
-                <Skeleton className="size-10 shrink-0 rounded-full" />
-              </ItemActions>
-            </Item>
-          ))}
-        </div>
+        <div className="flex flex-col gap-7 pt-4">{contactsContent}</div>
         <form onSubmit={form.handleSubmit(onSubmit)}></form>
       </TabsContent>
       <TabsContent value="create_contact"></TabsContent>
