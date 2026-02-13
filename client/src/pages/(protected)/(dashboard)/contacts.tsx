@@ -57,7 +57,7 @@ export const ContactsPage = () => {
   let contactsContent;
   if (contactsLoading) {
     contactsContent = Array.from({ length: 10 }).map((_, key) => (
-      <Item key={key} className="p-0">
+      <Item key={key} variant="outline" className="bg-card">
         <ItemContent className="grid gap-2">
           <Skeleton className="h-4 w-48" />
           <Skeleton className="h-4 w-32" />
