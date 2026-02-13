@@ -8,6 +8,7 @@ import {
 } from "@/components/ui/item";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { selectContact } from "@/stores/(contacts)/contacts.actions";
 import { $filteredContacts } from "@/stores/(contacts)/contacts.selectors";
 import {
   $contactsError,
@@ -84,6 +85,23 @@ export const CreateConversationForm = () => {
         </ItemContent>
       </Item>
     );
+  } else {
+    contactsContent = contacts.map((contact, key) => (
+      <Item
+        key={key}
+        variant="outline"
+        className="bg-card"
+        onClick={() => selectContact(contact.Id)}
+      >
+        <ItemMedia variant="icon">
+          <Send className="w-4 h-4" />
+        </ItemMedia>
+        <ItemContent>
+          <ItemTitle>{contact.Name}</ItemTitle>
+          <ItemDescription>{contact.Email}</ItemDescription>
+        </ItemContent>
+      </Item>
+    ));
   }
 
   return (
@@ -93,7 +111,7 @@ export const CreateConversationForm = () => {
         <TabsTrigger value="create_contact">New contact</TabsTrigger>
       </TabsList>
       <TabsContent value="select_contact">
-        <div className="flex flex-col gap-7 pt-4">{contactsContent}</div>
+        <div className="flex flex-col gap-2 pt-4">{contactsContent}</div>
         <form onSubmit={form.handleSubmit(onSubmit)}></form>
       </TabsContent>
       <TabsContent value="create_contact"></TabsContent>
