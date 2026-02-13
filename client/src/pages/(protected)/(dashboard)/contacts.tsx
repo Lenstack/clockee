@@ -58,13 +58,13 @@ export const ContactsPage = () => {
   if (contactsLoading) {
     contactsContent = Array.from({ length: 10 }).map((_, key) => (
       <Item key={key} variant="outline" className="bg-card">
+        <ItemMedia>
+          <Skeleton className="size-8" />
+        </ItemMedia>
         <ItemContent className="grid gap-2">
           <Skeleton className="h-4 w-48" />
           <Skeleton className="h-4 w-32" />
         </ItemContent>
-        <ItemActions>
-          <Skeleton className="size-10 shrink-0 rounded-full" />
-        </ItemActions>
       </Item>
     ));
   } else if (contactsError) {
