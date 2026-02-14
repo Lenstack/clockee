@@ -13,24 +13,24 @@ type PageResponse struct {
 }
 
 const (
-	DefaultPage  = 1
-	DefaultLimit = 10
-	MaxLimit     = 100
-	MinLimit     = 1
+	defaultPage  = 1
+	defaultLimit = 10
+	maxLimit     = 100
+	minLimit     = 1
 )
 
 func (p *PageRequest) Normalize() {
 	if p.Page <= 0 {
-		p.Page = DefaultPage
+		p.Page = defaultPage
 	}
 	if p.Limit <= 0 {
-		p.Limit = DefaultLimit
+		p.Limit = defaultLimit
 	} else {
-		if p.Limit < MinLimit {
-			p.Limit = MinLimit
+		if p.Limit < minLimit {
+			p.Limit = minLimit
 		}
-		if p.Limit > MaxLimit {
-			p.Limit = MaxLimit
+		if p.Limit > maxLimit {
+			p.Limit = maxLimit
 		}
 	}
 }
