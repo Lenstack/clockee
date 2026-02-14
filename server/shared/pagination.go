@@ -1,7 +1,5 @@
 package shared
 
-import "math"
-
 type PageRequest struct {
 	Page  int `json:"page" query:"page"`
 	Limit int `json:"limit" query:"limit"`
@@ -18,6 +16,7 @@ const (
 	DefaultPage  = 1
 	DefaultLimit = 10
 	MaxLimit     = 100
+	MinLimit     = 1
 )
 
 func (p *PageRequest) Normalize() {
@@ -26,8 +25,13 @@ func (p *PageRequest) Normalize() {
 	}
 	if p.Limit <= 0 {
 		p.Limit = DefaultLimit
-	} else if p.Limit > MaxLimit {
-		p.Limit = MaxLimit
+	} else {
+		if p.Limit < MinLimit {
+			p.Limit = MinLimit
+		}
+		if p.Limit > MaxLimit {
+			p.Limit = MaxLimit
+		}
 	}
 }
 
@@ -36,11 +40,17 @@ func (p *PageRequest) Offset() int {
 }
 
 func (p *PageRequest) BuildResponse(total int) PageResponse {
-	totalPages := int(math.Ceil(float64(total) / float64(p.Limit)))
+	totalRows := max(total, 0)
+
+	totalPages := 0
+	if totalRows > 0 {
+		totalPages = (totalRows + p.Limit - 1) / p.Limit
+	}
+
 	return PageResponse{
 		Page:       p.Page,
 		Limit:      p.Limit,
-		TotalRows:  total,
+		TotalRows:  totalRows,
 		TotalPages: totalPages,
 	}
 }
