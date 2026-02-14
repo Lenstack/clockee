@@ -2421,6 +2421,7 @@ export namespace dto {
         code: number
         message: string
         customers: entities.Customer[]
+        pagination: shared.PageResponse
     }
 
     export interface GetFormRequest {
@@ -3868,6 +3869,15 @@ export namespace entities {
     }
 
     export interface Webhook {
+    }
+}
+
+export namespace shared {
+    export interface PageResponse {
+        page: number
+        limit: number
+        totalRows: number
+        totalPages: number
     }
 }
 
