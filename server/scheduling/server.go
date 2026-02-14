@@ -718,10 +718,10 @@ func GetCustomers(ctx context.Context, req *dto.GetCustomersRequest) (*dto.GetCu
 	}
 
 	return &dto.GetCustomersResponse{
-		Code:       200,
-		Message:    "customers retrieved successfully",
-		Customers:  customers,
-		Pagination: req.PageRequest.BuildResponse(total),
+		Code:         200,
+		Message:      "customers retrieved successfully",
+		Customers:    customers,
+		PageResponse: req.PageRequest.BuildResponse(total),
 	}, nil
 }
 
