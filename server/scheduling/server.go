@@ -768,8 +768,8 @@ func CreateCustomer(ctx context.Context, req *dto.CreateCustomerRequest) (*dto.C
 		Name:           req.Name,
 		Phone:          &req.Phone,
 		Notes:          &req.Notes,
-		CreatedAt:      shared.Ptr(time.Now()),
-		UpdatedAt:      shared.Ptr(time.Now()),
+		CreatedAt:      shared.PtrTime(time.Now()),
+		UpdatedAt:      shared.PtrTime(time.Now()),
 	}
 
 	err = databaseManager.QueryRow(ctx, `

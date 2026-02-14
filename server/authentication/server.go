@@ -106,8 +106,8 @@ func SignUp(ctx context.Context, req *dto.SignUpRequest) (*dto.SignUpResponse, e
 		Name:          req.Name,
 		Email:         req.Email,
 		EmailVerified: false,
-		CreatedAt:     shared.Ptr(time.Now()),
-		UpdatedAt:     shared.Ptr(time.Now()),
+		CreatedAt:     shared.PtrTime(time.Now()),
+		UpdatedAt:     shared.PtrTime(time.Now()),
 	}
 	_, err = tx.Exec(ctx, `
 INSERT INTO users (id, name, email, email_verified, created_at, updated_at)
@@ -148,8 +148,8 @@ VALUES ($1, $2, $3, $4, $5, $6)`,
 		Title:     "Email Verification",
 		Message:   "Your verification code is: " + verificationToken,
 		Priority:  5,
-		CreatedAt: shared.Ptr(time.Now()),
-		UpdatedAt: shared.Ptr(time.Now()),
+		CreatedAt: shared.PtrTime(time.Now()),
+		UpdatedAt: shared.PtrTime(time.Now()),
 	})
 	if err != nil {
 		rlog.Error("failed to publish verification notification", "error", err)
@@ -294,10 +294,10 @@ UPDATE users SET failed_login_count = 0, locked_until = NULL, last_failed_login_
 		RefreshTokenHash:      hashedRefreshToken,
 		DeviceFingerprint:     &deviceFingerprint,
 		TokenFamily:           familyId,
-		AccessTokenExpiresAt:  shared.Ptr(time.Now().Add(15 * time.Minute)),
-		RefreshTokenExpiresAt: shared.Ptr(time.Now().Add(30 * 24 * time.Hour)),
-		CreatedAt:             shared.Ptr(time.Now()),
-		UpdatedAt:             shared.Ptr(time.Now()),
+		AccessTokenExpiresAt:  shared.PtrTime(time.Now().Add(15 * time.Minute)),
+		RefreshTokenExpiresAt: shared.PtrTime(time.Now().Add(30 * 24 * time.Hour)),
+		CreatedAt:             shared.PtrTime(time.Now()),
+		UpdatedAt:             shared.PtrTime(time.Now()),
 	}
 	err = sessionsCache.Set(ctx, sessionID, session.UserId)
 	if err != nil {
@@ -328,8 +328,8 @@ VALUES ($1, $2, 'login_success', $3, $4, $5, $6)`,
 		Title:     "Sign In",
 		Message:   "You have successfully signed in.",
 		Priority:  5,
-		CreatedAt: shared.Ptr(time.Now()),
-		UpdatedAt: shared.Ptr(time.Now()),
+		CreatedAt: shared.PtrTime(time.Now()),
+		UpdatedAt: shared.PtrTime(time.Now()),
 	})
 	if err != nil {
 		rlog.Error("failed to publish sign-in notification", "error", err)
@@ -695,8 +695,8 @@ VALUES ($1, $2, $3, $4, $5, $6)`,
 		Title:     "Password Reset",
 		Message:   "Your password reset code is: " + token,
 		Priority:  5,
-		CreatedAt: shared.Ptr(time.Now()),
-		UpdatedAt: shared.Ptr(time.Now()),
+		CreatedAt: shared.PtrTime(time.Now()),
+		UpdatedAt: shared.PtrTime(time.Now()),
 	})
 	if err != nil {
 		rlog.Error("failed to publish reset notification", "error", err)
@@ -879,8 +879,8 @@ VALUES ($1, $2, $3, $4, $5, $6)`,
 		Category:  "email",
 		Title:     "send email verification",
 		Message:   "here is your verification code: " + token,
-		CreatedAt: shared.Ptr(time.Now()),
-		UpdatedAt: shared.Ptr(time.Now()),
+		CreatedAt: shared.PtrTime(time.Now()),
+		UpdatedAt: shared.PtrTime(time.Now()),
 	}
 	_, err = shared.IncomingNotificationEventManager.Publish(ctx, notificationEvent)
 	if err != nil {
@@ -935,8 +935,8 @@ FROM users WHERE email = $1`, verification.Identifier).Scan(
 				Id:            userID,
 				Email:         verification.Identifier,
 				EmailVerified: true,
-				CreatedAt:     shared.Ptr(time.Now()),
-				UpdatedAt:     shared.Ptr(time.Now()),
+				CreatedAt:     shared.PtrTime(time.Now()),
+				UpdatedAt:     shared.PtrTime(time.Now()),
 			}
 			_, err = tx.Exec(ctx, `
 INSERT INTO users (id, name, email, email_verified, created_at, updated_at)
@@ -1001,10 +1001,10 @@ VALUES ($1, $2, $3, $4, $5)`,
 		RefreshTokenHash:      hashedRefreshToken,
 		DeviceFingerprint:     &deviceFingerprint,
 		TokenFamily:           familyId,
-		AccessTokenExpiresAt:  shared.Ptr(time.Now().Add(15 * time.Minute)),
-		RefreshTokenExpiresAt: shared.Ptr(time.Now().Add(30 * 24 * time.Hour)),
-		CreatedAt:             shared.Ptr(time.Now()),
-		UpdatedAt:             shared.Ptr(time.Now()),
+		AccessTokenExpiresAt:  shared.PtrTime(time.Now().Add(15 * time.Minute)),
+		RefreshTokenExpiresAt: shared.PtrTime(time.Now().Add(30 * 24 * time.Hour)),
+		CreatedAt:             shared.PtrTime(time.Now()),
+		UpdatedAt:             shared.PtrTime(time.Now()),
 	}
 	err = sessionsCache.Set(ctx, sessionID, session.UserId)
 	if err != nil {
@@ -1079,9 +1079,9 @@ WHERE a.provider = $1 AND a.provider_id = $2`, provider, userInformation.Id).Sca
 				Email:         userInformation.Email,
 				EmailVerified: true,
 				Image:         &userInformation.Avatar,
-				LastLoginAt:   shared.Ptr(time.Now()),
-				CreatedAt:     shared.Ptr(time.Now()),
-				UpdatedAt:     shared.Ptr(time.Now()),
+				LastLoginAt:   shared.PtrTime(time.Now()),
+				CreatedAt:     shared.PtrTime(time.Now()),
+				UpdatedAt:     shared.PtrTime(time.Now()),
 			}
 			_, err = tx.Exec(ctx, `
 INSERT INTO users (id, name, email, email_verified, image, last_login_at, created_at, updated_at)
@@ -1139,10 +1139,10 @@ VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
 		RefreshTokenHash:      hashedRefreshToken,
 		DeviceFingerprint:     &deviceFingerprint,
 		TokenFamily:           familyId,
-		AccessTokenExpiresAt:  shared.Ptr(time.Now().Add(15 * time.Minute)),
-		RefreshTokenExpiresAt: shared.Ptr(time.Now().Add(30 * 24 * time.Hour)),
-		CreatedAt:             shared.Ptr(time.Now()),
-		UpdatedAt:             shared.Ptr(time.Now()),
+		AccessTokenExpiresAt:  shared.PtrTime(time.Now().Add(15 * time.Minute)),
+		RefreshTokenExpiresAt: shared.PtrTime(time.Now().Add(30 * 24 * time.Hour)),
+		CreatedAt:             shared.PtrTime(time.Now()),
+		UpdatedAt:             shared.PtrTime(time.Now()),
 	}
 	_, err = tx.Exec(ctx, `
 INSERT INTO sessions (id, user_id, ip_address, user_agent, access_token_jti, refresh_token_hash, device_fingerprint, token_family, access_token_expires_at, refresh_token_expires_at, created_at, updated_at)
@@ -1268,8 +1268,8 @@ func CreateOrganization(ctx context.Context, req *dto.CreateOrganizationRequest)
 		Id:        orgID,
 		Name:      req.Name,
 		Slug:      req.Slug,
-		CreatedAt: shared.Ptr(time.Now()),
-		UpdatedAt: shared.Ptr(time.Now()),
+		CreatedAt: shared.PtrTime(time.Now()),
+		UpdatedAt: shared.PtrTime(time.Now()),
 	}
 	_, err = tx.Exec(ctx, `
 INSERT INTO organizations (id, name, slug, created_at, updated_at)
@@ -1478,9 +1478,9 @@ WHERE m.organization_id = $1 AND u.email = $2 AND m.deleted_at IS NULL`,
 		Role:           req.Role,
 		Status:         "pending",
 		Token:          token,
-		ExpiresAt:      shared.Ptr(time.Now().Add(7 * 24 * time.Hour)),
-		CreatedAt:      shared.Ptr(time.Now()),
-		UpdatedAt:      shared.Ptr(time.Now()),
+		ExpiresAt:      shared.PtrTime(time.Now().Add(7 * 24 * time.Hour)),
+		CreatedAt:      shared.PtrTime(time.Now()),
+		UpdatedAt:      shared.PtrTime(time.Now()),
 	}
 	_, err = tx.Exec(ctx, `
 INSERT INTO invitations (id, organization_id, inviter_id, email, role, status, token, expires_at, created_at, updated_at)
@@ -1908,8 +1908,8 @@ VALUES ($1, $2, $3, $4, $5, $6)`,
 		Title:     "Email Verification",
 		Message:   "Your verification code is: " + token,
 		Priority:  5,
-		CreatedAt: shared.Ptr(time.Now()),
-		UpdatedAt: shared.Ptr(time.Now()),
+		CreatedAt: shared.PtrTime(time.Now()),
+		UpdatedAt: shared.PtrTime(time.Now()),
 	})
 	if err != nil {
 		rlog.Error("failed to publish verification notification", "error", err)

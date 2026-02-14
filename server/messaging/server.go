@@ -229,10 +229,10 @@ func (s *WhatsAppStrategy) Webhook(ctx context.Context, w http.ResponseWriter, r
 				},
 				MessageType: "text",
 				Status:      entities.MessagingStatusReceived,
-				CreatedAt:   shared.Ptr(time.Now()),
+				CreatedAt:   shared.PtrTime(time.Now()),
 			},
 			Status:    entities.MessagingStatusReceived,
-			CreatedAt: shared.Ptr(time.Now()),
+			CreatedAt: shared.PtrTime(time.Now()),
 		},
 	}
 
@@ -242,8 +242,8 @@ func (s *WhatsAppStrategy) Webhook(ctx context.Context, w http.ResponseWriter, r
 		Title:          "New WhatsApp message",
 		Message:        "You have a new message on WhatsApp",
 		Data:           payloadBytes,
-		CreatedAt:      shared.Ptr(time.Now()),
-		UpdatedAt:      shared.Ptr(time.Now()),
+		CreatedAt:      shared.PtrTime(time.Now()),
+		UpdatedAt:      shared.PtrTime(time.Now()),
 	}
 
 	return handleIdempotency(ctx, "whatsapp", organizationId, payloadBytes, messagingEvent, notificationEvent)
@@ -299,10 +299,10 @@ func (s *InstagramStrategy) Webhook(ctx context.Context, w http.ResponseWriter, 
 				},
 				MessageType: "text",
 				Status:      entities.MessagingStatusReceived,
-				CreatedAt:   shared.Ptr(time.Now()),
+				CreatedAt:   shared.PtrTime(time.Now()),
 			},
 			Status:    entities.MessagingStatusReceived,
-			CreatedAt: shared.Ptr(time.Now()),
+			CreatedAt: shared.PtrTime(time.Now()),
 		},
 	}
 	notificationEvent := &entities.IncomingNotificationEvent{
@@ -311,8 +311,8 @@ func (s *InstagramStrategy) Webhook(ctx context.Context, w http.ResponseWriter, 
 		Title:          "New Instagram message",
 		Message:        "You have a new message on Instagram",
 		Data:           payloadBytes,
-		CreatedAt:      shared.Ptr(time.Now()),
-		UpdatedAt:      shared.Ptr(time.Now()),
+		CreatedAt:      shared.PtrTime(time.Now()),
+		UpdatedAt:      shared.PtrTime(time.Now()),
 	}
 
 	return handleIdempotency(ctx, "instagram", organizationId, payloadBytes, messagingEvent, notificationEvent)
@@ -368,10 +368,10 @@ func (s *MessengerStrategy) Webhook(ctx context.Context, w http.ResponseWriter, 
 				},
 				MessageType: "text",
 				Status:      entities.MessagingStatusReceived,
-				CreatedAt:   shared.Ptr(time.Now()),
+				CreatedAt:   shared.PtrTime(time.Now()),
 			},
 			Status:    entities.MessagingStatusReceived,
-			CreatedAt: shared.Ptr(time.Now()),
+			CreatedAt: shared.PtrTime(time.Now()),
 		},
 	}
 	notificationEvent := &entities.IncomingNotificationEvent{
@@ -380,8 +380,8 @@ func (s *MessengerStrategy) Webhook(ctx context.Context, w http.ResponseWriter, 
 		Title:          "New Messenger message",
 		Message:        "You have a new message on Messenger",
 		Data:           payloadBytes,
-		CreatedAt:      shared.Ptr(time.Now()),
-		UpdatedAt:      shared.Ptr(time.Now()),
+		CreatedAt:      shared.PtrTime(time.Now()),
+		UpdatedAt:      shared.PtrTime(time.Now()),
 	}
 
 	return handleIdempotency(ctx, "messenger", organizationId, payloadBytes, messagingEvent, notificationEvent)
@@ -432,10 +432,10 @@ func (s *TelegramStrategy) Webhook(ctx context.Context, w http.ResponseWriter, r
 				},
 				MessageType: "text",
 				Status:      entities.MessagingStatusReceived,
-				CreatedAt:   shared.Ptr(time.Now()),
+				CreatedAt:   shared.PtrTime(time.Now()),
 			},
 			Status:    entities.MessagingStatusReceived,
-			CreatedAt: shared.Ptr(time.Now()),
+			CreatedAt: shared.PtrTime(time.Now()),
 		},
 	}
 	notificationEvent := &entities.IncomingNotificationEvent{
@@ -445,8 +445,8 @@ func (s *TelegramStrategy) Webhook(ctx context.Context, w http.ResponseWriter, r
 		Title:          "New Telegram message",
 		Message:        "You have a new message on Telegram",
 		Data:           payloadBytes,
-		CreatedAt:      shared.Ptr(time.Now()),
-		UpdatedAt:      shared.Ptr(time.Now()),
+		CreatedAt:      shared.PtrTime(time.Now()),
+		UpdatedAt:      shared.PtrTime(time.Now()),
 	}
 
 	return handleIdempotency(ctx, "telegram", organizationId, payloadBytes, messagingEvent, notificationEvent)
@@ -501,8 +501,8 @@ func ProcessIncomingMessagingEvent(ctx context.Context, event *entities.Incoming
 		customer.Name = "Messaging Customer " + senderID
 		customer.Phone = &senderID
 		customer.Email = "" // default or from payload if available
-		customer.CreatedAt = shared.Ptr(time.Now())
-		customer.UpdatedAt = shared.Ptr(time.Now())
+		customer.CreatedAt = shared.PtrTime(time.Now())
+		customer.UpdatedAt = shared.PtrTime(time.Now())
 		_, err = databaseManager.Exec(ctx, `
 			INSERT INTO customers (id, organization_id, name, email, phone, created_at, updated_at)
 			VALUES ($1, $2, $3, $4, $5, $6, $7)`,
@@ -516,7 +516,7 @@ func ProcessIncomingMessagingEvent(ctx context.Context, event *entities.Incoming
 			CustomerId:     customerID,
 			OrganizationId: orgID,
 			EventType:      "created",
-			Timestamp:      shared.Ptr(time.Now()),
+			Timestamp:      shared.PtrTime(time.Now()),
 			Before:         &entities.Customer{},
 			After:          &customer,
 		})
@@ -560,8 +560,8 @@ func ProcessIncomingMessagingEvent(ctx context.Context, event *entities.Incoming
 		conv.ExternalUserId = senderID
 		conv.Status = "active"
 		conv.AiEnabled = true
-		conv.CreatedAt = shared.Ptr(time.Now())
-		conv.UpdatedAt = shared.Ptr(time.Now())
+		conv.CreatedAt = shared.PtrTime(time.Now())
+		conv.UpdatedAt = shared.PtrTime(time.Now())
 		_, err = databaseManager.Exec(ctx, `
 			INSERT INTO conversations (id, organization_id, customer_id, integration_id, channel, external_id, external_user_id, status, ai_enabled, created_at, updated_at)
 			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
@@ -582,7 +582,7 @@ func ProcessIncomingMessagingEvent(ctx context.Context, event *entities.Incoming
 		INSERT INTO messages (id, conversation_id, sender_type, sender_id, content, message_type, status, created_at, updated_at, external_id)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
 		msgID, convID, string(event.Message.Metadata.SenderType), senderID, event.Message.Content.Text, event.Message.MessageType, string(entities.MessagingStatusReceived),
-		shared.Ptr(time.Now()), shared.Ptr(time.Now()), event.Message.Id)
+		shared.PtrTime(time.Now()), shared.PtrTime(time.Now()), event.Message.Id)
 	if err != nil {
 		rlog.Error("Failed to save incoming message", "error", err)
 		return err
@@ -593,7 +593,7 @@ func ProcessIncomingMessagingEvent(ctx context.Context, event *entities.Incoming
 		ConversationId: convID,
 		OrganizationId: orgID,
 		Message:        event.Message.Content.Text,
-		Timestamp:      shared.Ptr(time.Now()),
+		Timestamp:      shared.PtrTime(time.Now()),
 	})
 	if err != nil {
 		rlog.Error("Failed to publish agent scalation event", "error", err)
@@ -604,7 +604,7 @@ func ProcessIncomingMessagingEvent(ctx context.Context, event *entities.Incoming
 	// Update conversation (trigger will handle message_count, last_message_at)
 	_, err = databaseManager.Exec(ctx, `
 		UPDATE conversations SET updated_at = $1 WHERE id = $2`,
-		shared.Ptr(time.Now()), convID)
+		shared.PtrTime(time.Now()), convID)
 	if err != nil {
 		rlog.Error("Failed to update conversation", "error", err)
 		return err

@@ -274,7 +274,7 @@ func UploadAgentKnowledgeBase(w http.ResponseWriter, req *http.Request) {
 		SizeBytes:    header.Size,
 		ContentType:  header.Header.Get("Content-Type"),
 		UploadedBy:   string(agentID),
-		UploadedAt:   shared.Ptr(time.Now()),
+		UploadedAt:   shared.PtrTime(time.Now()),
 	})
 	if err != nil {
 		rlog.Error("failed to publish event", "error", err)

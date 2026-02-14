@@ -2,7 +2,7 @@ package shared
 
 import "time"
 
-func Ptr(t time.Time) *time.Time {
+func PtrTime(t time.Time) *time.Time {
 	return &t
 }
 
