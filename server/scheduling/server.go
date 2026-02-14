@@ -713,6 +713,9 @@ func GetCustomers(ctx context.Context, req *dto.GetCustomersRequest) (*dto.GetCu
 		}
 		customers = append(customers, &c)
 	}
+	if err = rows.Err(); err != nil {
+		return nil, err
+	}
 
 	return &dto.GetCustomersResponse{
 		Code:         200,
