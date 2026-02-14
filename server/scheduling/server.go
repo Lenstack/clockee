@@ -762,12 +762,12 @@ func CreateCustomer(ctx context.Context, req *dto.CreateCustomerRequest) (*dto.C
 
 	newCustomer := &entities.Customer{
 		Id:             uuid.New().String(),
-		UserId:         string(userID),
-		OrganizationId: string(orgID),
+		UserId:         shared.PtrString(string(userID)),
+		OrganizationId: orgID,
 		Email:          req.Email,
 		Name:           req.Name,
-		Phone:          req.Phone,
-		Notes:          req.Notes,
+		Phone:          &req.Phone,
+		Notes:          &req.Notes,
 		CreatedAt:      shared.Ptr(time.Now()),
 		UpdatedAt:      shared.Ptr(time.Now()),
 	}

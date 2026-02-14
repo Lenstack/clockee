@@ -499,7 +499,7 @@ func ProcessIncomingMessagingEvent(ctx context.Context, event *entities.Incoming
 		customer.Id = customerID
 		customer.OrganizationId = orgID
 		customer.Name = "Messaging Customer " + senderID
-		customer.Phone = senderID
+		customer.Phone = &senderID
 		customer.Email = "" // default or from payload if available
 		customer.CreatedAt = shared.Ptr(time.Now())
 		customer.UpdatedAt = shared.Ptr(time.Now())

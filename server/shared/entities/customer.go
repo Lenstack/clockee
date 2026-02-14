@@ -8,21 +8,21 @@ import (
 type Customer struct {
 	Id                 string
 	OrganizationId     string
-	UserId             string
+	UserId             *string
 	Name               string
 	Email              string
-	Phone              string
-	Avatar             string
-	Notes              string
-	Tags               []string
-	CustomFields       json.RawMessage
-	StripeCustomerId   string
+	Phone              *string
+	Avatar             *string
+	Notes              *string
+	Tags               *[]string
+	CustomFields       *json.RawMessage
+	StripeCustomerId   *string
 	TotalBookings      int
 	TotalNoShows       int
 	TotalCancellations int
 	TotalSpent         float64
 	LastBookingAt      *time.Time
-	Metadata           json.RawMessage
+	Metadata           *json.RawMessage
 	CreatedAt          *time.Time
 	UpdatedAt          *time.Time
 }
