@@ -14,10 +14,7 @@ export const getContacts = async () => {
   try {
     const api = await createServerApi("private");
 
-    const contactsResponse = await api.scheduling.GetCustomers({
-      limit: 25,
-      offset: 0,
-    });
+    const contactsResponse = await api.scheduling.GetCustomers({});
 
     $contacts.set(contactsResponse.customers ?? []);
   } catch (error) {
