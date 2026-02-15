@@ -1188,8 +1188,14 @@ export namespace scheduling {
         }
 
         public async GetCustomers(params: dto.GetCustomersRequest): Promise<dto.GetCustomersResponse> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                limit: String(params.Limit),
+                page:  String(params.Page),
+            })
+
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/customers`)
+            const resp = await this.baseClient.callTypedAPI("GET", `/customers`, undefined, {query})
             return await resp.json() as dto.GetCustomersResponse
         }
 
@@ -2415,6 +2421,8 @@ export namespace dto {
     }
 
     export interface GetCustomersRequest {
+        Page: number
+        Limit: number
     }
 
     export interface GetCustomersResponse {
@@ -3873,11 +3881,16 @@ export namespace entities {
 }
 
 export namespace shared {
+    /**
+     * PageResponse provides pagination metadata
+     */
     export interface PageResponse {
         page: number
         limit: number
-        totalRows: number
-        totalPages: number
+        "total_rows": number
+        "total_pages": number
+        "has_next": boolean
+        "has_prev": boolean
     }
 }
 

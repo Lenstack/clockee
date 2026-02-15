@@ -6,8 +6,8 @@ import (
 )
 
 type GetCustomersRequest struct {
-	Page  int `query:"page"`
-	Limit int `query:"limit"`
+	Page  int `query:"page" json:"page"`
+	Limit int `query:"limit" json:"limit"`
 }
 
 type GetCustomersResponse struct {
