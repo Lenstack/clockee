@@ -271,14 +271,11 @@ func GetNotifications(ctx context.Context, req *dto.GetNotificationsRequest) (*d
 	}
 	sliced := notifications[start:end]
 
-	// Build pagination response
-	pageInfo := req.PageRequest.BuildResponse(total)
-
 	return &dto.GetNotificationsResponse{
 		Code:          200,
 		Message:       "notifications retrieved successfully",
 		Notifications: sliced,
-		PageResponse:  pageInfo,
+		PageResponse:  req.PageRequest.BuildResponse(total),
 	}, nil
 }
 
