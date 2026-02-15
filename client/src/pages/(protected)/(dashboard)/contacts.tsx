@@ -1,4 +1,3 @@
-import { CustomPagination } from "@/components/custom-pagination";
 import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
 import {
@@ -27,10 +26,17 @@ import {
   ItemMedia,
   ItemTitle,
 } from "@/components/ui/item";
+import {
+  Pagination,
+  PaginationContent,
+  PaginationItem,
+  PaginationLink,
+  PaginationNext,
+  PaginationPrevious,
+} from "@/components/ui/pagination";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ContactDropdown } from "@/containers/contacts/contact-dropdown";
 import {
-  contactsPaginationActions,
   getContacts,
   setContactSearchQuery,
 } from "@/stores/(contacts)/contacts.actions";
@@ -39,36 +45,31 @@ import {
   $contactSearchQuery,
   $contactsError,
   $contactsLoading,
-  $contactsPagination,
 } from "@/stores/(contacts)/contacts.store";
 import { useStore } from "@nanostores/react";
 import { CircleAlert, MoreHorizontal, Search, Send } from "lucide-react";
 import { useEffect } from "react";
+import { useSearchParams } from "react-router";
 
 export const ContactsPage = () => {
   const contacts = useStore($filteredContacts);
-
   const contactsLoading = useStore($contactsLoading);
   const contactsError = useStore($contactsError);
-
   const contactSearchQuery = useStore($contactSearchQuery);
-  const pagination = useStore($contactsPagination);
+
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  const page = Number(searchParams.get("page") || 1);
+  const limit = Number(searchParams.get("limit") || 10);
+
+  const pagination = {
+    page,
+    limit,
+  };
 
   useEffect(() => {
-    getContacts();
+    getContacts({ page, limit });
   }, [pagination.page, pagination.limit]);
-
-  const handlePageChange = (page: number) => {
-    contactsPaginationActions.goToPage(page);
-  };
-
-  const handleNext = () => {
-    contactsPaginationActions.nextPage();
-  };
-
-  const handlePrev = () => {
-    contactsPaginationActions.prevPage();
-  };
 
   let contactsContent;
   if (contactsLoading) {
@@ -199,12 +200,19 @@ export const ContactsPage = () => {
 
       <Card className="shadow-none">
         <CardContent>
-          <CustomPagination
-            pagination={pagination}
-            onPageChange={handlePageChange}
-            onNext={handleNext}
-            onPrev={handlePrev}
-          />
+          <Pagination>
+            <PaginationContent>
+              <PaginationItem>
+                <PaginationPrevious href="#" />
+              </PaginationItem>
+              <PaginationItem>
+                <PaginationLink href="#"></PaginationLink>
+              </PaginationItem>
+              <PaginationItem>
+                <PaginationNext href="#" />
+              </PaginationItem>
+            </PaginationContent>
+          </Pagination>
         </CardContent>
       </Card>
     </div>
