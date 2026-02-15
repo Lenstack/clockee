@@ -10,8 +10,8 @@ type GetCustomersRequest struct {
 }
 
 type GetCustomersResponse struct {
-	Code      int                  `json:"code"`
-	Message   string               `json:"message"`
-	Customers []*entities.Customer `json:"customers"`
-	shared.PageResponse
+	Code       int                  `json:"code"`
+	Message    string               `json:"message"`
+	Customers  []*entities.Customer `json:"customers"`
+	Pagination shared.PageResponse  `json:"pagination"`
 }
