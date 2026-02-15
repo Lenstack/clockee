@@ -116,24 +116,24 @@ var _ = pubsub.NewSubscription(shared.AgentKnowledgeEventManager, "agent-knowled
 })
 
 //encore:api auth method=GET path=/agents
-func GetAgents(ctx context.Context, request *dto.GetAgentsRequest) (*dto.GetAgentsResponse, error) {
+func GetAgents(ctx context.Context, req *dto.GetAgentsRequest) (*dto.GetAgentsResponse, error) {
 	userID, ok := auth.UserID()
 	if !ok || userID == "" {
 		return nil, errors.New("unauthorized")
 	}
 
-	request.Normalize()
+	req.Normalize()
 
 	return &dto.GetAgentsResponse{
 		Code:         200,
 		Message:      "agents retrieved successfully",
 		Agents:       []*entities.Agent{},
-		PageResponse: request.BuildResponse(100),
+		PageResponse: req.BuildResponse(100),
 	}, nil
 }
 
 //encore:api auth method=GET path=/agents/:agentId
-func GetAgent(ctx context.Context, agentId string, request *dto.GetAgentRequest) (*dto.GetAgentResponse, error) {
+func GetAgent(ctx context.Context, agentId string, req *dto.GetAgentRequest) (*dto.GetAgentResponse, error) {
 	userID, ok := auth.UserID()
 	if !ok || userID == "" {
 		return nil, errors.New("unauthorized")
@@ -145,7 +145,7 @@ func GetAgent(ctx context.Context, agentId string, request *dto.GetAgentRequest)
 }
 
 //encore:api auth method=POST path=/agents
-func CreateAgent(ctx context.Context, request *dto.CreateAgentRequest) (*dto.CreateAgentResponse, error) {
+func CreateAgent(ctx context.Context, req *dto.CreateAgentRequest) (*dto.CreateAgentResponse, error) {
 	userID, ok := auth.UserID()
 	if !ok || userID == "" {
 		return nil, errors.New("unauthorized")
@@ -157,7 +157,7 @@ func CreateAgent(ctx context.Context, request *dto.CreateAgentRequest) (*dto.Cre
 }
 
 //encore:api auth method=PUT path=/agents/:agentId
-func UpdateAgent(ctx context.Context, agentId string, request *dto.UpdateAgentRequest) (*dto.UpdateAgentResponse, error) {
+func UpdateAgent(ctx context.Context, agentId string, req *dto.UpdateAgentRequest) (*dto.UpdateAgentResponse, error) {
 	userID, ok := auth.UserID()
 	if !ok || userID == "" {
 		return nil, errors.New("unauthorized")
