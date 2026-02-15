@@ -2,8 +2,8 @@ package shared
 
 // PageRequest handles pagination parameters for Encore APIs
 type PageRequest struct {
-	Page  int `query:"page"`
-	Limit int `query:"limit"`
+	Page  int `query:"page" json:"page"`
+	Limit int `query:"limit" json:"limit"`
 }
 
 // PageResponse provides pagination metadata
