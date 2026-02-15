@@ -197,11 +197,6 @@ export const ContactsPage = () => {
         <ItemMedia variant="icon">
           <Columns4 />
         </ItemMedia>
-        <ItemContent>
-          <ItemDescription>
-            {contacts.length} of {contacts.length}
-          </ItemDescription>
-        </ItemContent>
         <ItemActions>
           <Pagination>
             <PaginationContent>
