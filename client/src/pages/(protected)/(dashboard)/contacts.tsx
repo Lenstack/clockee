@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
 import {
   Card,
+  CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
@@ -196,12 +197,16 @@ export const ContactsPage = () => {
         {contactsContent}
       </div>
 
-      <CustomPagination
-        pagination={pagination}
-        onPageChange={handlePageChange}
-        onNext={handleNext}
-        onPrev={handlePrev}
-      />
+      <Card className="shadow-none">
+        <CardContent>
+          <CustomPagination
+            pagination={pagination}
+            onPageChange={handlePageChange}
+            onNext={handleNext}
+            onPrev={handlePrev}
+          />
+        </CardContent>
+      </Card>
     </div>
   );
 };
