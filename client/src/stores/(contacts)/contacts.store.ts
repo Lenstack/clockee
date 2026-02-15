@@ -8,4 +8,4 @@ export const $contactsLoading = atom(false);
 export const $contactsError = atom<string | null>(null);
 export const $contactSelected = atom<entities.Customer | null>(null);
 
-export const $contactsPagination = createPaginationStore(24);
+export const $contactsPagination = createPaginationStore(20);
