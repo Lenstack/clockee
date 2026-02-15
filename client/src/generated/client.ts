@@ -1190,8 +1190,8 @@ export namespace scheduling {
         public async GetCustomers(params: dto.GetCustomersRequest): Promise<dto.GetCustomersResponse> {
             // Convert our params into the objects we need for the request
             const query = makeRecord<string, string | string[]>({
-                limit: String(params.Limit),
-                page:  String(params.Page),
+                limit: String(params.limit),
+                page:  String(params.page),
             })
 
             // Now make the actual call to the API
@@ -2421,8 +2421,8 @@ export namespace dto {
     }
 
     export interface GetCustomersRequest {
-        Page: number
-        Limit: number
+        page: number
+        limit: number
     }
 
     export interface GetCustomersResponse {
