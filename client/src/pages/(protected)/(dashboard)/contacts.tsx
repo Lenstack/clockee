@@ -1,3 +1,4 @@
+import { CustomPagination } from "@/components/custom-pagination";
 import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
 import {
@@ -25,16 +26,10 @@ import {
   ItemMedia,
   ItemTitle,
 } from "@/components/ui/item";
-import {
-  Pagination,
-  PaginationContent,
-  PaginationItem,
-  PaginationNext,
-  PaginationPrevious,
-} from "@/components/ui/pagination";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ContactDropdown } from "@/containers/contacts/contact-dropdown";
 import {
+  contactsPaginationActions,
   getContacts,
   setContactSearchQuery,
 } from "@/stores/(contacts)/contacts.actions";
@@ -43,15 +38,10 @@ import {
   $contactSearchQuery,
   $contactsError,
   $contactsLoading,
+  $contactsPagination,
 } from "@/stores/(contacts)/contacts.store";
 import { useStore } from "@nanostores/react";
-import {
-  CircleAlert,
-  Columns4,
-  MoreHorizontal,
-  Search,
-  Send,
-} from "lucide-react";
+import { CircleAlert, MoreHorizontal, Search, Send } from "lucide-react";
 import { useEffect } from "react";
 
 export const ContactsPage = () => {
@@ -61,10 +51,23 @@ export const ContactsPage = () => {
   const contactsError = useStore($contactsError);
 
   const contactSearchQuery = useStore($contactSearchQuery);
+  const pagination = useStore($contactsPagination);
 
   useEffect(() => {
     getContacts();
-  }, []);
+  }, [pagination.page, pagination.limit]);
+
+  const handlePageChange = (page: number) => {
+    contactsPaginationActions.goToPage(page);
+  };
+
+  const handleNext = () => {
+    contactsPaginationActions.nextPage();
+  };
+
+  const handlePrev = () => {
+    contactsPaginationActions.prevPage();
+  };
 
   let contactsContent;
   if (contactsLoading) {
@@ -193,23 +196,12 @@ export const ContactsPage = () => {
         {contactsContent}
       </div>
 
-      <Item variant="outline" className="bg-card">
-        <ItemMedia variant="icon">
-          <Columns4 />
-        </ItemMedia>
-        <ItemActions>
-          <Pagination>
-            <PaginationContent>
-              <PaginationItem>
-                <PaginationPrevious className="border cursor-pointer" />
-              </PaginationItem>
-              <PaginationItem>
-                <PaginationNext className="border cursor-pointer" />
-              </PaginationItem>
-            </PaginationContent>
-          </Pagination>
-        </ItemActions>
-      </Item>
+      <CustomPagination
+        pagination={pagination}
+        onPageChange={handlePageChange}
+        onNext={handleNext}
+        onPrev={handlePrev}
+      />
     </div>
   );
 };

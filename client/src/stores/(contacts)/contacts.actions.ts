@@ -5,7 +5,12 @@ import {
   $contactsError,
   $contactsLoading,
   $contactSearchQuery,
+  $contactsPagination,
 } from "@/stores/(contacts)/contacts.store";
+import { createPaginationActions } from "@/stores/(pagination)/pagination.actions";
+
+export const contactsPaginationActions =
+  createPaginationActions($contactsPagination);
 
 export const getContacts = async () => {
   $contactsLoading.set(true);
@@ -13,12 +18,18 @@ export const getContacts = async () => {
 
   try {
     const api = await createServerApi("private");
+    const pagination = $contactsPagination.get();
     const contactsResponse = await api.scheduling.GetCustomers({
-      page: 1,
-      limit: 20,
+      page: pagination.page,
+      limit: pagination.limit,
     });
 
     $contacts.set(contactsResponse.customers ?? []);
+    contactsPaginationActions.setPagination({
+      page: contactsResponse.pagination.page,
+      totalPages: contactsResponse.pagination.total_pages,
+      totalRows: contactsResponse.pagination.total_rows,
+    });
   } catch (error) {
     $contactsError.set("Failed to load contacts");
   } finally {
