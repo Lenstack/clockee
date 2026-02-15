@@ -175,7 +175,7 @@ func CreateNotification(ctx context.Context, req *dto.CreateNotificationRequest)
 }
 
 //encore:api auth method=GET path=/notifications
-func GetNotifications(ctx context.Context, params *dto.GetNotificationsRequest) (*dto.GetNotificationsResponse, error) {
+func GetNotifications(ctx context.Context, req *dto.GetNotificationsRequest) (*dto.GetNotificationsResponse, error) {
 	userIDStr, _ := auth.UserID()
 	if userIDStr == "" {
 		return nil, errors.New("unauthorized")
@@ -183,9 +183,9 @@ func GetNotifications(ctx context.Context, params *dto.GetNotificationsRequest) 
 	userID := auth.UID(userIDStr)
 
 	// Normalize pagination
-	params.PageRequest.Normalize()
-	limit := params.PageRequest.Limit
-	offset := params.PageRequest.Offset()
+	req.PageRequest.Normalize()
+	limit := req.PageRequest.Limit
+	offset := req.PageRequest.Offset()
 
 	// Check cache
 	cached, err := UserNotificationsCache.Get(ctx, userID)
@@ -201,12 +201,11 @@ func GetNotifications(ctx context.Context, params *dto.GetNotificationsRequest) 
 			end = total
 		}
 		sliced := allNotifications[start:end]
-		pageInfo := params.PageRequest.BuildResponse(total)
 		return &dto.GetNotificationsResponse{
 			Code:          200,
 			Message:       "notifications retrieved successfully",
 			Notifications: sliced,
-			PageResponse:  pageInfo,
+			PageResponse:  req.PageRequest.BuildResponse(total),
 		}, nil
 	} else if !errors.Is(err, cache.Miss) {
 		rlog.Warn("cache get error", "err", err)
@@ -273,7 +272,7 @@ func GetNotifications(ctx context.Context, params *dto.GetNotificationsRequest) 
 	sliced := notifications[start:end]
 
 	// Build pagination response
-	pageInfo := params.PageRequest.BuildResponse(total)
+	pageInfo := req.PageRequest.BuildResponse(total)
 
 	return &dto.GetNotificationsResponse{
 		Code:          200,
