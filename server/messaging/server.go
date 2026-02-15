@@ -664,18 +664,18 @@ func SendOutgoingMessagingEvent(ctx context.Context, event *entities.OutgoingMes
 }
 
 //encore:api auth method=GET path=/conversations
-func GetConversations(ctx context.Context, request *dto.GetConversationsRequest) (*dto.GetConversationsResponse, error) {
+func GetConversations(ctx context.Context, req *dto.GetConversationsRequest) (*dto.GetConversationsResponse, error) {
 	userID, ok := auth.UserID()
 	if !ok || userID == "" {
 		return nil, errors.New("unauthorized")
 	}
 
-	request.Normalize()
+	req.Normalize()
 
 	return &dto.GetConversationsResponse{
 		Code:          200,
 		Message:       "conversations retrieved successfully",
 		Conversations: []*entities.Conversation{},
-		PageResponse:  request.BuildResponse(100),
+		PageResponse:  req.BuildResponse(100),
 	}, nil
 }

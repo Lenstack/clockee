@@ -205,7 +205,7 @@ func GetNotifications(ctx context.Context, req *dto.GetNotificationsRequest) (*d
 			Code:          200,
 			Message:       "notifications retrieved successfully",
 			Notifications: sliced,
-			PageResponse:  req.PageRequest.BuildResponse(total),
+			PageResponse:  req.BuildResponse(total),
 		}, nil
 	} else if !errors.Is(err, cache.Miss) {
 		rlog.Warn("cache get error", "err", err)
@@ -275,7 +275,7 @@ func GetNotifications(ctx context.Context, req *dto.GetNotificationsRequest) (*d
 		Code:          200,
 		Message:       "notifications retrieved successfully",
 		Notifications: sliced,
-		PageResponse:  req.PageRequest.BuildResponse(total),
+		PageResponse:  req.BuildResponse(total),
 	}, nil
 }
 

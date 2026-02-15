@@ -10,19 +10,19 @@ import (
 )
 
 //encore:api auth method=GET path=/payments
-func GetPayments(ctx context.Context, request *dto.GetPaymentsRequest) (*dto.GetPaymentsResponse, error) {
+func GetPayments(ctx context.Context, req *dto.GetPaymentsRequest) (*dto.GetPaymentsResponse, error) {
 	userID, _ := auth.UserID()
 	if userID == "" {
 		return nil, errors.New("unauthorized")
 	}
 
-	request.Normalize()
+	req.Normalize()
 
 	return &dto.GetPaymentsResponse{
 		Code:         200,
 		Message:      "payments retrieved successfully",
 		Payments:     []*entities.Payment{},
-		PageResponse: request.BuildResponse(100),
+		PageResponse: req.BuildResponse(100),
 	}, nil
 }
 
