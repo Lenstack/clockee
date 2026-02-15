@@ -14,7 +14,7 @@ type PageResponse struct {
 
 const (
 	defaultPage  = 1
-	defaultLimit = 10
+	defaultLimit = 20
 	maxLimit     = 100
 	minLimit     = 1
 )
