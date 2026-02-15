@@ -25,6 +25,13 @@ import {
   ItemMedia,
   ItemTitle,
 } from "@/components/ui/item";
+import {
+  Pagination,
+  PaginationContent,
+  PaginationItem,
+  PaginationNext,
+  PaginationPrevious,
+} from "@/components/ui/pagination";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ContactDropdown } from "@/containers/contacts/contact-dropdown";
 import {
@@ -38,7 +45,13 @@ import {
   $contactsLoading,
 } from "@/stores/(contacts)/contacts.store";
 import { useStore } from "@nanostores/react";
-import { CircleAlert, MoreHorizontal, Search, Send } from "lucide-react";
+import {
+  CircleAlert,
+  Columns4,
+  MoreHorizontal,
+  Search,
+  Send,
+} from "lucide-react";
 import { useEffect } from "react";
 
 export const ContactsPage = () => {
@@ -179,6 +192,29 @@ export const ContactsPage = () => {
       <div className="grid grid-cols-1 gap-2 md:grid-cols-4">
         {contactsContent}
       </div>
+
+      <Item variant="outline" className="bg-card">
+        <ItemMedia variant="icon">
+          <Columns4 />
+        </ItemMedia>
+        <ItemContent>
+          <ItemDescription>
+            {contacts.length} of {contacts.length}
+          </ItemDescription>
+        </ItemContent>
+        <ItemActions>
+          <Pagination>
+            <PaginationContent>
+              <PaginationItem>
+                <PaginationPrevious className="border cursor-pointer" />
+              </PaginationItem>
+              <PaginationItem>
+                <PaginationNext className="border cursor-pointer" />
+              </PaginationItem>
+            </PaginationContent>
+          </Pagination>
+        </ItemActions>
+      </Item>
     </div>
   );
 };
