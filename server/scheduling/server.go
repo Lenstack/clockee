@@ -674,6 +674,8 @@ func GetCustomers(ctx context.Context, req *dto.GetCustomersRequest) (*dto.GetCu
 	}
 
 	req.PageRequest.Normalize()
+	limit := req.PageRequest.Limit
+	offset := req.PageRequest.Offset()
 
 	var total int
 	err = databaseManager.QueryRow(ctx, `
@@ -694,7 +696,7 @@ func GetCustomers(ctx context.Context, req *dto.GetCustomersRequest) (*dto.GetCu
         WHERE organization_id = $1 AND deleted_at IS NULL
         ORDER BY created_at DESC
         LIMIT $2 OFFSET $3
-    `, orgID, req.PageRequest.Limit, req.PageRequest.Offset())
+    `, orgID, limit, offset)
 	if err != nil {
 		return nil, err
 	}
