@@ -6,7 +6,8 @@ import (
 )
 
 type GetCustomersRequest struct {
-	shared.PageRequest
+	Page  int `query:"page"`
+	Limit int `query:"limit"`
 }
 
 type GetCustomersResponse struct {

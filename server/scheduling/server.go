@@ -673,7 +673,8 @@ func GetCustomers(ctx context.Context, req *dto.GetCustomersRequest) (*dto.GetCu
 		return nil, errors.New("access denied to this organization")
 	}
 
-	req.PageRequest.Normalize()
+	pageReq := shared.PageRequest{Page: req.Page, Limit: req.Limit}
+	pageReq.Normalize()
 
 	var total int
 	err = databaseManager.QueryRow(ctx, `
@@ -694,7 +695,7 @@ func GetCustomers(ctx context.Context, req *dto.GetCustomersRequest) (*dto.GetCu
         WHERE organization_id = $1 AND deleted_at IS NULL
         ORDER BY created_at DESC
         LIMIT $2 OFFSET $3
-    `, orgID, req.Limit, req.Offset())
+    `, orgID, pageReq.Limit, pageReq.Offset())
 	if err != nil {
 		return nil, err
 	}
@@ -717,7 +718,7 @@ func GetCustomers(ctx context.Context, req *dto.GetCustomersRequest) (*dto.GetCu
 		return nil, err
 	}
 
-	pagination := req.PageRequest.BuildResponse(total)
+	pagination := pageReq.BuildResponse(total)
 
 	return &dto.GetCustomersResponse{
 		Code:       200,
