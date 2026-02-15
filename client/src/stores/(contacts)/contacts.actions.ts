@@ -29,6 +29,8 @@ export const getContacts = async () => {
       page: contactsResponse.pagination.page,
       totalPages: contactsResponse.pagination.total_pages,
       totalRows: contactsResponse.pagination.total_rows,
+      hasNext: contactsResponse.pagination.has_next,
+      hasPrev: contactsResponse.pagination.has_prev,
     });
   } catch (error) {
     $contactsError.set("Failed to load contacts");
