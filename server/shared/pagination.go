@@ -1,8 +1,8 @@
 package shared
 
 type PageRequest struct {
-	Page  int `json:"page" query:"page"`
-	Limit int `json:"limit" query:"limit"`
+	Page  int `query:"page"`
+	Limit int `query:"limit"`
 }
 
 type PageResponse struct {
