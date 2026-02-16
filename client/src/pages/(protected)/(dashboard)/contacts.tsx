@@ -190,7 +190,11 @@ export const ContactsPage = () => {
 
       <Card className="shadow-none p-4">
         <CardContent className="p-0">
-          <CustomPagination totalPages={contactPagination?.total_pages} />
+          <CustomPagination
+            totalPages={contactPagination?.total_pages}
+            hasNext={contactPagination?.has_next}
+            hasPrev={contactPagination?.has_prev}
+          />
         </CardContent>
       </Card>
     </div>

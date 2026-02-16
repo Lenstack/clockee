@@ -20,9 +20,15 @@ import { useSearchParams } from "react-router";
 
 interface CustomPaginationProps {
   totalPages?: number;
+  hasNext?: boolean;
+  hasPrev?: boolean;
 }
 
-export const CustomPagination = ({ totalPages = 0 }: CustomPaginationProps) => {
+export const CustomPagination = ({
+  totalPages = 0,
+  hasNext = false,
+  hasPrev = false,
+}: CustomPaginationProps) => {
   const [searchParams, setSearchParams] = useSearchParams();
   const page = Number(searchParams.get("page") ?? "1");
   const limit = Number(searchParams.get("limit") ?? "20");
@@ -89,7 +95,7 @@ export const CustomPagination = ({ totalPages = 0 }: CustomPaginationProps) => {
             <PaginationPrevious
               className="border"
               onClick={() => page > 1 && handlePageChange(page - 1)}
-              aria-disabled={page <= 1}
+              aria-disabled={!hasPrev}
             />
           </PaginationItem>
           {pagesToRender.map((p, index) =>
@@ -113,7 +119,7 @@ export const CustomPagination = ({ totalPages = 0 }: CustomPaginationProps) => {
             <PaginationNext
               className="border"
               onClick={() => page < totalPages && handlePageChange(page + 1)}
-              aria-disabled={page >= totalPages}
+              aria-disabled={!hasNext}
             />
           </PaginationItem>
         </PaginationContent>
