@@ -55,6 +55,8 @@ export const ContactsPage = () => {
   const page = Number(searchParams.get("page") || 1);
   const limit = Number(searchParams.get("limit") || 20);
 
+  const totalPages = Math.ceil(contacts.length / limit);
+
   useEffect(() => {
     getContacts({ page, limit });
   }, [page, limit]);
@@ -188,7 +190,7 @@ export const ContactsPage = () => {
 
       <Card className="shadow-none">
         <CardContent>
-          <CustomPagination />
+          <CustomPagination currentPage={page} totalPages={totalPages} />
         </CardContent>
       </Card>
     </div>
