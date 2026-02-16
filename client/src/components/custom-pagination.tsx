@@ -24,7 +24,7 @@ export const CustomPagination = ({}: CustomPaginationProps) => {
   const [searchParams, setSearchParams] = useSearchParams();
 
   const page = Number(searchParams.get("page") || 1);
-  const limit = Number(searchParams.get("limit") || 25);
+  const limit = Number(searchParams.get("limit") || 20);
 
   const handlePageChange = (newPage: number) => {
     setSearchParams({ page: newPage.toString(), limit: limit.toString() });
