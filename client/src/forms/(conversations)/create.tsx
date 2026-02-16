@@ -14,8 +14,8 @@ import {
 } from "@/stores/(contacts)/contacts.actions";
 import { $filteredContacts } from "@/stores/(contacts)/contacts.selectors";
 import {
-  $contactsError,
-  $contactsLoading,
+  $contactError,
+  $contactLoading,
 } from "@/stores/(contacts)/contacts.store";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useStore } from "@nanostores/react";
@@ -32,11 +32,11 @@ const createConversationFormSchema = z.object({
 export const CreateConversationForm = () => {
   const contacts = useStore($filteredContacts);
 
-  const contactsLoading = useStore($contactsLoading);
-  const contactsError = useStore($contactsError);
+  const contactLoading = useStore($contactLoading);
+  const contactError = useStore($contactError);
 
   useEffect(() => {
-    getContacts();
+    getContacts({ limit: 10, page: 1 });
   }, []);
 
   const form = useForm<z.infer<typeof createConversationFormSchema>>({
@@ -57,7 +57,7 @@ export const CreateConversationForm = () => {
   }
 
   let contactsContent;
-  if (contactsLoading) {
+  if (contactLoading) {
     contactsContent = Array.from({ length: 10 }).map((_, key) => (
       <Item key={key} className="p-0">
         <ItemContent className="grid gap-2">
@@ -69,7 +69,7 @@ export const CreateConversationForm = () => {
         </ItemActions>
       </Item>
     ));
-  } else if (contactsError) {
+  } else if (contactError) {
     contactsContent = (
       <Item variant="outline" className="bg-card">
         <ItemMedia variant="icon">
