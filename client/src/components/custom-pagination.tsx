@@ -1,6 +1,7 @@
 import {
   Pagination,
   PaginationContent,
+  PaginationEllipsis,
   PaginationItem,
   PaginationLink,
   PaginationNext,
@@ -11,6 +12,7 @@ import {
   SelectContent,
   SelectGroup,
   SelectItem,
+  SelectLabel,
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
@@ -22,15 +24,14 @@ export const CustomPagination = ({}: CustomPaginationProps) => {
     <div className="flex items-center justify-between gap-2">
       <Select defaultValue="25">
         <SelectTrigger className="w-24">
-          <SelectValue />
+          <SelectValue placeholder="Items per page" />
         </SelectTrigger>
         <SelectContent align="start">
           <SelectGroup>
+            <SelectLabel>Items per page</SelectLabel>
             <SelectItem value="25">25</SelectItem>
             <SelectItem value="50">50</SelectItem>
             <SelectItem value="100">100</SelectItem>
-            <SelectItem value="500">500</SelectItem>
-            <SelectItem value="1000">1000</SelectItem>
           </SelectGroup>
         </SelectContent>
       </Select>
@@ -44,6 +45,12 @@ export const CustomPagination = ({}: CustomPaginationProps) => {
           </PaginationItem>
           <PaginationItem>
             <PaginationLink className="border">1</PaginationLink>
+          </PaginationItem>
+          <PaginationItem>
+            <PaginationLink className="border">1</PaginationLink>
+          </PaginationItem>
+          <PaginationItem>
+            <PaginationEllipsis className="border" />
           </PaginationItem>
           <PaginationItem>
             <PaginationNext className="border" />
