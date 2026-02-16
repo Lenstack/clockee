@@ -23,16 +23,27 @@ interface CustomPaginationProps {}
 export const CustomPagination = ({}: CustomPaginationProps) => {
   const [searchParams, setSearchParams] = useSearchParams();
 
+  const page = Number(searchParams.get("page") || 1);
+  const limit = Number(searchParams.get("limit") || 25);
+
+  const handlePageChange = (newPage: number) => {
+    setSearchParams({ page: newPage.toString(), limit: limit.toString() });
+  };
+
+  const handleLimitChange = (newLimit: string) => {
+    setSearchParams({ page: page.toString(), limit: newLimit });
+  };
+
   return (
     <div className="flex items-center justify-between gap-2">
-      <Select defaultValue="25">
+      <Select defaultValue="25" onValueChange={handleLimitChange}>
         <SelectTrigger className="w-24">
           <SelectValue placeholder="Items per page" />
         </SelectTrigger>
         <SelectContent align="start">
           <SelectGroup>
             <SelectLabel>Items per page</SelectLabel>
-            <SelectItem value="25">25</SelectItem>
+            <SelectItem value="20">20</SelectItem>
             <SelectItem value="50">50</SelectItem>
             <SelectItem value="100">100</SelectItem>
           </SelectGroup>
@@ -41,7 +52,10 @@ export const CustomPagination = ({}: CustomPaginationProps) => {
       <Pagination className="mx-0 w-auto">
         <PaginationContent>
           <PaginationItem>
-            <PaginationPrevious className="border" />
+            <PaginationPrevious
+              className="border"
+              onClick={() => handlePageChange(page - 1)}
+            />
           </PaginationItem>
           <PaginationItem>
             <PaginationLink className="border">1</PaginationLink>
@@ -56,7 +70,10 @@ export const CustomPagination = ({}: CustomPaginationProps) => {
             <PaginationEllipsis className="border" />
           </PaginationItem>
           <PaginationItem>
-            <PaginationNext className="border" />
+            <PaginationNext
+              className="border"
+              onClick={() => handlePageChange(page + 1)}
+            />
           </PaginationItem>
         </PaginationContent>
       </Pagination>
