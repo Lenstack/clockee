@@ -8,7 +8,7 @@ import {
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { createContact } from "@/stores/(contacts)/contacts.actions";
+import { useCreateContact } from "@/hooks/use-create-contact";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
@@ -41,6 +41,7 @@ const createContactFormSchema = z.object({
 type CreateContactFormValues = z.infer<typeof createContactFormSchema>;
 
 export const CreateContactForm = () => {
+  const { mutateAsync, isPending } = useCreateContact();
   const form = useForm<CreateContactFormValues>({
     resolver: zodResolver(createContactFormSchema),
     defaultValues: {
@@ -54,19 +55,20 @@ export const CreateContactForm = () => {
   });
 
   async function onSubmit(data: CreateContactFormValues) {
-    const response = await createContact(
-      data.name,
-      data.email,
-      data.phone,
-      data.address,
-      data.notes || "",
-    );
-
-    if (response?.code === 201) {
+    try {
+      await mutateAsync({
+        name: data.name,
+        email: data.email,
+        phone: data.phone,
+        address: data.address,
+        notes: data.notes || "",
+      });
       toast.success("Contact created successfully");
       form.reset();
-    } else {
-      toast.error(response?.message ?? "Failed to create contact");
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : "Failed to create contact",
+      );
     }
   }
 
@@ -171,11 +173,9 @@ export const CreateContactForm = () => {
           <Field>
             <Button
               type="submit"
-              disabled={form.formState.isSubmitting || !form.formState.isValid}
+              disabled={isPending || !form.formState.isValid}
             >
-              {form.formState.isSubmitting
-                ? "Creating Contact..."
-                : "Create Contact"}
+              {isPending ? "Creating Contact..." : "Create Contact"}
             </Button>
           </Field>
         </FieldGroup>
