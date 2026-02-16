@@ -103,21 +103,19 @@ export const CreateConversationForm = () => {
         <TabsTrigger value="create_contact">New contact</TabsTrigger>
       </TabsList>
       <TabsContent value="select_contact">
-        <div className="flex flex-col gap-2 pt-4">
-          <InfiniteScrollContainer
-            data={contacts}
-            isLoading={isLoading}
-            isError={isError}
-            hasNextPage={hasNextPage ?? false}
-            isFetchingNextPage={isFetchingNextPage}
-            fetchNextPage={fetchNextPage}
-            renderItem={renderContactItem}
-            renderSkeleton={renderSkeleton}
-            renderEmpty={renderEmpty}
-            renderError={renderError}
-            className="flex flex-col gap-2"
-          />
-        </div>
+        <InfiniteScrollContainer
+          data={contacts}
+          isLoading={isLoading}
+          isError={isError}
+          hasNextPage={hasNextPage ?? false}
+          isFetchingNextPage={isFetchingNextPage}
+          fetchNextPage={fetchNextPage}
+          renderItem={renderContactItem}
+          renderSkeleton={renderSkeleton}
+          renderEmpty={renderEmpty}
+          renderError={renderError}
+          className="flex flex-col gap-2"
+        />
         <form onSubmit={form.handleSubmit(onSubmit)}></form>
       </TabsContent>
       <TabsContent value="create_contact"></TabsContent>
