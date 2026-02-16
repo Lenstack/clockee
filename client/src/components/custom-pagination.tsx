@@ -24,21 +24,53 @@ interface CustomPaginationProps {
 
 export const CustomPagination = ({ totalPages = 0 }: CustomPaginationProps) => {
   const [searchParams, setSearchParams] = useSearchParams();
-
-  const page = Number(searchParams.get("page") || 1);
-  const limit = Number(searchParams.get("limit") || 20);
+  const page = Number(searchParams.get("page") ?? "1");
+  const limit = Number(searchParams.get("limit") ?? "20");
 
   const handlePageChange = (newPage: number) => {
-    setSearchParams({ page: newPage.toString(), limit: limit.toString() });
+    const newParams = new URLSearchParams(searchParams);
+    newParams.set("page", newPage.toString());
+    setSearchParams(newParams);
   };
 
   const handleLimitChange = (newLimit: string) => {
-    setSearchParams({ page: page.toString(), limit: newLimit });
+    const newParams = new URLSearchParams(searchParams);
+    newParams.set("limit", newLimit);
+    newParams.set("page", "1"); // Reset to page 1 when changing limit
+    setSearchParams(newParams);
   };
+
+  const getPages = () => {
+    const pages: (number | string)[] = [];
+    const start = Math.max(1, page - 2);
+    const end = Math.min(totalPages, page + 2);
+
+    if (start > 1) {
+      pages.push(1);
+      if (start > 2) pages.push("ellipsis-start");
+    }
+
+    for (let i = start; i <= end; i++) {
+      pages.push(i);
+    }
+
+    if (end < totalPages) {
+      if (end < totalPages - 1) pages.push("ellipsis-end");
+      pages.push(totalPages);
+    }
+
+    return pages;
+  };
+
+  const pagesToRender = getPages();
+
+  if (totalPages <= 0) {
+    return null;
+  }
 
   return (
     <div className="flex items-center justify-between gap-2">
-      <Select defaultValue="20" onValueChange={handleLimitChange}>
+      <Select value={limit.toString()} onValueChange={handleLimitChange}>
         <SelectTrigger className="w-24">
           <SelectValue placeholder="Items per page" />
         </SelectTrigger>
@@ -56,26 +88,32 @@ export const CustomPagination = ({ totalPages = 0 }: CustomPaginationProps) => {
           <PaginationItem>
             <PaginationPrevious
               className="border"
-              onClick={() => handlePageChange(page - 1)}
+              onClick={() => page > 1 && handlePageChange(page - 1)}
+              aria-disabled={page <= 1}
             />
           </PaginationItem>
-          <PaginationItem>
-            <PaginationLink className="border">1</PaginationLink>
-          </PaginationItem>
-          <PaginationItem>
-            <PaginationLink className="border">1</PaginationLink>
-          </PaginationItem>
-          <PaginationItem>
-            <PaginationLink className="border">1</PaginationLink>
-          </PaginationItem>
-          <PaginationItem>
-            <PaginationEllipsis />
-          </PaginationItem>
+          {pagesToRender.map((p, index) =>
+            typeof p === "string" ? (
+              <PaginationItem key={p + index}>
+                <PaginationEllipsis />
+              </PaginationItem>
+            ) : (
+              <PaginationItem key={p}>
+                <PaginationLink
+                  className="border"
+                  isActive={p === page}
+                  onClick={() => handlePageChange(p)}
+                >
+                  {p}
+                </PaginationLink>
+              </PaginationItem>
+            ),
+          )}
           <PaginationItem>
             <PaginationNext
               className="border"
-              isActive={page === totalPages}
-              onClick={() => handlePageChange(page + 1)}
+              onClick={() => page < totalPages && handlePageChange(page + 1)}
+              aria-disabled={page >= totalPages}
             />
           </PaginationItem>
         </PaginationContent>
