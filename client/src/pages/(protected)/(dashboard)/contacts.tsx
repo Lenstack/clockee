@@ -1,4 +1,3 @@
-import { CustomPagination } from "@/components/custom-pagination";
 import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
 import {
@@ -28,29 +27,11 @@ import {
 } from "@/components/ui/item";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ContactDropdown } from "@/containers/contacts/contact-dropdown";
-import {
-  getContacts,
-  setContactSearchQuery,
-} from "@/stores/(contacts)/contacts.actions";
-import { $filteredContacts } from "@/stores/(contacts)/contacts.selectors";
-import {
-  $contactError,
-  $contactLoading,
-  $contactPagination,
-  $contactSearchQuery,
-} from "@/stores/(contacts)/contacts.store";
-import { useStore } from "@nanostores/react";
+import { useContacts } from "@/hooks/use-contacts";
 import { CircleAlert, MoreHorizontal, Search, Send } from "lucide-react";
-import { useEffect } from "react";
 import { useSearchParams } from "react-router";
 
 export const ContactsPage = () => {
-  const contacts = useStore($filteredContacts);
-  const contactLoading = useStore($contactLoading);
-  const contactError = useStore($contactError);
-  const contactSearchQuery = useStore($contactSearchQuery);
-  const contactPagination = useStore($contactPagination);
-
   const [searchParams] = useSearchParams();
 
   const pageParam = Number(searchParams.get("page"));
@@ -59,12 +40,10 @@ export const ContactsPage = () => {
   const page = Number.isFinite(pageParam) && pageParam > 0 ? pageParam : 1;
   const limit = Number.isFinite(limitParam) && limitParam > 0 ? limitParam : 20;
 
-  useEffect(() => {
-    getContacts({ page, limit });
-  }, [page, limit]);
+  const { data, isLoading, isError } = useContacts({ page, limit });
 
   let contactsContent;
-  if (contactLoading) {
+  if (isLoading) {
     contactsContent = Array.from({ length: 10 }).map((_, key) => (
       <Item key={key} variant="outline" className="bg-card">
         <ItemMedia>
@@ -76,7 +55,7 @@ export const ContactsPage = () => {
         </ItemContent>
       </Item>
     ));
-  } else if (contactError) {
+  } else if (isError) {
     contactsContent = (
       <Item variant="outline" className="bg-card">
         <ItemMedia variant="icon">
@@ -88,7 +67,7 @@ export const ContactsPage = () => {
         </ItemContent>
       </Item>
     );
-  } else if (!contacts || contacts.length === 0) {
+  } else if (!data) {
     contactsContent = (
       <Item variant="outline" className="bg-card">
         <ItemMedia variant="icon">
@@ -101,7 +80,7 @@ export const ContactsPage = () => {
       </Item>
     );
   } else {
-    contactsContent = contacts.map((contact) => (
+    contactsContent = data.customers.map((contact) => (
       <Item key={contact.Id} variant="outline" className="bg-card">
         <ItemMedia variant="icon">
           <Send className="w-4 h-4" />
@@ -134,11 +113,7 @@ export const ContactsPage = () => {
     <div className="p-4 space-y-4">
       <div className="flex justify-between items-center gap-4">
         <InputGroup>
-          <InputGroupInput
-            placeholder="Search contact..."
-            value={contactSearchQuery}
-            onChange={(e) => setContactSearchQuery(e.target.value)}
-          />
+          <InputGroupInput placeholder="Search contact..." />
           <InputGroupAddon>
             <Search />
           </InputGroupAddon>
@@ -153,7 +128,7 @@ export const ContactsPage = () => {
           <CardHeader>
             <CardTitle className="text-sm">Total Contacts</CardTitle>
             <CardDescription className="text-2xl font-semibold">
-              {contactPagination?.total_rows ?? 0}
+              0
             </CardDescription>
           </CardHeader>
         </Card>
@@ -162,7 +137,7 @@ export const ContactsPage = () => {
           <CardHeader>
             <CardTitle className="text-sm">Active</CardTitle>
             <CardDescription className="text-2xl font-semibold">
-              {contacts.length}
+              0
             </CardDescription>
           </CardHeader>
         </Card>
@@ -171,7 +146,7 @@ export const ContactsPage = () => {
           <CardHeader>
             <CardTitle className="text-sm">With Email</CardTitle>
             <CardDescription className="text-2xl font-semibold">
-              {contacts.length}
+              0
             </CardDescription>
           </CardHeader>
         </Card>
@@ -180,7 +155,7 @@ export const ContactsPage = () => {
           <CardHeader>
             <CardTitle className="text-sm">With Phone</CardTitle>
             <CardDescription className="text-2xl font-semibold">
-              {contacts.length}
+              0
             </CardDescription>
           </CardHeader>
         </Card>
@@ -189,12 +164,6 @@ export const ContactsPage = () => {
       <div className="grid grid-cols-1 gap-2 md:grid-cols-4">
         {contactsContent}
       </div>
-
-      <CustomPagination
-        totalPages={contactPagination?.total_pages ?? 0}
-        hasNext={contactPagination?.has_next ?? false}
-        hasPrev={contactPagination?.has_prev ?? false}
-      />
     </div>
   );
 };
