@@ -93,7 +93,7 @@ export const CustomPagination = ({
         <PaginationContent>
           <PaginationItem>
             <PaginationPrevious
-              className="border"
+              className="border cursor-pointer"
               onClick={() => page > 1 && handlePageChange(page - 1)}
               aria-disabled={!hasPrev}
             />
@@ -106,7 +106,7 @@ export const CustomPagination = ({
             ) : (
               <PaginationItem key={p}>
                 <PaginationLink
-                  className="border"
+                  className="border cursor-pointer"
                   isActive={p === page}
                   onClick={() => handlePageChange(p)}
                 >
@@ -117,7 +117,7 @@ export const CustomPagination = ({
           )}
           <PaginationItem>
             <PaginationNext
-              className="border"
+              className="border cursor-pointer"
               onClick={() => page < totalPages && handlePageChange(page + 1)}
               aria-disabled={!hasNext}
             />
