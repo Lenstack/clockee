@@ -69,11 +69,12 @@ export const CustomPagination = ({ totalPages = 0 }: CustomPaginationProps) => {
             <PaginationLink className="border">1</PaginationLink>
           </PaginationItem>
           <PaginationItem>
-            <PaginationEllipsis className="border" />
+            <PaginationEllipsis />
           </PaginationItem>
           <PaginationItem>
             <PaginationNext
               className="border"
+              isActive={page === totalPages}
               onClick={() => handlePageChange(page + 1)}
             />
           </PaginationItem>
