@@ -1,3 +1,4 @@
+import { InfiniteScrollContainer } from "@/components/infinite-scroll-container";
 import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
 import {
@@ -27,87 +28,83 @@ import {
 } from "@/components/ui/item";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ContactDropdown } from "@/containers/contacts/contact-dropdown";
-import { useContacts } from "@/hooks/use-contacts";
+import type { entities } from "@/generated/client";
+import { useInfiniteContacts } from "@/hooks/use-contacts";
 import { CircleAlert, MoreHorizontal, Search, Send } from "lucide-react";
-import { useSearchParams } from "react-router";
 
 export const ContactsPage = () => {
-  const [searchParams] = useSearchParams();
+  const {
+    contacts,
+    isLoading,
+    isError,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+  } = useInfiniteContacts(20);
 
-  const pageParam = Number(searchParams.get("page"));
-  const limitParam = Number(searchParams.get("limit"));
+  const renderContactItem = (contact: entities.Customer) => (
+    <Item variant="outline" className="bg-card">
+      <ItemMedia variant="icon">
+        <Send className="w-4 h-4" />
+      </ItemMedia>
+      <ItemContent>
+        <ItemTitle>{contact.Name.slice(0, 20)}</ItemTitle>
+        <ItemDescription>{contact.Email}</ItemDescription>
+        <ItemDescription>{contact.Phone}</ItemDescription>
+      </ItemContent>
+      <ItemActions>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="secondary" size="icon-sm">
+              <MoreHorizontal className="h-4 w-4" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem>View profile</DropdownMenuItem>
+            <DropdownMenuItem>Edit</DropdownMenuItem>
+            <DropdownMenuItem>View appointments</DropdownMenuItem>
+            <DropdownMenuItem variant="destructive">Archive</DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </ItemActions>
+    </Item>
+  );
 
-  const page = Number.isFinite(pageParam) && pageParam > 0 ? pageParam : 1;
-  const limit = Number.isFinite(limitParam) && limitParam > 0 ? limitParam : 20;
+  const renderSkeleton = () => (
+    <Item variant="outline" className="bg-card">
+      <ItemMedia>
+        <Skeleton className="size-8" />
+      </ItemMedia>
+      <ItemContent className="grid gap-2">
+        <Skeleton className="h-4 w-48" />
+        <Skeleton className="h-4 w-32" />
+      </ItemContent>
+    </Item>
+  );
 
-  const { data, isLoading, isError } = useContacts({ page, limit });
+  const renderEmpty = () => (
+    <Item variant="outline" className="bg-card">
+      <ItemMedia variant="icon">
+        <Send className="w-4 h-4" />
+      </ItemMedia>
+      <ItemContent>
+        <ItemTitle>No contacts</ItemTitle>
+        <ItemDescription>You currently have no contacts.</ItemDescription>
+      </ItemContent>
+    </Item>
+  );
 
-  let contactsContent;
-  if (isLoading) {
-    contactsContent = Array.from({ length: 10 }).map((_, key) => (
-      <Item key={key} variant="outline" className="bg-card">
-        <ItemMedia>
-          <Skeleton className="size-8" />
-        </ItemMedia>
-        <ItemContent className="grid gap-2">
-          <Skeleton className="h-4 w-48" />
-          <Skeleton className="h-4 w-32" />
-        </ItemContent>
-      </Item>
-    ));
-  } else if (isError) {
-    contactsContent = (
-      <Item variant="outline" className="bg-card">
-        <ItemMedia variant="icon">
-          <CircleAlert className="w-4 h-4" />
-        </ItemMedia>
-        <ItemContent>
-          <ItemTitle>Error loading contacts</ItemTitle>
-          <ItemDescription>Please try again later.</ItemDescription>
-        </ItemContent>
-      </Item>
-    );
-  } else if (!data) {
-    contactsContent = (
-      <Item variant="outline" className="bg-card">
-        <ItemMedia variant="icon">
-          <Send className="w-4 h-4" />
-        </ItemMedia>
-        <ItemContent>
-          <ItemTitle>No contacts</ItemTitle>
-          <ItemDescription>You currently have no contacts.</ItemDescription>
-        </ItemContent>
-      </Item>
-    );
-  } else {
-    contactsContent = data.customers.map((contact) => (
-      <Item key={contact.Id} variant="outline" className="bg-card">
-        <ItemMedia variant="icon">
-          <Send className="w-4 h-4" />
-        </ItemMedia>
-        <ItemContent>
-          <ItemTitle>{contact.Name}</ItemTitle>
-          <ItemDescription>{contact.Email}</ItemDescription>
-          <ItemDescription>{contact.Phone}</ItemDescription>
-        </ItemContent>
-        <ItemActions>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="secondary" size="icon-sm">
-                <MoreHorizontal className="h-4 w-4" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem>View profile</DropdownMenuItem>
-              <DropdownMenuItem>Edit</DropdownMenuItem>
-              <DropdownMenuItem>View appointments</DropdownMenuItem>
-              <DropdownMenuItem variant="destructive">Archive</DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </ItemActions>
-      </Item>
-    ));
-  }
+  const renderError = () => (
+    <Item variant="outline" className="bg-card">
+      <ItemMedia variant="icon">
+        <CircleAlert className="w-4 h-4" />
+      </ItemMedia>
+      <ItemContent>
+        <ItemTitle>Error loading contacts</ItemTitle>
+        <ItemDescription>Please try again later.</ItemDescription>
+      </ItemContent>
+    </Item>
+  );
 
   return (
     <div className="p-4 space-y-4">
@@ -128,7 +125,7 @@ export const ContactsPage = () => {
           <CardHeader>
             <CardTitle className="text-sm">Total Contacts</CardTitle>
             <CardDescription className="text-2xl font-semibold">
-              0
+              {contacts.length}
             </CardDescription>
           </CardHeader>
         </Card>
@@ -146,7 +143,7 @@ export const ContactsPage = () => {
           <CardHeader>
             <CardTitle className="text-sm">With Email</CardTitle>
             <CardDescription className="text-2xl font-semibold">
-              0
+              {contacts.filter((c) => c.Email).length}
             </CardDescription>
           </CardHeader>
         </Card>
@@ -155,15 +152,25 @@ export const ContactsPage = () => {
           <CardHeader>
             <CardTitle className="text-sm">With Phone</CardTitle>
             <CardDescription className="text-2xl font-semibold">
-              0
+              {contacts.filter((c) => c.Phone).length}
             </CardDescription>
           </CardHeader>
         </Card>
       </div>
 
-      <div className="grid grid-cols-1 gap-2 md:grid-cols-4">
-        {contactsContent}
-      </div>
+      <InfiniteScrollContainer
+        data={contacts}
+        isLoading={isLoading}
+        isError={isError}
+        hasNextPage={hasNextPage ?? false}
+        isFetchingNextPage={isFetchingNextPage}
+        fetchNextPage={fetchNextPage}
+        renderItem={renderContactItem}
+        renderSkeleton={renderSkeleton}
+        renderEmpty={renderEmpty}
+        renderError={renderError}
+        className="grid grid-cols-1 gap-2 md:grid-cols-4"
+      />
     </div>
   );
 };
