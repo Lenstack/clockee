@@ -3,7 +3,6 @@ import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
 import {
   Card,
-  CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
@@ -35,10 +34,10 @@ import {
 } from "@/stores/(contacts)/contacts.actions";
 import { $filteredContacts } from "@/stores/(contacts)/contacts.selectors";
 import {
-  $contactPagination,
-  $contactSearchQuery,
   $contactError,
   $contactLoading,
+  $contactPagination,
+  $contactSearchQuery,
 } from "@/stores/(contacts)/contacts.store";
 import { useStore } from "@nanostores/react";
 import { CircleAlert, MoreHorizontal, Search, Send } from "lucide-react";
@@ -191,15 +190,11 @@ export const ContactsPage = () => {
         {contactsContent}
       </div>
 
-      <Card className="shadow-none p-2">
-        <CardContent className="p-0">
-          <CustomPagination
-            totalPages={contactPagination?.total_pages ?? 0}
-            hasNext={contactPagination?.has_next ?? false}
-            hasPrev={contactPagination?.has_prev ?? false}
-          />
-        </CardContent>
-      </Card>
+      <CustomPagination
+        totalPages={contactPagination?.total_pages ?? 0}
+        hasNext={contactPagination?.has_next ?? false}
+        hasPrev={contactPagination?.has_prev ?? false}
+      />
     </div>
   );
 };

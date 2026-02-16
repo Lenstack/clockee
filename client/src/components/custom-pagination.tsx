@@ -1,3 +1,4 @@
+import { Card, CardContent } from "@/components/ui/card";
 import {
   Pagination,
   PaginationContent,
@@ -75,55 +76,61 @@ export const CustomPagination = ({
   }
 
   return (
-    <div className="flex items-center justify-between gap-2">
-      <Select value={limit.toString()} onValueChange={handleLimitChange}>
-        <SelectTrigger className="w-24">
-          <SelectValue placeholder="Items per page" />
-        </SelectTrigger>
-        <SelectContent align="start">
-          <SelectGroup>
-            <SelectLabel>Items per page</SelectLabel>
-            <SelectItem value="20">20</SelectItem>
-            <SelectItem value="50">50</SelectItem>
-            <SelectItem value="100">100</SelectItem>
-          </SelectGroup>
-        </SelectContent>
-      </Select>
-      <Pagination className="mx-0 w-auto">
-        <PaginationContent>
-          <PaginationItem>
-            <PaginationPrevious
-              className="border cursor-pointer"
-              onClick={() => page > 1 && handlePageChange(page - 1)}
-              aria-disabled={!hasPrev}
-            />
-          </PaginationItem>
-          {pagesToRender.map((p, index) =>
-            typeof p === "string" ? (
-              <PaginationItem key={p + index}>
-                <PaginationEllipsis />
-              </PaginationItem>
-            ) : (
-              <PaginationItem key={p}>
-                <PaginationLink
+    <Card className="shadow-none p-2">
+      <CardContent className="p-0">
+        <div className="flex items-center justify-between gap-2">
+          <Select value={limit.toString()} onValueChange={handleLimitChange}>
+            <SelectTrigger className="w-24">
+              <SelectValue placeholder="Items per page" />
+            </SelectTrigger>
+            <SelectContent align="start">
+              <SelectGroup>
+                <SelectLabel>Items per page</SelectLabel>
+                <SelectItem value="20">20</SelectItem>
+                <SelectItem value="50">50</SelectItem>
+                <SelectItem value="100">100</SelectItem>
+              </SelectGroup>
+            </SelectContent>
+          </Select>
+          <Pagination className="mx-0 w-auto">
+            <PaginationContent>
+              <PaginationItem>
+                <PaginationPrevious
                   className="border cursor-pointer"
-                  isActive={p === page}
-                  onClick={() => handlePageChange(p)}
-                >
-                  {p}
-                </PaginationLink>
+                  onClick={() => page > 1 && handlePageChange(page - 1)}
+                  aria-disabled={!hasPrev}
+                />
               </PaginationItem>
-            ),
-          )}
-          <PaginationItem>
-            <PaginationNext
-              className="border cursor-pointer"
-              onClick={() => page < totalPages && handlePageChange(page + 1)}
-              aria-disabled={!hasNext}
-            />
-          </PaginationItem>
-        </PaginationContent>
-      </Pagination>
-    </div>
+              {pagesToRender.map((p, index) =>
+                typeof p === "string" ? (
+                  <PaginationItem key={p + index}>
+                    <PaginationEllipsis />
+                  </PaginationItem>
+                ) : (
+                  <PaginationItem key={p}>
+                    <PaginationLink
+                      className="border cursor-pointer"
+                      isActive={p === page}
+                      onClick={() => handlePageChange(p)}
+                    >
+                      {p}
+                    </PaginationLink>
+                  </PaginationItem>
+                ),
+              )}
+              <PaginationItem>
+                <PaginationNext
+                  className="border cursor-pointer"
+                  onClick={() =>
+                    page < totalPages && handlePageChange(page + 1)
+                  }
+                  aria-disabled={!hasNext}
+                />
+              </PaginationItem>
+            </PaginationContent>
+          </Pagination>
+        </div>
+      </CardContent>
+    </Card>
   );
 };
