@@ -54,8 +54,11 @@ export const ContactsPage = () => {
 
   const [searchParams] = useSearchParams();
 
-  const page = Number(searchParams.get("page") || 1);
-  const limit = Number(searchParams.get("limit") || 20);
+  const pageParam = Number(searchParams.get("page"));
+  const limitParam = Number(searchParams.get("limit"));
+
+  const page = Number.isFinite(pageParam) && pageParam > 0 ? pageParam : 1;
+  const limit = Number.isFinite(limitParam) && limitParam > 0 ? limitParam : 20;
 
   useEffect(() => {
     getContacts({ page, limit });
