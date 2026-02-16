@@ -18,9 +18,11 @@ import {
 } from "@/components/ui/select";
 import { useSearchParams } from "react-router";
 
-interface CustomPaginationProps {}
+interface CustomPaginationProps {
+  totalPages: number;
+}
 
-export const CustomPagination = ({}: CustomPaginationProps) => {
+export const CustomPagination = ({ totalPages }: CustomPaginationProps) => {
   const [searchParams, setSearchParams] = useSearchParams();
 
   const page = Number(searchParams.get("page") || 1);
