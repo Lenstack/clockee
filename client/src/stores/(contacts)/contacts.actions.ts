@@ -5,6 +5,7 @@ import {
   $contactsError,
   $contactsLoading,
   $contactSearchQuery,
+  $contactPagination,
 } from "@/stores/(contacts)/contacts.store";
 
 export const getContacts = async ({
@@ -25,6 +26,7 @@ export const getContacts = async ({
     });
 
     $contacts.set(contactsResponse.customers ?? []);
+    $contactPagination.set(contactsResponse.pagination ?? null);
   } catch (error) {
     $contactsError.set("Failed to load contacts");
   } finally {

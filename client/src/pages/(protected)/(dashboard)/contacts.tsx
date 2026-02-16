@@ -35,6 +35,7 @@ import {
 } from "@/stores/(contacts)/contacts.actions";
 import { $filteredContacts } from "@/stores/(contacts)/contacts.selectors";
 import {
+  $contactPagination,
   $contactSearchQuery,
   $contactsError,
   $contactsLoading,
@@ -49,13 +50,12 @@ export const ContactsPage = () => {
   const contactsLoading = useStore($contactsLoading);
   const contactsError = useStore($contactsError);
   const contactSearchQuery = useStore($contactSearchQuery);
+  const contactPagination = useStore($contactPagination);
 
   const [searchParams] = useSearchParams();
 
   const page = Number(searchParams.get("page") || 1);
   const limit = Number(searchParams.get("limit") || 20);
-
-  const totalPages = Math.ceil(contacts.length / limit);
 
   useEffect(() => {
     getContacts({ page, limit });
@@ -190,7 +190,7 @@ export const ContactsPage = () => {
 
       <Card className="shadow-none">
         <CardContent>
-          <CustomPagination currentPage={page} totalPages={totalPages} />
+          <CustomPagination />
         </CardContent>
       </Card>
     </div>

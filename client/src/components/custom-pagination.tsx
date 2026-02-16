@@ -7,10 +7,7 @@ import {
   PaginationPrevious,
 } from "@/components/ui/pagination";
 
-interface CustomPaginationProps {
-  currentPage: number;
-  totalPages: number;
-}
+interface CustomPaginationProps {}
 
 export const CustomPagination = ({}: CustomPaginationProps) => {
   return (
