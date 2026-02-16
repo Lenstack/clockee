@@ -1,3 +1,4 @@
+import { CustomPagination } from "@/components/custom-pagination";
 import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
 import {
@@ -26,14 +27,6 @@ import {
   ItemMedia,
   ItemTitle,
 } from "@/components/ui/item";
-import {
-  Pagination,
-  PaginationContent,
-  PaginationItem,
-  PaginationLink,
-  PaginationNext,
-  PaginationPrevious,
-} from "@/components/ui/pagination";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ContactDropdown } from "@/containers/contacts/contact-dropdown";
 import {
@@ -57,19 +50,14 @@ export const ContactsPage = () => {
   const contactsError = useStore($contactsError);
   const contactSearchQuery = useStore($contactSearchQuery);
 
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [searchParams] = useSearchParams();
 
   const page = Number(searchParams.get("page") || 1);
   const limit = Number(searchParams.get("limit") || 10);
 
-  const pagination = {
-    page,
-    limit,
-  };
-
   useEffect(() => {
     getContacts({ page, limit });
-  }, [pagination.page, pagination.limit]);
+  }, [page, limit]);
 
   let contactsContent;
   if (contactsLoading) {
@@ -200,19 +188,7 @@ export const ContactsPage = () => {
 
       <Card className="shadow-none">
         <CardContent>
-          <Pagination>
-            <PaginationContent>
-              <PaginationItem>
-                <PaginationPrevious href="#" />
-              </PaginationItem>
-              <PaginationItem>
-                <PaginationLink href="#"></PaginationLink>
-              </PaginationItem>
-              <PaginationItem>
-                <PaginationNext href="#" />
-              </PaginationItem>
-            </PaginationContent>
-          </Pagination>
+          <CustomPagination />
         </CardContent>
       </Card>
     </div>
