@@ -1,4 +1,3 @@
-// components/ui/infinite-scroll-observer.tsx
 import { useEffect, useRef } from "react";
 import { Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
