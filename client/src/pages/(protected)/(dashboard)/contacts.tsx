@@ -188,8 +188,8 @@ export const ContactsPage = () => {
         {contactsContent}
       </div>
 
-      <Card className="shadow-none">
-        <CardContent>
+      <Card className="shadow-none p-4">
+        <CardContent className="p-0">
           <CustomPagination totalPages={contactPagination?.total_pages} />
         </CardContent>
       </Card>
