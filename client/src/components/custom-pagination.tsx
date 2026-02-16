@@ -16,10 +16,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { useSearchParams } from "react-router";
 
 interface CustomPaginationProps {}
 
 export const CustomPagination = ({}: CustomPaginationProps) => {
+  const [searchParams, setSearchParams] = useSearchParams();
+
   return (
     <div className="flex items-center justify-between gap-2">
       <Select defaultValue="25">
