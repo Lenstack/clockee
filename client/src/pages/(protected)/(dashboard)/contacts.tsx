@@ -102,13 +102,13 @@ export const ContactsPage = () => {
       </Item>
     );
   } else {
-    contactsContent = contacts.map((contact, key) => (
-      <Item key={key} variant="outline" className="bg-card">
+    contactsContent = contacts.map((contact) => (
+      <Item key={contact.Id} variant="outline" className="bg-card">
         <ItemMedia variant="icon">
           <Send className="w-4 h-4" />
         </ItemMedia>
         <ItemContent>
-          <ItemTitle>{contact.Name.slice(0, 20)}</ItemTitle>
+          <ItemTitle>{contact.Name}</ItemTitle>
           <ItemDescription>{contact.Email}</ItemDescription>
           <ItemDescription>{contact.Phone}</ItemDescription>
         </ItemContent>
