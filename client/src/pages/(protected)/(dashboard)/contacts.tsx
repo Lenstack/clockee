@@ -154,7 +154,7 @@ export const ContactsPage = () => {
           <CardHeader>
             <CardTitle className="text-sm">Total Contacts</CardTitle>
             <CardDescription className="text-2xl font-semibold">
-              {contacts.length}
+              {contactPagination?.total_rows ?? 0}
             </CardDescription>
           </CardHeader>
         </Card>
@@ -194,9 +194,9 @@ export const ContactsPage = () => {
       <Card className="shadow-none p-4">
         <CardContent className="p-0">
           <CustomPagination
-            totalPages={contactPagination?.total_pages}
-            hasNext={contactPagination?.has_next}
-            hasPrev={contactPagination?.has_prev}
+            totalPages={contactPagination?.total_pages ?? 0}
+            hasNext={contactPagination?.has_next ?? false}
+            hasPrev={contactPagination?.has_prev ?? false}
           />
         </CardContent>
       </Card>
