@@ -2,8 +2,8 @@ import { createServerApi } from "@/lib/api";
 import {
   $contacts,
   $contactSelected,
-  $contactsError,
-  $contactsLoading,
+  $contactError,
+  $contactLoading,
   $contactSearchQuery,
   $contactPagination,
 } from "@/stores/(contacts)/contacts.store";
@@ -15,8 +15,8 @@ export const getContacts = async ({
   page: number;
   limit: number;
 }) => {
-  $contactsLoading.set(true);
-  $contactsError.set(null);
+  $contactLoading.set(true);
+  $contactError.set(null);
 
   try {
     const api = await createServerApi("private");
@@ -28,9 +28,9 @@ export const getContacts = async ({
     $contacts.set(contactsResponse.customers ?? []);
     $contactPagination.set(contactsResponse.pagination ?? null);
   } catch (error) {
-    $contactsError.set("Failed to load contacts");
+    $contactError.set("Failed to load contacts");
   } finally {
-    $contactsLoading.set(false);
+    $contactLoading.set(false);
   }
 };
 
@@ -54,7 +54,7 @@ export const createContact = async (
     $contacts.set([...$contacts.get(), response.customer]);
     return { code: response.code, message: response.message };
   } catch (error) {
-    $contactsError.set("Failed to create contact");
+    $contactError.set("Failed to create contact");
   }
 };
 

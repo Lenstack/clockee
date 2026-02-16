@@ -37,8 +37,8 @@ import { $filteredContacts } from "@/stores/(contacts)/contacts.selectors";
 import {
   $contactPagination,
   $contactSearchQuery,
-  $contactsError,
-  $contactsLoading,
+  $contactError,
+  $contactLoading,
 } from "@/stores/(contacts)/contacts.store";
 import { useStore } from "@nanostores/react";
 import { CircleAlert, MoreHorizontal, Search, Send } from "lucide-react";
@@ -47,8 +47,8 @@ import { useSearchParams } from "react-router";
 
 export const ContactsPage = () => {
   const contacts = useStore($filteredContacts);
-  const contactsLoading = useStore($contactsLoading);
-  const contactsError = useStore($contactsError);
+  const contactLoading = useStore($contactLoading);
+  const contactError = useStore($contactError);
   const contactSearchQuery = useStore($contactSearchQuery);
   const contactPagination = useStore($contactPagination);
 
@@ -62,7 +62,7 @@ export const ContactsPage = () => {
   }, [page, limit]);
 
   let contactsContent;
-  if (contactsLoading) {
+  if (contactLoading) {
     contactsContent = Array.from({ length: 10 }).map((_, key) => (
       <Item key={key} variant="outline" className="bg-card">
         <ItemMedia>
@@ -74,7 +74,7 @@ export const ContactsPage = () => {
         </ItemContent>
       </Item>
     ));
-  } else if (contactsError) {
+  } else if (contactError) {
     contactsContent = (
       <Item variant="outline" className="bg-card">
         <ItemMedia variant="icon">
