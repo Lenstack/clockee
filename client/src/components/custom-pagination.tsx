@@ -36,7 +36,7 @@ export const CustomPagination = ({}: CustomPaginationProps) => {
 
   return (
     <div className="flex items-center justify-between gap-2">
-      <Select defaultValue="25" onValueChange={handleLimitChange}>
+      <Select defaultValue="20" onValueChange={handleLimitChange}>
         <SelectTrigger className="w-24">
           <SelectValue placeholder="Items per page" />
         </SelectTrigger>
