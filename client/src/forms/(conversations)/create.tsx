@@ -105,6 +105,7 @@ export const CreateConversationForm = () => {
       <TabsContent value="select_contact">
         <InfiniteScrollContainer
           data={contacts}
+          skeletonCount={1}
           isLoading={isLoading}
           isError={isError}
           hasNextPage={hasNextPage ?? false}
