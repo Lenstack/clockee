@@ -12,13 +12,10 @@ export const useGetConversations = ({
     queryKey: ["conversations", page, limit],
     queryFn: async () => {
       const api = await createServerApi("private");
-      return api.agents.GetConversations(
-        "75be493e-57b6-4b5c-8885-6a6243f3a767",
-        {
-          page,
-          limit,
-        },
-      );
+      return api.agents.GetConversations({
+        page,
+        limit,
+      });
     },
   });
 };
