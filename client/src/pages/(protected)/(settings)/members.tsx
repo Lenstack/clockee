@@ -104,8 +104,7 @@ export const MembersPage = () => {
               <Send className="w-4 h-4" />
             </Button>
           }
-          icon={<Trash2 />}
-          destructive
+          icon={<Send />}
           onConfirm={async () =>
             await mutateAsyncResendInvitation({ invitationId: invitation.Id })
           }
