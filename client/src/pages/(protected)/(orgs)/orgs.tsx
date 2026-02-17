@@ -13,7 +13,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { CreateOrganizationForm } from "@/forms/(orgs)/create";
 import type { entities } from "@/generated/client";
 import { useGetOrganizations } from "@/hooks/use-organizations";
-import { CircleAlert, Plus } from "lucide-react";
+import { CircleAlert, Forward, Plus } from "lucide-react";
 
 export const OrganizationsPage = () => {
   const {
@@ -32,9 +32,8 @@ export const OrganizationsPage = () => {
         <ItemDescription>{organization.Slug}</ItemDescription>
       </ItemContent>
       <ItemActions>
-        <Button variant="link">
-          <Plus className="h-4 w-4" />
-          Go to Organization
+        <Button variant="secondary" size="icon-sm">
+          <Forward className="h-4 w-4" />
         </Button>
       </ItemActions>
     </Item>
@@ -69,7 +68,7 @@ export const OrganizationsPage = () => {
           title="Create an organization"
           description="Create an organization to manage business operations and team collaboration."
           trigger={
-            <Button variant="secondary" size="icon-xs">
+            <Button variant="secondary" size="icon-sm">
               <Plus className="h-4 w-4" />
             </Button>
           }
