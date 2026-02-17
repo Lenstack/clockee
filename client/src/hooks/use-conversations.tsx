@@ -1,7 +1,7 @@
 import { createServerApi } from "@/lib/api";
 import { useInfiniteScroll } from "@/hooks/use-infinite-scroll";
 import type { entities } from "@/generated/client";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 export const useInfiniteGetConversations = (limit: number = 20) => {
   const query = useInfiniteScroll<entities.Conversation>({
@@ -26,6 +26,19 @@ export const useInfiniteGetConversations = (limit: number = 20) => {
     ...query,
     conversations: allConversations,
   };
+};
+
+export const useGetConversation = () => {
+  return useQuery({
+    queryKey: ["conversation"],
+    queryFn: async () => {
+      const api = await createServerApi("private");
+      return api.agents.GetConversation(
+        "75be493e-57b6-4b5c-8885-6a6243f3a767",
+        {},
+      );
+    },
+  });
 };
 
 export const useCreateConversation = () => {
