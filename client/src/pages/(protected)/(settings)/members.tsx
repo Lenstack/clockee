@@ -39,9 +39,17 @@ import {
 } from "lucide-react";
 
 export const MembersPage = () => {
-  const { data: resMembers } = useGetMembers({ limit: 20, page: 1 });
+  const {
+    data: resMembers,
+    isLoading: isLoadingMembers,
+    error: errorMembers,
+  } = useGetMembers({ limit: 20, page: 1 });
 
-  const { data: resInvitations } = useGetInvitations({ limit: 20, page: 1 });
+  const {
+    data: resInvitations,
+    isLoading: isLoadingInvitations,
+    error: errorInvitations,
+  } = useGetInvitations({ limit: 20, page: 1 });
 
   const renderMemberItem = (member: entities.Member) => (
     <Item variant="outline" className="bg-card">
@@ -220,9 +228,15 @@ export const MembersPage = () => {
           </Card>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-2">
-            {resInvitations?.invitations?.map((invitation) =>
-              renderInvitationItem(invitation),
-            )}
+            {isLoadingInvitations
+              ? renderSkeleton()
+              : errorInvitations
+                ? renderError()
+                : resInvitations?.invitations.length === 0
+                  ? renderEmpty()
+                  : resInvitations?.invitations?.map((invitation) =>
+                      renderInvitationItem(invitation),
+                    )}
           </div>
         </TabsContent>
 
@@ -255,7 +269,15 @@ export const MembersPage = () => {
           </Card>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-2">
-            {resMembers?.members?.map((member) => renderMemberItem(member))}
+            {isLoadingMembers
+              ? renderSkeleton()
+              : errorMembers
+                ? renderError()
+                : resMembers?.members.length === 0
+                  ? renderEmpty()
+                  : resMembers?.members?.map((member) =>
+                      renderMemberItem(member),
+                    )}
           </div>
         </TabsContent>
       </Tabs>
