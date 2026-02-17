@@ -1165,11 +1165,24 @@ VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
 }
 
 //encore:api auth method=GET path=/auth/organizations
-func GetOrganizations(ctx context.Context) (*dto.GetOrganizationsResponse, error) {
+func GetOrganizations(ctx context.Context, req *dto.GetOrganizationsRequest) (*dto.GetOrganizationsResponse, error) {
 	userID, _ := auth.UserID()
 	if userID == "" {
 		return nil, errors.New("unauthorized")
 	}
+
+	pageReq := shared.PageRequest{Page: req.Page, Limit: req.Limit}
+	pageReq.Normalize()
+
+	var total int
+	err := databaseManager.QueryRow(ctx, `
+        SELECT COUNT(*) FROM organizations
+        WHERE user_id = $1 AND deleted_at IS NULL
+    `, userID).Scan(&total)
+	if err != nil {
+		return nil, err
+	}
+
 	rows, err := databaseManager.Query(ctx, `
 SELECT o.id, o.name, o.slug, o.image, o.website, o.phone, o.address, o.timezone, o.locale,
        o.stripe_customer_id, o.stripe_account_id, o.stripe_connect_status, o.stripe_connect_details_submitted,
@@ -1194,10 +1207,14 @@ WHERE m.user_id = $1 AND o.deleted_at IS NULL`, userID)
 		}
 		organizations = append(organizations, &org)
 	}
+
+	pagination := pageReq.BuildResponse(total)
+
 	return &dto.GetOrganizationsResponse{
 		Code:          200,
 		Message:       "organizations retrieved successfully",
 		Organizations: organizations,
+		Pagination:    pagination,
 	}, nil
 }
 

@@ -6,12 +6,13 @@ import (
 )
 
 type GetOrganizationsRequest struct {
-	shared.PageRequest
+	Page  int `query:"page" json:"page"`
+	Limit int `query:"limit" json:"limit"`
 }
 
 type GetOrganizationsResponse struct {
 	Code          int                      `json:"code"`
 	Message       string                   `json:"message"`
 	Organizations []*entities.Organization `json:"organizations"`
-	shared.PageResponse
+	Pagination    shared.PageResponse      `json:"pagination"`
 }
