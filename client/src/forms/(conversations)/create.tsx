@@ -138,7 +138,11 @@ export const CreateConversationForm = () => {
             render={({ field }) => (
               <Field>
                 <FieldLabel htmlFor="contactId">Select Contact</FieldLabel>
-                <RadioGroup className="w-full" {...field}>
+                <RadioGroup
+                  className="w-full"
+                  value={field.value}
+                  onValueChange={field.onChange}
+                >
                   {isLoadingContacts
                     ? renderSkeleton()
                     : errorContacts
