@@ -117,7 +117,7 @@ export const ConversationsPage = () => {
           </ButtonGroup>
         </div>
 
-        <ScrollArea className="flex-1">
+        <ScrollArea className="h-[calc(90vh-10rem)]">
           <InfiniteScrollContainer
             data={conversations}
             skeletonCount={1}
