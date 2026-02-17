@@ -37,7 +37,7 @@ export const ConversationsPage = () => {
   } = useInfiniteGetConversations(20);
 
   const renderConversationItem = (conversation: entities.Conversation) => (
-    <Item variant="outline" className="bg-card">
+    <Item variant="outline" className="border-none">
       <ItemMedia variant="icon">
         <Send className="w-4 h-4" />
       </ItemMedia>
@@ -49,7 +49,7 @@ export const ConversationsPage = () => {
   );
 
   const renderSkeleton = () => (
-    <Item variant="outline" className="bg-card">
+    <Item variant="outline" className="border-none">
       <ItemMedia>
         <Skeleton className="size-8" />
       </ItemMedia>
@@ -61,7 +61,7 @@ export const ConversationsPage = () => {
   );
 
   const renderEmpty = () => (
-    <Item variant="outline" className="bg-card">
+    <Item variant="outline" className="border-none">
       <ItemMedia variant="icon">
         <Send className="w-4 h-4" />
       </ItemMedia>
@@ -73,7 +73,7 @@ export const ConversationsPage = () => {
   );
 
   const renderError = () => (
-    <Item variant="outline" className="bg-card">
+    <Item variant="outline" className="border-none">
       <ItemMedia variant="icon">
         <CircleAlert className="w-4 h-4" />
       </ItemMedia>
