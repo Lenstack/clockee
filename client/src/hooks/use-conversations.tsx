@@ -35,7 +35,7 @@ export const useCreateConversation = () => {
     mutationFn: async ({ contactId }: { contactId: string }) => {
       const api = await createServerApi("private");
 
-      return api.scheduling.CreateConversation({
+      return api.agents.CreateConversation({
         contactId,
       });
     },
