@@ -12,8 +12,12 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { CreateOrganizationForm } from "@/forms/(orgs)/create";
 import type { entities } from "@/generated/client";
-import { useGetOrganizations } from "@/hooks/use-organizations";
+import {
+  useGetOrganizations,
+  useSwitchOrganization,
+} from "@/hooks/use-organizations";
 import { CircleAlert, Forward, Plus } from "lucide-react";
+import { Link } from "react-router";
 
 export const OrganizationsPage = () => {
   const {
@@ -21,6 +25,9 @@ export const OrganizationsPage = () => {
     isLoading: isLoadingOrganizations,
     error: errorOrganizations,
   } = useGetOrganizations({ limit: 20, page: 1 });
+
+  const { mutateAsync: mutateAsyncSwitchOrganization } =
+    useSwitchOrganization();
 
   const renderOrganizationItem = (organization: entities.Organization) => (
     <Item variant="outline" className="border-none">
@@ -32,9 +39,17 @@ export const OrganizationsPage = () => {
         <ItemDescription>{organization.Slug}</ItemDescription>
       </ItemContent>
       <ItemActions>
-        <Button variant="secondary" size="icon-sm">
-          <Forward className="h-4 w-4" />
-        </Button>
+        <Link to={`/${organization.Slug}/dashboard`}>
+          <Button
+            variant="secondary"
+            size="icon-sm"
+            onClick={async () =>
+              await mutateAsyncSwitchOrganization(organization.Id)
+            }
+          >
+            <Forward className="h-4 w-4" />
+          </Button>
+        </Link>
       </ItemActions>
     </Item>
   );
