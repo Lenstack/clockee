@@ -1515,6 +1515,19 @@ VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
 	}, nil
 }
 
+//encore:api auth method=POST path=/auth/organizations/:organizationId/invitations/:invitationId/resend
+func ResendInvitation(ctx context.Context, organizationId string, invitationId string) (*dto.ResendInvitationResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	return &dto.ResendInvitationResponse{
+		Code:    200,
+		Message: "invitation accepted successfully",
+	}, nil
+}
+
 //encore:api auth method=POST path=/auth/organizations/:organizationId/invitations/:invitationId/accept
 func AcceptInvitation(ctx context.Context, organizationId string, invitationId string) (*dto.AcceptInvitationResponse, error) {
 	userID, _ := auth.UserID()
