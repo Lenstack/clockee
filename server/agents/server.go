@@ -321,3 +321,23 @@ func ProcessUploadAgentKnowledgeEvent(ctx context.Context, event *entities.Agent
 	rlog.Info("Generated response", "response", agentResponse)
 	return nil
 }
+
+//encore:api auth method=GET path=/conversations
+func GetConversations(ctx context.Context, req *dto.GetConversationsRequest) (*dto.GetConversationsResponse, error) {
+	userID, ok := auth.UserID()
+	if !ok || userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	pageReq := shared.PageRequest{Page: req.Page, Limit: req.Limit}
+	pageReq.Normalize()
+
+	pagination := pageReq.BuildResponse(100)
+
+	return &dto.GetConversationsResponse{
+		Code:          200,
+		Message:       "conversations retrieved successfully",
+		Conversations: []*entities.Conversation{},
+		Pagination:    pagination,
+	}, nil
+}

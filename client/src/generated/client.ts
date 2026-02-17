@@ -134,6 +134,7 @@ export namespace agents {
             this.DeleteAgent = this.DeleteAgent.bind(this)
             this.GetAgent = this.GetAgent.bind(this)
             this.GetAgents = this.GetAgents.bind(this)
+            this.GetConversations = this.GetConversations.bind(this)
             this.UpdateAgent = this.UpdateAgent.bind(this)
             this.UploadAgentKnowledgeBase = this.UploadAgentKnowledgeBase.bind(this)
         }
@@ -160,6 +161,18 @@ export namespace agents {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/agents`)
             return await resp.json() as dto.GetAgentsResponse
+        }
+
+        public async GetConversations(params: dto.GetConversationsRequest): Promise<dto.GetConversationsResponse> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                limit: String(params.limit),
+                page:  String(params.page),
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/conversations`, undefined, {query})
+            return await resp.json() as dto.GetConversationsResponse
         }
 
         public async UpdateAgent(agentId: string, params: dto.UpdateAgentRequest): Promise<dto.UpdateAgentResponse> {
@@ -534,15 +547,8 @@ export namespace messaging {
 
         constructor(baseClient: BaseClient) {
             this.baseClient = baseClient
-            this.GetConversations = this.GetConversations.bind(this)
             this.ReceiveWebhook = this.ReceiveWebhook.bind(this)
             this.VerifyWebhook = this.VerifyWebhook.bind(this)
-        }
-
-        public async GetConversations(params: dto.GetConversationsRequest): Promise<dto.GetConversationsResponse> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/conversations`)
-            return await resp.json() as dto.GetConversationsResponse
         }
 
         public async ReceiveWebhook(method: "POST", platform: string, organizationId: string, body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
@@ -2422,12 +2428,15 @@ export namespace dto {
     }
 
     export interface GetConversationsRequest {
+        page: number
+        limit: number
     }
 
     export interface GetConversationsResponse {
         code: number
         message: string
         conversations: entities.Conversation[]
+        pagination: shared.PageResponse
     }
 
     export interface GetCustomerRequest {
