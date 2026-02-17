@@ -2,89 +2,112 @@ import { AppHeader } from "@/components/app-header";
 import { CustomSheet } from "@/components/custom-sheet";
 import { Button } from "@/components/ui/button";
 import {
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@/components/ui/empty";
-import { OrgsList } from "@/containers/orgs/list";
+  Item,
+  ItemActions,
+  ItemContent,
+  ItemDescription,
+  ItemMedia,
+  ItemTitle,
+} from "@/components/ui/item";
+import { Skeleton } from "@/components/ui/skeleton";
 import { CreateOrganizationForm } from "@/forms/(orgs)/create";
-import { type entities } from "@/generated/client";
-import { createServerApi } from "@/lib/api";
-import { Pen, Plus } from "lucide-react";
-import { useEffect, useState } from "react";
-import { Link } from "react-router";
+import type { entities } from "@/generated/client";
+import { useGetOrganizations } from "@/hooks/use-organizations";
+import { CircleAlert, Plus } from "lucide-react";
 
 export const OrganizationsPage = () => {
-  const [organizations, setOrganizations] = useState<entities.Organization[]>(
-    [],
+  const {
+    data: resOrganizations,
+    isLoading: isLoadingOrganizations,
+    error: errorOrganizations,
+  } = useGetOrganizations({ limit: 20, page: 1 });
+
+  const renderOrganizationItem = (organization: entities.Organization) => (
+    <Item variant="outline" className="border-none">
+      <ItemMedia variant="icon">
+        <CircleAlert className="w-4 h-4" />
+      </ItemMedia>
+      <ItemContent>
+        <ItemTitle>{organization.Name}</ItemTitle>
+        <ItemDescription>{organization.Slug}</ItemDescription>
+      </ItemContent>
+      <ItemActions>
+        <Button variant="link">
+          <Plus className="h-4 w-4" />
+          Go to Organization
+        </Button>
+      </ItemActions>
+    </Item>
   );
 
-  const getOrganizations = async () => {
-    const api = await createServerApi("private");
-    try {
-      const { organizations } = await api.authentication.GetOrganizations();
-      setOrganizations(organizations);
-    } catch (error) {
-      console.error("Error fetching organizations:", error);
-      return [];
-    }
-  };
+  const renderSkeleton = () => (
+    <Item variant="outline" className="border-none">
+      <ItemMedia>
+        <Skeleton className="size-8" />
+      </ItemMedia>
+      <ItemContent className="grid gap-2">
+        <Skeleton className="h-4 w-48" />
+        <Skeleton className="h-4 w-32" />
+      </ItemContent>
+    </Item>
+  );
 
-  useEffect(() => {
-    getOrganizations();
-  }, []);
+  const renderEmpty = () => (
+    <Item variant="outline" className="border-none">
+      <ItemMedia variant="icon">
+        <CircleAlert className="w-4 h-4" />
+      </ItemMedia>
+      <ItemContent>
+        <ItemTitle>No Organizations Yet</ItemTitle>
+        <ItemDescription>
+          You haven&apos;t created any organizations yet. Get started by
+          creating your first organization.
+        </ItemDescription>
+      </ItemContent>
+      <ItemActions>
+        <CustomSheet
+          title="Create an organization"
+          description="Create an organization to manage business operations and team collaboration."
+          trigger={
+            <Button>
+              <Plus className="h-4 w-4" />
+              Create Organization
+            </Button>
+          }
+        >
+          <CreateOrganizationForm />
+        </CustomSheet>
+      </ItemActions>
+    </Item>
+  );
+
+  const renderError = () => (
+    <Item variant="outline" className="border-none">
+      <ItemMedia variant="icon">
+        <CircleAlert className="w-4 h-4" />
+      </ItemMedia>
+      <ItemContent>
+        <ItemTitle>Error loading items</ItemTitle>
+        <ItemDescription>Please try again later.</ItemDescription>
+      </ItemContent>
+    </Item>
+  );
 
   return (
     <div>
       <AppHeader />
       <div className="pt-32 p-4">
-        {organizations && organizations.length > 0 ? (
-          <div className="grid border *:p-6 sm:grid-cols-2 lg:grid-cols-3">
-            <div className="flex flex-col gap-4 md:not-nth-[3n]:border-r border-b">
-              <div className="flex items-center justify-center h-full gap-2">
-                <CustomSheet
-                  title="Create an organization"
-                  description="Create an organization to manage business operations and team collaboration."
-                  trigger={
-                    <Button>
-                      <Plus className="h-4 w-4" />
-                      Create Organization
-                    </Button>
-                  }
-                >
-                  <CreateOrganizationForm />
-                </CustomSheet>
-              </div>
-            </div>
-            <OrgsList orgs={organizations} />
-          </div>
-        ) : (
-          <Empty>
-            <EmptyHeader>
-              <EmptyMedia variant="icon">
-                <Pen />
-              </EmptyMedia>
-              <EmptyTitle>No Organizations Yet</EmptyTitle>
-              <EmptyDescription>
-                You haven&apos;t created any organizations yet. Get started by
-                creating your first organization.
-              </EmptyDescription>
-            </EmptyHeader>
-            <EmptyContent>
-              <div className="flex gap-2">
-                <Link className="text-sm hover:underline" to={`/orgs/create`}>
-                  <Button>
-                    <Plus className="h-4 w-4" />
-                    Create Organization
-                  </Button>
-                </Link>
-              </div>
-            </EmptyContent>
-          </Empty>
-        )}
+        <div className="grid border *:p-6 sm:grid-cols-2 lg:grid-cols-3">
+          {isLoadingOrganizations
+            ? renderSkeleton()
+            : errorOrganizations
+              ? renderError()
+              : resOrganizations?.organizations.length === 0
+                ? renderEmpty()
+                : resOrganizations?.organizations?.map((organization) =>
+                    renderOrganizationItem(organization),
+                  )}
+        </div>
       </div>
     </div>
   );
