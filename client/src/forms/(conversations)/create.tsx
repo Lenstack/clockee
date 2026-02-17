@@ -9,7 +9,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { entities } from "@/generated/client";
-import { useInfiniteContacts } from "@/hooks/use-contacts";
+import { useInfiniteGetContacts } from "@/hooks/use-contacts";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { CircleAlert, Send } from "lucide-react";
 import { useForm } from "react-hook-form";
@@ -28,7 +28,7 @@ export const CreateConversationForm = () => {
     fetchNextPage,
     hasNextPage,
     isFetchingNextPage,
-  } = useInfiniteContacts(20);
+  } = useInfiniteGetContacts(20);
 
   const form = useForm<z.infer<typeof createConversationFormSchema>>({
     resolver: zodResolver(createConversationFormSchema),

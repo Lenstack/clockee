@@ -1,4 +1,5 @@
 import { CustomSheet } from "@/components/custom-sheet";
+import { InfiniteScrollContainer } from "@/components/infinite-scroll-container";
 import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
 import {
@@ -10,12 +11,20 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty";
 import { InputGroup, InputGroupInput } from "@/components/ui/input-group";
+import {
+  Item,
+  ItemContent,
+  ItemDescription,
+  ItemMedia,
+  ItemTitle,
+} from "@/components/ui/item";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { SheetClose } from "@/components/ui/sheet";
-import { ConversationChat } from "@/containers/conversations/chat";
+import { Skeleton } from "@/components/ui/skeleton";
 import { CreateConversationForm } from "@/forms/(conversations)/create";
+import type { entities } from "@/generated/client";
 import { useInfiniteGetConversations } from "@/hooks/use-conversations";
-import { MessageCircle, Plus } from "lucide-react";
+import { CircleAlert, MessageCircle, Plus, Send } from "lucide-react";
 
 export const ConversationsPage = () => {
   const {
@@ -26,6 +35,54 @@ export const ConversationsPage = () => {
     hasNextPage,
     isFetchingNextPage,
   } = useInfiniteGetConversations(20);
+
+  const renderConversationItem = (conversation: entities.Conversation) => (
+    <Item variant="outline" className="bg-card">
+      <ItemMedia variant="icon">
+        <Send className="w-4 h-4" />
+      </ItemMedia>
+      <ItemContent>
+        <ItemTitle>{conversation.Channel}</ItemTitle>
+        <ItemDescription>{conversation.CustomerId}</ItemDescription>
+      </ItemContent>
+    </Item>
+  );
+
+  const renderSkeleton = () => (
+    <Item variant="outline" className="bg-card">
+      <ItemMedia>
+        <Skeleton className="size-8" />
+      </ItemMedia>
+      <ItemContent className="grid gap-2">
+        <Skeleton className="h-4 w-48" />
+        <Skeleton className="h-4 w-32" />
+      </ItemContent>
+    </Item>
+  );
+
+  const renderEmpty = () => (
+    <Item variant="outline" className="bg-card">
+      <ItemMedia variant="icon">
+        <Send className="w-4 h-4" />
+      </ItemMedia>
+      <ItemContent>
+        <ItemTitle>No contacts</ItemTitle>
+        <ItemDescription>You currently have no contacts.</ItemDescription>
+      </ItemContent>
+    </Item>
+  );
+
+  const renderError = () => (
+    <Item variant="outline" className="bg-card">
+      <ItemMedia variant="icon">
+        <CircleAlert className="w-4 h-4" />
+      </ItemMedia>
+      <ItemContent>
+        <ItemTitle>Error loading contacts</ItemTitle>
+        <ItemDescription>Please try again later.</ItemDescription>
+      </ItemContent>
+    </Item>
+  );
 
   return (
     <div className="h-full flex flex-col md:flex-row">
@@ -60,14 +117,25 @@ export const ConversationsPage = () => {
           </ButtonGroup>
         </div>
 
-        <ScrollArea className="flex-1"></ScrollArea>
+        <ScrollArea className="flex-1">
+          <InfiniteScrollContainer
+            data={conversations}
+            skeletonCount={1}
+            isLoading={isLoading}
+            isError={isError}
+            hasNextPage={hasNextPage ?? false}
+            isFetchingNextPage={isFetchingNextPage}
+            fetchNextPage={fetchNextPage}
+            renderItem={renderConversationItem}
+            renderSkeleton={renderSkeleton}
+            renderEmpty={renderEmpty}
+            renderError={renderError}
+            className=""
+          />
+        </ScrollArea>
       </div>
       <div className="hidden md:flex md:basis-4/5 justify-center items-center">
-        <ConversationChat
-          conversation={$conversationSelected.get() || null}
-          unSelectConversation={() => clearSelectedConversation()}
-        />
-
+        chat
         <div className="h-full flex items-center justify-center">
           <Empty>
             <EmptyHeader>
