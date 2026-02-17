@@ -65,12 +65,8 @@ export const CreateConversationForm = () => {
             render={({ field, fieldState }) => (
               <Field>
                 <FieldLabel htmlFor="contact">Contact</FieldLabel>
-                <Combobox items={[]}>
-                  <ComboboxInput
-                    placeholder="Select a framework"
-                    {...field}
-                    id="contact"
-                  />
+                <Combobox items={[]} {...field}>
+                  <ComboboxInput placeholder="Select a contact" />
                   <ComboboxContent>
                     <ComboboxEmpty>No items found.</ComboboxEmpty>
                     <ComboboxList>
