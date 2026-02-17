@@ -7,7 +7,7 @@ import {
   FieldSet,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { createServerApi } from "@/lib/api";
+import { useCreateOrganization } from "@/hooks/use-organizations";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
@@ -25,34 +25,36 @@ const createOrganizationFormSchema = z.object({
     .regex(/^[a-zA-Z0-9]+$/, "Slug must be alphanumeric."),
 });
 
+type CreateOrganizationFormValues = z.infer<
+  typeof createOrganizationFormSchema
+>;
+
 export const CreateOrganizationForm = () => {
-  const form = useForm<z.infer<typeof createOrganizationFormSchema>>({
+  const { mutateAsync, isPending } = useCreateOrganization();
+
+  const form = useForm<CreateOrganizationFormValues>({
     resolver: zodResolver(createOrganizationFormSchema),
     defaultValues: {
       name: "",
       slug: "",
     },
+    mode: "onChange",
   });
 
-  async function onSubmit(data: z.infer<typeof createOrganizationFormSchema>) {
+  async function onSubmit(data: CreateOrganizationFormValues) {
     try {
-      const api = await createServerApi("private");
-      const response = await api.authentication.CreateOrganization({
+      await mutateAsync({
         name: data.name,
         slug: data.slug,
       });
-
-      if (response.code === 201) {
-        toast.success("Organization created successfully!");
-        form.reset();
-        return;
-      }
-
-      toast.error(response.message ?? "Failed to create organization.");
-      console.error(response);
+      toast.success("Organization created successfully");
+      form.reset();
     } catch (error) {
-      console.error(error);
-      toast.error("Unexpected error occurred.");
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "Failed to create organization",
+      );
     }
   }
 
@@ -70,7 +72,7 @@ export const CreateOrganizationForm = () => {
                   {...field}
                   id="name"
                   type="text"
-                  placeholder="Acme Inc."
+                  placeholder="Acme Corporation"
                 />
                 {fieldState.error && (
                   <FieldError>{fieldState.error.message}</FieldError>
@@ -89,7 +91,7 @@ export const CreateOrganizationForm = () => {
                   {...field}
                   id="slug"
                   type="text"
-                  placeholder="acme-inc"
+                  placeholder="acme-corporation"
                 />
                 {fieldState.error && (
                   <FieldError>{fieldState.error.message}</FieldError>
@@ -101,11 +103,9 @@ export const CreateOrganizationForm = () => {
           <Field>
             <Button
               type="submit"
-              disabled={form.formState.isSubmitting || !form.formState.isValid}
+              disabled={isPending || !form.formState.isValid}
             >
-              {form.formState.isSubmitting
-                ? "Creating..."
-                : "Create Organization"}
+              {isPending ? "Creating..." : "Create Organization"}
             </Button>
           </Field>
         </FieldGroup>

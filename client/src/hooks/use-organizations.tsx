@@ -20,7 +20,7 @@ export const useGetOrganizations = ({
   });
 };
 
-export const useCreateOrganizations = () => {
+export const useCreateOrganization = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
