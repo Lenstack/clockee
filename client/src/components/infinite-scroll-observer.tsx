@@ -23,38 +23,58 @@ export const InfiniteScrollObserver = ({
 }: InfiniteScrollObserverProps) => {
   const observerTarget = useRef<HTMLDivElement>(null);
   const observerRef = useRef<IntersectionObserver | null>(null);
-  const lastTriggered = useRef(0);
-
-  const handleIntersect = useCallback(() => {
-    if (!hasMore || isLoading) return;
-
-    const now = Date.now();
-    if (now - lastTriggered.current < 600) return;
-
-    lastTriggered.current = now;
-    onLoadMore();
-  }, [onLoadMore, hasMore, isLoading]);
+  const hasMoreRef = useRef(hasMore);
+  const isLoadingRef = useRef(isLoading);
+  const onLoadMoreRef = useRef(onLoadMore);
+  const isRequestPendingRef = useRef(false);
 
   useEffect(() => {
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries[0]?.isIntersecting) {
-          handleIntersect();
-        }
-      },
-      { threshold, rootMargin },
-    );
+    hasMoreRef.current = hasMore;
+    isLoadingRef.current = isLoading;
+    onLoadMoreRef.current = onLoadMore;
+  }, [hasMore, isLoading, onLoadMore]);
+
+  useEffect(() => {
+    if (!isLoading) {
+      isRequestPendingRef.current = false;
+    }
+  }, [isLoading]);
+
+  const handleIntersect = useCallback(
+    (entries: IntersectionObserverEntry[]) => {
+      const entry = entries[0];
+
+      if (!entry?.isIntersecting) return;
+
+      if (
+        !hasMoreRef.current ||
+        isLoadingRef.current ||
+        isRequestPendingRef.current
+      ) {
+        return;
+      }
+
+      isRequestPendingRef.current = true;
+      onLoadMoreRef.current();
+    },
+    [],
+  );
+
+  useEffect(() => {
+    const target = observerTarget.current;
+    if (!target) return;
+
+    const observer = new IntersectionObserver(handleIntersect, {
+      threshold,
+      rootMargin,
+    });
 
     observerRef.current = observer;
-
-    const target = observerTarget.current;
-    if (target) observer.observe(target);
+    observer.observe(target);
 
     return () => {
-      if (observerRef.current) {
-        observerRef.current.disconnect();
-        observerRef.current = null;
-      }
+      observer.disconnect();
+      observerRef.current = null;
     };
   }, [handleIntersect, threshold, rootMargin]);
 
