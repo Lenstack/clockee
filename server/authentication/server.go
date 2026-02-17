@@ -1176,8 +1176,12 @@ func GetOrganizations(ctx context.Context, req *dto.GetOrganizationsRequest) (*d
 
 	var total int
 	err := databaseManager.QueryRow(ctx, `
-        SELECT COUNT(*) FROM organizations
-        WHERE user_id = $1 AND deleted_at IS NULL
+		SELECT COUNT(DISTINCT o.id)
+    	FROM organizations o
+     	INNER JOIN members m ON m.organization_id = o.id
+      	WHERE m.user_id = $1
+       	AND o.deleted_at IS NULL
+        AND m.deleted_at IS NULL
     `, userID).Scan(&total)
 	if err != nil {
 		return nil, err
