@@ -32,7 +32,6 @@ import {
 } from "@/hooks/use-invitations";
 import { useGetMembers } from "@/hooks/use-members";
 import {
-  BadgeCheck,
   CircleAlert,
   EllipsisVertical,
   Search,
@@ -210,15 +209,7 @@ export const MembersPage = () => {
         <TabsContent value="invitations" className="flex flex-col gap-4">
           <Card className="shadow-none">
             <CardHeader>
-              <CardTitle className="text-sm">
-                Invitations
-                <Badge
-                  variant="secondary"
-                  className="ml-2 bg-orange-50 text-orange-700 dark:bg-orange-950 dark:text-orange-300"
-                >
-                  <BadgeCheck data-icon="inline-start" />0
-                </Badge>
-              </CardTitle>
+              <CardTitle className="text-sm">Invitations</CardTitle>
               <CardDescription className="font-semibold">
                 Manage pending invitations to join your organization.
               </CardDescription>
@@ -250,16 +241,7 @@ export const MembersPage = () => {
         <TabsContent value="members" className="flex flex-col gap-4">
           <Card className="shadow-none">
             <CardHeader>
-              <CardTitle className="text-sm">
-                Organization Members
-                <Badge
-                  variant="secondary"
-                  className="ml-2 bg-sky-50 text-sky-700 dark:bg-sky-950 dark:text-sky-300"
-                >
-                  <BadgeCheck data-icon="inline-start" />
-                  members
-                </Badge>
-              </CardTitle>
+              <CardTitle className="text-sm">Members</CardTitle>
               <CardDescription className="font-semibold">
                 Manage the members of your organization.
               </CardDescription>
