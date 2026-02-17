@@ -202,6 +202,7 @@ export namespace authentication {
             this.Me = this.Me.bind(this)
             this.RefreshToken = this.RefreshToken.bind(this)
             this.RejectInvitation = this.RejectInvitation.bind(this)
+            this.ResendInvitation = this.ResendInvitation.bind(this)
             this.ResetPassword = this.ResetPassword.bind(this)
             this.SendEmailVerification = this.SendEmailVerification.bind(this)
             this.SignIn = this.SignIn.bind(this)
@@ -353,6 +354,12 @@ export namespace authentication {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/auth/organizations/${encodeURIComponent(organizationId)}/invitations/${encodeURIComponent(invitationId)}/reject`)
             return await resp.json() as dto.RejectInvitationResponse
+        }
+
+        public async ResendInvitation(organizationId: string, invitationId: string): Promise<dto.ResendInvitationResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/auth/organizations/${encodeURIComponent(organizationId)}/invitations/${encodeURIComponent(invitationId)}/resend`)
+            return await resp.json() as dto.ResendInvitationResponse
         }
 
         public async ResetPassword(params: dto.ResetPasswordRequest): Promise<dto.ResetPasswordResponse> {
@@ -2897,6 +2904,11 @@ export namespace dto {
     }
 
     export interface RejectInvitationResponse {
+        code: number
+        message: string
+    }
+
+    export interface ResendInvitationResponse {
         code: number
         message: string
     }

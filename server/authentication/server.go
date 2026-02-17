@@ -1524,7 +1524,7 @@ func ResendInvitation(ctx context.Context, organizationId string, invitationId s
 
 	return &dto.ResendInvitationResponse{
 		Code:    200,
-		Message: "invitation accepted successfully",
+		Message: "invitation resent successfully",
 	}, nil
 }
 
