@@ -60,8 +60,8 @@ export const OrganizationsPage = () => {
       <ItemContent>
         <ItemTitle>No Organizations Yet</ItemTitle>
         <ItemDescription>
-          You haven&apos;t created any organizations yet. Get started by
-          creating your first organization.
+          You haven't created any organizations yet. Get started by creating
+          your first organization.
         </ItemDescription>
       </ItemContent>
       <ItemActions>
