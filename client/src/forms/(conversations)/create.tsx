@@ -13,11 +13,20 @@ import {
   InputGroupAddon,
   InputGroupInput,
 } from "@/components/ui/input-group";
+import {
+  Item,
+  ItemContent,
+  ItemDescription,
+  ItemMedia,
+  ItemTitle,
+} from "@/components/ui/item";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Skeleton } from "@/components/ui/skeleton";
+import type { entities } from "@/generated/client";
 import { useGetContacts } from "@/hooks/use-contacts";
 import { useCreateConversation } from "@/hooks/use-conversations";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Search } from "lucide-react";
+import { CircleAlert, Search, User } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import * as z from "zod";
@@ -62,6 +71,54 @@ export const CreateConversationForm = () => {
     }
   }
 
+  const renderContactItem = (contact: entities.Customer) => (
+    <FieldLabel key={contact.Id} htmlFor={contact.Id}>
+      <Field orientation="horizontal">
+        <FieldContent>
+          <FieldTitle>{contact.Name}</FieldTitle>
+          <FieldDescription>{contact.Email}</FieldDescription>
+        </FieldContent>
+        <RadioGroupItem value={contact.Id} id={contact.Id} />
+      </Field>
+    </FieldLabel>
+  );
+
+  const renderSkeleton = () => (
+    <Item variant="outline" className="bg-card">
+      <ItemMedia>
+        <Skeleton className="size-8" />
+      </ItemMedia>
+      <ItemContent className="grid gap-2">
+        <Skeleton className="h-4 w-48" />
+        <Skeleton className="h-4 w-32" />
+      </ItemContent>
+    </Item>
+  );
+
+  const renderEmpty = () => (
+    <Item variant="outline" className="bg-card">
+      <ItemMedia variant="icon">
+        <User className="w-4 h-4" />
+      </ItemMedia>
+      <ItemContent>
+        <ItemTitle>No items</ItemTitle>
+        <ItemDescription>You currently have no items.</ItemDescription>
+      </ItemContent>
+    </Item>
+  );
+
+  const renderError = () => (
+    <Item variant="outline" className="bg-card">
+      <ItemMedia variant="icon">
+        <CircleAlert className="w-4 h-4" />
+      </ItemMedia>
+      <ItemContent>
+        <ItemTitle>Error loading items</ItemTitle>
+        <ItemDescription>Please try again later.</ItemDescription>
+      </ItemContent>
+    </Item>
+  );
+
   return (
     <form id="form-create-conversation" onSubmit={form.handleSubmit(onSubmit)}>
       <FieldSet>
@@ -76,23 +133,15 @@ export const CreateConversationForm = () => {
         </FieldGroup>
         <FieldGroup>
           <RadioGroup className="w-full">
-            {isLoadingContacts ? (
-              <div>Loading...</div>
-            ) : errorContacts ? (
-              <div>Error: {errorContacts.message}</div>
-            ) : (
-              resContacts?.customers?.map((contact) => (
-                <FieldLabel key={contact.Id} htmlFor={contact.Id}>
-                  <Field orientation="horizontal">
-                    <FieldContent>
-                      <FieldTitle>{contact.Name}</FieldTitle>
-                      <FieldDescription>{contact.Email}</FieldDescription>
-                    </FieldContent>
-                    <RadioGroupItem value={contact.Id} id={contact.Id} />
-                  </Field>
-                </FieldLabel>
-              ))
-            )}
+            {isLoadingContacts
+              ? renderSkeleton()
+              : errorContacts
+                ? renderError()
+                : resContacts?.customers.length === 0
+                  ? renderEmpty()
+                  : resContacts?.customers.map((contact) =>
+                      renderContactItem(contact),
+                    )}
           </RadioGroup>
         </FieldGroup>
         <FieldGroup>
