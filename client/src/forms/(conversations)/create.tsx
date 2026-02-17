@@ -27,7 +27,7 @@ import { useGetContacts } from "@/hooks/use-contacts";
 import { useCreateConversation } from "@/hooks/use-conversations";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { CircleAlert, Search, User } from "lucide-react";
-import { useForm } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import * as z from "zod";
 
@@ -132,17 +132,26 @@ export const CreateConversationForm = () => {
           </InputGroup>
         </FieldGroup>
         <FieldGroup>
-          <RadioGroup className="w-full">
-            {isLoadingContacts
-              ? renderSkeleton()
-              : errorContacts
-                ? renderError()
-                : resContacts?.customers.length === 0
-                  ? renderEmpty()
-                  : resContacts?.customers.map((contact) =>
-                      renderContactItem(contact),
-                    )}
-          </RadioGroup>
+          <Controller
+            name="contactId"
+            control={form.control}
+            render={({ field }) => (
+              <Field>
+                <FieldLabel htmlFor="contactId">Select Contact</FieldLabel>
+                <RadioGroup className="w-full" {...field}>
+                  {isLoadingContacts
+                    ? renderSkeleton()
+                    : errorContacts
+                      ? renderError()
+                      : resContacts?.customers.length === 0
+                        ? renderEmpty()
+                        : resContacts?.customers.map((contact) =>
+                            renderContactItem(contact),
+                          )}
+                </RadioGroup>
+              </Field>
+            )}
+          />
         </FieldGroup>
         <FieldGroup>
           <Field>
