@@ -131,9 +131,11 @@ export namespace agents {
         constructor(baseClient: BaseClient) {
             this.baseClient = baseClient
             this.CreateAgent = this.CreateAgent.bind(this)
+            this.CreateConversation = this.CreateConversation.bind(this)
             this.DeleteAgent = this.DeleteAgent.bind(this)
             this.GetAgent = this.GetAgent.bind(this)
             this.GetAgents = this.GetAgents.bind(this)
+            this.GetConversation = this.GetConversation.bind(this)
             this.GetConversations = this.GetConversations.bind(this)
             this.UpdateAgent = this.UpdateAgent.bind(this)
             this.UploadAgentKnowledgeBase = this.UploadAgentKnowledgeBase.bind(this)
@@ -143,6 +145,12 @@ export namespace agents {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/agents`, JSON.stringify(params))
             return await resp.json() as dto.CreateAgentResponse
+        }
+
+        public async CreateConversation(params: dto.CreateConversationRequest): Promise<dto.CreateConversationResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/conversations`)
+            return await resp.json() as dto.CreateConversationResponse
         }
 
         public async DeleteAgent(agentId: string): Promise<dto.DeleteAgentResponse> {
@@ -161,6 +169,12 @@ export namespace agents {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/agents`)
             return await resp.json() as dto.GetAgentsResponse
+        }
+
+        public async GetConversation(id: string, params: dto.GetConversationRequest): Promise<dto.GetConversationResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/conversations/${encodeURIComponent(id)}`)
+            return await resp.json() as dto.GetConversationResponse
         }
 
         public async GetConversations(params: dto.GetConversationsRequest): Promise<dto.GetConversationsResponse> {
@@ -1772,6 +1786,15 @@ export namespace dto {
         "redirect_url": string
     }
 
+    export interface CreateConversationRequest {
+    }
+
+    export interface CreateConversationResponse {
+        code: number
+        message: string
+        conversation: entities.Conversation
+    }
+
     export interface CreateCustomerPortalSessionRequest {
         "return_url": string
     }
@@ -2425,6 +2448,15 @@ export namespace dto {
         code: number
         message: string
         "busy_times": entities.BusyTime[]
+    }
+
+    export interface GetConversationRequest {
+    }
+
+    export interface GetConversationResponse {
+        code: number
+        message: string
+        conversation: entities.Conversation
     }
 
     export interface GetConversationsRequest {
