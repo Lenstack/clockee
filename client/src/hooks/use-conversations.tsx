@@ -28,15 +28,12 @@ export const useInfiniteGetConversations = (limit: number = 20) => {
   };
 };
 
-export const useGetConversation = () => {
+export const useGetConversation = ({ id }: { id: string }) => {
   return useQuery({
     queryKey: ["conversation"],
     queryFn: async () => {
       const api = await createServerApi("private");
-      return api.agents.GetConversation(
-        "75be493e-57b6-4b5c-8885-6a6243f3a767",
-        {},
-      );
+      return api.agents.GetConversation(id, {});
     },
   });
 };
