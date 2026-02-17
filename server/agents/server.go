@@ -343,7 +343,7 @@ func GetConversations(ctx context.Context, req *dto.GetConversationsRequest) (*d
 }
 
 //encore:api auth method=GET path=/conversations/:id
-func GetConversation(ctx context.Context, req *dto.GetConversationRequest) (*dto.GetConversationResponse, error) {
+func GetConversation(ctx context.Context, id string, req *dto.GetConversationRequest) (*dto.GetConversationResponse, error) {
 	userID, ok := auth.UserID()
 	if !ok || userID == "" {
 		return nil, errors.New("unauthorized")
