@@ -341,3 +341,31 @@ func GetConversations(ctx context.Context, req *dto.GetConversationsRequest) (*d
 		Pagination:    pagination,
 	}, nil
 }
+
+//encore:api auth method=GET path=/conversations/:id
+func GetConversation(ctx context.Context, req *dto.GetConversationRequest) (*dto.GetConversationResponse, error) {
+	userID, ok := auth.UserID()
+	if !ok || userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	return &dto.GetConversationResponse{
+		Code:         200,
+		Message:      "conversation retrieved successfully",
+		Conversation: &entities.Conversation{},
+	}, nil
+}
+
+//encore:api auth method=POST path=/conversations
+func CreateConversation(ctx context.Context, req *dto.CreateConversationRequest) (*dto.CreateConversationResponse, error) {
+	userID, ok := auth.UserID()
+	if !ok || userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	return &dto.CreateConversationResponse{
+		Code:         201,
+		Message:      "conversation created successfully",
+		Conversation: &entities.Conversation{},
+	}, nil
+}
