@@ -670,12 +670,15 @@ func GetConversations(ctx context.Context, req *dto.GetConversationsRequest) (*d
 		return nil, errors.New("unauthorized")
 	}
 
-	req.Normalize()
+	pageReq := shared.PageRequest{Page: req.Page, Limit: req.Limit}
+	pageReq.Normalize()
+
+	pagination := pageReq.BuildResponse(100)
 
 	return &dto.GetConversationsResponse{
 		Code:          200,
 		Message:       "conversations retrieved successfully",
 		Conversations: []*entities.Conversation{},
-		PageResponse:  req.BuildResponse(100),
+		Pagination:    pagination,
 	}, nil
 }
