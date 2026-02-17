@@ -29,6 +29,7 @@ import type { entities } from "@/generated/client";
 import {
   useCancelInvitation,
   useGetInvitations,
+  useResendInvitation,
 } from "@/hooks/use-invitations";
 import { useGetMembers } from "@/hooks/use-members";
 import {
@@ -53,7 +54,8 @@ export const MembersPage = () => {
     error: errorInvitations,
   } = useGetInvitations({ limit: 20, page: 1 });
 
-  const { mutateAsync } = useCancelInvitation();
+  const { mutateAsync: mutateAsyncCancelInvitation } = useCancelInvitation();
+  const { mutateAsync: mutateAsyncResendInvitation } = useResendInvitation();
 
   const renderMemberItem = (member: entities.Member) => (
     <Item variant="outline" className="bg-card">
@@ -91,7 +93,12 @@ export const MembersPage = () => {
       </ItemContent>
       <ItemActions>
         <Button variant="outline" size="icon-sm" aria-label="Resend invitation">
-          <Send className="w-4 h-4" />
+          <Send
+            className="w-4 h-4"
+            onClick={() =>
+              mutateAsyncResendInvitation({ invitationId: invitation.Id })
+            }
+          />
         </Button>
 
         {invitation.Status === "pending" && (
@@ -110,7 +117,7 @@ export const MembersPage = () => {
             icon={<Trash2 />}
             destructive
             onConfirm={async () =>
-              await mutateAsync({ invitationId: invitation.Id })
+              await mutateAsyncCancelInvitation({ invitationId: invitation.Id })
             }
           />
         )}
