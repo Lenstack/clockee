@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useCallback } from "react";
 import { Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -9,6 +9,7 @@ interface InfiniteScrollObserverProps {
   className?: string;
   loaderClassName?: string;
   threshold?: number;
+  rootMargin?: string;
 }
 
 export const InfiniteScrollObserver = ({
@@ -18,35 +19,61 @@ export const InfiniteScrollObserver = ({
   className,
   loaderClassName,
   threshold = 0.1,
+  rootMargin = "0px",
 }: InfiniteScrollObserverProps) => {
   const observerTarget = useRef<HTMLDivElement>(null);
+  const observerRef = useRef<IntersectionObserver | null>(null);
+  const isMounted = useRef(true);
+
+  const handleIntersect = useCallback(() => {
+    if (!hasMore || isLoading || !isMounted.current) return;
+    onLoadMore();
+  }, [onLoadMore, hasMore, isLoading]);
 
   useEffect(() => {
+    isMounted.current = true;
+
+    if (observerRef.current) {
+      observerRef.current.disconnect();
+    }
+
     const observer = new IntersectionObserver(
       (entries) => {
-        if (entries[0].isIntersecting && hasMore && !isLoading) {
-          onLoadMore();
+        if (entries[0]?.isIntersecting) {
+          handleIntersect();
         }
       },
-      { threshold },
+      {
+        threshold,
+        rootMargin,
+      },
     );
 
-    const currentTarget = observerTarget.current;
-    if (currentTarget) {
-      observer.observe(currentTarget);
+    observerRef.current = observer;
+
+    const target = observerTarget.current;
+    if (target) {
+      observer.observe(target);
     }
 
     return () => {
-      if (currentTarget) {
-        observer.unobserve(currentTarget);
+      isMounted.current = false;
+      if (observerRef.current) {
+        observerRef.current.disconnect();
+        observerRef.current = null;
       }
     };
-  }, [onLoadMore, hasMore, isLoading, threshold]);
+  }, [handleIntersect, threshold, rootMargin]);
+
+  if (!hasMore && !isLoading) {
+    return null;
+  }
 
   return (
     <div
       ref={observerTarget}
-      className={cn("flex justify-center py-4", className)}
+      className={cn("flex justify-center py-4 min-h-10", className)}
+      aria-live="polite"
     >
       {isLoading && (
         <Loader2
