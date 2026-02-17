@@ -66,8 +66,8 @@ export const ConversationsPage = () => {
         <Send className="w-4 h-4" />
       </ItemMedia>
       <ItemContent>
-        <ItemTitle>No contacts</ItemTitle>
-        <ItemDescription>You currently have no contacts.</ItemDescription>
+        <ItemTitle>No items</ItemTitle>
+        <ItemDescription>You currently have no items.</ItemDescription>
       </ItemContent>
     </Item>
   );
@@ -78,7 +78,7 @@ export const ConversationsPage = () => {
         <CircleAlert className="w-4 h-4" />
       </ItemMedia>
       <ItemContent>
-        <ItemTitle>Error loading contacts</ItemTitle>
+        <ItemTitle>Error loading items</ItemTitle>
         <ItemDescription>Please try again later.</ItemDescription>
       </ItemContent>
     </Item>
