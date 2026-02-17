@@ -69,9 +69,8 @@ export const OrganizationsPage = () => {
           title="Create an organization"
           description="Create an organization to manage business operations and team collaboration."
           trigger={
-            <Button>
+            <Button variant="secondary" size="icon-xs">
               <Plus className="h-4 w-4" />
-              Create Organization
             </Button>
           }
         >
