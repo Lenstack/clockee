@@ -14,6 +14,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { SheetClose } from "@/components/ui/sheet";
 import { ConversationChat } from "@/containers/conversations/chat";
 import { CreateConversationForm } from "@/forms/(conversations)/create";
+import { useInfiniteGetConversations } from "@/hooks/use-conversations";
 import { MessageCircle, Plus } from "lucide-react";
 
 export const ConversationsPage = () => {
@@ -24,7 +25,7 @@ export const ConversationsPage = () => {
     fetchNextPage,
     hasNextPage,
     isFetchingNextPage,
-  } = useInfiniteConversations(20);
+  } = useInfiniteGetConversations(20);
 
   return (
     <div className="h-full flex flex-col md:flex-row">

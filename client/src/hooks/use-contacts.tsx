@@ -1,5 +1,5 @@
 import type { entities } from "@/generated/client";
-import { useInfiniteScroll } from "./use-infinite-scroll";
+import { useInfiniteScroll } from "@/hooks/use-infinite-scroll";
 import { createServerApi } from "@/lib/api";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
