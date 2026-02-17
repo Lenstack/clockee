@@ -29,10 +29,13 @@ export const useInviteMember = () => {
     mutationFn: async ({ email, role }: { email: string; role: string }) => {
       const api = await createServerApi("private");
 
-      return api.authentication.CreateInvitation("", {
-        email,
-        role,
-      });
+      return api.authentication.CreateInvitation(
+        "75be493e-57b6-4b5c-8885-6a6243f3a767",
+        {
+          email,
+          role,
+        },
+      );
     },
     onSuccess: () => {
       queryClient.invalidateQueries({
