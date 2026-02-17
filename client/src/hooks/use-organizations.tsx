@@ -40,3 +40,15 @@ export const useCreateOrganization = () => {
     },
   });
 };
+
+export const useSwitchOrganization = () => {
+  return useMutation({
+    mutationFn: async (organizationId: string) => {
+      const api = await createServerApi("private");
+
+      return api.authentication.SwitchOrganization({
+        organization_id: organizationId,
+      });
+    },
+  });
+};
