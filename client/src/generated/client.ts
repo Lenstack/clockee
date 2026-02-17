@@ -347,9 +347,15 @@ export namespace authentication {
             return await resp.json() as dto.GetOrganizationResponse
         }
 
-        public async GetOrganizations(): Promise<dto.GetOrganizationsResponse> {
+        public async GetOrganizations(params: dto.GetOrganizationsRequest): Promise<dto.GetOrganizationsResponse> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                limit: String(params.limit),
+                page:  String(params.page),
+            })
+
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/auth/organizations`)
+            const resp = await this.baseClient.callTypedAPI("GET", `/auth/organizations`, undefined, {query})
             return await resp.json() as dto.GetOrganizationsResponse
         }
 
@@ -2653,10 +2659,16 @@ export namespace dto {
         organization: entities.Organization
     }
 
+    export interface GetOrganizationsRequest {
+        page: number
+        limit: number
+    }
+
     export interface GetOrganizationsResponse {
         code: number
         message: string
         organizations: entities.Organization[]
+        pagination: shared.PageResponse
     }
 
     export interface GetPaymentsRequest {

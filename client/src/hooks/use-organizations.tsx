@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createServerApi } from "@/lib/api";
 
 export const useGetOrganizations = ({
@@ -15,6 +15,27 @@ export const useGetOrganizations = ({
       return api.authentication.GetOrganizations({
         page,
         limit,
+      });
+    },
+  });
+};
+
+export const useCreateOrganizations = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ name, slug }: { name: string; slug: string }) => {
+      const api = await createServerApi("private");
+
+      return api.authentication.CreateOrganization({
+        name,
+        slug,
+      });
+    },
+
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: ["organizations"],
       });
     },
   });
