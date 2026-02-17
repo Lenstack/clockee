@@ -6,12 +6,13 @@ import (
 )
 
 type GetInvitationsRequest struct {
-	shared.PageRequest
+	Page  int `query:"page" json:"page"`
+	Limit int `query:"limit" json:"limit"`
 }
 
 type GetInvitationsResponse struct {
 	Code        int                    `json:"code"`
 	Message     string                 `json:"message"`
 	Invitations []*entities.Invitation `json:"invitations"`
-	shared.PageResponse
+	Pagination  shared.PageResponse    `json:"pagination"`
 }

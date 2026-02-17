@@ -15,7 +15,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { createInvitation } from "@/stores/(invitations)/invitations.actions";
+import { useInviteMember } from "@/hooks/use-invitations";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
@@ -31,6 +31,8 @@ const inviteMemberFormSchema = z.object({
 type InviteMemberFormValues = z.infer<typeof inviteMemberFormSchema>;
 
 export const InviteMemberForm = () => {
+  const { mutateAsync, isPending } = useInviteMember();
+
   const form = useForm<InviteMemberFormValues>({
     resolver: zodResolver(inviteMemberFormSchema),
     defaultValues: {
@@ -41,12 +43,17 @@ export const InviteMemberForm = () => {
   });
 
   async function onSubmit(data: InviteMemberFormValues) {
-    const response = await createInvitation(data.email, data.role);
-    if (response?.code === 201) {
+    try {
+      await mutateAsync({
+        email: data.email,
+        role: data.role,
+      });
       toast.success("Invitation sent successfully");
       form.reset();
-    } else {
-      toast.error(response?.message);
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : "Failed to send invitation",
+      );
     }
   }
 
@@ -103,11 +110,9 @@ export const InviteMemberForm = () => {
           <Field>
             <Button
               type="submit"
-              disabled={form.formState.isSubmitting || !form.formState.isValid}
+              disabled={isPending || !form.formState.isValid}
             >
-              {form.formState.isSubmitting
-                ? "Sending Invite..."
-                : "Invite Member"}
+              {isPending ? "Sending Invite..." : "Invite Member"}
             </Button>
           </Field>
         </FieldGroup>

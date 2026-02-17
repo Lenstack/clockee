@@ -1388,14 +1388,27 @@ SELECT role FROM members WHERE user_id = $1 AND organization_id = $2`,
 }
 
 //encore:api auth method=GET path=/auth/organizations/:organizationId/invitations
-func GetInvitations(ctx context.Context, organizationId string) (*dto.GetInvitationsResponse, error) {
+func GetInvitations(ctx context.Context, organizationId string, req *dto.GetInvitationsRequest) (*dto.GetInvitationsResponse, error) {
 	userID, _ := auth.UserID()
 	if userID == "" {
 		return nil, errors.New("unauthorized")
 	}
-	var role string
+
+	pageReq := shared.PageRequest{Page: req.Page, Limit: req.Limit}
+	pageReq.Normalize()
+
+	var total int
 	err := databaseManager.QueryRow(ctx, `
-SELECT role FROM members WHERE user_id = $1 AND organization_id = $2`,
+        SELECT COUNT(*) FROM customers
+        WHERE organization_id = $1 AND deleted_at IS NULL
+    `, organizationId).Scan(&total)
+	if err != nil {
+		return nil, err
+	}
+
+	var role string
+	err = databaseManager.QueryRow(ctx, `
+		SELECT role FROM members WHERE user_id = $1 AND organization_id = $2`,
 		userID, organizationId).Scan(&role)
 	if err != nil {
 		if err == sqldb.ErrNoRows {
@@ -1407,8 +1420,8 @@ SELECT role FROM members WHERE user_id = $1 AND organization_id = $2`,
 		return nil, errors.New("only admins or owners can get invitations")
 	}
 	rows, err := databaseManager.Query(ctx, `
-SELECT id, organization_id, inviter_id, email, role, status, token, expires_at, accepted_at, created_at, updated_at
-FROM invitations WHERE organization_id = $1 AND status = 'pending' AND deleted_at IS NULL`, organizationId)
+		SELECT id, organization_id, inviter_id, email, role, status, token, expires_at, accepted_at, created_at, updated_at
+		FROM invitations WHERE organization_id = $1 AND status = 'pending' AND deleted_at IS NULL`, organizationId)
 	if err != nil {
 		return nil, errors.New("failed to fetch invitations: " + err.Error())
 	}
@@ -1422,10 +1435,13 @@ FROM invitations WHERE organization_id = $1 AND status = 'pending' AND deleted_a
 		}
 		invitations = append(invitations, &inv)
 	}
+
+	pagination := pageReq.BuildResponse(total)
 	return &dto.GetInvitationsResponse{
 		Code:        200,
 		Message:     "invitations retrieved successfully",
 		Invitations: invitations,
+		Pagination:  pagination,
 	}, nil
 }
 
@@ -1674,14 +1690,27 @@ UPDATE invitations SET status = 'declined', updated_at = $1 WHERE id = $2`,
 }
 
 //encore:api auth method=GET path=/auth/organizations/:organizationId/members
-func GetMembers(ctx context.Context, organizationId string) (*dto.GetMembersResponse, error) {
+func GetMembers(ctx context.Context, organizationId string, req shared.PageRequest) (*dto.GetMembersResponse, error) {
 	userID, _ := auth.UserID()
 	if userID == "" {
 		return nil, errors.New("unauthorized")
 	}
-	var count int
+
+	pageReq := shared.PageRequest{Page: req.Page, Limit: req.Limit}
+	pageReq.Normalize()
+
+	var total int
 	err := databaseManager.QueryRow(ctx, `
-SELECT COUNT(*) FROM members WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL`,
+        SELECT COUNT(*) FROM members
+        WHERE organization_id = $1 AND deleted_at IS NULL
+    `, organizationId).Scan(&total)
+	if err != nil {
+		return nil, err
+	}
+
+	var count int
+	err = databaseManager.QueryRow(ctx, `
+		SELECT COUNT(*) FROM members WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL`,
 		userID, organizationId).Scan(&count)
 	if err != nil {
 		return nil, errors.New("failed to verify membership: " + err.Error())
@@ -1690,11 +1719,11 @@ SELECT COUNT(*) FROM members WHERE user_id = $1 AND organization_id = $2 AND del
 		return nil, errors.New("user is not a member of the organization")
 	}
 	rows, err := databaseManager.Query(ctx, `
-SELECT m.id, m.organization_id, m.user_id, m.role, m.permissions, m.created_at, m.updated_at,
-       u.name, u.email, u.image
-FROM members m
-JOIN users u ON m.user_id = u.id
-WHERE m.organization_id = $1 AND m.deleted_at IS NULL`, organizationId)
+		SELECT m.id, m.organization_id, m.user_id, m.role, m.permissions, m.created_at, m.updated_at,
+       	u.name, u.email, u.image
+        FROM members m
+        JOIN users u ON m.user_id = u.id
+        WHERE m.organization_id = $1 AND m.deleted_at IS NULL`, organizationId)
 	if err != nil {
 		return nil, errors.New("failed to fetch members: " + err.Error())
 	}
@@ -1709,10 +1738,13 @@ WHERE m.organization_id = $1 AND m.deleted_at IS NULL`, organizationId)
 		}
 		members = append(members, &member)
 	}
+
+	pagination := pageReq.BuildResponse(total)
 	return &dto.GetMembersResponse{
-		Code:    200,
-		Message: "members retrieved successfully",
-		Members: members,
+		Code:       200,
+		Message:    "members retrieved successfully",
+		Members:    members,
+		Pagination: pagination,
 	}, nil
 }
 

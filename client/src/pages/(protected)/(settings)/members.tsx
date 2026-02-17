@@ -25,36 +25,9 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { MemberDropdown } from "@/containers/members/member-dropdown";
-import {
-  cancelInvitation,
-  getInvitations,
-  setInvitationsSearchQuery,
-} from "@/stores/(invitations)/invitations.actions";
-import {
-  $filteredInvitations,
-  $totalInvitations,
-} from "@/stores/(invitations)/invitations.selectors";
-import {
-  $invitationsError,
-  $invitationsLoading,
-  $invitationsSearchQuery,
-} from "@/stores/(invitations)/invitations.store";
-import {
-  getMembers,
-  setMembersSearchQuery,
-} from "@/stores/(members)/members.actions";
-import {
-  $activeMembers,
-  $filteredMembers,
-  $inactiveMembers,
-  $totalMembers,
-} from "@/stores/(members)/members.selectors";
-import {
-  $membersError,
-  $membersLoading,
-  $membersSearchQuery,
-} from "@/stores/(members)/members.store";
-import { useStore } from "@nanostores/react";
+import type { entities } from "@/generated/client";
+import { useGetInvitations } from "@/hooks/use-invitations";
+import { useGetMembers } from "@/hooks/use-members";
 import {
   BadgeCheck,
   CircleAlert,
@@ -62,181 +35,110 @@ import {
   Search,
   Send,
   Trash2,
-  User,
   X,
 } from "lucide-react";
-import { useEffect } from "react";
 
 export const MembersPage = () => {
-  const members = useStore($filteredMembers);
-  const invitations = useStore($filteredInvitations);
+  const { data: resMembers } = useGetMembers({ limit: 20, page: 1 });
 
-  const totalMembers = useStore($totalMembers);
-  const activeMembers = useStore($activeMembers);
-  const inactiveMembers = useStore($inactiveMembers);
+  const { data: resInvitations } = useGetInvitations({ limit: 20, page: 1 });
 
-  const totalInvitations = useStore($totalInvitations);
-
-  const membersSearchQuery = useStore($membersSearchQuery);
-  const invitationsSearchQuery = useStore($invitationsSearchQuery);
-
-  const membersLoading = useStore($membersLoading);
-  const membersError = useStore($membersError);
-
-  const invitationsLoading = useStore($invitationsLoading);
-  const invitationsError = useStore($invitationsError);
-
-  useEffect(() => {
-    getMembers();
-    getInvitations();
-  }, []);
-
-  let invitationsContent;
-  if (invitationsLoading) {
-    invitationsContent = Array.from({ length: 12 }).map((_, key) => (
-      <Item key={key} className="p-0">
-        <ItemContent className="grid gap-2">
-          <Skeleton className="h-4 w-48" />
-          <Skeleton className="h-4 w-32" />
-          <Skeleton className="h-4 w-48" />
-        </ItemContent>
-        <ItemActions>
-          <Skeleton className="size-10 shrink-0 rounded-full" />
-        </ItemActions>
-      </Item>
-    ));
-  } else if (invitationsError) {
-    invitationsContent = (
-      <Item variant="outline" className="bg-card">
-        <ItemMedia variant="icon">
-          <CircleAlert className="w-4 h-4" />
-        </ItemMedia>
-        <ItemContent>
-          <ItemTitle>Error loading invitations</ItemTitle>
-          <ItemDescription>Please try again later.</ItemDescription>
-        </ItemContent>
-      </Item>
-    );
-  } else if (!invitations || invitations.length === 0) {
-    invitationsContent = (
-      <Item variant="outline" className="bg-card">
-        <ItemMedia variant="icon">
-          <Send className="w-4 h-4" />
-        </ItemMedia>
-        <ItemContent>
-          <ItemTitle>No invitations</ItemTitle>
-          <ItemDescription>
-            You currently have no pending invitations.
-          </ItemDescription>
-        </ItemContent>
-      </Item>
-    );
-  } else {
-    invitationsContent = invitations.map((invitation) => (
-      <Item variant="outline" key={invitation.Id} className="bg-card">
-        <ItemContent>
-          <ItemTitle>{invitation.Email}</ItemTitle>
-          <ItemDescription>{invitation.Role}</ItemDescription>
-          <ItemDescription className="capitalize">
-            {invitation.Status}
-          </ItemDescription>
-        </ItemContent>
-        <ItemActions>
-          <Button
-            variant="outline"
-            size="icon-sm"
-            aria-label="Resend invitation"
+  const renderMemberItem = (member: entities.Member) => (
+    <Item variant="outline" className="bg-card">
+      <ItemContent>
+        <ItemTitle>
+          {member.UserId}
+          <Badge
+            variant={member.Role === "owner" ? "outline" : "secondary"}
+            className="ml-2 capitalize"
           >
-            <Send className="w-4 h-4" />
-          </Button>
+            {member.Role}
+          </Badge>
+        </ItemTitle>
+        <ItemDescription>
+          {member.Permissions?.toString() || "No permissions"}
+        </ItemDescription>
+        <ItemDescription>{member.CreatedAt}</ItemDescription>
+      </ItemContent>
+      <ItemActions>
+        <Button variant="outline" size="icon-sm" aria-label="Member actions">
+          <EllipsisVertical className="w-4 h-4" />
+        </Button>
+      </ItemActions>
+    </Item>
+  );
 
-          {invitation.Status === "pending" && (
-            <ConfirmDialog
-              title="Cancel Invitation?"
-              description="Are you sure you want to cancel this invitation? This action cannot be undone."
-              trigger={
-                <Button
-                  variant="outline"
-                  size="icon-sm"
-                  aria-label="Cancel invitation"
-                >
-                  <X className="w-4 h-4" />
-                </Button>
-              }
-              icon={<Trash2 />}
-              destructive
-              onConfirm={() => cancelInvitation(invitation.Id)}
-            />
-          )}
-        </ItemActions>
-      </Item>
-    ));
-  }
+  const renderInvitationItem = (invitation: entities.Invitation) => (
+    <Item variant="outline" className="bg-card">
+      <ItemContent>
+        <ItemTitle>{invitation.Email}</ItemTitle>
+        <ItemDescription>{invitation.Role}</ItemDescription>
+        <ItemDescription className="capitalize">
+          {invitation.Status}
+        </ItemDescription>
+      </ItemContent>
+      <ItemActions>
+        <Button variant="outline" size="icon-sm" aria-label="Resend invitation">
+          <Send className="w-4 h-4" />
+        </Button>
 
-  let membersContent;
-  if (membersLoading) {
-    membersContent = Array.from({ length: 12 }).map((_, key) => (
-      <Item key={key} className="p-0">
-        <ItemContent className="grid gap-2">
-          <Skeleton className="h-4 w-48" />
-          <Skeleton className="h-4 w-32" />
-          <Skeleton className="h-4 w-48" />
-        </ItemContent>
-        <ItemActions>
-          <Skeleton className="size-10 shrink-0 rounded-full" />
-        </ItemActions>
-      </Item>
-    ));
-  } else if (membersError) {
-    membersContent = (
-      <Item variant="outline" className="bg-card">
-        <ItemMedia variant="icon">
-          <CircleAlert className="w-4 h-4" />
-        </ItemMedia>
-        <ItemContent>
-          <ItemTitle>Error loading members</ItemTitle>
-          <ItemDescription>Please try again later.</ItemDescription>
-        </ItemContent>
-      </Item>
-    );
-  } else if (!members || members.length === 0) {
-    membersContent = (
-      <Item variant="outline" className="bg-card">
-        <ItemMedia variant="icon">
-          <User className="w-4 h-4" />
-        </ItemMedia>
-        <ItemContent>
-          <ItemTitle>No members</ItemTitle>
-          <ItemDescription>You currently have no members.</ItemDescription>
-        </ItemContent>
-      </Item>
-    );
-  } else {
-    membersContent = members.map((member) => (
-      <Item variant="outline" key={member.Id} className="bg-card">
-        <ItemContent>
-          <ItemTitle>
-            {member.UserId}
-            <Badge
-              variant={member.Role === "owner" ? "outline" : "secondary"}
-              className="ml-2 capitalize"
-            >
-              {member.Role}
-            </Badge>
-          </ItemTitle>
-          <ItemDescription>
-            {member.Permissions?.toString() || "No permissions"}
-          </ItemDescription>
-          <ItemDescription>{member.CreatedAt}</ItemDescription>
-        </ItemContent>
-        <ItemActions>
-          <Button variant="outline" size="icon-sm" aria-label="Member actions">
-            <EllipsisVertical className="w-4 h-4" />
-          </Button>
-        </ItemActions>
-      </Item>
-    ));
-  }
+        {invitation.Status === "pending" && (
+          <ConfirmDialog
+            title="Cancel Invitation?"
+            description="Are you sure you want to cancel this invitation? This action cannot be undone."
+            trigger={
+              <Button
+                variant="outline"
+                size="icon-sm"
+                aria-label="Cancel invitation"
+              >
+                <X className="w-4 h-4" />
+              </Button>
+            }
+            icon={<Trash2 />}
+            destructive
+            onConfirm={() => console.log("Invitation canceled")}
+          />
+        )}
+      </ItemActions>
+    </Item>
+  );
+
+  const renderSkeleton = () => (
+    <Item variant="outline" className="bg-card">
+      <ItemMedia>
+        <Skeleton className="size-8" />
+      </ItemMedia>
+      <ItemContent className="grid gap-2">
+        <Skeleton className="h-4 w-48" />
+        <Skeleton className="h-4 w-32" />
+      </ItemContent>
+    </Item>
+  );
+
+  const renderEmpty = () => (
+    <Item variant="outline" className="bg-card">
+      <ItemMedia variant="icon">
+        <Send className="w-4 h-4" />
+      </ItemMedia>
+      <ItemContent>
+        <ItemTitle>No contacts</ItemTitle>
+        <ItemDescription>You currently have no contacts.</ItemDescription>
+      </ItemContent>
+    </Item>
+  );
+
+  const renderError = () => (
+    <Item variant="outline" className="bg-card">
+      <ItemMedia variant="icon">
+        <CircleAlert className="w-4 h-4" />
+      </ItemMedia>
+      <ItemContent>
+        <ItemTitle>Error loading contacts</ItemTitle>
+        <ItemDescription>Please try again later.</ItemDescription>
+      </ItemContent>
+    </Item>
+  );
 
   return (
     <div className="p-4 space-y-4">
@@ -251,7 +153,7 @@ export const MembersPage = () => {
           <CardHeader>
             <CardTitle className="text-sm">Total Members</CardTitle>
             <CardDescription className="text-2xl font-semibold">
-              {totalMembers}
+              0
             </CardDescription>
           </CardHeader>
         </Card>
@@ -260,7 +162,7 @@ export const MembersPage = () => {
           <CardHeader>
             <CardTitle className="text-sm">Total Invitations</CardTitle>
             <CardDescription className="text-2xl font-semibold">
-              {totalInvitations}
+              0
             </CardDescription>
           </CardHeader>
         </Card>
@@ -269,7 +171,7 @@ export const MembersPage = () => {
           <CardHeader>
             <CardTitle className="text-sm">Active Members</CardTitle>
             <CardDescription className="text-2xl font-semibold">
-              {activeMembers}
+              0
             </CardDescription>
           </CardHeader>
         </Card>
@@ -278,7 +180,7 @@ export const MembersPage = () => {
           <CardHeader>
             <CardTitle className="text-sm">Inactive Members</CardTitle>
             <CardDescription className="text-2xl font-semibold">
-              {inactiveMembers}
+              0
             </CardDescription>
           </CardHeader>
         </Card>
@@ -299,8 +201,7 @@ export const MembersPage = () => {
                   variant="secondary"
                   className="ml-2 bg-orange-50 text-orange-700 dark:bg-orange-950 dark:text-orange-300"
                 >
-                  <BadgeCheck data-icon="inline-start" />
-                  {totalInvitations}
+                  <BadgeCheck data-icon="inline-start" />0
                 </Badge>
               </CardTitle>
               <CardDescription className="font-semibold">
@@ -310,11 +211,7 @@ export const MembersPage = () => {
 
             <CardContent className="flex justify-between items-center gap-4">
               <InputGroup>
-                <InputGroupInput
-                  placeholder="Search invitations..."
-                  onChange={(e) => setInvitationsSearchQuery(e.target.value)}
-                  value={invitationsSearchQuery}
-                />
+                <InputGroupInput placeholder="Search invitations..." />
                 <InputGroupAddon>
                   <Search />
                 </InputGroupAddon>
@@ -323,7 +220,9 @@ export const MembersPage = () => {
           </Card>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-2">
-            {invitationsContent}
+            {resInvitations?.invitations?.map((invitation) =>
+              renderInvitationItem(invitation),
+            )}
           </div>
         </TabsContent>
 
@@ -337,7 +236,7 @@ export const MembersPage = () => {
                   className="ml-2 bg-sky-50 text-sky-700 dark:bg-sky-950 dark:text-sky-300"
                 >
                   <BadgeCheck data-icon="inline-start" />
-                  {totalMembers} members
+                  members
                 </Badge>
               </CardTitle>
               <CardDescription className="font-semibold">
@@ -347,11 +246,7 @@ export const MembersPage = () => {
 
             <CardContent className="flex justify-between items-center gap-4">
               <InputGroup>
-                <InputGroupInput
-                  placeholder="Search members..."
-                  onChange={(e) => setMembersSearchQuery(e.target.value)}
-                  value={membersSearchQuery}
-                />
+                <InputGroupInput placeholder="Search members..." />
                 <InputGroupAddon>
                   <Search />
                 </InputGroupAddon>
@@ -360,7 +255,7 @@ export const MembersPage = () => {
           </Card>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-2">
-            {membersContent}
+            {resMembers?.members?.map((member) => renderMemberItem(member))}
           </div>
         </TabsContent>
       </Tabs>

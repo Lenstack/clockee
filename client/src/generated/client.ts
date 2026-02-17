@@ -289,15 +289,27 @@ export namespace authentication {
             return await resp.json() as dto.GenerateBackupCodesResponse
         }
 
-        public async GetInvitations(organizationId: string): Promise<dto.GetInvitationsResponse> {
+        public async GetInvitations(organizationId: string, params: dto.GetInvitationsRequest): Promise<dto.GetInvitationsResponse> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                limit: String(params.limit),
+                page:  String(params.page),
+            })
+
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/auth/organizations/${encodeURIComponent(organizationId)}/invitations`)
+            const resp = await this.baseClient.callTypedAPI("GET", `/auth/organizations/${encodeURIComponent(organizationId)}/invitations`, undefined, {query})
             return await resp.json() as dto.GetInvitationsResponse
         }
 
-        public async GetMembers(organizationId: string): Promise<dto.GetMembersResponse> {
+        public async GetMembers(organizationId: string, params: shared.PageRequest): Promise<dto.GetMembersResponse> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                limit: String(params.limit),
+                page:  String(params.page),
+            })
+
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/auth/organizations/${encodeURIComponent(organizationId)}/members`)
+            const resp = await this.baseClient.callTypedAPI("GET", `/auth/organizations/${encodeURIComponent(organizationId)}/members`, undefined, {query})
             return await resp.json() as dto.GetMembersResponse
         }
 
@@ -2486,10 +2498,16 @@ export namespace dto {
         integrations: entities.Integration[]
     }
 
+    export interface GetInvitationsRequest {
+        page: number
+        limit: number
+    }
+
     export interface GetInvitationsResponse {
         code: number
         message: string
         invitations: entities.Invitation[]
+        pagination: shared.PageResponse
     }
 
     export interface GetInvoicesResponse {
@@ -2565,6 +2583,7 @@ export namespace dto {
         code: number
         message: string
         members: entities.Member[]
+        pagination: shared.PageResponse
     }
 
     export interface GetNotificationsRequest {
@@ -3881,6 +3900,14 @@ export namespace entities {
 }
 
 export namespace shared {
+    /**
+     * PageRequest handles pagination parameters for Encore APIs
+     */
+    export interface PageRequest {
+        page: number
+        limit: number
+    }
+
     /**
      * PageResponse provides pagination metadata
      */
