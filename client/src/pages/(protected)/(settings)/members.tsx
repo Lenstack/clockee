@@ -200,7 +200,7 @@ export const MembersPage = () => {
         </Card>
       </div>
 
-      <Tabs defaultValue="members">
+      <Tabs defaultValue="invitations">
         <TabsList>
           <TabsTrigger value="invitations">Invitations</TabsTrigger>
           <TabsTrigger value="members">Members</TabsTrigger>
