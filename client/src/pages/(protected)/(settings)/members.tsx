@@ -92,14 +92,24 @@ export const MembersPage = () => {
         </ItemDescription>
       </ItemContent>
       <ItemActions>
-        <Button variant="outline" size="icon-sm" aria-label="Resend invitation">
-          <Send
-            className="w-4 h-4"
-            onClick={() =>
-              mutateAsyncResendInvitation({ invitationId: invitation.Id })
-            }
-          />
-        </Button>
+        <ConfirmDialog
+          title="Cancel Invitation?"
+          description="Are you sure you want to cancel this invitation? This action cannot be undone."
+          trigger={
+            <Button
+              variant="outline"
+              size="icon-sm"
+              aria-label="Resend invitation"
+            >
+              <Send className="w-4 h-4" />
+            </Button>
+          }
+          icon={<Trash2 />}
+          destructive
+          onConfirm={async () =>
+            await mutateAsyncResendInvitation({ invitationId: invitation.Id })
+          }
+        />
 
         {invitation.Status === "pending" && (
           <ConfirmDialog
