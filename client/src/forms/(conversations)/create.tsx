@@ -1,27 +1,29 @@
 import { Button } from "@/components/ui/button";
 import {
-  Combobox,
-  ComboboxContent,
-  ComboboxEmpty,
-  ComboboxInput,
-  ComboboxItem,
-  ComboboxList,
-} from "@/components/ui/combobox";
-import {
   Field,
-  FieldError,
+  FieldContent,
+  FieldDescription,
   FieldGroup,
   FieldLabel,
   FieldSet,
+  FieldTitle,
 } from "@/components/ui/field";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+} from "@/components/ui/input-group";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { useGetContacts } from "@/hooks/use-contacts";
 import { useCreateConversation } from "@/hooks/use-conversations";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Controller, useForm } from "react-hook-form";
+import { Search } from "lucide-react";
+import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import * as z from "zod";
 
 const createConversationFormSchema = z.object({
-  contactId: z.string(),
+  contactId: z.string().min(1).max(36),
 });
 
 type CreateConversationFormValues = z.infer<
@@ -29,6 +31,11 @@ type CreateConversationFormValues = z.infer<
 >;
 
 export const CreateConversationForm = () => {
+  const {
+    data: resContacts,
+    isLoading: isLoadingContacts,
+    error: errorContacts,
+  } = useGetContacts({ limit: 20, page: 1 });
   const { mutateAsync, isPending } = useCreateConversation();
 
   const form = useForm<CreateConversationFormValues>({
@@ -59,33 +66,36 @@ export const CreateConversationForm = () => {
     <form id="form-create-conversation" onSubmit={form.handleSubmit(onSubmit)}>
       <FieldSet>
         <FieldGroup>
-          <Controller
-            name="contactId"
-            control={form.control}
-            render={({ field, fieldState }) => (
-              <Field>
-                <FieldLabel htmlFor="contact">Contact</FieldLabel>
-                <Combobox items={[]} {...field}>
-                  <ComboboxInput placeholder="Select a contact" />
-                  <ComboboxContent>
-                    <ComboboxEmpty>No items found.</ComboboxEmpty>
-                    <ComboboxList>
-                      {(item) => (
-                        <ComboboxItem key={item} value={item}>
-                          {item}
-                        </ComboboxItem>
-                      )}
-                    </ComboboxList>
-                  </ComboboxContent>
-                </Combobox>
-
-                {fieldState.error && (
-                  <FieldError>{fieldState.error.message}</FieldError>
-                )}
-              </Field>
+          <InputGroup className="w-full">
+            <InputGroupInput placeholder="Search..." />
+            <InputGroupAddon>
+              <Search />
+            </InputGroupAddon>
+            <InputGroupAddon align="inline-end">12 results</InputGroupAddon>
+          </InputGroup>
+        </FieldGroup>
+        <FieldGroup>
+          <RadioGroup className="w-full">
+            {isLoadingContacts ? (
+              <div>Loading...</div>
+            ) : errorContacts ? (
+              <div>Error: {errorContacts.message}</div>
+            ) : (
+              resContacts?.customers?.map((contact) => (
+                <FieldLabel key={contact.Id} htmlFor={contact.Id}>
+                  <Field orientation="horizontal">
+                    <FieldContent>
+                      <FieldTitle>{contact.Name}</FieldTitle>
+                      <FieldDescription>{contact.Email}</FieldDescription>
+                    </FieldContent>
+                    <RadioGroupItem value={contact.Id} id={contact.Id} />
+                  </Field>
+                </FieldLabel>
+              ))
             )}
-          />
-
+          </RadioGroup>
+        </FieldGroup>
+        <FieldGroup>
           <Field>
             <Button
               type="submit"
