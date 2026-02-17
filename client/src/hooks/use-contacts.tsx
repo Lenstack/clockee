@@ -3,7 +3,7 @@ import { useInfiniteScroll } from "./use-infinite-scroll";
 import { createServerApi } from "@/lib/api";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
-export const useInfiniteContacts = (limit: number = 20) => {
+export const useInfiniteGetContacts = (limit: number = 20) => {
   const query = useInfiniteScroll<entities.Customer>({
     queryKey: ["contacts"],
     queryFn: async ({ page, limit }) => {

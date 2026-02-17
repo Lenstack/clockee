@@ -29,7 +29,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { ContactDropdown } from "@/containers/contacts/contact-dropdown";
 import type { entities } from "@/generated/client";
-import { useInfiniteContacts } from "@/hooks/use-contacts";
+import { useInfiniteGetContacts } from "@/hooks/use-contacts";
 import { CircleAlert, MoreHorizontal, Search, Send } from "lucide-react";
 
 export const ContactsPage = () => {
@@ -40,7 +40,7 @@ export const ContactsPage = () => {
     fetchNextPage,
     hasNextPage,
     isFetchingNextPage,
-  } = useInfiniteContacts(20);
+  } = useInfiniteGetContacts(20);
 
   const renderContactItem = (contact: entities.Customer) => (
     <Item variant="outline" className="bg-card">

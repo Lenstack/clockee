@@ -17,6 +17,15 @@ import { CreateConversationForm } from "@/forms/(conversations)/create";
 import { MessageCircle, Plus } from "lucide-react";
 
 export const ConversationsPage = () => {
+  const {
+    conversations,
+    isLoading,
+    isError,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+  } = useInfiniteConversations(20);
+
   return (
     <div className="h-full flex flex-col md:flex-row">
       <div className="border-b md:border-b-0 md:border-r md:basis-1/5 flex flex-col">
