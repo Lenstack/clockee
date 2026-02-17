@@ -1,6 +1,7 @@
 import type { entities } from "@/generated/client";
 import { useInfiniteScroll } from "./use-infinite-scroll";
 import { createServerApi } from "@/lib/api";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 export const useInfiniteContacts = (limit: number = 20) => {
   const query = useInfiniteScroll<entities.Customer>({
@@ -24,4 +25,40 @@ export const useInfiniteContacts = (limit: number = 20) => {
     ...query,
     contacts: allContacts,
   };
+};
+
+export const useCreateContact = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({
+      name,
+      email,
+      phone,
+      address,
+      notes,
+    }: {
+      name: string;
+      email: string;
+      phone: string;
+      address: string;
+      notes: string;
+    }) => {
+      const api = await createServerApi("private");
+
+      return api.scheduling.CreateCustomer({
+        name,
+        email,
+        phone,
+        address,
+        notes,
+      });
+    },
+
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: ["contacts"],
+      });
+    },
+  });
 };
