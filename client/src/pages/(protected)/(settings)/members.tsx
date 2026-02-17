@@ -93,8 +93,8 @@ export const MembersPage = () => {
       </ItemContent>
       <ItemActions>
         <ConfirmDialog
-          title="Cancel Invitation?"
-          description="Are you sure you want to cancel this invitation? This action cannot be undone."
+          title="Resend Invitation?"
+          description="Are you sure you want to resend this invitation?"
           trigger={
             <Button
               variant="outline"
