@@ -26,7 +26,10 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { MemberDropdown } from "@/containers/members/member-dropdown";
 import type { entities } from "@/generated/client";
-import { useGetInvitations } from "@/hooks/use-invitations";
+import {
+  useCancelInvitation,
+  useGetInvitations,
+} from "@/hooks/use-invitations";
 import { useGetMembers } from "@/hooks/use-members";
 import {
   BadgeCheck,
@@ -50,6 +53,8 @@ export const MembersPage = () => {
     isLoading: isLoadingInvitations,
     error: errorInvitations,
   } = useGetInvitations({ limit: 20, page: 1 });
+
+  const { mutateAsync } = useCancelInvitation();
 
   const renderMemberItem = (member: entities.Member) => (
     <Item variant="outline" className="bg-card">
@@ -105,7 +110,9 @@ export const MembersPage = () => {
             }
             icon={<Trash2 />}
             destructive
-            onConfirm={() => console.log("Invitation canceled")}
+            onConfirm={async () =>
+              await mutateAsync({ invitationId: invitation.Id })
+            }
           />
         )}
       </ItemActions>
