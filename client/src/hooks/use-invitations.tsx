@@ -44,3 +44,22 @@ export const useInviteMember = () => {
     },
   });
 };
+
+export const useCancelInvitation = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ invitationId }: { invitationId: string }) => {
+      const api = await createServerApi("private");
+
+      return api.authentication.CancelInvitation(
+        "75be493e-57b6-4b5c-8885-6a6243f3a767",
+        invitationId,
+      );
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: ["invitations"],
+      });
+    },
+  });
+};
