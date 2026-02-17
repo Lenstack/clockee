@@ -135,7 +135,6 @@ export const ConversationsPage = () => {
         </ScrollArea>
       </div>
       <div className="hidden md:flex md:basis-4/5 justify-center items-center">
-        chat
         <div className="h-full flex items-center justify-center">
           <Empty>
             <EmptyHeader>
