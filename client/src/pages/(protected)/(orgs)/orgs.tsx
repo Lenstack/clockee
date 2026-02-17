@@ -96,7 +96,7 @@ export const OrganizationsPage = () => {
     <div>
       <AppHeader />
       <div className="pt-32 p-4">
-        <div className="grid border *:p-6 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid border *:p-6 sm:grid-cols-2 lg:grid-cols-4">
           {isLoadingOrganizations
             ? renderSkeleton()
             : errorOrganizations
