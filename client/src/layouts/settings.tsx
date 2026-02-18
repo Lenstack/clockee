@@ -2,7 +2,7 @@ import { AppHeader } from "@/components/app-header";
 import { AppSidebar } from "@/components/app-sidebar";
 import {
   Bell,
-  ChartPie,
+  ChevronLeft,
   CreditCard,
   Key,
   Palette,
@@ -18,9 +18,9 @@ export const SettingsLayout = () => {
 
   const sidebarItems = [
     {
-      label: "Dashboard",
+      label: "Go Back",
       href: `/${org}/dashboard`,
-      icon: <ChartPie className="w-5 h-5" />,
+      icon: <ChevronLeft className="w-5 h-5" />,
     },
     {
       label: "General",
