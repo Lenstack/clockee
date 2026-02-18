@@ -29,7 +29,13 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { ContactDropdown } from "@/containers/contacts/contact-dropdown";
 import type { entities } from "@/generated/client";
 import { useInfiniteGetContacts } from "@/hooks/use-contacts";
-import { CircleAlert, MoreHorizontal, Search, Send } from "lucide-react";
+import {
+  CircleAlert,
+  MoreHorizontal,
+  RefreshCcw,
+  Search,
+  Send,
+} from "lucide-react";
 import { useSearchParams } from "react-router";
 
 export const ContactsPage = () => {
@@ -192,8 +198,14 @@ export const ContactsPage = () => {
             onClick={() => fetchNextPageContacts()}
             disabled={isFetchingNextPageContacts}
             variant="outline"
+            className="flex items-center gap-2 transition-all duration-200"
           >
-            {isFetchingNextPageContacts ? "Loading..." : "Load more"}
+            <RefreshCcw
+              className={`w-4 h-4 transition-transform duration-500 ${isFetchingNextPageContacts ? "animate-spin" : ""}`}
+            />
+            <span className="transition-opacity duration-200">
+              {isFetchingNextPageContacts ? "Loading..." : "Load more"}
+            </span>
           </Button>
         </div>
       )}
