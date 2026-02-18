@@ -74,16 +74,6 @@ export const SettingsPage = () => {
       <Card>
         <CardContent>
           <FieldSet>
-            <FieldLegend>Data Privacy</FieldLegend>
-            <FieldDescription>
-              All data associated with your organization.
-            </FieldDescription>
-          </FieldSet>
-        </CardContent>
-      </Card>
-      <Card>
-        <CardContent>
-          <FieldSet>
             <FieldLegend>Danger Zone</FieldLegend>
             <FieldDescription>
               Be careful when deleting your organization. This action cannot be
