@@ -1,5 +1,4 @@
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import {
   Field,
@@ -11,6 +10,7 @@ import {
   FieldSet,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Separator } from "@/components/ui/separator";
 
 export const SettingsPage = () => {
   return (
@@ -23,6 +23,7 @@ export const SettingsPage = () => {
               Fill in your organization information.
             </FieldDescription>
             <FieldGroup>
+              <Separator />
               <Field orientation="responsive">
                 <FieldContent>
                   <FieldLabel htmlFor="name">Name</FieldLabel>
@@ -32,6 +33,7 @@ export const SettingsPage = () => {
                 </FieldContent>
                 <Input id="name" placeholder="acme's org" />
               </Field>
+              <Separator />
               <Field orientation="responsive">
                 <FieldContent>
                   <FieldLabel htmlFor="slug">Slug</FieldLabel>
@@ -41,6 +43,7 @@ export const SettingsPage = () => {
                 </FieldContent>
                 <Input id="slug" placeholder="acme-org" />
               </Field>
+              <Separator />
               <Field orientation="responsive">
                 <FieldContent>
                   <FieldLabel htmlFor="name">Photo</FieldLabel>
@@ -53,6 +56,7 @@ export const SettingsPage = () => {
                   <AvatarFallback>CN</AvatarFallback>
                 </Avatar>
               </Field>
+              <Separator />
               <Field orientation="responsive">
                 <FieldContent>
                   <FieldLabel htmlFor="color">Color</FieldLabel>
@@ -62,12 +66,7 @@ export const SettingsPage = () => {
                 </FieldContent>
                 <Input id="color" placeholder="#000000" />
               </Field>
-              <Field orientation="responsive">
-                <Button type="submit">Submit</Button>
-                <Button type="button" variant="outline">
-                  Cancel
-                </Button>
-              </Field>
+              <Separator />
             </FieldGroup>
           </FieldSet>
         </CardContent>
