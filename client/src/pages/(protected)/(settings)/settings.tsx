@@ -1,7 +1,40 @@
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { UpdateOrganizationForm } from "@/forms/(organizations)/update";
+
 export const SettingsPage = () => {
   return (
-    <div>
-      <h1>Settings</h1>
+    <div className="p-4 space-y-4">
+      <Card>
+        <CardHeader>
+          <CardTitle>Organization</CardTitle>
+          <CardDescription>
+            Can be changed by editing the organization name in the settings.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <UpdateOrganizationForm
+            organizationId={""}
+            defaultValues={{
+              name: "string",
+              slug: "string",
+              image: "string",
+              website: "string",
+              phone: "string",
+              address: "string",
+              timezone: "string",
+              locale: "string",
+              metadata: {},
+              settings: {},
+            }}
+          />
+        </CardContent>
+      </Card>
     </div>
   );
 };

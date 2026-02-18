@@ -11,7 +11,7 @@ import {
   ItemTitle,
 } from "@/components/ui/item";
 import { Skeleton } from "@/components/ui/skeleton";
-import { CreateOrganizationForm } from "@/forms/(orgs)/create";
+import { CreateOrganizationForm } from "@/forms/(organizations)/create";
 import type { entities } from "@/generated/client";
 import {
   useGetOrganizations,
