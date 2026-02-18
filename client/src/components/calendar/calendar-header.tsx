@@ -103,6 +103,12 @@ export function CalendarHeader({
   return (
     <div className="flex flex-col gap-3 border-b border-border px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:py-4">
       <div className="flex items-center gap-2 sm:gap-3">
+        <h2 className="ml-3 text-base font-semibold tracking-tight sm:ml-4 sm:text-lg">
+          <span className="hidden md:inline">{formatDate()}</span>
+          <span className="inline md:hidden">{formatDateMobile()}</span>
+        </h2>
+      </div>
+      <div className="flex items-center gap-2 sm:gap-3">
         <Button
           variant="outline"
           size="icon"
@@ -126,45 +132,40 @@ export function CalendarHeader({
         >
           <ChevronRight className="h-4 w-4" />
         </Button>
-        <h2 className="ml-3 text-base font-semibold tracking-tight sm:ml-4 sm:text-lg">
-          <span className="hidden md:inline">{formatDate()}</span>
-          <span className="inline md:hidden">{formatDateMobile()}</span>
-        </h2>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              variant="outline"
+              className="h-9 w-full sm:w-auto bg-transparent"
+            >
+              <CalendarIcon className="h-4 w-4" />
+              {getViewLabel(view)}
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-32">
+            <DropdownMenuItem onClick={() => onViewChange("day")}>
+              <Calendar1 className="h-4 w-4" />
+              Day
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => onViewChange("week")}>
+              <Columns3 className="h-4 w-4" />
+              Week
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => onViewChange("month")}>
+              <Grid3x3 className="h-4 w-4" />
+              Month
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => onViewChange("team")}>
+              <Users className="h-4 w-4" />
+              Team
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => onViewChange("list")}>
+              <ListCollapse className="h-4 w-4" />
+              List
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
-
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button
-            variant="outline"
-            className="h-9 w-full sm:w-auto bg-transparent"
-          >
-            <CalendarIcon className="h-4 w-4" />
-            {getViewLabel(view)}
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-32">
-          <DropdownMenuItem onClick={() => onViewChange("day")}>
-            <Calendar1 className="h-4 w-4" />
-            Day
-          </DropdownMenuItem>
-          <DropdownMenuItem onClick={() => onViewChange("week")}>
-            <Columns3 className="h-4 w-4" />
-            Week
-          </DropdownMenuItem>
-          <DropdownMenuItem onClick={() => onViewChange("month")}>
-            <Grid3x3 className="h-4 w-4" />
-            Month
-          </DropdownMenuItem>
-          <DropdownMenuItem onClick={() => onViewChange("team")}>
-            <Users className="h-4 w-4" />
-            Team
-          </DropdownMenuItem>
-          <DropdownMenuItem onClick={() => onViewChange("list")}>
-            <ListCollapse className="h-4 w-4" />
-            List
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
     </div>
   );
 }
