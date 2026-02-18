@@ -16,7 +16,7 @@ import {
   useGetOrganizations,
   useSwitchOrganization,
 } from "@/hooks/use-organizations";
-import { CircleAlert, Forward, Plus } from "lucide-react";
+import { CircleAlert, Cloud, Forward, Plus } from "lucide-react";
 import { Link } from "react-router";
 
 export const OrganizationsPage = () => {
@@ -32,7 +32,7 @@ export const OrganizationsPage = () => {
   const renderOrganizationItem = (organization: entities.Organization) => (
     <Item variant="outline" className="border-none">
       <ItemMedia variant="icon">
-        <CircleAlert className="w-4 h-4" />
+        <Cloud className="w-4 h-4" />
       </ItemMedia>
       <ItemContent>
         <ItemTitle>{organization.Name}</ItemTitle>
