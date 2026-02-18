@@ -108,30 +108,32 @@ export function CalendarHeader({
           <span className="inline md:hidden">{formatDateMobile()}</span>
         </h2>
       </div>
-      <div className="flex items-center gap-2 sm:gap-3">
-        <Button
-          variant="outline"
-          size="icon"
-          onClick={onPrevious}
-          className="h-9 w-9 bg-transparent"
-        >
-          <ChevronLeft className="h-4 w-4" />
-        </Button>
-        <Button
-          variant="outline"
-          onClick={onToday}
-          className="h-9 px-3 bg-transparent"
-        >
-          Today
-        </Button>
-        <Button
-          variant="outline"
-          size="icon"
-          onClick={onNext}
-          className="h-9 w-9 bg-transparent"
-        >
-          <ChevronRight className="h-4 w-4" />
-        </Button>
+      <div className="flex flex-col md:flex-row items-center gap-2 sm:gap-3">
+        <div className="flex items-center gap-2">
+          <Button
+            variant="outline"
+            size="icon"
+            onClick={onPrevious}
+            className="h-9 w-9 bg-transparent"
+          >
+            <ChevronLeft className="h-4 w-4" />
+          </Button>
+          <Button
+            variant="outline"
+            onClick={onToday}
+            className="h-9 px-3 bg-transparent"
+          >
+            Today
+          </Button>
+          <Button
+            variant="outline"
+            size="icon"
+            onClick={onNext}
+            className="h-9 w-9 bg-transparent"
+          >
+            <ChevronRight className="h-4 w-4" />
+          </Button>
+        </div>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button
