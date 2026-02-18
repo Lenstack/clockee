@@ -1,4 +1,3 @@
-import { InfiniteScrollContainer } from "@/components/infinite-scroll-container";
 import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
 import {
@@ -34,13 +33,16 @@ import { CircleAlert, MoreHorizontal, Search, Send } from "lucide-react";
 
 export const ContactsPage = () => {
   const {
-    contacts,
-    isLoading,
-    isError,
-    fetchNextPage,
-    hasNextPage,
-    isFetchingNextPage,
+    data: resContacts,
+    fetchNextPage: fetchNextPageContacts,
+    hasNextPage: hasNextPageContacts,
+    isFetchingNextPage: isFetchingNextPageContacts,
+    isLoading: isLoadingContacts,
+    isError: isErrorContacts,
   } = useInfiniteGetContacts(20);
+
+  const contacts =
+    resContacts?.pages.flatMap((resContact) => resContact.items) ?? [];
 
   const renderContactItem = (contact: entities.Customer) => (
     <Item variant="outline" className="bg-card">
@@ -158,20 +160,26 @@ export const ContactsPage = () => {
         </Card>
       </div>
 
-      <InfiniteScrollContainer
-        data={contacts}
-        skeletonCount={1}
-        isLoading={isLoading}
-        isError={isError}
-        hasNextPage={hasNextPage ?? false}
-        isFetchingNextPage={isFetchingNextPage}
-        fetchNextPage={fetchNextPage}
-        renderItem={renderContactItem}
-        renderSkeleton={renderSkeleton}
-        renderEmpty={renderEmpty}
-        renderError={renderError}
-        className="grid grid-cols-1 gap-2 md:grid-cols-4"
-      />
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-2">
+        {isLoadingContacts
+          ? renderSkeleton()
+          : isErrorContacts
+            ? renderError()
+            : contacts?.length === 0
+              ? renderEmpty()
+              : contacts.map((contact) => renderContactItem(contact))}
+        {hasNextPageContacts && (
+          <div className="flex justify-center pt-4">
+            <Button
+              onClick={() => fetchNextPageContacts()}
+              disabled={isFetchingNextPageContacts}
+              variant="outline"
+            >
+              {isFetchingNextPageContacts ? "Loading..." : "Load more"}
+            </Button>
+          </div>
+        )}
+      </div>
     </div>
   );
 };
