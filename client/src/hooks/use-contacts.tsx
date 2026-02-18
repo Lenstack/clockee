@@ -6,16 +6,19 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 
-export const useInfiniteGetContacts = (limit: number = 20) => {
+export const useInfiniteGetContacts = (
+  limit: number = 20,
+  search: string = "",
+) => {
   return useInfiniteQuery({
-    queryKey: ["contacts"],
+    queryKey: ["contacts", search],
     initialPageParam: 1,
     queryFn: async ({ pageParam = 1 }) => {
       const api = await createServerApi("private");
 
       const response = await api.scheduling.GetCustomers({
         page: pageParam,
-        limit,
+        limit, // agregar search
       });
 
       return {
