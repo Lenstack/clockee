@@ -14,7 +14,7 @@ import { Separator } from "@/components/ui/separator";
 
 export const SettingsPage = () => {
   return (
-    <div className="p-4 flex flex-col gap-4">
+    <div className="p-4 grid grid-cols-1 gap-2">
       <Card>
         <CardContent>
           <FieldSet>
