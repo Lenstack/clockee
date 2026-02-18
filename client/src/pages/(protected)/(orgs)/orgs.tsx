@@ -109,7 +109,21 @@ export const OrganizationsPage = () => {
   return (
     <div>
       <AppHeader />
-      <div className="pt-32 p-4">
+      <div className="pt-32 flex flex-col gap-4 p-4">
+        <div className="flex items-center justify-end">
+          <CustomSheet
+            title="Create an organization"
+            description="Create an organization to manage business operations and team collaboration."
+            trigger={
+              <Button variant="outline">
+                <Plus className="h-4 w-4" />
+                Create Organization
+              </Button>
+            }
+          >
+            <CreateOrganizationForm />
+          </CustomSheet>
+        </div>
         <div className="grid border *:p-6 sm:grid-cols-2 lg:grid-cols-4">
           {isLoadingOrganizations
             ? renderSkeleton()
