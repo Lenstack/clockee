@@ -109,7 +109,7 @@ export const OrganizationsPage = () => {
   return (
     <div>
       <AppHeader />
-      <div className="pt-32 flex flex-col gap-4 p-4">
+      <div className="pt-24 flex flex-col gap-4 p-4">
         <div className="flex items-center justify-end">
           <CustomSheet
             title="Create an organization"
