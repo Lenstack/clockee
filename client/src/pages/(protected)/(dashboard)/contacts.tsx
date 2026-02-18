@@ -127,6 +127,7 @@ export const ContactsPage = () => {
         <InputGroup>
           <InputGroupInput
             placeholder="Search contact..."
+            value={search}
             onChange={(e) => handleSearchChange(e.target.value)}
           />
           <InputGroupAddon>
