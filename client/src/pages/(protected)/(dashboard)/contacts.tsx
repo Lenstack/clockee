@@ -168,18 +168,18 @@ export const ContactsPage = () => {
             : contacts?.length === 0
               ? renderEmpty()
               : contacts.map((contact) => renderContactItem(contact))}
-        {hasNextPageContacts && (
-          <div className="flex justify-center pt-4">
-            <Button
-              onClick={() => fetchNextPageContacts()}
-              disabled={isFetchingNextPageContacts}
-              variant="outline"
-            >
-              {isFetchingNextPageContacts ? "Loading..." : "Load more"}
-            </Button>
-          </div>
-        )}
       </div>
+      {hasNextPageContacts && (
+        <div className="flex justify-center items-center">
+          <Button
+            onClick={() => fetchNextPageContacts()}
+            disabled={isFetchingNextPageContacts}
+            variant="outline"
+          >
+            {isFetchingNextPageContacts ? "Loading..." : "Load more"}
+          </Button>
+        </div>
+      )}
     </div>
   );
 };
