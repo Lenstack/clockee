@@ -12,7 +12,7 @@ export const SettingsPage = () => {
     <div className="p-4 grid grid-cols-1 md:grid-cols-2 gap-4">
       <Card>
         <CardHeader>
-          <CardTitle>Organization</CardTitle>
+          <CardTitle>Organization Information</CardTitle>
           <CardDescription>
             Can be changed by editing the organization name in the settings.
           </CardDescription>
