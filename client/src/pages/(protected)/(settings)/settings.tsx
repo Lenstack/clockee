@@ -9,7 +9,7 @@ import { UpdateOrganizationForm } from "@/forms/(organizations)/update";
 
 export const SettingsPage = () => {
   return (
-    <div className="p-4 space-y-4">
+    <div className="p-4 grid grid-cols-1 md:grid-cols-2 gap-4">
       <Card>
         <CardHeader>
           <CardTitle>Organization</CardTitle>
