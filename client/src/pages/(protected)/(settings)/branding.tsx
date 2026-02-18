@@ -25,22 +25,75 @@ export const BrandingPage = () => {
               <Separator />
               <Field orientation="responsive">
                 <FieldContent>
-                  <FieldLabel htmlFor="name">Name</FieldLabel>
-                  <FieldDescription>
-                    Provide your organization's name.
-                  </FieldDescription>
+                  <FieldLabel htmlFor="name">Logo</FieldLabel>
+                  <FieldDescription>Upload your logo.</FieldDescription>
                 </FieldContent>
-                <Input id="name" placeholder="acme's org" />
               </Field>
-              <Separator />
               <Field orientation="responsive">
                 <FieldContent>
-                  <FieldLabel htmlFor="slug">Slug</FieldLabel>
+                  <FieldLabel htmlFor="name">Name</FieldLabel>
                   <FieldDescription>
-                    Provide your organization's slug.
+                    Provide your business name.
                   </FieldDescription>
                 </FieldContent>
                 <Input id="slug" placeholder="acme-org" />
+              </Field>
+              <Field orientation="responsive">
+                <FieldContent>
+                  <FieldLabel htmlFor="description">Description</FieldLabel>
+                  <FieldDescription>
+                    Provide your business description.
+                  </FieldDescription>
+                </FieldContent>
+                <Input id="slug" placeholder="acme-org" />
+              </Field>
+            </FieldGroup>
+          </FieldSet>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardContent>
+          <FieldSet>
+            <FieldLegend>Appearance</FieldLegend>
+            <FieldDescription>
+              Manage your organization's appearance settings.
+            </FieldDescription>
+            <FieldGroup>
+              <Separator />
+              <Field orientation="responsive">
+                <FieldContent>
+                  <FieldLabel htmlFor="appearance">Brand Colors</FieldLabel>
+                  <FieldDescription>
+                    Provide your business brand colors.
+                  </FieldDescription>
+                </FieldContent>
+              </Field>
+              <Field orientation="responsive">
+                <FieldContent>
+                  <FieldLabel htmlFor="appearance">Shape Of Button</FieldLabel>
+                  <FieldDescription>
+                    Provide your business button shape.
+                  </FieldDescription>
+                </FieldContent>
+              </Field>
+              <Field orientation="responsive">
+                <FieldContent>
+                  <FieldLabel htmlFor="appearance">Gallery</FieldLabel>
+                  <FieldDescription>
+                    Provide your business gallery.
+                  </FieldDescription>
+                </FieldContent>
+              </Field>
+              <Field orientation="responsive">
+                <FieldContent>
+                  <FieldLabel htmlFor="appearance">
+                    Contact Information
+                  </FieldLabel>
+                  <FieldDescription>
+                    Provide your business contact information.
+                  </FieldDescription>
+                </FieldContent>
               </Field>
             </FieldGroup>
           </FieldSet>
