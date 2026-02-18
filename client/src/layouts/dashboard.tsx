@@ -1,21 +1,21 @@
 import { AppHeader } from "@/components/app-header";
 import { AppSidebar } from "@/components/app-sidebar";
 import {
-  Building,
-  ChartPie,
+  Blocks,
+  Bot,
   Calendar,
+  ChartPie,
+  ChevronLeft,
   Clock,
-  MessageSquare,
+  Cog,
   HandCoins,
   HandPlatter,
-  Blocks,
-  Users,
-  Bot,
-  Star,
-  Shirt,
   List,
-  Cog,
   MapIcon,
+  MessageSquare,
+  Shirt,
+  Star,
+  Users,
 } from "lucide-react";
 import { Outlet, useParams } from "react-router";
 
@@ -24,9 +24,9 @@ export const DashboardLayout = () => {
 
   const sidebarItems = [
     {
-      label: "Organizations",
+      label: "Go Back",
       href: `/orgs`,
-      icon: <Building className="w-5 h-5" />,
+      icon: <ChevronLeft className="w-5 h-5" />,
     },
     {
       label: "Dashboard",
