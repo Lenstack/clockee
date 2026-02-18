@@ -1,4 +1,5 @@
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import {
   Field,
@@ -73,53 +74,31 @@ export const SettingsPage = () => {
       <Card>
         <CardContent>
           <FieldSet>
-            <FieldLegend>Organization Information</FieldLegend>
+            <FieldLegend>Data Privacy</FieldLegend>
             <FieldDescription>
-              Fill in your organization information.
+              All data associated with your organization.
+            </FieldDescription>
+          </FieldSet>
+        </CardContent>
+      </Card>
+      <Card>
+        <CardContent>
+          <FieldSet>
+            <FieldLegend>Danger Zone</FieldLegend>
+            <FieldDescription>
+              Be careful when deleting your organization. This action cannot be
+              undone.
             </FieldDescription>
             <FieldGroup>
               <Separator />
               <Field orientation="responsive">
                 <FieldContent>
-                  <FieldLabel htmlFor="name">Name</FieldLabel>
+                  <FieldLabel htmlFor="name">Delete Organization</FieldLabel>
                   <FieldDescription>
-                    Provide your organization's name.
+                    Are you sure you want to delete your organization?
                   </FieldDescription>
                 </FieldContent>
-                <Input id="name" placeholder="acme's org" />
-              </Field>
-              <Separator />
-              <Field orientation="responsive">
-                <FieldContent>
-                  <FieldLabel htmlFor="slug">Slug</FieldLabel>
-                  <FieldDescription>
-                    Provide your organization's slug.
-                  </FieldDescription>
-                </FieldContent>
-                <Input id="slug" placeholder="acme-org" />
-              </Field>
-              <Separator />
-              <Field orientation="responsive">
-                <FieldContent>
-                  <FieldLabel htmlFor="name">Photo</FieldLabel>
-                  <FieldDescription>
-                    Provide your organization's photo.
-                  </FieldDescription>
-                </FieldContent>
-                <Avatar>
-                  <AvatarImage src="https://github.com/shadcn.png" />
-                  <AvatarFallback>CN</AvatarFallback>
-                </Avatar>
-              </Field>
-              <Separator />
-              <Field orientation="responsive">
-                <FieldContent>
-                  <FieldLabel htmlFor="color">Color</FieldLabel>
-                  <FieldDescription>
-                    Provide your organization's color.
-                  </FieldDescription>
-                </FieldContent>
-                <Input id="color" placeholder="#000000" />
+                <Button variant="destructive">Delete</Button>
               </Field>
             </FieldGroup>
           </FieldSet>
