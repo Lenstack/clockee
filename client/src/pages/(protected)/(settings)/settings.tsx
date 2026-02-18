@@ -34,7 +34,6 @@ export const SettingsPage = () => {
                 </FieldContent>
                 <Input id="name" placeholder="acme's org" />
               </Field>
-              <Separator />
               <Field orientation="responsive">
                 <FieldContent>
                   <FieldLabel htmlFor="slug">Slug</FieldLabel>
@@ -44,7 +43,6 @@ export const SettingsPage = () => {
                 </FieldContent>
                 <Input id="slug" placeholder="acme-org" />
               </Field>
-              <Separator />
               <Field orientation="responsive">
                 <FieldContent>
                   <FieldLabel htmlFor="name">Photo</FieldLabel>
@@ -57,7 +55,6 @@ export const SettingsPage = () => {
                   <AvatarFallback>CN</AvatarFallback>
                 </Avatar>
               </Field>
-              <Separator />
               <Field orientation="responsive">
                 <FieldContent>
                   <FieldLabel htmlFor="color">Color</FieldLabel>
