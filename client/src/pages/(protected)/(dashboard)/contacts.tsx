@@ -30,8 +30,14 @@ import { ContactDropdown } from "@/containers/contacts/contact-dropdown";
 import type { entities } from "@/generated/client";
 import { useInfiniteGetContacts } from "@/hooks/use-contacts";
 import { CircleAlert, MoreHorizontal, Search, Send } from "lucide-react";
+import { useSearchParams } from "react-router";
 
 export const ContactsPage = () => {
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  const limit = Number(searchParams.get("limit") ?? 20);
+  const search = searchParams.get("search") ?? "";
+
   const {
     data: resContacts,
     fetchNextPage: fetchNextPageContacts,
@@ -39,10 +45,17 @@ export const ContactsPage = () => {
     isFetchingNextPage: isFetchingNextPageContacts,
     isLoading: isLoadingContacts,
     isError: isErrorContacts,
-  } = useInfiniteGetContacts(20);
+  } = useInfiniteGetContacts(limit, search);
 
   const contacts =
     resContacts?.pages.flatMap((resContact) => resContact.items) ?? [];
+
+  const handleSearchChange = (value: string) => {
+    setSearchParams({
+      search: value,
+      limit: String(limit),
+    });
+  };
 
   const renderContactItem = (contact: entities.Customer) => (
     <Item variant="outline" className="bg-card">
@@ -112,7 +125,10 @@ export const ContactsPage = () => {
     <div className="p-4 space-y-4">
       <div className="flex justify-between items-center gap-4">
         <InputGroup>
-          <InputGroupInput placeholder="Search contact..." />
+          <InputGroupInput
+            placeholder="Search contact..."
+            onChange={(e) => handleSearchChange(e.target.value)}
+          />
           <InputGroupAddon>
             <Search />
           </InputGroupAddon>
