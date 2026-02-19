@@ -1,13 +1,14 @@
-import { type ReactNode, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { ToggleLeft, ToggleRight } from "lucide-react";
-
 import {
   Tooltip,
   TooltipContent,
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { $sidebar } from "@/stores/(sidebar)/sidebar.store";
+import { useStore } from "@nanostores/react";
+import { ToggleLeft, ToggleRight } from "lucide-react";
+import { type ReactNode } from "react";
 import { Link, useLocation } from "react-router";
 
 interface AppSidebarProps {
@@ -15,7 +16,7 @@ interface AppSidebarProps {
 }
 
 export function AppSidebar({ sidebarItems }: AppSidebarProps) {
-  const [open, setOpen] = useState(false);
+  const isSidebarOpen = useStore($sidebar);
   let location = useLocation();
 
   const isLinkActive = (href: string) => {
@@ -27,17 +28,17 @@ export function AppSidebar({ sidebarItems }: AppSidebarProps) {
     <aside
       className={`
         fixed pt-16 top-0 left-0 z-40 h-screen bg-background/80 backdrop-blur-lg border-r border-border transition-all duration-300
-        ${open ? "w-64" : "w-16"}
+        ${isSidebarOpen ? "w-64" : "w-16"}
       `}
     >
       <Button
-        onClick={() => setOpen(!open)}
+        onClick={() => $sidebar.set(!isSidebarOpen)}
         className="absolute -right-3 top-20 z-50 hidden h-6 w-6 rounded-full border shadow-sm md:flex items-center justify-center"
         size="icon"
         variant="secondary"
-        title={open ? "Collapse Sidebar" : "Expand Sidebar"}
+        title={isSidebarOpen ? "Collapse Sidebar" : "Expand Sidebar"}
       >
-        {open ? <ToggleRight size={14} /> : <ToggleLeft size={14} />}
+        {isSidebarOpen ? <ToggleRight size={14} /> : <ToggleLeft size={14} />}
       </Button>
 
       {/* Wrap in Provider to ensure tooltips work if not wrapped globally */}
@@ -54,7 +55,7 @@ export function AppSidebar({ sidebarItems }: AppSidebarProps) {
                     className={`
                       flex items-center rounded-lg px-3 py-2 transition-all duration-300
                       ${isActive ? "bg-secondary text-primary" : "hover:bg-secondary"}
-                      ${open ? "gap-3 justify-start" : "gap-0 justify-center"}
+                      ${isSidebarOpen ? "gap-3 justify-start" : "gap-0 justify-center"}
                     `}
                   >
                     {item.icon ? (
@@ -68,7 +69,7 @@ export function AppSidebar({ sidebarItems }: AppSidebarProps) {
                     <span
                       className={`
                         overflow-hidden whitespace-nowrap transition-all duration-300
-                        ${open ? "w-full opacity-100 ml-0" : "w-0 opacity-0 ml-0"}
+                        ${isSidebarOpen ? "w-full opacity-100 ml-0" : "w-0 opacity-0 ml-0"}
                       `}
                     >
                       {item.label}
@@ -77,7 +78,7 @@ export function AppSidebar({ sidebarItems }: AppSidebarProps) {
                 </TooltipTrigger>
 
                 {/* Only render tooltip content if the sidebar is closed */}
-                {!open && (
+                {!isSidebarOpen && (
                   <TooltipContent side="right">
                     <p>{item.label}</p>
                   </TooltipContent>
