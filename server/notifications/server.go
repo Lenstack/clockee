@@ -199,10 +199,12 @@ func GetNotifications(ctx context.Context, req *dto.GetNotificationsRequest) (*d
 
 	var notifications []*entities.Notification
 	rows, err := databaseManager.Query(ctx, `
-        SELECT * FROM notifications
-        WHERE organization_id = $1 AND deleted_at IS NULL
-        ORDER BY created_at DESC
-        LIMIT $2 OFFSET $3
+		SELECT id, user_id, organization_id, type, category, title, message,
+           data, priority, read_at, sent_at, created_at, updated_at, deleted_at
+	    FROM notifications
+	    WHERE organization_id = $1 AND deleted_at IS NULL
+	    ORDER BY created_at DESC
+	    LIMIT $2 OFFSET $3
     `, orgID, pageReq.Limit, pageReq.Offset())
 	if err != nil {
 		return nil, err
@@ -215,7 +217,7 @@ func GetNotifications(ctx context.Context, req *dto.GetNotificationsRequest) (*d
 		err := rows.Scan(
 			&n.Id, &n.UserId, &n.OrganizationId, &n.Type, &n.Category, &n.Title,
 			&n.Message, &n.Data, &n.Priority, &n.ReadAt, &n.SentAt,
-			&n.CreatedAt, &n.UpdatedAt,
+			&n.CreatedAt, &n.UpdatedAt, &n.DeletedAt,
 		)
 		if err != nil {
 			return nil, err
