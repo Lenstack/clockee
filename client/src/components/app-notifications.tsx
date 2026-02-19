@@ -37,7 +37,7 @@ export const AppNotifications = () => {
     ) ?? [];
 
   const renderNotificationItem = (notification: entities.Notification) => (
-    <Item variant="outline" className="border-none">
+    <Item variant="outline">
       <ItemMedia variant="icon">
         <Bell className="w-4 h-4" />
       </ItemMedia>
@@ -112,18 +112,19 @@ export const AppNotifications = () => {
         </SheetClose>
       }
     >
-      {isLoadingNotifications
-        ? renderSkeleton()
-        : isErrorNotifications
-          ? renderError()
-          : notifications.length === 0
-            ? renderEmpty()
-            : notifications?.map((notification) =>
-                renderNotificationItem(notification),
-              )}
-
-      {hasNextPageNotifications && (
-        <div className="flex justify-center items-center">
+      <div className="flex flex-col gap-2">
+        {isLoadingNotifications
+          ? renderSkeleton()
+          : isErrorNotifications
+            ? renderError()
+            : notifications.length === 0
+              ? renderEmpty()
+              : notifications?.map((notification) =>
+                  renderNotificationItem(notification),
+                )}
+      </div>
+      <div className="flex justify-center items-center pt-4">
+        {hasNextPageNotifications && (
           <Button
             onClick={() => fetchNextPageNotifications()}
             disabled={isFetchingNextPageNotifications}
@@ -135,8 +136,8 @@ export const AppNotifications = () => {
               className={`w-4 h-4 transition-transform duration-500 ${isFetchingNextPageNotifications ? "animate-spin" : ""}`}
             />
           </Button>
-        </div>
-      )}
+        )}
+      </div>
     </CustomSheet>
   );
 };
