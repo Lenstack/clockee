@@ -1,3 +1,5 @@
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import {
   Field,
@@ -10,7 +12,6 @@ import {
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
-import { Textarea } from "@/components/ui/textarea";
 
 export const BrandingPage = () => {
   return (
@@ -27,8 +28,20 @@ export const BrandingPage = () => {
               <Field>
                 <FieldContent>
                   <FieldLabel htmlFor="name">Logo</FieldLabel>
-                  <FieldDescription>Upload your logo.</FieldDescription>
+                  <FieldDescription>
+                    Provide your business logo.
+                  </FieldDescription>
                 </FieldContent>
+                <div className="flex items-center justify-between gap-2">
+                  <Avatar size="lg">
+                    <AvatarImage
+                      src="https://github.com/shadcn.png"
+                      alt="@shadcn"
+                    />
+                    <AvatarFallback>CN</AvatarFallback>
+                  </Avatar>
+                  <Button>Save</Button>
+                </div>
               </Field>
               <Field>
                 <FieldContent>
@@ -37,7 +50,10 @@ export const BrandingPage = () => {
                     Provide your business name.
                   </FieldDescription>
                 </FieldContent>
-                <Input id="slug" placeholder="acme" />
+                <div className="flex items-center justify-between gap-2">
+                  <Input id="name" placeholder="acme" />
+                  <Button>Save</Button>
+                </div>
               </Field>
               <Field>
                 <FieldContent>
@@ -46,7 +62,10 @@ export const BrandingPage = () => {
                     Provide your business description.
                   </FieldDescription>
                 </FieldContent>
-                <Textarea id="slug" placeholder="acme is awesome" />
+                <div className="flex items-center justify-between gap-2">
+                  <Input id="description" placeholder="acme is awesome" />
+                  <Button>Save</Button>
+                </div>
               </Field>
             </FieldGroup>
           </FieldSet>
