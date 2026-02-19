@@ -198,14 +198,12 @@ export const ContactsPage = () => {
             onClick={() => fetchNextPageContacts()}
             disabled={isFetchingNextPageContacts}
             variant="outline"
-            className="flex items-center gap-2 transition-all duration-200"
+            size="icon-lg"
+            className="rounded-full"
           >
             <RefreshCcw
               className={`w-4 h-4 transition-transform duration-500 ${isFetchingNextPageContacts ? "animate-spin" : ""}`}
             />
-            <span className="transition-opacity duration-200">
-              {isFetchingNextPageContacts ? "Loading..." : "Load more"}
-            </span>
           </Button>
         </div>
       )}
