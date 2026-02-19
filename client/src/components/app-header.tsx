@@ -10,9 +10,11 @@ import { ModeToggle } from "@/components/mode-toggle";
 export const AppHeader = ({
   navItems = [],
   user,
+  notifications,
 }: {
   navItems?: { href: string; label: string }[];
   user?: { name: string; email: string; image: string };
+  notifications?: boolean;
 }) => {
   const [menuState, setMenuState] = useState(false);
 
@@ -92,7 +94,7 @@ export const AppHeader = ({
 
               {/* User Dropdown */}
               <div className="flex w-full justify-end gap-4 md:w-fit">
-                <AppNotifications />
+                {notifications && <AppNotifications />}
                 <ModeToggle />
                 <AppDropdown user={user} dropdownItems={userDropdownItems} />
               </div>
