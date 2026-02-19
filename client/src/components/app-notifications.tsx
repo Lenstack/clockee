@@ -17,10 +17,9 @@ import {
   ItemTitle,
 } from "@/components/ui/item";
 import { SheetClose } from "@/components/ui/sheet";
-import { Skeleton } from "@/components/ui/skeleton";
 import type { entities } from "@/generated/client";
 import { useInfiniteGetNotifications } from "@/hooks/use-notifications";
-import { Bell, CircleAlert, RefreshCcw } from "lucide-react";
+import { Bell, Loader2, RefreshCcw } from "lucide-react";
 
 export const AppNotifications = () => {
   const {
@@ -55,15 +54,17 @@ export const AppNotifications = () => {
   );
 
   const renderSkeleton = () => (
-    <Item variant="outline" className="border-none">
-      <ItemMedia>
-        <Skeleton className="size-8" />
-      </ItemMedia>
-      <ItemContent className="grid gap-2">
-        <Skeleton className="h-4 w-48" />
-        <Skeleton className="h-4 w-32" />
-      </ItemContent>
-    </Item>
+    <Empty>
+      <EmptyHeader>
+        <EmptyMedia variant="icon">
+          <Loader2 className="w-4 h-4 animate-spin" />
+        </EmptyMedia>
+        <EmptyTitle>Loading notifications</EmptyTitle>
+        <EmptyDescription>
+          Please wait while we fetch your notifications.
+        </EmptyDescription>
+      </EmptyHeader>
+    </Empty>
   );
 
   const renderEmpty = () => (
@@ -81,15 +82,15 @@ export const AppNotifications = () => {
   );
 
   const renderError = () => (
-    <Item variant="outline" className="border-none">
-      <ItemMedia variant="icon">
-        <CircleAlert className="w-4 h-4" />
-      </ItemMedia>
-      <ItemContent>
-        <ItemTitle>Error loading items</ItemTitle>
-        <ItemDescription>Please try again later.</ItemDescription>
-      </ItemContent>
-    </Item>
+    <Empty>
+      <EmptyHeader>
+        <EmptyMedia variant="icon">
+          <Bell className="w-4 h-4" />
+        </EmptyMedia>
+        <EmptyTitle>Error loading notifications</EmptyTitle>
+        <EmptyDescription>Please try again later.</EmptyDescription>
+      </EmptyHeader>
+    </Empty>
   );
 
   return (
