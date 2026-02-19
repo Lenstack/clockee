@@ -16,7 +16,7 @@ import { Separator } from "@/components/ui/separator";
 export const BrandingPage = () => {
   return (
     <div className="p-4 grid grid-cols-1 gap-2">
-      <Card>
+      <Card className="shadow-none">
         <CardContent>
           <FieldSet>
             <FieldLegend>Branding Page</FieldLegend>
@@ -72,7 +72,7 @@ export const BrandingPage = () => {
         </CardContent>
       </Card>
 
-      <Card>
+      <Card className="shadow-none">
         <CardContent>
           <FieldSet>
             <FieldLegend>Appearance</FieldLegend>

@@ -16,7 +16,7 @@ import { Separator } from "@/components/ui/separator";
 export const SettingsPage = () => {
   return (
     <div className="p-4 grid grid-cols-1 gap-2">
-      <Card>
+      <Card className="shadow-none">
         <CardContent>
           <FieldSet>
             <FieldLegend>Organization Information</FieldLegend>
@@ -83,7 +83,7 @@ export const SettingsPage = () => {
           </FieldSet>
         </CardContent>
       </Card>
-      <Card>
+      <Card className="shadow-none">
         <CardContent>
           <FieldSet>
             <FieldLegend>Danger Zone</FieldLegend>
