@@ -1,14 +1,14 @@
 import { AppHeader } from "@/components/app-header";
 import { AppSidebar } from "@/components/app-sidebar";
-import { Bell, Building, Shield, UserPen, Wrench } from "lucide-react";
+import { Bell, ChevronLeft, Shield, UserPen, Wrench } from "lucide-react";
 import { Outlet } from "react-router";
 
 export const AccountLayout = () => {
   const sidebarItems = [
     {
-      label: "Organizations",
+      label: "Go Back",
       href: `/orgs`,
-      icon: <Building className="w-5 h-5" />,
+      icon: <ChevronLeft className="w-5 h-5" />,
     },
     {
       label: "General",
