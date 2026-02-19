@@ -32,7 +32,10 @@ export const SettingsPage = () => {
                     Provide your organization's name.
                   </FieldDescription>
                 </FieldContent>
-                <Input id="name" placeholder="acme's org" />
+                <div className="flex items-center justify-between gap-2">
+                  <Input id="name" placeholder="acme's org" />
+                  <Button>Save</Button>
+                </div>
               </Field>
               <Field>
                 <FieldContent>
@@ -41,7 +44,10 @@ export const SettingsPage = () => {
                     Provide your organization's slug.
                   </FieldDescription>
                 </FieldContent>
-                <Input id="slug" placeholder="acme-org" />
+                <div className="flex items-center justify-between gap-2">
+                  <Input id="slug" placeholder="acme-org" />
+                  <Button>Save</Button>
+                </div>
               </Field>
               <Field>
                 <FieldContent>
@@ -50,11 +56,12 @@ export const SettingsPage = () => {
                     Provide your organization's photo.
                   </FieldDescription>
                 </FieldContent>
-                <div>
+                <div className="flex items-center justify-between gap-2">
                   <Avatar size="lg">
                     <AvatarImage src="https://github.com/shadcn.png" />
                     <AvatarFallback>CN</AvatarFallback>
                   </Avatar>
+                  <Button>Save</Button>
                 </div>
               </Field>
               <Field>
@@ -64,7 +71,10 @@ export const SettingsPage = () => {
                     Provide your organization's color.
                   </FieldDescription>
                 </FieldContent>
-                <Input id="color" placeholder="#000000" />
+                <div className="flex items-center justify-between gap-2">
+                  <Input id="name" placeholder="#000000" />
+                  <Button>Save</Button>
+                </div>
               </Field>
             </FieldGroup>
           </FieldSet>
