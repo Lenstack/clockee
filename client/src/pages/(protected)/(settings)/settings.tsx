@@ -1,3 +1,4 @@
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import {
@@ -24,7 +25,7 @@ export const SettingsPage = () => {
             </FieldDescription>
             <FieldGroup>
               <Separator />
-              <Field>
+              <Field orientation="responsive">
                 <FieldContent>
                   <FieldLabel htmlFor="name">Name</FieldLabel>
                   <FieldDescription>
@@ -36,7 +37,7 @@ export const SettingsPage = () => {
                   <Button>Save</Button>
                 </div>
               </Field>
-              <Field>
+              <Field orientation="responsive">
                 <FieldContent>
                   <FieldLabel htmlFor="slug">Slug</FieldLabel>
                   <FieldDescription>
@@ -48,7 +49,7 @@ export const SettingsPage = () => {
                   <Button>Save</Button>
                 </div>
               </Field>
-              <Field>
+              <Field orientation="responsive">
                 <FieldContent>
                   <FieldLabel htmlFor="name">Photo</FieldLabel>
                   <FieldDescription>
@@ -56,11 +57,17 @@ export const SettingsPage = () => {
                   </FieldDescription>
                 </FieldContent>
                 <div className="flex items-center justify-between gap-2">
-                  <Input id="picture" type="file" />
+                  <Avatar size="lg">
+                    <AvatarImage
+                      src="https://github.com/shadcn.png"
+                      alt="@shadcn"
+                    />
+                    <AvatarFallback>CN</AvatarFallback>
+                  </Avatar>
                   <Button>Save</Button>
                 </div>
               </Field>
-              <Field>
+              <Field orientation="responsive">
                 <FieldContent>
                   <FieldLabel htmlFor="color">Color</FieldLabel>
                   <FieldDescription>
