@@ -2,7 +2,6 @@ package notifications
 
 import (
 	"context"
-	"database/sql"
 	"encoding/json"
 	"errors"
 	"net/http"
@@ -176,106 +175,35 @@ func CreateNotification(ctx context.Context, req *dto.CreateNotificationRequest)
 
 //encore:api auth method=GET path=/notifications
 func GetNotifications(ctx context.Context, req *dto.GetNotificationsRequest) (*dto.GetNotificationsResponse, error) {
-	userIDStr, _ := auth.UserID()
-	if userIDStr == "" {
+	userID, _ := auth.UserID()
+	if userID == "" {
 		return nil, errors.New("unauthorized")
 	}
-	userID := auth.UID(userIDStr)
 
-	// Normalize pagination
-	req.PageRequest.Normalize()
-	limit := req.PageRequest.Limit
-	offset := req.PageRequest.Offset()
+	pageReq := shared.PageRequest{Page: req.Page, Limit: req.Limit}
+	pageReq.Normalize()
 
-	// Check cache
-	cached, err := UserNotificationsCache.Get(ctx, userID)
-	if err == nil {
-		allNotifications := cached.Notifications
-		total := len(allNotifications)
-		start := offset
-		end := offset + limit
-		if start > total {
-			start = total
-		}
-		if end > total {
-			end = total
-		}
-		sliced := allNotifications[start:end]
-		return &dto.GetNotificationsResponse{
-			Code:          200,
-			Message:       "notifications retrieved successfully",
-			Notifications: sliced,
-			PageResponse:  req.BuildResponse(total),
-		}, nil
-	} else if !errors.Is(err, cache.Miss) {
-		rlog.Warn("cache get error", "err", err)
-	}
-
-	// Cache miss or error: fetch all from DB
-	rows, err := databaseManager.Query(ctx, `
-		SELECT id, user_id, organization_id, title, message, type, category, data, priority, read_at, sent_at, created_at, updated_at
-		FROM notifications
-		WHERE user_id = $1 AND deleted_at IS NULL
-		ORDER BY created_at DESC`,
-		userIDStr)
+	orgID, err := getActiveOrganization(ctx, string(userID))
 	if err != nil {
-		return nil, errors.New("failed to get notifications: " + err.Error())
-	}
-	defer rows.Close()
-
-	var notifications []*entities.Notification
-	for rows.Next() {
-		var n entities.Notification
-		var readAt sql.NullTime
-		var sentAt sql.NullTime
-		var orgId sql.NullString
-
-		err := rows.Scan(&n.Id, &n.UserId, &orgId, &n.Title, &n.Message, &n.Type, &n.Category, &n.Data, &n.Priority, &readAt, &sentAt, &n.CreatedAt, &n.UpdatedAt)
-		if err != nil {
-			return nil, errors.New("failed to scan notification: " + err.Error())
-		}
-
-		if readAt.Valid {
-			n.ReadAt = &readAt.Time
-		}
-
-		if sentAt.Valid {
-			n.SentAt = &sentAt.Time
-		}
-
-		if orgId.Valid {
-			n.OrganizationId = orgId.String
-		}
-
-		notifications = append(notifications, &n)
+		return nil, err
 	}
 
-	if err := rows.Err(); err != nil {
-		return nil, errors.New("failed to iterate over notifications: " + err.Error())
+	var total int
+	err = databaseManager.QueryRow(ctx, `
+        SELECT COUNT(*) FROM notifications
+        WHERE organization_id = $1 AND deleted_at IS NULL
+    `, orgID).Scan(&total)
+	if err != nil {
+		return nil, err
 	}
 
-	// Set cache
-	if err := UserNotificationsCache.Set(ctx, userID, CachedUserNotifications{Notifications: notifications}); err != nil {
-		rlog.Warn("failed to set cache", "err", err)
-	}
-
-	// Apply pagination
-	total := len(notifications)
-	start := offset
-	end := offset + limit
-	if start > total {
-		start = total
-	}
-	if end > total {
-		end = total
-	}
-	sliced := notifications[start:end]
+	pagination := pageReq.BuildResponse(total)
 
 	return &dto.GetNotificationsResponse{
 		Code:          200,
 		Message:       "notifications retrieved successfully",
-		Notifications: sliced,
-		PageResponse:  req.BuildResponse(total),
+		Notifications: []*entities.Notification{},
+		Pagination:    pagination,
 	}, nil
 }
 
@@ -441,4 +369,23 @@ func SendNotification(ctx context.Context, event *entities.IncomingNotificationE
 	rlog.Info("Notification event processed successfully", "event_id", event.Id)
 
 	return nil
+}
+
+func getActiveOrganization(ctx context.Context, userID string) (string, error) {
+	var orgID string
+	err := databaseManager.QueryRow(ctx, `
+        SELECT active_organization_id
+        FROM sessions
+        WHERE user_id = $1
+          AND deleted_at IS NULL
+          AND refresh_token_expires_at > NOW()
+        ORDER BY created_at DESC
+        LIMIT 1
+    `, userID).Scan(&orgID)
+
+	if err != nil || orgID == "" {
+		return "", errors.New("no active organization found")
+	}
+
+	return orgID, nil
 }

@@ -611,10 +611,8 @@ export namespace notifications {
         public async GetNotifications(params: dto.GetNotificationsRequest): Promise<dto.GetNotificationsResponse> {
             // Convert our params into the objects we need for the request
             const query = makeRecord<string, string | string[]>({
-                category:      params.category,
-                priority:      String(params.priority),
-                type:          params.type,
-                "unread_only": String(params["unread_only"]),
+                limit: String(params.limit),
+                page:  String(params.page),
             })
 
             // Now make the actual call to the API
@@ -2641,16 +2639,15 @@ export namespace dto {
     }
 
     export interface GetNotificationsRequest {
-        type: string
-        category: string
-        priority: number
-        "unread_only": boolean
+        page: number
+        limit: number
     }
 
     export interface GetNotificationsResponse {
         code: number
         message: string
         notifications: entities.Notification[]
+        pagination: shared.PageResponse
     }
 
     export interface GetOrganizationResponse {
