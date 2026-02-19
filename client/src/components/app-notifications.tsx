@@ -40,7 +40,7 @@ export const AppNotifications = () => {
     <Item variant="outline" className="border-none">
       <ItemMedia variant="icon">
         {notifications && notifications.length > 0 ? (
-          <BellDot className="w-4 h-4" />
+          <BellDot className="w-4 h-4 animate-pulse" />
         ) : (
           <Bell className="w-4 h-4" />
         )}
