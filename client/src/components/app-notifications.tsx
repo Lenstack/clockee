@@ -129,7 +129,7 @@ export const AppNotifications = () => {
             onClick={() => fetchNextPageNotifications()}
             disabled={isFetchingNextPageNotifications}
             variant="outline"
-            size="icon"
+            size="icon-lg"
             className="rounded-full"
           >
             <RefreshCcw
