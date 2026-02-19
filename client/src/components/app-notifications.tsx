@@ -2,6 +2,13 @@ import { CustomSheet } from "@/components/custom-sheet";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
+import {
   Item,
   ItemActions,
   ItemContent,
@@ -60,17 +67,17 @@ export const AppNotifications = () => {
   );
 
   const renderEmpty = () => (
-    <Item variant="outline" className="border-none">
-      <ItemMedia variant="icon">
-        <CircleAlert className="w-4 h-4" />
-      </ItemMedia>
-      <ItemContent>
-        <ItemTitle>No notifications yet</ItemTitle>
-        <ItemDescription>
-          You haven't received any notifications yet.
-        </ItemDescription>
-      </ItemContent>
-    </Item>
+    <Empty>
+      <EmptyHeader>
+        <EmptyMedia variant="icon">
+          <Bell className="w-4 h-4" />
+        </EmptyMedia>
+        <EmptyTitle>No notifications</EmptyTitle>
+        <EmptyDescription>
+          You currently have no unread notifications.
+        </EmptyDescription>
+      </EmptyHeader>
+    </Empty>
   );
 
   const renderError = () => (
