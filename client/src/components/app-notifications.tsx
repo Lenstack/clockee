@@ -97,7 +97,7 @@ export const AppNotifications = () => {
     <CustomSheet
       trigger={
         <Button variant="outline" size="icon" className="rounded-full">
-          {notifications.length > 0 ? (
+          {notifications && notifications.length > 0 ? (
             <BellDot className="w-4 h-4 animate-pulse" />
           ) : (
             <Bell className="w-4 h-4" />
@@ -128,14 +128,12 @@ export const AppNotifications = () => {
             onClick={() => fetchNextPageNotifications()}
             disabled={isFetchingNextPageNotifications}
             variant="outline"
-            className="flex items-center gap-2 transition-all duration-200"
+            size="icon"
+            className="rounded-full"
           >
             <RefreshCcw
               className={`w-4 h-4 transition-transform duration-500 ${isFetchingNextPageNotifications ? "animate-spin" : ""}`}
             />
-            <span className="transition-opacity duration-200">
-              {isFetchingNextPageNotifications ? "Loading..." : "Load more"}
-            </span>
           </Button>
         </div>
       )}
