@@ -25,7 +25,7 @@ export const SettingsPage = () => {
             </FieldDescription>
             <FieldGroup>
               <Separator />
-              <Field orientation="responsive">
+              <Field>
                 <FieldContent>
                   <FieldLabel htmlFor="name">Name</FieldLabel>
                   <FieldDescription>
@@ -34,7 +34,7 @@ export const SettingsPage = () => {
                 </FieldContent>
                 <Input id="name" placeholder="acme's org" />
               </Field>
-              <Field orientation="responsive">
+              <Field>
                 <FieldContent>
                   <FieldLabel htmlFor="slug">Slug</FieldLabel>
                   <FieldDescription>
@@ -43,19 +43,21 @@ export const SettingsPage = () => {
                 </FieldContent>
                 <Input id="slug" placeholder="acme-org" />
               </Field>
-              <Field orientation="responsive">
+              <Field>
                 <FieldContent>
                   <FieldLabel htmlFor="name">Photo</FieldLabel>
                   <FieldDescription>
                     Provide your organization's photo.
                   </FieldDescription>
                 </FieldContent>
-                <Avatar>
-                  <AvatarImage src="https://github.com/shadcn.png" />
-                  <AvatarFallback>CN</AvatarFallback>
-                </Avatar>
+                <div>
+                  <Avatar size="lg">
+                    <AvatarImage src="https://github.com/shadcn.png" />
+                    <AvatarFallback>CN</AvatarFallback>
+                  </Avatar>
+                </div>
               </Field>
-              <Field orientation="responsive">
+              <Field>
                 <FieldContent>
                   <FieldLabel htmlFor="color">Color</FieldLabel>
                   <FieldDescription>

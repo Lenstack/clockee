@@ -10,6 +10,7 @@ import {
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
+import { Textarea } from "@/components/ui/textarea";
 
 export const BrandingPage = () => {
   return (
@@ -23,29 +24,29 @@ export const BrandingPage = () => {
             </FieldDescription>
             <FieldGroup>
               <Separator />
-              <Field orientation="responsive">
+              <Field>
                 <FieldContent>
                   <FieldLabel htmlFor="name">Logo</FieldLabel>
                   <FieldDescription>Upload your logo.</FieldDescription>
                 </FieldContent>
               </Field>
-              <Field orientation="responsive">
+              <Field>
                 <FieldContent>
                   <FieldLabel htmlFor="name">Name</FieldLabel>
                   <FieldDescription>
                     Provide your business name.
                   </FieldDescription>
                 </FieldContent>
-                <Input id="slug" placeholder="acme-org" />
+                <Input id="slug" placeholder="acme" />
               </Field>
-              <Field orientation="responsive">
+              <Field>
                 <FieldContent>
                   <FieldLabel htmlFor="description">Description</FieldLabel>
                   <FieldDescription>
                     Provide your business description.
                   </FieldDescription>
                 </FieldContent>
-                <Input id="slug" placeholder="acme-org" />
+                <Textarea id="slug" placeholder="acme is awesome" />
               </Field>
             </FieldGroup>
           </FieldSet>
