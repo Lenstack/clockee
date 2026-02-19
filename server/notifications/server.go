@@ -188,6 +188,17 @@ func GetNotifications(ctx context.Context, req *dto.GetNotificationsRequest) (*d
 		return nil, err
 	}
 
+	var exists bool
+	err = databaseManager.QueryRow(ctx, `
+        SELECT EXISTS(
+            SELECT 1 FROM members
+            WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL
+        )
+    `, userID, orgID).Scan(&exists)
+	if err != nil || !exists {
+		return nil, errors.New("access denied to this organization")
+	}
+
 	var total int
 	err = databaseManager.QueryRow(ctx, `
         SELECT COUNT(*) FROM notifications
