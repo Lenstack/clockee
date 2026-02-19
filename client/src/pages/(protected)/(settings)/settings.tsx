@@ -34,7 +34,7 @@ export const SettingsPage = () => {
                 </FieldContent>
                 <div className="flex items-center justify-between gap-2">
                   <Input id="name" placeholder="acme's org" />
-                  <Button variant="secondary">Save</Button>
+                  <Button variant="outline">Save</Button>
                 </div>
               </Field>
               <Field>
@@ -46,7 +46,7 @@ export const SettingsPage = () => {
                 </FieldContent>
                 <div className="flex items-center justify-between gap-2">
                   <Input id="slug" placeholder="acme-org" />
-                  <Button variant="secondary">Save</Button>
+                  <Button variant="outline">Save</Button>
                 </div>
               </Field>
               <Field>
@@ -64,7 +64,7 @@ export const SettingsPage = () => {
                     />
                     <AvatarFallback>CN</AvatarFallback>
                   </Avatar>
-                  <Button variant="secondary">Save</Button>
+                  <Button variant="outline">Save</Button>
                 </div>
               </Field>
               <Field>
@@ -76,7 +76,7 @@ export const SettingsPage = () => {
                 </FieldContent>
                 <div className="flex items-center justify-between gap-2">
                   <Input id="name" placeholder="#000000" />
-                  <Button variant="secondary">Save</Button>
+                  <Button variant="outline">Save</Button>
                 </div>
               </Field>
             </FieldGroup>

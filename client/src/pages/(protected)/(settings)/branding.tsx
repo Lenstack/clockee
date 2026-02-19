@@ -40,7 +40,7 @@ export const BrandingPage = () => {
                     />
                     <AvatarFallback>CN</AvatarFallback>
                   </Avatar>
-                  <Button variant="secondary">Save</Button>
+                  <Button variant="outline">Save</Button>
                 </div>
               </Field>
               <Field>
@@ -52,7 +52,7 @@ export const BrandingPage = () => {
                 </FieldContent>
                 <div className="flex items-center justify-between gap-2">
                   <Input id="name" placeholder="acme" />
-                  <Button variant="secondary">Save</Button>
+                  <Button variant="outline">Save</Button>
                 </div>
               </Field>
               <Field>
@@ -64,7 +64,7 @@ export const BrandingPage = () => {
                 </FieldContent>
                 <div className="flex items-center justify-between gap-2">
                   <Input id="description" placeholder="acme is awesome" />
-                  <Button variant="secondary">Save</Button>
+                  <Button variant="outline">Save</Button>
                 </div>
               </Field>
             </FieldGroup>
