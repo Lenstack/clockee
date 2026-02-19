@@ -25,7 +25,7 @@ export const SettingsPage = () => {
             </FieldDescription>
             <FieldGroup>
               <Separator />
-              <Field orientation="responsive">
+              <Field>
                 <FieldContent>
                   <FieldLabel htmlFor="name">Name</FieldLabel>
                   <FieldDescription>
@@ -37,7 +37,7 @@ export const SettingsPage = () => {
                   <Button>Save</Button>
                 </div>
               </Field>
-              <Field orientation="responsive">
+              <Field>
                 <FieldContent>
                   <FieldLabel htmlFor="slug">Slug</FieldLabel>
                   <FieldDescription>
@@ -49,7 +49,7 @@ export const SettingsPage = () => {
                   <Button>Save</Button>
                 </div>
               </Field>
-              <Field orientation="responsive">
+              <Field>
                 <FieldContent>
                   <FieldLabel htmlFor="name">Photo</FieldLabel>
                   <FieldDescription>
@@ -67,7 +67,7 @@ export const SettingsPage = () => {
                   <Button>Save</Button>
                 </div>
               </Field>
-              <Field orientation="responsive">
+              <Field>
                 <FieldContent>
                   <FieldLabel htmlFor="color">Color</FieldLabel>
                   <FieldDescription>
