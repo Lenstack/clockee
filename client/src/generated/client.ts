@@ -3648,20 +3648,20 @@ export namespace entities {
     }
 
     export interface Notification {
-        id: string
-        "user_id": string
-        "organization_id": string
-        type: string
-        category: string
-        title: string
-        message: string
-        data: JSONValue
-        priority: number
-        "read_at": string
-        "sent_at": string
-        "created_at": string
-        "updated_at": string
-        "deleted_at": string
+        Id: string
+        UserId: string
+        OrganizationId: string
+        Type: string
+        Category: string
+        Title: string
+        Message: string
+        Data: JSONValue
+        Priority: number
+        ReadAt: string
+        SentAt: string
+        CreatedAt: string
+        UpdatedAt: string
+        DeletedAt: string
     }
 
     export interface Organization {
