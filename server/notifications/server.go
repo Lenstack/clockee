@@ -197,12 +197,41 @@ func GetNotifications(ctx context.Context, req *dto.GetNotificationsRequest) (*d
 		return nil, err
 	}
 
+	var notifications []*entities.Notification
+	rows, err := databaseManager.Query(ctx, `
+        SELECT * FROM notifications
+        WHERE organization_id = $1 AND deleted_at IS NULL
+        ORDER BY created_at DESC
+        LIMIT $2 OFFSET $3
+    `, orgID, pageReq.Limit, pageReq.Offset())
+	if err != nil {
+		return nil, err
+	}
+
+	defer rows.Close()
+
+	for rows.Next() {
+		var n entities.Notification
+		err := rows.Scan(
+			&n.Id, &n.UserId, &n.OrganizationId, &n.Type, &n.Category, &n.Title,
+			&n.Message, &n.Data, &n.Priority, &n.ReadAt, &n.SentAt,
+			&n.CreatedAt, &n.UpdatedAt,
+		)
+		if err != nil {
+			return nil, err
+		}
+		notifications = append(notifications, &n)
+	}
+	if err = rows.Err(); err != nil {
+		return nil, err
+	}
+
 	pagination := pageReq.BuildResponse(total)
 
 	return &dto.GetNotificationsResponse{
 		Code:          200,
 		Message:       "notifications retrieved successfully",
-		Notifications: []*entities.Notification{},
+		Notifications: notifications,
 		Pagination:    pagination,
 	}, nil
 }
