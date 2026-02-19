@@ -19,7 +19,7 @@ import {
 import { SheetClose } from "@/components/ui/sheet";
 import type { entities } from "@/generated/client";
 import { useInfiniteGetNotifications } from "@/hooks/use-notifications";
-import { Bell, Loader2, RefreshCcw } from "lucide-react";
+import { Bell, BellDot, Loader2, RefreshCcw } from "lucide-react";
 
 export const AppNotifications = () => {
   const {
@@ -39,7 +39,11 @@ export const AppNotifications = () => {
   const renderNotificationItem = (notification: entities.Notification) => (
     <Item variant="outline" className="border-none">
       <ItemMedia variant="icon">
-        <Bell className="w-4 h-4" />
+        {notifications && notifications.length > 0 ? (
+          <BellDot className="w-4 h-4" />
+        ) : (
+          <Bell className="w-4 h-4" />
+        )}
       </ItemMedia>
       <ItemContent>
         <ItemTitle>{notification.Title}</ItemTitle>
