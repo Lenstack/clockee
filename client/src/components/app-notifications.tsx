@@ -97,10 +97,10 @@ export const AppNotifications = () => {
     <CustomSheet
       trigger={
         <Button variant="outline" size="icon" className="rounded-full">
-          {notifications && notifications.length > 0 ? (
-            <BellDot className="w-4 h-4 animate-pulse" />
-          ) : (
+          {notifications.length === 0 ? (
             <Bell className="w-4 h-4" />
+          ) : (
+            <BellDot className="w-4 h-4 animate-pulse" />
           )}
         </Button>
       }
