@@ -1,31 +1,34 @@
 import { createServerApi } from "@/lib/api";
-import { useInfiniteScroll } from "@/hooks/use-infinite-scroll";
-import type { entities } from "@/generated/client";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 
-export const useInfiniteGetConversations = (limit: number = 20) => {
-  const query = useInfiniteScroll<entities.Conversation>({
-    queryKey: ["conversations"],
-    queryFn: async ({ page, limit }) => {
+export const useInfiniteGetConversations = (
+  limit: number = 20,
+  search: string = "",
+) => {
+  return useInfiniteQuery({
+    queryKey: ["conversations", search],
+    initialPageParam: 1,
+    queryFn: async ({ pageParam = 1 }) => {
       const api = await createServerApi("private");
-      const response = await api.agents.GetConversations({ page, limit });
+
+      const response = await api.agents.GetConversations({
+        page: pageParam,
+        limit, // agregar search
+      });
 
       return {
         items: response.conversations,
-        totalCount: response.pagination.total_pages,
-        hasMore: response.conversations.length === limit,
+        nextPage:
+          response.conversations.length === limit ? pageParam + 1 : undefined,
       };
     },
-    limit,
+    getNextPageParam: (lastPage) => lastPage.nextPage,
   });
-
-  const allConversations =
-    query.data?.pages.flatMap((page) => page.items) ?? [];
-
-  return {
-    ...query,
-    conversations: allConversations,
-  };
 };
 
 export const useGetConversation = ({ id }: { id: string }) => {
