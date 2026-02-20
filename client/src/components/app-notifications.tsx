@@ -29,7 +29,7 @@ export const AppNotifications = () => {
     isFetchingNextPage: isFetchingNextPageNotifications,
     isLoading: isLoadingNotifications,
     isError: isErrorNotifications,
-  } = useInfiniteGetNotifications(20, "");
+  } = useInfiniteGetNotifications(20);
 
   const notifications =
     resNotifications?.pages.flatMap(
