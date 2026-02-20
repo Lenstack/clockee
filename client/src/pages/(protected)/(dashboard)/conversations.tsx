@@ -1,5 +1,5 @@
 import { CustomSheet } from "@/components/custom-sheet";
-import { InfiniteScrollContainer } from "@/components/infinite-scroll-container";
+
 import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
 import {
@@ -24,17 +24,28 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { CreateConversationForm } from "@/forms/(conversations)/create";
 import type { entities } from "@/generated/client";
 import { useInfiniteGetConversations } from "@/hooks/use-conversations";
-import { CircleAlert, MessageCircle, Plus, Send } from "lucide-react";
+import {
+  CircleAlert,
+  MessageCircle,
+  Plus,
+  RefreshCcw,
+  Send,
+} from "lucide-react";
 
 export const ConversationsPage = () => {
   const {
-    conversations,
-    isLoading,
-    isError,
-    fetchNextPage,
-    hasNextPage,
-    isFetchingNextPage,
+    data: resConversations,
+    fetchNextPage: fetchNextPageConversations,
+    hasNextPage: hasNextPageConversations,
+    isFetchingNextPage: isFetchingNextPageConversations,
+    isLoading: isLoadingConversations,
+    isError: isErrorConversations,
   } = useInfiniteGetConversations(20);
+
+  const Conversations =
+    resConversations?.pages.flatMap(
+      (resConversation) => resConversation.items,
+    ) ?? [];
 
   const renderConversationItem = (conversation: entities.Conversation) => (
     <Item variant="outline" className="border-none">
@@ -118,20 +129,30 @@ export const ConversationsPage = () => {
         </div>
 
         <ScrollArea className="h-[calc(90vh-10rem)]">
-          <InfiniteScrollContainer
-            data={conversations}
-            skeletonCount={1}
-            isLoading={isLoading}
-            isError={isError}
-            hasNextPage={hasNextPage ?? false}
-            isFetchingNextPage={isFetchingNextPage}
-            fetchNextPage={fetchNextPage}
-            renderItem={renderConversationItem}
-            renderSkeleton={renderSkeleton}
-            renderEmpty={renderEmpty}
-            renderError={renderError}
-            className=""
-          />
+          {isLoadingConversations
+            ? renderSkeleton()
+            : isErrorConversations
+              ? renderError()
+              : Conversations?.length === 0
+                ? renderEmpty()
+                : Conversations.map((conversation) =>
+                    renderConversationItem(conversation),
+                  )}
+          {hasNextPageConversations && (
+            <div className="flex justify-center items-center">
+              <Button
+                onClick={() => fetchNextPageConversations()}
+                disabled={isFetchingNextPageConversations}
+                variant="outline"
+                size="icon-lg"
+                className="rounded-full"
+              >
+                <RefreshCcw
+                  className={`w-4 h-4 transition-transform duration-500 ${isFetchingNextPageConversations ? "animate-spin" : ""}`}
+                />
+              </Button>
+            </div>
+          )}
         </ScrollArea>
       </div>
       <div className="hidden md:flex md:basis-4/5 justify-center items-center">
