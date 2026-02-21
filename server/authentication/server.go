@@ -79,12 +79,6 @@ func AuthenticationHandler(ctx context.Context, access_token string) (auth.UID, 
 func RateLimitMiddleware(req middleware.Request, next middleware.Next) middleware.Response {
 	if userID, ok := auth.UserID(); ok {
 		val, err := requestPerUser.Increment(req.Context(), userID, 1)
-
-		// NOTE: this "fails open", meaning if we can't communicate with the cache
-		// we default to allowing the requests.
-		//
-		// Consider whether that's the correct behavior for your application,
-		// or if you want to return an error to the user in that case.
 		if err == nil && val > 10 {
 			return middleware.Response{
 				Err: &errs.Error{Code: errs.ResourceExhausted, Message: "rate limit exceeded"},
