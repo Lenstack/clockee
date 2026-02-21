@@ -55,8 +55,8 @@ export const AgentsPage = () => {
     <Card className="shadow-none">
       <CardHeader className="flex flex-row items-start justify-between space-y-0">
         <div className="space-y-1">
-          <CardTitle className="text-base"></CardTitle>
-          <CardDescription></CardDescription>
+          <CardTitle className="text-base">{agent.Name}</CardTitle>
+          <CardDescription>{agent.Status}</CardDescription>
           <div className="text-xs text-muted-foreground"></div>
           <div className="text-xs text-muted-foreground"></div>
         </div>

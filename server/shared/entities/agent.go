@@ -3,6 +3,22 @@ package entities
 import "time"
 
 type Agent struct {
+	Id                  string
+	Name                string
+	Description         string
+	Language            string
+	AdditionalLanguages []string
+	FirstMessage        string
+	SystemPrompt        string
+	Model               string
+	Temperature         int
+	ApiKey              string
+	Tools               []string
+	KnowledgeBases      []string
+	Voices              []string
+	IsEnabled           bool
+	CreatedAt           *time.Time
+	UpdatedAt           *time.Time
 }
 
 type AgentScalationEvent struct {

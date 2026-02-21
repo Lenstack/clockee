@@ -3343,6 +3343,11 @@ export namespace dto {
 
 export namespace entities {
     export interface Agent {
+        Id: string
+        Name: string
+        Status: string
+        CreatedAt: string
+        UpdatedAt: string
     }
 
     export interface Appointment {
