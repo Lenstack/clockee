@@ -51,7 +51,7 @@ var (
 var (
 	sessionsCache    = cache.NewStringKeyspace[string](cacheManager, cache.KeyspaceConfig{KeyPattern: "sessions/:key", DefaultExpiry: cache.ExpireIn(30 * 24 * time.Hour)})
 	revokedJTIsCache = cache.NewStringKeyspace[string](cacheManager, cache.KeyspaceConfig{KeyPattern: "revoked/:key", DefaultExpiry: cache.ExpireIn(30 * 24 * time.Hour)})
-	requestPerUser   = cache.NewIntKeyspace[auth.UID](cacheManager, cache.KeyspaceConfig{KeyPattern: "requests/:key", DefaultExpiry: cache.ExpireIn(10 * time.Second)})
+	requestPerUser   = cache.NewIntKeyspace[auth.UID](cacheManager, cache.KeyspaceConfig{KeyPattern: "requests/:key", DefaultExpiry: cache.ExpireIn(20 * time.Second)})
 )
 
 //encore:authhandler
@@ -77,14 +77,23 @@ func AuthenticationHandler(ctx context.Context, access_token string) (auth.UID, 
 
 //encore:middleware target=all
 func RateLimitMiddleware(req middleware.Request, next middleware.Next) middleware.Response {
-	if userID, ok := auth.UserID(); ok {
-		val, err := requestPerUser.Increment(req.Context(), userID, 1)
-		if err == nil && val > 10 {
-			return middleware.Response{
-				Err: &errs.Error{Code: errs.ResourceExhausted, Message: "rate limit exceeded"},
-			}
+	userID, ok := auth.UserID()
+	if !ok {
+		return next(req)
+	}
+
+	bucketedUID := auth.UID(fmt.Sprintf("%s:%d", userID, time.Now().Unix()/10))
+
+	val, err := requestPerUser.Increment(req.Context(), bucketedUID, 1)
+	if err == nil && val > 10 {
+		return middleware.Response{
+			Err: &errs.Error{
+				Code:    errs.ResourceExhausted,
+				Message: "rate limit exceeded",
+			},
 		}
 	}
+
 	return next(req)
 }
 
