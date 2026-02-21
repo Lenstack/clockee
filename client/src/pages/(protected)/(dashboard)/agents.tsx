@@ -19,25 +19,109 @@ import {
   InputGroupAddon,
   InputGroupInput,
 } from "@/components/ui/input-group";
+import {
+  Item,
+  ItemContent,
+  ItemDescription,
+  ItemMedia,
+  ItemTitle,
+} from "@/components/ui/item";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { AgentDropdown } from "@/containers/agents/agent-dropdown";
 import type { entities } from "@/generated/client";
-import { createServerApi } from "@/lib/api";
-import { MoreHorizontal, Search } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useInfiniteGetAgents } from "@/hooks/use-agents";
+import {
+  Bot,
+  CircleAlert,
+  MoreHorizontal,
+  RefreshCcw,
+  Search,
+} from "lucide-react";
 
 export const AgentsPage = () => {
-  const [agents, setAgents] = useState<entities.Agent[]>([]);
+  const {
+    data: resAgents,
+    fetchNextPage: fetchNextPageAgents,
+    hasNextPage: hasNextPageAgents,
+    isFetchingNextPage: isFetchingNextPageAgents,
+    isLoading: isLoadingAgents,
+    isError: isErrorAgents,
+  } = useInfiniteGetAgents(20);
 
-  const getAgents = async () => {
-    const api = await createServerApi("private");
-    const { agents } = await api.agents.GetAgents({});
-    setAgents(agents);
-  };
+  const agents = resAgents?.pages.flatMap((resAgent) => resAgent.items) ?? [];
 
-  useEffect(() => {
-    getAgents();
-  }, []);
+  const renderContactItem = (agent: entities.Agent) => (
+    <Card className="shadow-none">
+      <CardHeader className="flex flex-row items-start justify-between space-y-0">
+        <div className="space-y-1">
+          <CardTitle className="text-base"></CardTitle>
+          <CardDescription></CardDescription>
+          <div className="text-xs text-muted-foreground"></div>
+          <div className="text-xs text-muted-foreground"></div>
+        </div>
+        <Switch aria-label="Toggle agent status" />
+      </CardHeader>
+
+      <CardFooter className="flex justify-between border-t">
+        <Badge variant="secondary" className="capitalize">
+          Active
+        </Badge>
+
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="secondary" size="icon">
+              <MoreHorizontal className="h-4 w-4" />
+            </Button>
+          </DropdownMenuTrigger>
+
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem>View</DropdownMenuItem>
+            <DropdownMenuItem>Edit</DropdownMenuItem>
+            <DropdownMenuItem>Test agent</DropdownMenuItem>
+            <DropdownMenuItem>Logs</DropdownMenuItem>
+            <DropdownMenuItem variant="destructive">Delete</DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </CardFooter>
+    </Card>
+  );
+
+  const renderSkeleton = () => (
+    <Item variant="outline" className="bg-card">
+      <ItemMedia>
+        <Skeleton className="size-8" />
+      </ItemMedia>
+      <ItemContent className="grid gap-2">
+        <Skeleton className="h-4 w-48" />
+        <Skeleton className="h-4 w-32" />
+      </ItemContent>
+    </Item>
+  );
+
+  const renderEmpty = () => (
+    <Item variant="outline" className="bg-card">
+      <ItemMedia variant="icon">
+        <Bot className="w-4 h-4" />
+      </ItemMedia>
+      <ItemContent>
+        <ItemTitle>No agents</ItemTitle>
+        <ItemDescription>You currently have no agents.</ItemDescription>
+      </ItemContent>
+    </Item>
+  );
+
+  const renderError = () => (
+    <Item variant="outline" className="bg-card">
+      <ItemMedia variant="icon">
+        <CircleAlert className="w-4 h-4" />
+      </ItemMedia>
+      <ItemContent>
+        <ItemTitle>Error loading agents</ItemTitle>
+        <ItemDescription>Please try again later.</ItemDescription>
+      </ItemContent>
+    </Item>
+  );
 
   return (
     <div className="p-4 space-y-4">
@@ -130,6 +214,31 @@ export const AgentsPage = () => {
           </Card>
         ))}
       </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-2">
+        {isLoadingAgents
+          ? renderSkeleton()
+          : isErrorAgents
+            ? renderError()
+            : agents?.length === 0
+              ? renderEmpty()
+              : agents.map((agent) => renderContactItem(agent))}
+      </div>
+      {hasNextPageAgents && (
+        <div className="flex justify-center items-center">
+          <Button
+            onClick={() => fetchNextPageAgents()}
+            disabled={isFetchingNextPageAgents}
+            variant="outline"
+            size="icon-lg"
+            className="rounded-full"
+          >
+            <RefreshCcw
+              className={`w-4 h-4 transition-transform duration-500 ${isFetchingNextPageAgents ? "animate-spin" : ""}`}
+            />
+          </Button>
+        </div>
+      )}
     </div>
   );
 };
