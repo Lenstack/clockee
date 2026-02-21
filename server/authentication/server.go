@@ -14,6 +14,7 @@ import (
 	"encore.dev"
 	"encore.dev/beta/auth"
 	"encore.dev/beta/errs"
+	"encore.dev/middleware"
 	"encore.dev/rlog"
 	"encore.dev/storage/cache"
 	"encore.dev/storage/sqldb"
@@ -50,6 +51,7 @@ var (
 var (
 	sessionsCache    = cache.NewStringKeyspace[string](cacheManager, cache.KeyspaceConfig{KeyPattern: "sessions/:key", DefaultExpiry: cache.ExpireIn(30 * 24 * time.Hour)})
 	revokedJTIsCache = cache.NewStringKeyspace[string](cacheManager, cache.KeyspaceConfig{KeyPattern: "revoked/:key", DefaultExpiry: cache.ExpireIn(30 * 24 * time.Hour)})
+	requestPerUser   = cache.NewIntKeyspace[auth.UID](cacheManager, cache.KeyspaceConfig{KeyPattern: "requests/:key", DefaultExpiry: cache.ExpireIn(10 * time.Second)})
 )
 
 //encore:authhandler
@@ -71,6 +73,25 @@ func AuthenticationHandler(ctx context.Context, access_token string) (auth.UID, 
 	}
 	// Return the UserID as the auth.UID
 	return auth.UID(token.Subject()), nil
+}
+
+//encore:middleware target=all
+func RateLimitMiddleware(req middleware.Request, next middleware.Next) middleware.Response {
+	if userID, ok := auth.UserID(); ok {
+		val, err := requestPerUser.Increment(req.Context(), userID, 1)
+
+		// NOTE: this "fails open", meaning if we can't communicate with the cache
+		// we default to allowing the requests.
+		//
+		// Consider whether that's the correct behavior for your application,
+		// or if you want to return an error to the user in that case.
+		if err == nil && val > 10 {
+			return middleware.Response{
+				Err: &errs.Error{Code: errs.ResourceExhausted, Message: "rate limit exceeded"},
+			}
+		}
+	}
+	return next(req)
 }
 
 //encore:api public method=POST path=/auth/sign_up
