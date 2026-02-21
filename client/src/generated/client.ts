@@ -3345,7 +3345,18 @@ export namespace entities {
     export interface Agent {
         Id: string
         Name: string
-        Status: string
+        Description: string
+        Language: string
+        AdditionalLanguages: string[]
+        FirstMessage: string
+        SystemPrompt: string
+        Model: string
+        Temperature: number
+        ApiKey: string
+        Tools: string[]
+        KnowledgeBases: string[]
+        Voices: string[]
+        IsEnabled: boolean
         CreatedAt: string
         UpdatedAt: string
     }
