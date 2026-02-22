@@ -1,20 +1,11 @@
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
 import {
   Card,
-  CardContent,
   CardDescription,
-  CardFooter,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import {
   InputGroup,
   InputGroupAddon,
@@ -29,7 +20,6 @@ import {
 } from "@/components/ui/item";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
-import { languageMap } from "@/constants/languages";
 import { AgentDropdown } from "@/containers/agents/agent-dropdown";
 import type { entities } from "@/generated/client";
 import { useInfiniteGetAgents } from "@/hooks/use-agents";
@@ -60,50 +50,13 @@ export const AgentsPage = () => {
           <CardTitle className="text-base">{agent.Name}</CardTitle>
           <CardDescription>{agent.Description}</CardDescription>
         </div>
-        <Switch aria-label="Toggle agent status" checked={agent.IsEnabled} />
+        <div className="space-x-4">
+          <Switch aria-label="Toggle agent status" checked={agent.IsEnabled} />
+          <Button variant="secondary" size="icon">
+            <MoreHorizontal className="h-4 w-4" />
+          </Button>
+        </div>
       </CardHeader>
-      <CardContent>
-        <div className="flex gap-2">
-          {agents &&
-            agent.AdditionalLanguages.map((language, index) => {
-              const currentLanguage = languageMap.get(language.toUpperCase());
-              return (
-                <Badge key={index} variant="secondary" className="capitalize">
-                  <span className="flex items-center gap-1">
-                    <span>{currentLanguage?.flag}</span>
-                    <span>{currentLanguage?.label}</span>
-                  </span>
-                </Badge>
-              );
-            })}
-        </div>
-      </CardContent>
-      <CardFooter className="flex justify-between items-center border-t">
-        <div className="flex gap-2">
-          {agents &&
-            agent.Tools.map((tool, index) => (
-              <Badge key={index} variant="secondary" className="capitalize">
-                {tool}
-              </Badge>
-            ))}
-        </div>
-
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="secondary" size="icon">
-              <MoreHorizontal className="h-4 w-4" />
-            </Button>
-          </DropdownMenuTrigger>
-
-          <DropdownMenuContent align="end">
-            <DropdownMenuItem>View</DropdownMenuItem>
-            <DropdownMenuItem>Edit</DropdownMenuItem>
-            <DropdownMenuItem>Test agent</DropdownMenuItem>
-            <DropdownMenuItem>Logs</DropdownMenuItem>
-            <DropdownMenuItem variant="destructive">Delete</DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </CardFooter>
     </Card>
   );
 
@@ -195,7 +148,7 @@ export const AgentsPage = () => {
         </Card>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-2">
+      <div className="grid grid-cols-1 gap-2">
         {isLoadingAgents
           ? renderSkeleton()
           : isErrorAgents
