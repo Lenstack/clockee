@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
 import {
   Card,
+  CardContent,
   CardDescription,
   CardFooter,
   CardHeader,
@@ -56,12 +57,13 @@ export const AgentsPage = () => {
       <CardHeader className="flex flex-row items-start justify-between space-y-0">
         <div className="space-y-1">
           <CardTitle className="text-base">{agent.Name}</CardTitle>
-          <CardDescription>{agent.Description}</CardDescription>
-          <div className="text-xs text-muted-foreground">{agent.Language}</div>
         </div>
         <Switch aria-label="Toggle agent status" checked={agent.IsEnabled} />
       </CardHeader>
-
+      <CardContent>
+        <CardDescription>{agent.Description}</CardDescription>
+        <div className="text-xs text-muted-foreground">{agent.Language}</div>
+      </CardContent>
       <CardFooter className="flex justify-between border-t">
         <div className="flex gap-2">
           {agents &&
