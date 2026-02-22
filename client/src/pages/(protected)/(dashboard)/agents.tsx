@@ -56,7 +56,7 @@ export const AgentsPage = () => {
       <ItemActions>
         <div className="space-x-4">
           <Switch aria-label="Toggle agent status" checked={agent.IsEnabled} />
-          <Button variant="secondary" size="icon">
+          <Button variant="secondary" size="icon-sm">
             <MoreHorizontal className="h-4 w-4" />
           </Button>
         </div>
