@@ -22,6 +22,7 @@ import {
   ItemActions,
   ItemContent,
   ItemDescription,
+  ItemFooter,
   ItemMedia,
   ItemTitle,
 } from "@/components/ui/item";
@@ -65,13 +66,9 @@ export const ContactsPage = () => {
 
   const renderContactItem = (contact: entities.Customer) => (
     <Item variant="outline" className="bg-card">
-      <ItemMedia variant="icon">
-        <Send className="w-4 h-4" />
-      </ItemMedia>
       <ItemContent>
-        <ItemTitle>{contact.Name.slice(0, 20)}</ItemTitle>
+        <ItemTitle>{contact.Name}</ItemTitle>
         <ItemDescription>{contact.Email}</ItemDescription>
-        <ItemDescription>{contact.Phone}</ItemDescription>
       </ItemContent>
       <ItemActions>
         <DropdownMenu>
@@ -88,6 +85,9 @@ export const ContactsPage = () => {
           </DropdownMenuContent>
         </DropdownMenu>
       </ItemActions>
+      <ItemFooter>
+        <ItemDescription>{contact.Phone}</ItemDescription>
+      </ItemFooter>
     </Item>
   );
 
