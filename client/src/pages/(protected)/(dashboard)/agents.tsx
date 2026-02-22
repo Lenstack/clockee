@@ -59,13 +59,15 @@ export const AgentsPage = () => {
           <CardDescription>{agent.Description}</CardDescription>
           <div className="text-xs text-muted-foreground">{agent.Language}</div>
         </div>
-        <Switch aria-label="Toggle agent status" />
+        <Switch aria-label="Toggle agent status" checked={agent.IsEnabled} />
       </CardHeader>
 
       <CardFooter className="flex justify-between border-t">
-        <Badge variant="secondary" className="capitalize">
-          {agent.IsEnabled ? "Active" : "Inactive"}
-        </Badge>
+        {agent.Tools.map((tool, index) => (
+          <Badge key={index} variant="secondary" className="capitalize">
+            {tool}
+          </Badge>
+        ))}
 
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
