@@ -63,11 +63,14 @@ export const AgentsPage = () => {
       </CardHeader>
 
       <CardFooter className="flex justify-between border-t">
-        {agent.Tools.map((tool, index) => (
-          <Badge key={index} variant="secondary" className="capitalize">
-            {tool}
-          </Badge>
-        ))}
+        <div className="flex gap-2">
+          {agents &&
+            agent.Tools.map((tool, index) => (
+              <Badge key={index} variant="secondary" className="capitalize">
+                {tool}
+              </Badge>
+            ))}
+        </div>
 
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
