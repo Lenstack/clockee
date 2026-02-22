@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/input-group";
 import {
   Item,
+  ItemActions,
   ItemContent,
   ItemDescription,
   ItemMedia,
@@ -44,20 +45,23 @@ export const AgentsPage = () => {
   const agents = resAgents?.pages.flatMap((resAgent) => resAgent.items) ?? [];
 
   const renderContactItem = (agent: entities.Agent) => (
-    <Card className="shadow-none">
-      <CardHeader className="flex flex-row items-start justify-between space-y-0">
-        <div className="space-y-1">
-          <CardTitle className="text-base">{agent.Name}</CardTitle>
-          <CardDescription>{agent.Description}</CardDescription>
-        </div>
+    <Item variant="outline" className="bg-card">
+      <ItemMedia variant="icon">
+        <Bot className="w-4 h-4" />
+      </ItemMedia>
+      <ItemContent>
+        <ItemTitle>{agent.Name}</ItemTitle>
+        <ItemDescription>{agent.Description}</ItemDescription>
+      </ItemContent>
+      <ItemActions>
         <div className="space-x-4">
           <Switch aria-label="Toggle agent status" checked={agent.IsEnabled} />
           <Button variant="secondary" size="icon">
             <MoreHorizontal className="h-4 w-4" />
           </Button>
         </div>
-      </CardHeader>
-    </Card>
+      </ItemActions>
+    </Item>
   );
 
   const renderSkeleton = () => (
