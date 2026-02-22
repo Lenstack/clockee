@@ -1,6 +1,6 @@
 import { AppHeader } from "@/components/app-header";
 import { AppSidebar } from "@/components/app-sidebar";
-import { Bell, ChevronLeft, Shield, UserPen, Wrench } from "lucide-react";
+import { ArrowLeft, Bell, Shield, UserPen, Wrench } from "lucide-react";
 import { Outlet } from "react-router";
 
 export const AccountLayout = () => {
@@ -8,7 +8,7 @@ export const AccountLayout = () => {
     {
       label: "Go Back",
       href: `/orgs`,
-      icon: <ChevronLeft className="w-5 h-5" />,
+      icon: <ArrowLeft className="w-5 h-5" />,
     },
     {
       label: "General",

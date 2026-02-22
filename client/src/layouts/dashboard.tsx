@@ -1,11 +1,11 @@
 import { AppHeader } from "@/components/app-header";
 import { AppSidebar } from "@/components/app-sidebar";
 import {
+  ArrowLeft,
   Blocks,
   Bot,
   Calendar,
   ChartPie,
-  ChevronLeft,
   Clock,
   Cog,
   HandCoins,
@@ -26,7 +26,7 @@ export const DashboardLayout = () => {
     {
       label: "Go Back",
       href: `/orgs`,
-      icon: <ChevronLeft className="w-5 h-5" />,
+      icon: <ArrowLeft className="w-5 h-5" />,
     },
     {
       label: "Dashboard",

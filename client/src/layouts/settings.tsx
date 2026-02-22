@@ -1,8 +1,8 @@
 import { AppHeader } from "@/components/app-header";
 import { AppSidebar } from "@/components/app-sidebar";
 import {
+  ArrowLeft,
   Bell,
-  ChevronLeft,
   CreditCard,
   Key,
   Palette,
@@ -20,7 +20,7 @@ export const SettingsLayout = () => {
     {
       label: "Go Back",
       href: `/${org}/dashboard`,
-      icon: <ChevronLeft className="w-5 h-5" />,
+      icon: <ArrowLeft className="w-5 h-5" />,
     },
     {
       label: "General",
