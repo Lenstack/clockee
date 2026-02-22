@@ -31,10 +31,9 @@ import {
   RefreshCcw,
   Search,
 } from "lucide-react";
-import { Link, useParams } from "react-router";
+import { Link } from "react-router";
 
 export const AgentsPage = () => {
-  const { org } = useParams();
   const {
     data: resAgents,
     fetchNextPage: fetchNextPageAgents,
@@ -58,7 +57,7 @@ export const AgentsPage = () => {
       <ItemActions>
         <div className="space-x-4">
           <Switch aria-label="Toggle agent status" checked={agent.IsEnabled} />
-          <Link to={`${org}/dashboard/agents/${agent.Id}`}>
+          <Link to={agent.Id}>
             <Button variant="secondary" size="icon-sm">
               <MoreHorizontal className="h-4 w-4" />
             </Button>
