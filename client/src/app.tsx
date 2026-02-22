@@ -38,6 +38,7 @@ import { WebhooksPage } from "@/pages/(protected)/(settings)/webhooks";
 import { SubscribePage } from "@/pages/(protected)/(subscribe)/subscribe";
 import { HomePage } from "@/pages/(public)/home";
 import { Route, Routes } from "react-router";
+import { AgentDetailsPage } from "./pages/(protected)/(dashboard)/agent";
 
 export const App = () => {
   return (
@@ -65,6 +66,7 @@ export const App = () => {
               <Route path="locations" element={<LocationsPage />} />
               <Route path="contacts" element={<ContactsPage />} />
               <Route path="agents" element={<AgentsPage />} />
+              <Route path="agents/:agentId" element={<AgentDetailsPage />} />
               <Route path="reviews" element={<ReviewsPage />} />
               <Route path="staff" element={<StaffPage />} />
               <Route path="waitlist" element={<WaitlistPage />} />
