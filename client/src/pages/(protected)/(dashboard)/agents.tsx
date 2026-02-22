@@ -29,6 +29,7 @@ import {
 } from "@/components/ui/item";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
+import { languageMap } from "@/constants/languages";
 import { AgentDropdown } from "@/containers/agents/agent-dropdown";
 import type { entities } from "@/generated/client";
 import { useInfiniteGetAgents } from "@/hooks/use-agents";
@@ -57,14 +58,27 @@ export const AgentsPage = () => {
       <CardHeader className="flex flex-row items-start justify-between space-y-0">
         <div className="space-y-1">
           <CardTitle className="text-base">{agent.Name}</CardTitle>
+          <CardDescription>{agent.Description}</CardDescription>
         </div>
         <Switch aria-label="Toggle agent status" checked={agent.IsEnabled} />
       </CardHeader>
       <CardContent>
-        <CardDescription>{agent.Description}</CardDescription>
-        <div className="text-xs text-muted-foreground">{agent.Language}</div>
+        <div className="flex gap-2">
+          {agents &&
+            agent.AdditionalLanguages.map((language, index) => {
+              const currentLanguage = languageMap.get(language.toUpperCase());
+              return (
+                <Badge key={index} variant="secondary" className="capitalize">
+                  <span className="flex items-center gap-1">
+                    <span>{currentLanguage?.flag}</span>
+                    <span>{currentLanguage?.label}</span>
+                  </span>
+                </Badge>
+              );
+            })}
+        </div>
       </CardContent>
-      <CardFooter className="flex justify-between border-t">
+      <CardFooter className="flex justify-between items-center border-t">
         <div className="flex gap-2">
           {agents &&
             agent.Tools.map((tool, index) => (
