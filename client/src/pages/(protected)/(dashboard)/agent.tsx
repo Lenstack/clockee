@@ -1,13 +1,5 @@
 import { Button } from "@/components/ui/button";
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import {
   InputGroup,
   InputGroupAddon,
   InputGroupInput,
@@ -46,30 +38,8 @@ export const AgentDetailsPage = () => {
         </TabsList>
         <TabsContent value="agent" className="flex flex-col gap-4 pt-4">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-            <Card>
-              <CardHeader>
-                <CardTitle>Card Title</CardTitle>
-                <CardDescription>Card Description</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <p>Card Content</p>
-              </CardContent>
-              <CardFooter>
-                <p>Card Footer</p>
-              </CardFooter>
-            </Card>
-            <Card>
-              <CardHeader>
-                <CardTitle>Card Title</CardTitle>
-                <CardDescription>Card Description</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <p>Card Content</p>
-              </CardContent>
-              <CardFooter>
-                <p>Card Footer</p>
-              </CardFooter>
-            </Card>
+            <div></div>
+            <div></div>
           </div>
         </TabsContent>
         <TabsContent value="knowledge" className="flex flex-col gap-4 pt-4">
