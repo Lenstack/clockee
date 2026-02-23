@@ -28,6 +28,8 @@ import { useInfiniteGetAgents } from "@/hooks/use-agents";
 import {
   Bot,
   CircleAlert,
+  CloudAlert,
+  CloudCheck,
   MoreHorizontal,
   RefreshCcw,
   Search,
@@ -57,9 +59,23 @@ export const AgentsPage = () => {
       </ItemContent>
       <ItemActions>
         <div className="flex items-center gap-4">
-          <Badge variant="secondary">
-            {agent.IsConfigured ? "Configured" : "Not Configured"}
-          </Badge>
+          {agent.IsConfigured ? (
+            <Badge
+              variant="secondary"
+              className="bg-green-50 text-green-700 dark:bg-green-950 dark:text-green-300"
+            >
+              <CloudCheck data-icon="inline-start" className="w-4 h-4" />
+              <span>Ready</span>
+            </Badge>
+          ) : (
+            <Badge
+              variant="secondary"
+              className="bg-orange-50 text-orange-700 dark:bg-orange-950 dark:text-orange-300"
+            >
+              <CloudAlert data-icon="inline-start" className="w-4 h-4" />
+              <span>Setup</span>
+            </Badge>
+          )}
           <Switch aria-label="Toggle agent status" checked={agent.IsEnabled} />
           <Link to={agent.Id}>
             <Button variant="secondary" size="icon-sm">
