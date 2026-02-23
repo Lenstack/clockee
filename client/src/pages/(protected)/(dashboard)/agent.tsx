@@ -1,4 +1,12 @@
 import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Bot, Library, Shield, Wrench } from "lucide-react";
 
@@ -20,32 +28,107 @@ export const AgentDetailsPage = () => {
             Tools
           </TabsTrigger>
         </TabsList>
-        <TabsContent value="agent">
-          <div className="flex justify-end items-center gap-4 border-b p-4">
+        <TabsContent value="agent" className="flex flex-col gap-4">
+          <div className="flex justify-end items-center gap-4">
             <Button variant="outline">
               <Shield className="w-4 h-4" />
               Save Changes
             </Button>
           </div>
-          <div className="p-4">Content</div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+            <Card>
+              <CardHeader>
+                <CardTitle>Card Title</CardTitle>
+                <CardDescription>Card Description</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <p>Card Content</p>
+              </CardContent>
+              <CardFooter>
+                <p>Card Footer</p>
+              </CardFooter>
+            </Card>
+            <Card>
+              <CardHeader>
+                <CardTitle>Card Title</CardTitle>
+                <CardDescription>Card Description</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <p>Card Content</p>
+              </CardContent>
+              <CardFooter>
+                <p>Card Footer</p>
+              </CardFooter>
+            </Card>
+          </div>
         </TabsContent>
-        <TabsContent value="knowledge">
-          <div className="flex justify-end items-center gap-4 border-b p-4">
+        <TabsContent value="knowledge" className="flex flex-col gap-4">
+          <div className="flex justify-end items-center gap-4">
             <Button variant="outline">
               <Shield className="w-4 h-4" />
               Save Changes
             </Button>
           </div>
-          <div className="p-4">Content</div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+            <Card>
+              <CardHeader>
+                <CardTitle>Card Title</CardTitle>
+                <CardDescription>Card Description</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <p>Card Content</p>
+              </CardContent>
+              <CardFooter>
+                <p>Card Footer</p>
+              </CardFooter>
+            </Card>
+            <Card>
+              <CardHeader>
+                <CardTitle>Card Title</CardTitle>
+                <CardDescription>Card Description</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <p>Card Content</p>
+              </CardContent>
+              <CardFooter>
+                <p>Card Footer</p>
+              </CardFooter>
+            </Card>
+          </div>
         </TabsContent>
-        <TabsContent value="tools">
-          <div className="flex justify-end items-center gap-4 border-b p-4">
+        <TabsContent value="tools" className="flex flex-col gap-4">
+          <div className="flex justify-end items-center gap-4">
             <Button variant="outline">
               <Shield className="w-4 h-4" />
               Save Changes
             </Button>
           </div>
-          <div className="p-4">Content</div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+            <Card>
+              <CardHeader>
+                <CardTitle>Card Title</CardTitle>
+                <CardDescription>Card Description</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <p>Card Content</p>
+              </CardContent>
+              <CardFooter>
+                <p>Card Footer</p>
+              </CardFooter>
+            </Card>
+            <Card>
+              <CardHeader>
+                <CardTitle>Card Title</CardTitle>
+                <CardDescription>Card Description</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <p>Card Content</p>
+              </CardContent>
+              <CardFooter>
+                <p>Card Footer</p>
+              </CardFooter>
+            </Card>
+          </div>
         </TabsContent>
       </Tabs>
     </div>
