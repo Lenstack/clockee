@@ -27,6 +27,7 @@ export const AgentDetailsPage = () => {
               Save Changes
             </Button>
           </div>
+          <div className="p-4">Content</div>
         </TabsContent>
         <TabsContent value="knowledge">
           <div className="flex justify-end items-center gap-4 border-b p-4">
@@ -35,6 +36,7 @@ export const AgentDetailsPage = () => {
               Save Changes
             </Button>
           </div>
+          <div className="p-4">Content</div>
         </TabsContent>
         <TabsContent value="tools">
           <div className="flex justify-end items-center gap-4 border-b p-4">
@@ -43,6 +45,7 @@ export const AgentDetailsPage = () => {
               Save Changes
             </Button>
           </div>
+          <div className="p-4">Content</div>
         </TabsContent>
       </Tabs>
     </div>
