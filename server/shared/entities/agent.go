@@ -17,6 +17,8 @@ type Agent struct {
 	KnowledgeBases      []string
 	Voices              []string
 	IsEnabled           bool
+	IsConfigured        bool
+	IsIntegrated        bool
 	CreatedAt           *time.Time
 	UpdatedAt           *time.Time
 }
