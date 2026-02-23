@@ -56,6 +56,8 @@ CREATE TYPE notification_category AS ENUM ('booking', 'cancellation', 'reminder'
 CREATE TYPE discount_type AS ENUM ('percentage', 'fixed', 'free');
 CREATE TYPE assignment_strategy AS ENUM ('round_robin', 'least_busy', 'priority', 'random', 'skill_based');
 CREATE TYPE poll_status AS ENUM ('active', 'finalized', 'cancelled', 'expired');
+CREATE TYPE knowledge_source_type AS ENUM ('text', 'url', 'file', 'faq', 'manual');
+CREATE TYPE knowledge_source_status AS ENUM ('uploaded', 'processing', 'ready', 'failed');
 
 -- ============================================================================
 -- CORE: AUTHENTICATION & USERS
@@ -1514,7 +1516,7 @@ CREATE INDEX idx_messages_ai_entities_gin ON messages USING GIN (ai_entities);
 -- ============================================================================
 -- AI CONFIGURATION
 -- ============================================================================
-CREATE TABLE ai_models (
+CREATE TABLE ai_agents (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     organization_id UUID NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
     name TEXT NOT NULL,
@@ -1531,8 +1533,8 @@ CREATE TABLE ai_models (
     deleted_at TIMESTAMPTZ
 );
 
-CREATE INDEX idx_ai_models_organization_id ON ai_models(organization_id) WHERE deleted_at IS NULL;
-CREATE INDEX idx_ai_models_active ON ai_models(organization_id, is_active, is_default);
+CREATE INDEX idx_ai_agents_organization_id ON ai_agents(organization_id) WHERE deleted_at IS NULL;
+CREATE INDEX idx_ai_agents_active ON ai_agents(organization_id, is_active, is_default);
 
 CREATE TABLE ai_response_templates (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -1552,6 +1554,52 @@ CREATE TABLE ai_response_templates (
 CREATE INDEX idx_ai_response_templates_organization_id ON ai_response_templates(organization_id) WHERE deleted_at IS NULL;
 CREATE INDEX idx_ai_response_templates_intent ON ai_response_templates(organization_id, intent, is_active);
 CREATE INDEX idx_ai_response_templates_language ON ai_response_templates(language, is_active);
+
+CREATE TABLE knowledge_sources (
+    id                  UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    organization_id     UUID NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+    name                TEXT NOT NULL,
+    description         TEXT,
+    type                knowledge_source_type NOT NULL DEFAULT 'text',
+    language            TEXT NOT NULL DEFAULT 'en',
+    raw_content         TEXT,
+    source_url          TEXT,
+    storage_path        TEXT,
+    file_mime_type      TEXT,
+    file_size_bytes     BIGINT,
+
+    processing_model    TEXT,
+    processing_prompt   TEXT,
+    processed_at        TIMESTAMPTZ,
+
+    summary             TEXT,
+    key_details         JSONB DEFAULT '[]'::JSONB,
+    token_estimate      INT DEFAULT 0 CHECK (token_estimate >= 0),
+
+    status              knowledge_source_status NOT NULL DEFAULT 'uploaded',
+    is_active           BOOLEAN DEFAULT TRUE,
+    created_at          TIMESTAMPTZ DEFAULT NOW(),
+    updated_at          TIMESTAMPTZ DEFAULT NOW(),
+    deleted_at          TIMESTAMPTZ
+);
+
+CREATE INDEX idx_knowledge_sources_organization_id ON knowledge_sources(organization_id) WHERE deleted_at IS NULL;
+CREATE INDEX idx_knowledge_sources_status ON knowledge_sources(organization_id, status, is_active) WHERE deleted_at IS NULL;
+
+CREATE TABLE agent_knowledge_sources (
+    id                  UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    agent_id            UUID NOT NULL REFERENCES ai_agents(id) ON DELETE CASCADE,
+    knowledge_source_id UUID NOT NULL REFERENCES knowledge_sources(id) ON DELETE CASCADE,
+    priority            INT DEFAULT 0,
+    is_active           BOOLEAN DEFAULT TRUE,
+    attached_at         TIMESTAMPTZ DEFAULT NOW(),
+    updated_at          TIMESTAMPTZ DEFAULT NOW(),
+
+    CONSTRAINT uq_agent_knowledge_source UNIQUE (agent_id, knowledge_source_id)
+);
+
+CREATE INDEX idx_agent_knowledge_sources_agent_id ON agent_knowledge_sources(agent_id) WHERE is_active = TRUE;
+CREATE INDEX idx_agent_knowledge_sources_ks_id ON agent_knowledge_sources(knowledge_source_id) WHERE is_active = TRUE;
 
 CREATE TABLE conversation_flows (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
