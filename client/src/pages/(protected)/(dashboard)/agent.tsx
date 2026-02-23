@@ -61,6 +61,20 @@ export const AgentDetailsPage = () => {
     </Item>
   );
 
+  const renderToolItem = (agent: entities.Agent) => (
+    <Item variant="outline" className="bg-card">
+      <ItemContent>
+        <ItemTitle>{agent.Tools}</ItemTitle>
+        <ItemDescription>{agent.Tools}</ItemDescription>
+      </ItemContent>
+      <ItemActions>
+        <Button variant="secondary" size="icon-sm">
+          <X className="h-4 w-4" />
+        </Button>
+      </ItemActions>
+    </Item>
+  );
+
   const renderSkeleton = () => (
     <Item variant="outline" className="bg-card">
       <ItemMedia>
@@ -185,10 +199,40 @@ export const AgentDetailsPage = () => {
             </InputGroup>
             <Button variant="outline">
               <Shield className="w-4 h-4" />
-              Save Changes
+              Add Tools
             </Button>
           </div>
-          <div></div>
+          <div className="grid grid-cols-2 gap-2">
+            <div className="flex flex-col gap-4">
+              <div className="flex flex-col gap-2">
+                {isLoadingKnowledge
+                  ? renderSkeleton()
+                  : isErrorKnowledge
+                    ? renderError()
+                    : knowledge?.length === 0
+                      ? renderEmpty()
+                      : knowledge.map((tool) => renderToolItem(tool))}
+              </div>
+              <div>
+                {hasNextPageKnowledge && (
+                  <div className="flex justify-center items-center">
+                    <Button
+                      onClick={() => fetchNextPageKnowledge()}
+                      disabled={isFetchingNextPageKnowledge}
+                      variant="outline"
+                      size="icon-lg"
+                      className="rounded-full"
+                    >
+                      <RefreshCcw
+                        className={`w-4 h-4 transition-transform duration-500 ${isFetchingNextPageKnowledge ? "animate-spin" : ""}`}
+                      />
+                    </Button>
+                  </div>
+                )}
+              </div>
+            </div>
+            <div>Tools Available</div>
+          </div>
         </TabsContent>
         <TabsContent value="security" className="flex flex-col gap-4 pt-4">
           <div></div>
