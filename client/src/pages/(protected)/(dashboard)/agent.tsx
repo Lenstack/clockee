@@ -12,6 +12,7 @@ import {
   ItemMedia,
   ItemTitle,
 } from "@/components/ui/item";
+import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { entities } from "@/generated/client";
@@ -19,6 +20,7 @@ import { useInfiniteGetAgentKnowledge } from "@/hooks/use-agents";
 import {
   Bot,
   CircleAlert,
+  FlaskConical,
   GraduationCap,
   RefreshCcw,
   Search,
@@ -95,24 +97,31 @@ export const AgentDetailsPage = () => {
   return (
     <div className="space-y-4">
       <Tabs defaultValue="agent" className="p-4">
-        <TabsList>
-          <TabsTrigger value="agent">
-            <Bot className="w-4 h-4" />
-            Agent
-          </TabsTrigger>
-          <TabsTrigger value="knowledge">
-            <GraduationCap className="w-4 h-4" />
-            Knowledge
-          </TabsTrigger>
-          <TabsTrigger value="tools">
-            <Wrench className="w-4 h-4" />
-            Tools
-          </TabsTrigger>
-          <TabsTrigger value="security">
-            <ShieldCheck className="w-4 h-4" />
-            Security
-          </TabsTrigger>
-        </TabsList>
+        <ScrollArea>
+          <TabsList>
+            <TabsTrigger value="agent">
+              <Bot className="w-4 h-4" />
+              Agent
+            </TabsTrigger>
+            <TabsTrigger value="knowledge">
+              <GraduationCap className="w-4 h-4" />
+              Knowledge
+            </TabsTrigger>
+            <TabsTrigger value="tools">
+              <Wrench className="w-4 h-4" />
+              Tools
+            </TabsTrigger>
+            <TabsTrigger value="security">
+              <ShieldCheck className="w-4 h-4" />
+              Security
+            </TabsTrigger>
+            <TabsTrigger value="test">
+              <FlaskConical className="w-4 h-4" />
+              Test
+            </TabsTrigger>
+          </TabsList>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
         <TabsContent value="agent" className="flex flex-col gap-4 pt-4">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
             <div></div>
