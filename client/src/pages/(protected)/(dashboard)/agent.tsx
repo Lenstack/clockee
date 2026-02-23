@@ -31,8 +31,10 @@ import {
   Wrench,
   X,
 } from "lucide-react";
+import { useNavigate } from "react-router";
 
 export const AgentDetailsPage = () => {
+  const navigate = useNavigate();
   const {
     data: resKnowledge,
     fetchNextPage: fetchNextPageKnowledge,
@@ -100,7 +102,7 @@ export const AgentDetailsPage = () => {
       <Tabs defaultValue="agent" className="p-4">
         <ScrollArea className="w-96 md:w-full h-12">
           <TabsList>
-            <Button variant="ghost">
+            <Button variant="ghost" onClick={() => navigate(-1)}>
               <ArrowLeft className="w-4 h-4" />
               Go Back
             </Button>
