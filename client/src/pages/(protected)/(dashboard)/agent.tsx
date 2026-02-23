@@ -26,7 +26,6 @@ import {
   RefreshCcw,
   Search,
   Send,
-  Shield,
   ShieldCheck,
   Wrench,
   X,
@@ -158,7 +157,7 @@ export const AgentDetailsPage = () => {
               </InputGroupAddon>
             </InputGroup>
             <Button variant="outline">
-              <Shield className="w-4 h-4" />
+              <GraduationCap className="w-4 h-4" />
               Upload Knowledge
             </Button>
           </div>
@@ -198,41 +197,34 @@ export const AgentDetailsPage = () => {
               </InputGroupAddon>
             </InputGroup>
             <Button variant="outline">
-              <Shield className="w-4 h-4" />
+              <Wrench className="w-4 h-4" />
               Add Tools
             </Button>
           </div>
-          <div className="grid grid-cols-2 gap-2">
-            <div className="flex flex-col gap-4">
-              <div className="flex flex-col gap-2">
-                {isLoadingKnowledge
-                  ? renderSkeleton()
-                  : isErrorKnowledge
-                    ? renderError()
-                    : knowledge?.length === 0
-                      ? renderEmpty()
-                      : knowledge.map((tool) => renderToolItem(tool))}
-              </div>
-              <div>
-                {hasNextPageKnowledge && (
-                  <div className="flex justify-center items-center">
-                    <Button
-                      onClick={() => fetchNextPageKnowledge()}
-                      disabled={isFetchingNextPageKnowledge}
-                      variant="outline"
-                      size="icon-lg"
-                      className="rounded-full"
-                    >
-                      <RefreshCcw
-                        className={`w-4 h-4 transition-transform duration-500 ${isFetchingNextPageKnowledge ? "animate-spin" : ""}`}
-                      />
-                    </Button>
-                  </div>
-                )}
-              </div>
-            </div>
-            <div>Tools Available</div>
+          <div className="grid grid-cols-1 gap-2">
+            {isLoadingKnowledge
+              ? renderSkeleton()
+              : isErrorKnowledge
+                ? renderError()
+                : knowledge?.length === 0
+                  ? renderEmpty()
+                  : knowledge.map((knowledge) => renderToolItem(knowledge))}
           </div>
+          {hasNextPageKnowledge && (
+            <div className="flex justify-center items-center">
+              <Button
+                onClick={() => fetchNextPageKnowledge()}
+                disabled={isFetchingNextPageKnowledge}
+                variant="outline"
+                size="icon-lg"
+                className="rounded-full"
+              >
+                <RefreshCcw
+                  className={`w-4 h-4 transition-transform duration-500 ${isFetchingNextPageKnowledge ? "animate-spin" : ""}`}
+                />
+              </Button>
+            </div>
+          )}
         </TabsContent>
         <TabsContent value="security" className="flex flex-col gap-4 pt-4">
           <div></div>
