@@ -102,7 +102,7 @@ export const AgentDetailsPage = () => {
           <TabsList>
             <Button variant="ghost">
               <ArrowLeft className="w-4 h-4" />
-              Back
+              Go Back
             </Button>
             <TabsTrigger value="agent">
               <Bot className="w-4 h-4" />
