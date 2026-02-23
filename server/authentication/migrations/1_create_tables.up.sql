@@ -1516,7 +1516,7 @@ CREATE INDEX idx_messages_ai_entities_gin ON messages USING GIN (ai_entities);
 -- ============================================================================
 -- AI CONFIGURATION
 -- ============================================================================
-CREATE TABLE ai_agents (
+CREATE TABLE agents (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     organization_id UUID NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
     name TEXT NOT NULL,
@@ -1533,10 +1533,10 @@ CREATE TABLE ai_agents (
     deleted_at TIMESTAMPTZ
 );
 
-CREATE INDEX idx_ai_agents_organization_id ON ai_agents(organization_id) WHERE deleted_at IS NULL;
-CREATE INDEX idx_ai_agents_active ON ai_agents(organization_id, is_active, is_default);
+CREATE INDEX idx_agents_organization_id ON agents(organization_id) WHERE deleted_at IS NULL;
+CREATE INDEX idx_agents_active ON agents(organization_id, is_active, is_default);
 
-CREATE TABLE ai_response_templates (
+CREATE TABLE agent_response_templates (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     organization_id UUID NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
     intent TEXT NOT NULL,
@@ -1551,9 +1551,9 @@ CREATE TABLE ai_response_templates (
     deleted_at TIMESTAMPTZ
 );
 
-CREATE INDEX idx_ai_response_templates_organization_id ON ai_response_templates(organization_id) WHERE deleted_at IS NULL;
-CREATE INDEX idx_ai_response_templates_intent ON ai_response_templates(organization_id, intent, is_active);
-CREATE INDEX idx_ai_response_templates_language ON ai_response_templates(language, is_active);
+CREATE INDEX idx_agent_response_templates_organization_id ON agent_response_templates(organization_id) WHERE deleted_at IS NULL;
+CREATE INDEX idx_agent_response_templates_intent ON agent_response_templates(organization_id, intent, is_active);
+CREATE INDEX idx_agent_response_templates_language ON agent_response_templates(language, is_active);
 
 CREATE TABLE knowledge_sources (
     id                  UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -1588,7 +1588,7 @@ CREATE INDEX idx_knowledge_sources_status ON knowledge_sources(organization_id, 
 
 CREATE TABLE agent_knowledge_sources (
     id                  UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    agent_id            UUID NOT NULL REFERENCES ai_agents(id) ON DELETE CASCADE,
+    agent_id            UUID NOT NULL REFERENCES agents(id) ON DELETE CASCADE,
     knowledge_source_id UUID NOT NULL REFERENCES knowledge_sources(id) ON DELETE CASCADE,
     priority            INT DEFAULT 0,
     is_active           BOOLEAN DEFAULT TRUE,
