@@ -1,5 +1,9 @@
 import { createServerApi } from "@/lib/api";
-import { useInfiniteQuery } from "@tanstack/react-query";
+import {
+  useInfiniteQuery,
+  useMutation,
+  useQueryClient,
+} from "@tanstack/react-query";
 
 export const useInfiniteGetAgents = (
   limit: number = 20,
@@ -46,5 +50,32 @@ export const useInfiniteGetAgentKnowledge = (
       };
     },
     getNextPageParam: (lastPage) => lastPage.nextPage,
+  });
+};
+
+export const useCreateAgent = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({
+      name,
+      description,
+    }: {
+      name: string;
+      description: string;
+    }) => {
+      const api = await createServerApi("private");
+
+      return api.agents.CreateAgent({
+        name,
+        description,
+      });
+    },
+
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: ["agents"],
+      });
+    },
   });
 };
