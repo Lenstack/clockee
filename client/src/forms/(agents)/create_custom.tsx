@@ -14,7 +14,7 @@ import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import * as z from "zod";
 
-const createAgentFormSchema = z.object({
+const createAgentCustomFormSchema = z.object({
   name: z
     .string()
     .min(2, "Name must be at least 2 characters.")
@@ -26,13 +26,13 @@ const createAgentFormSchema = z.object({
     .optional(),
 });
 
-type CreateAgentFormValues = z.infer<typeof createAgentFormSchema>;
+type CreateAgentCustomFormValues = z.infer<typeof createAgentCustomFormSchema>;
 
-export const CreateAgentForm = () => {
+export const CreateAgentCustomForm = () => {
   const { mutateAsync, isPending } = useCreateAgent();
 
-  const form = useForm<CreateAgentFormValues>({
-    resolver: zodResolver(createAgentFormSchema),
+  const form = useForm<CreateAgentCustomFormValues>({
+    resolver: zodResolver(createAgentCustomFormSchema),
     defaultValues: {
       name: "",
       description: "",
@@ -40,7 +40,7 @@ export const CreateAgentForm = () => {
     mode: "onChange",
   });
 
-  async function onSubmit(data: CreateAgentFormValues) {
+  async function onSubmit(data: CreateAgentCustomFormValues) {
     try {
       await mutateAsync({
         name: data.name,

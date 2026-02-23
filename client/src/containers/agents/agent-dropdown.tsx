@@ -9,7 +9,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { SheetClose } from "@/components/ui/sheet";
-import { CreateAgentForm } from "@/forms/(agents)/create";
+import { CreateAgentCustomForm } from "@/forms/(agents)/create_custom";
 import { Bot, Copy, Plus } from "lucide-react";
 import { useState } from "react";
 
@@ -21,9 +21,9 @@ export function AgentDropdown() {
 
   const config = {
     new: {
-      title: "Create New Agent",
+      title: "Create New Custom Agent",
       description: "Build an agent from scratch.",
-      form: <CreateAgentForm />,
+      form: <CreateAgentCustomForm />,
     },
     "from-template": {
       title: "Create Agent From Template",
