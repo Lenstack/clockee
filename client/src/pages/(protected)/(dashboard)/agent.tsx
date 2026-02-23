@@ -7,8 +7,20 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+} from "@/components/ui/input-group";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Bot, GraduationCap, Shield, ShieldCheck, Wrench } from "lucide-react";
+import {
+  Bot,
+  GraduationCap,
+  Search,
+  Shield,
+  ShieldCheck,
+  Wrench,
+} from "lucide-react";
 
 export const AgentDetailsPage = () => {
   return (
@@ -32,13 +44,7 @@ export const AgentDetailsPage = () => {
             Security
           </TabsTrigger>
         </TabsList>
-        <TabsContent value="agent" className="flex flex-col gap-4">
-          <div className="flex justify-end items-center gap-4">
-            <Button variant="outline">
-              <Shield className="w-4 h-4" />
-              Save Changes
-            </Button>
-          </div>
+        <TabsContent value="agent" className="flex flex-col gap-4 pt-4">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
             <Card>
               <CardHeader>
@@ -66,8 +72,14 @@ export const AgentDetailsPage = () => {
             </Card>
           </div>
         </TabsContent>
-        <TabsContent value="knowledge" className="flex flex-col gap-4">
-          <div className="flex justify-end items-center gap-4">
+        <TabsContent value="knowledge" className="flex flex-col gap-4 pt-4">
+          <div className="flex justify-between items-center gap-4">
+            <InputGroup>
+              <InputGroupInput placeholder="Search knowledge..." />
+              <InputGroupAddon>
+                <Search />
+              </InputGroupAddon>
+            </InputGroup>
             <Button variant="outline">
               <Shield className="w-4 h-4" />
               Save Changes
@@ -75,8 +87,14 @@ export const AgentDetailsPage = () => {
           </div>
           <div></div>
         </TabsContent>
-        <TabsContent value="tools" className="flex flex-col gap-4">
-          <div className="flex justify-end items-center gap-4">
+        <TabsContent value="tools" className="flex flex-col gap-4 pt-4">
+          <div className="flex justify-between items-center gap-4">
+            <InputGroup>
+              <InputGroupInput placeholder="Search tools..." />
+              <InputGroupAddon>
+                <Search />
+              </InputGroupAddon>
+            </InputGroup>
             <Button variant="outline">
               <Shield className="w-4 h-4" />
               Save Changes
@@ -84,13 +102,7 @@ export const AgentDetailsPage = () => {
           </div>
           <div></div>
         </TabsContent>
-        <TabsContent value="security" className="flex flex-col gap-4">
-          <div className="flex justify-end items-center gap-4">
-            <Button variant="outline">
-              <Shield className="w-4 h-4" />
-              Save Changes
-            </Button>
-          </div>
+        <TabsContent value="security" className="flex flex-col gap-4 pt-4">
           <div></div>
         </TabsContent>
       </Tabs>
