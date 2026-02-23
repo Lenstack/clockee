@@ -1520,14 +1520,26 @@ CREATE TABLE agents (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     organization_id UUID NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
     name TEXT NOT NULL,
+    description          TEXT,
+    language             TEXT NOT NULL DEFAULT 'en',
+    additional_languages TEXT[] DEFAULT '{}',
+
     provider ai_provider NOT NULL,
     model_name TEXT NOT NULL,
     api_key TEXT,
     temperature NUMERIC(3,2) DEFAULT 0.7 CHECK (temperature BETWEEN 0 AND 2),
     max_tokens INT DEFAULT 1000 CHECK (max_tokens > 0),
-    system_prompt TEXT NOT NULL,
+
+    first_message        TEXT,
+    system_prompt        TEXT NOT NULL,
+    tools                TEXT[] DEFAULT '{}',
+    voices               TEXT[] DEFAULT '{}',
+
     is_active BOOLEAN DEFAULT TRUE,
     is_default BOOLEAN DEFAULT FALSE,
+    is_configured        BOOLEAN DEFAULT FALSE,
+    is_integrated        BOOLEAN DEFAULT FALSE,
+
     created_at TIMESTAMPTZ DEFAULT NOW(),
     updated_at TIMESTAMPTZ DEFAULT NOW(),
     deleted_at TIMESTAMPTZ
@@ -1535,6 +1547,9 @@ CREATE TABLE agents (
 
 CREATE INDEX idx_agents_organization_id ON agents(organization_id) WHERE deleted_at IS NULL;
 CREATE INDEX idx_agents_active ON agents(organization_id, is_active, is_default);
+CREATE INDEX idx_agents_language ON agents(organization_id, language) WHERE deleted_at IS NULL AND is_active = TRUE;
+CREATE INDEX idx_agents_tools_gin ON agents USING GIN (tools);
+CREATE INDEX idx_agents_voices_gin ON agents USING GIN (voices);
 
 CREATE TABLE agent_response_templates (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
