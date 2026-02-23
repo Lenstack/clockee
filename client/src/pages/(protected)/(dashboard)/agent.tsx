@@ -4,17 +4,94 @@ import {
   InputGroupAddon,
   InputGroupInput,
 } from "@/components/ui/input-group";
+import {
+  Item,
+  ItemActions,
+  ItemContent,
+  ItemDescription,
+  ItemMedia,
+  ItemTitle,
+} from "@/components/ui/item";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import type { entities } from "@/generated/client";
+import { useInfiniteGetAgentKnowledge } from "@/hooks/use-agents";
 import {
   Bot,
+  CircleAlert,
   GraduationCap,
+  RefreshCcw,
   Search,
+  Send,
   Shield,
   ShieldCheck,
   Wrench,
+  X,
 } from "lucide-react";
 
 export const AgentDetailsPage = () => {
+  const {
+    data: resKnowledge,
+    fetchNextPage: fetchNextPageKnowledge,
+    hasNextPage: hasNextPageKnowledge,
+    isFetchingNextPage: isFetchingNextPageKnowledge,
+    isLoading: isLoadingKnowledge,
+    isError: isErrorKnowledge,
+  } = useInfiniteGetAgentKnowledge(10);
+
+  const knowledge =
+    resKnowledge?.pages.flatMap((resKnowledge) => resKnowledge.items) ?? [];
+
+  const renderKnowledgeItem = (agent: entities.Agent) => (
+    <Item variant="outline" className="bg-card">
+      <ItemContent>
+        <ItemTitle>{agent.KnowledgeBases}</ItemTitle>
+        <ItemDescription>{agent.KnowledgeBases}</ItemDescription>
+      </ItemContent>
+      <ItemActions>
+        <Button variant="secondary" size="icon-sm">
+          <X className="h-4 w-4" />
+        </Button>
+      </ItemActions>
+    </Item>
+  );
+
+  const renderSkeleton = () => (
+    <Item variant="outline" className="bg-card">
+      <ItemMedia>
+        <Skeleton className="size-8" />
+      </ItemMedia>
+      <ItemContent className="grid gap-2">
+        <Skeleton className="h-4 w-48" />
+        <Skeleton className="h-4 w-32" />
+      </ItemContent>
+    </Item>
+  );
+
+  const renderEmpty = () => (
+    <Item variant="outline" className="bg-card">
+      <ItemMedia variant="icon">
+        <Send className="w-4 h-4" />
+      </ItemMedia>
+      <ItemContent>
+        <ItemTitle>No items</ItemTitle>
+        <ItemDescription>You currently have no items.</ItemDescription>
+      </ItemContent>
+    </Item>
+  );
+
+  const renderError = () => (
+    <Item variant="outline" className="bg-card">
+      <ItemMedia variant="icon">
+        <CircleAlert className="w-4 h-4" />
+      </ItemMedia>
+      <ItemContent>
+        <ItemTitle>Error loading items</ItemTitle>
+        <ItemDescription>Please try again later.</ItemDescription>
+      </ItemContent>
+    </Item>
+  );
+
   return (
     <div className="space-y-4">
       <Tabs defaultValue="agent" className="p-4">
@@ -52,10 +129,35 @@ export const AgentDetailsPage = () => {
             </InputGroup>
             <Button variant="outline">
               <Shield className="w-4 h-4" />
-              Save Changes
+              Upload Knowledge
             </Button>
           </div>
-          <div></div>
+          <div className="grid grid-cols-1 gap-2">
+            {isLoadingKnowledge
+              ? renderSkeleton()
+              : isErrorKnowledge
+                ? renderError()
+                : knowledge?.length === 0
+                  ? renderEmpty()
+                  : knowledge.map((knowledge) =>
+                      renderKnowledgeItem(knowledge),
+                    )}
+          </div>
+          {hasNextPageKnowledge && (
+            <div className="flex justify-center items-center">
+              <Button
+                onClick={() => fetchNextPageKnowledge()}
+                disabled={isFetchingNextPageKnowledge}
+                variant="outline"
+                size="icon-lg"
+                className="rounded-full"
+              >
+                <RefreshCcw
+                  className={`w-4 h-4 transition-transform duration-500 ${isFetchingNextPageKnowledge ? "animate-spin" : ""}`}
+                />
+              </Button>
+            </div>
+          )}
         </TabsContent>
         <TabsContent value="tools" className="flex flex-col gap-4 pt-4">
           <div className="flex justify-between items-center gap-4">
