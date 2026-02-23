@@ -8,7 +8,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Bot, Library, Shield, Wrench } from "lucide-react";
+import { Bot, GraduationCap, Shield, ShieldCheck, Wrench } from "lucide-react";
 
 export const AgentDetailsPage = () => {
   return (
@@ -20,12 +20,16 @@ export const AgentDetailsPage = () => {
             Agent
           </TabsTrigger>
           <TabsTrigger value="knowledge">
-            <Library className="w-4 h-4" />
+            <GraduationCap className="w-4 h-4" />
             Knowledge
           </TabsTrigger>
           <TabsTrigger value="tools">
             <Wrench className="w-4 h-4" />
             Tools
+          </TabsTrigger>
+          <TabsTrigger value="security">
+            <ShieldCheck className="w-4 h-4" />
+            Security
           </TabsTrigger>
         </TabsList>
         <TabsContent value="agent" className="flex flex-col gap-4">
@@ -69,32 +73,7 @@ export const AgentDetailsPage = () => {
               Save Changes
             </Button>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-            <Card>
-              <CardHeader>
-                <CardTitle>Card Title</CardTitle>
-                <CardDescription>Card Description</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <p>Card Content</p>
-              </CardContent>
-              <CardFooter>
-                <p>Card Footer</p>
-              </CardFooter>
-            </Card>
-            <Card>
-              <CardHeader>
-                <CardTitle>Card Title</CardTitle>
-                <CardDescription>Card Description</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <p>Card Content</p>
-              </CardContent>
-              <CardFooter>
-                <p>Card Footer</p>
-              </CardFooter>
-            </Card>
-          </div>
+          <div></div>
         </TabsContent>
         <TabsContent value="tools" className="flex flex-col gap-4">
           <div className="flex justify-end items-center gap-4">
@@ -103,32 +82,16 @@ export const AgentDetailsPage = () => {
               Save Changes
             </Button>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-            <Card>
-              <CardHeader>
-                <CardTitle>Card Title</CardTitle>
-                <CardDescription>Card Description</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <p>Card Content</p>
-              </CardContent>
-              <CardFooter>
-                <p>Card Footer</p>
-              </CardFooter>
-            </Card>
-            <Card>
-              <CardHeader>
-                <CardTitle>Card Title</CardTitle>
-                <CardDescription>Card Description</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <p>Card Content</p>
-              </CardContent>
-              <CardFooter>
-                <p>Card Footer</p>
-              </CardFooter>
-            </Card>
+          <div></div>
+        </TabsContent>
+        <TabsContent value="security" className="flex flex-col gap-4">
+          <div className="flex justify-end items-center gap-4">
+            <Button variant="outline">
+              <Shield className="w-4 h-4" />
+              Save Changes
+            </Button>
           </div>
+          <div></div>
         </TabsContent>
       </Tabs>
     </div>
