@@ -3357,6 +3357,8 @@ export namespace entities {
         KnowledgeBases: string[]
         Voices: string[]
         IsEnabled: boolean
+        IsConfigured: boolean
+        IsIntegrated: boolean
         CreatedAt: string
         UpdatedAt: string
     }
