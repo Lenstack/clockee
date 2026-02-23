@@ -186,6 +186,9 @@ export const AgentDetailsPage = () => {
         <TabsContent value="security" className="flex flex-col gap-4 pt-4">
           <div></div>
         </TabsContent>
+        <TabsContent value="test" className="flex flex-col gap-4 pt-4">
+          <div></div>
+        </TabsContent>
       </Tabs>
     </div>
   );
