@@ -97,7 +97,7 @@ export const AgentDetailsPage = () => {
   return (
     <div className="space-y-4">
       <Tabs defaultValue="agent" className="p-4">
-        <ScrollArea>
+        <ScrollArea className="w-96 md:w-full h-12">
           <TabsList>
             <TabsTrigger value="agent">
               <Bot className="w-4 h-4" />
