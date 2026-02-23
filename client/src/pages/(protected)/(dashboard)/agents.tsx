@@ -1,3 +1,4 @@
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
 import {
@@ -55,7 +56,10 @@ export const AgentsPage = () => {
         <ItemDescription>{agent.Description}</ItemDescription>
       </ItemContent>
       <ItemActions>
-        <div className="space-x-4">
+        <div className="flex items-center gap-4">
+          <Badge variant="secondary">
+            {agent.IsConfigured ? "Configured" : "Not Configured"}
+          </Badge>
           <Switch aria-label="Toggle agent status" checked={agent.IsEnabled} />
           <Link to={agent.Id}>
             <Button variant="secondary" size="icon-sm">
