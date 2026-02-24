@@ -38,6 +38,7 @@ import {
   Search,
   Send,
   Trash2,
+  Users,
   X,
 } from "lucide-react";
 
@@ -176,8 +177,14 @@ export const MembersPage = () => {
     <div className="p-4 space-y-4">
       <Tabs value={tabValue} onValueChange={onTabValueChange}>
         <TabsList>
-          <TabsTrigger value="members">Members</TabsTrigger>
-          <TabsTrigger value="invitations">Invitations</TabsTrigger>
+          <TabsTrigger value="members">
+            <Users className="w-4 h-4" />
+            Members
+          </TabsTrigger>
+          <TabsTrigger value="invitations">
+            <Send className="w-4 h-4" />
+            Invitations
+          </TabsTrigger>
         </TabsList>
 
         <TabsContent value="invitations" className="flex flex-col gap-4">
