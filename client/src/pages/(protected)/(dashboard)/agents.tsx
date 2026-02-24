@@ -25,6 +25,7 @@ import { Switch } from "@/components/ui/switch";
 import { AgentDropdown } from "@/containers/agents/agent-dropdown";
 import type { entities } from "@/generated/client";
 import { useInfiniteGetAgents } from "@/hooks/use-agents";
+import { useSearchParam } from "@/hooks/use-search-param";
 import {
   Bot,
   CircleAlert,
@@ -37,6 +38,9 @@ import {
 import { Link } from "react-router";
 
 export const AgentsPage = () => {
+  const { searchValue, onSearchValueChange } = useSearchParam({
+    paramKey: "search",
+  });
   const {
     data: resAgents,
     fetchNextPage: fetchNextPageAgents,
@@ -127,7 +131,11 @@ export const AgentsPage = () => {
     <div className="p-4 space-y-4">
       <div className="flex justify-between items-center gap-4">
         <InputGroup>
-          <InputGroupInput placeholder="Search ai agent..." />
+          <InputGroupInput
+            placeholder="Search ai agent..."
+            value={searchValue}
+            onChange={(e) => onSearchValueChange(e.target.value)}
+          />
           <InputGroupAddon>
             <Search />
           </InputGroupAddon>
