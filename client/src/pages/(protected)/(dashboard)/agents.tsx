@@ -38,7 +38,7 @@ import {
 import { Link } from "react-router";
 
 export const AgentsPage = () => {
-  const { searchValue, onSearchValueChange } = useSearchParam({
+  const { searchValue, onSearchValueChange, debouncedValue } = useSearchParam({
     paramKey: "search",
   });
   const {
@@ -48,7 +48,7 @@ export const AgentsPage = () => {
     isFetchingNextPage: isFetchingNextPageAgents,
     isLoading: isLoadingAgents,
     isError: isErrorAgents,
-  } = useInfiniteGetAgents(20);
+  } = useInfiniteGetAgents(20, debouncedValue);
 
   const agents = resAgents?.pages.flatMap((resAgent) => resAgent.items) ?? [];
 
