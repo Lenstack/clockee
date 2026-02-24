@@ -15,7 +15,7 @@ export function useTabParam({
 
   const tabValue = searchParams.get(paramKey) ?? defaultTab;
 
-  const setTab = (value: string) => {
+  const onTabValueChange = (value: string) => {
     setSearchParams(
       (prev) => {
         const next = new URLSearchParams(prev);
@@ -26,5 +26,5 @@ export function useTabParam({
     );
   };
 
-  return { tabValue, onTabValueChange: setTab } as const;
+  return { tabValue, onTabValueChange } as const;
 }

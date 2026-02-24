@@ -15,7 +15,7 @@ export function useSearchParam({
 
   const searchValue = searchParams.get(paramKey) ?? "";
 
-  const setSearch = useCallback(
+  const onSearchValueChange = useCallback(
     (value: string) => {
       if (debounceTimer.current) clearTimeout(debounceTimer.current);
 
@@ -43,5 +43,5 @@ export function useSearchParam({
     };
   }, []);
 
-  return { searchValue, onSearchValueChange: setSearch } as const;
+  return { searchValue, onSearchValueChange } as const;
 }
