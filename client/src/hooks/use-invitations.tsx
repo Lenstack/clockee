@@ -13,7 +13,7 @@ export const useGetInvitations = ({
     queryFn: async () => {
       const api = await createServerApi("private");
       return api.authentication.GetInvitations(
-        "75be493e-57b6-4b5c-8885-6a6243f3a767",
+        "095285f6-a7b5-4486-a817-c4078ed331fe",
         {
           page,
           limit,
@@ -30,7 +30,7 @@ export const useInviteMember = () => {
       const api = await createServerApi("private");
 
       return api.authentication.CreateInvitation(
-        "75be493e-57b6-4b5c-8885-6a6243f3a767",
+        "095285f6-a7b5-4486-a817-c4078ed331fe",
         {
           email,
           role,
@@ -52,7 +52,7 @@ export const useCancelInvitation = () => {
       const api = await createServerApi("private");
 
       return api.authentication.CancelInvitation(
-        "75be493e-57b6-4b5c-8885-6a6243f3a767",
+        "095285f6-a7b5-4486-a817-c4078ed331fe",
         invitationId,
       );
     },
@@ -71,7 +71,7 @@ export const useResendInvitation = () => {
       const api = await createServerApi("private");
 
       return api.authentication.ResendInvitation(
-        "75be493e-57b6-4b5c-8885-6a6243f3a767",
+        "095285f6-a7b5-4486-a817-c4078ed331fe",
         invitationId,
       );
     },
