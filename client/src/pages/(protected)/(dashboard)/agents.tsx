@@ -41,6 +41,7 @@ export const AgentsPage = () => {
   const { searchValue, onSearchValueChange, debouncedValue } = useSearchParam({
     paramKey: "search",
   });
+
   const {
     data: resAgents,
     fetchNextPage: fetchNextPageAgents,
