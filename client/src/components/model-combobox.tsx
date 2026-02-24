@@ -13,7 +13,7 @@ import {
 
 import { models } from "@/constants/models";
 
-export function ModelCombobox() {
+export const ModelCombobox = () => {
   return (
     <Combobox items={models}>
       <ComboboxInput placeholder="Select a model" />
@@ -26,7 +26,7 @@ export function ModelCombobox() {
 
               <ComboboxCollection>
                 {(model) => (
-                  <ComboboxItem key={model.id} value={model.id}>
+                  <ComboboxItem key={model.id} value={model.name}>
                     <div className="flex flex-col">
                       <span className="font-medium">{model.name}</span>
                       <span className="text-xs text-muted-foreground">
@@ -44,4 +44,4 @@ export function ModelCombobox() {
       </ComboboxContent>
     </Combobox>
   );
-}
+};
