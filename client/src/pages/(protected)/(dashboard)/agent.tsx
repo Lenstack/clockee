@@ -1,4 +1,4 @@
-import { AiModelCombobox } from "@/components/ai-model-combobox";
+import { ModelCombobox } from "@/components/model-combobox";
 import { LanguageCombobox } from "@/components/language-combobox";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -209,7 +209,7 @@ export const AgentDetailsPage = () => {
                     </Field>
                     <Field>
                       <FieldLabel htmlFor="model">Model</FieldLabel>
-                      <AiModelCombobox />
+                      <ModelCombobox />
                       <FieldDescription>
                         The instructions for the agent do.
                       </FieldDescription>

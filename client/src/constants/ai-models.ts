@@ -1,55 +1,52 @@
-export const aiModels = [
+export const models = [
   {
-    id: "gpt-4.1",
-    name: "GPT-4.1",
-    provider: "openai",
-    emoji: "🧠",
-    description: "Modelo avanzado multimodal",
+    provider: "OpenAI",
+    models: [
+      {
+        id: "gpt-5.2",
+        name: "GPT-5.2",
+        description: "Fast + cost effective",
+      },
+    ],
   },
   {
-    id: "gpt-4.1-mini",
-    name: "GPT-4.1 Mini",
-    provider: "openai",
-    emoji: "⚡",
-    description: "Más rápido y económico",
+    provider: "Anthropic",
+    models: [
+      {
+        id: "claude-opus-4.6",
+        name: "Claude Opus 4.6",
+        description: "Most capable Claude model",
+      },
+      {
+        id: "claude-sonnet-4.6",
+        name: "Claude Sonnet 4.6",
+        description: "Balanced performance",
+      },
+    ],
   },
   {
-    id: "gpt-4o",
-    name: "GPT-4o",
-    provider: "openai",
-    emoji: "🤖",
-    description: "Optimizado para chat multimodal",
-  },
-
-  // Anthropic
-  {
-    id: "claude-3.5-sonnet",
-    name: "Claude 3.5 Sonnet",
-    provider: "anthropic",
-    emoji: "🎼",
-    description: "Balance entre costo y capacidad",
-  },
-  {
-    id: "claude-3-opus",
-    name: "Claude 3 Opus",
-    provider: "anthropic",
-    emoji: "🎭",
-    description: "Modelo más potente",
-  },
-
-  // Google
-  {
-    id: "gemini-1.5-pro",
-    name: "Gemini 1.5 Pro",
-    provider: "google",
-    emoji: "✨",
-    description: "Gran contexto y razonamiento",
+    provider: "Google",
+    models: [
+      {
+        id: "gemini-3.1-pro",
+        name: "Gemini 3.1 Pro",
+        description: "Long context reasoning",
+      },
+      {
+        id: "gemini-3-flash",
+        name: "Gemini 3 Flash",
+        description: "Speed optimized",
+      },
+    ],
   },
   {
-    id: "gemini-1.5-flash",
-    name: "Gemini 1.5 Flash",
-    provider: "google",
-    emoji: "⚡",
-    description: "Rápido y optimizado para costo",
+    provider: "Kimi",
+    models: [
+      {
+        id: "kimi-k2.5",
+        name: "Kimi K2.5",
+        description: "Balanced performance",
+      },
+    ],
   },
 ];
