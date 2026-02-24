@@ -9,9 +9,15 @@ import {
 
 import { languages } from "@/constants/languages";
 
-export const LanguageCombobox = () => {
+export const LanguageCombobox = ({
+  value,
+  onChange,
+}: {
+  value?: string;
+  onChange?: (value: string | null) => void;
+}) => {
   return (
-    <Combobox items={languages}>
+    <Combobox items={languages} value={value} onValueChange={onChange}>
       <ComboboxInput placeholder="Seleccionar idioma" />
       <ComboboxContent>
         <ComboboxEmpty>No se encontraron idiomas.</ComboboxEmpty>
