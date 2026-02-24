@@ -4,7 +4,6 @@ import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
 import {
   Card,
-  CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
@@ -175,50 +174,6 @@ export const MembersPage = () => {
 
   return (
     <div className="p-4 space-y-4">
-      <div className="flex justify-end items-center gap-4">
-        <ButtonGroup>
-          <MemberDropdown />
-        </ButtonGroup>
-      </div>
-
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-        <Card className="shadow-none">
-          <CardHeader>
-            <CardTitle className="text-sm">Total Members</CardTitle>
-            <CardDescription className="text-2xl font-semibold">
-              0
-            </CardDescription>
-          </CardHeader>
-        </Card>
-
-        <Card className="shadow-none">
-          <CardHeader>
-            <CardTitle className="text-sm">Total Invitations</CardTitle>
-            <CardDescription className="text-2xl font-semibold">
-              0
-            </CardDescription>
-          </CardHeader>
-        </Card>
-
-        <Card className="shadow-none">
-          <CardHeader>
-            <CardTitle className="text-sm">Active Members</CardTitle>
-            <CardDescription className="text-2xl font-semibold">
-              0
-            </CardDescription>
-          </CardHeader>
-        </Card>
-
-        <Card className="shadow-none">
-          <CardHeader>
-            <CardTitle className="text-sm">Inactive Members</CardTitle>
-            <CardDescription className="text-2xl font-semibold">
-              0
-            </CardDescription>
-          </CardHeader>
-        </Card>
-      </div>
-
       <Tabs value={tabValue} onValueChange={onTabValueChange}>
         <TabsList>
           <TabsTrigger value="members">Members</TabsTrigger>
@@ -226,23 +181,57 @@ export const MembersPage = () => {
         </TabsList>
 
         <TabsContent value="invitations" className="flex flex-col gap-4">
-          <Card className="shadow-none">
-            <CardHeader>
-              <CardTitle className="text-sm">Invitations</CardTitle>
-              <CardDescription className="font-semibold">
-                Manage pending invitations to join your organization.
-              </CardDescription>
-            </CardHeader>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <Card className="shadow-none">
+              <CardHeader>
+                <CardTitle className="text-sm">Total Members</CardTitle>
+                <CardDescription className="text-2xl font-semibold">
+                  0
+                </CardDescription>
+              </CardHeader>
+            </Card>
 
-            <CardContent className="flex justify-between items-center gap-4">
-              <InputGroup>
-                <InputGroupInput placeholder="Search invitations..." />
-                <InputGroupAddon>
-                  <Search />
-                </InputGroupAddon>
-              </InputGroup>
-            </CardContent>
-          </Card>
+            <Card className="shadow-none">
+              <CardHeader>
+                <CardTitle className="text-sm">Total Invitations</CardTitle>
+                <CardDescription className="text-2xl font-semibold">
+                  0
+                </CardDescription>
+              </CardHeader>
+            </Card>
+
+            <Card className="shadow-none">
+              <CardHeader>
+                <CardTitle className="text-sm">Active Members</CardTitle>
+                <CardDescription className="text-2xl font-semibold">
+                  0
+                </CardDescription>
+              </CardHeader>
+            </Card>
+
+            <Card className="shadow-none">
+              <CardHeader>
+                <CardTitle className="text-sm">Inactive Members</CardTitle>
+                <CardDescription className="text-2xl font-semibold">
+                  0
+                </CardDescription>
+              </CardHeader>
+            </Card>
+          </div>
+
+          <div className="flex justify-between items-center gap-2">
+            <InputGroup>
+              <InputGroupInput placeholder="Search invitations..." />
+              <InputGroupAddon>
+                <Search />
+              </InputGroupAddon>
+            </InputGroup>
+            <div className="flex justify-end items-center gap-4">
+              <ButtonGroup>
+                <MemberDropdown />
+              </ButtonGroup>
+            </div>
+          </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-2">
             {isLoadingInvitations
@@ -258,23 +247,56 @@ export const MembersPage = () => {
         </TabsContent>
 
         <TabsContent value="members" className="flex flex-col gap-4">
-          <Card className="shadow-none">
-            <CardHeader>
-              <CardTitle className="text-sm">Members</CardTitle>
-              <CardDescription className="font-semibold">
-                Manage the members of your organization.
-              </CardDescription>
-            </CardHeader>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <Card className="shadow-none">
+              <CardHeader>
+                <CardTitle className="text-sm">Total Members</CardTitle>
+                <CardDescription className="text-2xl font-semibold">
+                  0
+                </CardDescription>
+              </CardHeader>
+            </Card>
 
-            <CardContent className="flex justify-between items-center gap-4">
-              <InputGroup>
-                <InputGroupInput placeholder="Search members..." />
-                <InputGroupAddon>
-                  <Search />
-                </InputGroupAddon>
-              </InputGroup>
-            </CardContent>
-          </Card>
+            <Card className="shadow-none">
+              <CardHeader>
+                <CardTitle className="text-sm">Total Invitations</CardTitle>
+                <CardDescription className="text-2xl font-semibold">
+                  0
+                </CardDescription>
+              </CardHeader>
+            </Card>
+
+            <Card className="shadow-none">
+              <CardHeader>
+                <CardTitle className="text-sm">Active Members</CardTitle>
+                <CardDescription className="text-2xl font-semibold">
+                  0
+                </CardDescription>
+              </CardHeader>
+            </Card>
+
+            <Card className="shadow-none">
+              <CardHeader>
+                <CardTitle className="text-sm">Inactive Members</CardTitle>
+                <CardDescription className="text-2xl font-semibold">
+                  0
+                </CardDescription>
+              </CardHeader>
+            </Card>
+          </div>
+          <div className="flex justify-between items-center gap-2">
+            <InputGroup>
+              <InputGroupInput placeholder="Search members..." />
+              <InputGroupAddon>
+                <Search />
+              </InputGroupAddon>
+            </InputGroup>
+            <div className="flex justify-end items-center gap-4">
+              <ButtonGroup>
+                <MemberDropdown />
+              </ButtonGroup>
+            </div>
+          </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-2">
             {isLoadingMembers
