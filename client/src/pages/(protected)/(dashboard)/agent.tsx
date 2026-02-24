@@ -1,5 +1,5 @@
-import { ModelCombobox } from "@/components/model-combobox";
 import { LanguageCombobox } from "@/components/language-combobox";
+import { ModelCombobox } from "@/components/model-combobox";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import {
@@ -7,7 +7,6 @@ import {
   FieldDescription,
   FieldGroup,
   FieldLabel,
-  FieldLegend,
   FieldSet,
 } from "@/components/ui/field";
 import {
@@ -159,10 +158,6 @@ export const AgentDetailsPage = () => {
             <Card>
               <CardContent>
                 <FieldSet>
-                  <FieldLegend>Agent</FieldLegend>
-                  <FieldDescription>
-                    The information about the agent.
-                  </FieldDescription>
                   <FieldGroup>
                     <Field>
                       <FieldLabel htmlFor="system-prompt">
