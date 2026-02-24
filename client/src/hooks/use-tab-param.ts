@@ -13,7 +13,7 @@ export function useTabParam({
 }: UseTabParamOptions) {
   const [searchParams, setSearchParams] = useSearchParams();
 
-  const activeTab = searchParams.get(paramKey) ?? defaultTab;
+  const tabValue = searchParams.get(paramKey) ?? defaultTab;
 
   const setTab = (value: string) => {
     setSearchParams(
@@ -26,5 +26,5 @@ export function useTabParam({
     );
   };
 
-  return { tabValue: activeTab, onTabValueChange: setTab } as const;
+  return { tabValue, onTabValueChange: setTab } as const;
 }
