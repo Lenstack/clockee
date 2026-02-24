@@ -1,3 +1,4 @@
+import { LanguageCombobox } from "@/components/language-combobox";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import {
@@ -200,7 +201,7 @@ export const AgentDetailsPage = () => {
                   <FieldGroup>
                     <Field>
                       <FieldLabel htmlFor="languages">Languages</FieldLabel>
-
+                      <LanguageCombobox />
                       <FieldDescription>
                         The languages the agent can speak.
                       </FieldDescription>
