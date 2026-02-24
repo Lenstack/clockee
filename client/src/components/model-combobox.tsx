@@ -11,7 +11,7 @@ import {
   ComboboxSeparator,
 } from "@/components/ui/combobox";
 
-import { models } from "@/constants/ai-models";
+import { models } from "@/constants/models";
 
 export function ModelCombobox() {
   return (
