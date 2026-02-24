@@ -1,4 +1,5 @@
 import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
 import {
   Field,
   FieldDescription,
@@ -153,64 +154,68 @@ export const AgentDetailsPage = () => {
         </ScrollArea>
         <TabsContent value="agent" className="flex flex-col gap-4 pt-4">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-            <div className="">
-              <FieldSet>
-                <FieldLegend>Agent</FieldLegend>
-                <FieldDescription>
-                  The information about the agent.
-                </FieldDescription>
-                <FieldGroup>
-                  <Field>
-                    <FieldLabel htmlFor="system-prompt">
-                      System Prompt
-                    </FieldLabel>
-                    <Textarea
-                      id="system-prompt"
-                      autoComplete="off"
-                      placeholder="ex. You are an expert ..."
-                    />
-                    <FieldDescription>
-                      The instructions for the agent do.
-                    </FieldDescription>
-                  </Field>
-                  <Field>
-                    <FieldLabel htmlFor="first-message">
-                      First Message
-                    </FieldLabel>
-                    <Textarea
-                      id="first-message"
-                      autoComplete="off"
-                      placeholder="ex. Hello, How can i help you today?"
-                    />
-                    <FieldDescription>
-                      The first message the agent will say. If its empty, the
-                      agent wait for the user start the conversation.
-                    </FieldDescription>
-                  </Field>
-                </FieldGroup>
-              </FieldSet>
-            </div>
+            <Card>
+              <CardContent>
+                <FieldSet>
+                  <FieldLegend>Agent</FieldLegend>
+                  <FieldDescription>
+                    The information about the agent.
+                  </FieldDescription>
+                  <FieldGroup>
+                    <Field>
+                      <FieldLabel htmlFor="system-prompt">
+                        System Prompt
+                      </FieldLabel>
+                      <Textarea
+                        id="system-prompt"
+                        autoComplete="off"
+                        placeholder="ex. You are an expert ..."
+                      />
+                      <FieldDescription>
+                        The instructions for the agent do.
+                      </FieldDescription>
+                    </Field>
+                    <Field>
+                      <FieldLabel htmlFor="first-message">
+                        First Message
+                      </FieldLabel>
+                      <Textarea
+                        id="first-message"
+                        autoComplete="off"
+                        placeholder="ex. Hello, How can i help you today?"
+                      />
+                      <FieldDescription>
+                        The first message the agent will say. If its empty, the
+                        agent wait for the user start the conversation.
+                      </FieldDescription>
+                    </Field>
+                  </FieldGroup>
+                </FieldSet>
+              </CardContent>
+            </Card>
 
-            <div>
-              <FieldSet>
-                <FieldGroup>
-                  <Field>
-                    <FieldLabel htmlFor="languages">Languages</FieldLabel>
+            <Card>
+              <CardContent>
+                <FieldSet>
+                  <FieldGroup>
+                    <Field>
+                      <FieldLabel htmlFor="languages">Languages</FieldLabel>
 
-                    <FieldDescription>
-                      The languages the agent can speak.
-                    </FieldDescription>
-                  </Field>
-                  <Field>
-                    <FieldLabel htmlFor="model">Model</FieldLabel>
+                      <FieldDescription>
+                        The languages the agent can speak.
+                      </FieldDescription>
+                    </Field>
+                    <Field>
+                      <FieldLabel htmlFor="model">Model</FieldLabel>
 
-                    <FieldDescription>
-                      The instructions for the agent do.
-                    </FieldDescription>
-                  </Field>
-                </FieldGroup>
-              </FieldSet>
-            </div>
+                      <FieldDescription>
+                        The instructions for the agent do.
+                      </FieldDescription>
+                    </Field>
+                  </FieldGroup>
+                </FieldSet>
+              </CardContent>
+            </Card>
           </div>
         </TabsContent>
         <TabsContent value="knowledge" className="flex flex-col gap-4 pt-4">
