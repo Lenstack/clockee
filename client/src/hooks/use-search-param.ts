@@ -8,42 +8,48 @@ interface UseSearchParamOptions {
 
 export function useSearchParam({
   paramKey = "search",
-  debounce = 200,
+  debounce = 400,
 }: UseSearchParamOptions = {}) {
   const [searchParams, setSearchParams] = useSearchParams();
-  const searchValue = searchParams.get(paramKey) ?? "";
+  const initialValue = searchParams.get(paramKey) ?? "";
 
-  const [debouncedValue, setDebouncedValue] = useState(searchValue);
-  const debounceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [searchValue, setSearchValue] = useState(initialValue);
+  const [debouncedValue, setDebouncedValue] = useState(initialValue);
+
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const onSearchValueChange = useCallback(
     (value: string) => {
-      if (debounceTimer.current) clearTimeout(debounceTimer.current);
+      setSearchValue(value);
 
-      debounceTimer.current = setTimeout(() => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+
+      timerRef.current = setTimeout(() => {
         setSearchParams(
           (prev) => {
             const next = new URLSearchParams(prev);
-            if (value) {
-              next.set(paramKey, value);
-            } else {
-              next.delete(paramKey);
-            }
+            if (value) next.set(paramKey, value);
+            else next.delete(paramKey);
             return next;
           },
           { replace: true },
         );
+
         setDebouncedValue(value);
       }, debounce);
     },
-    [paramKey, debounce, setSearchParams],
+    [debounce, paramKey, setSearchParams],
   );
 
   useEffect(() => {
     return () => {
-      if (debounceTimer.current) clearTimeout(debounceTimer.current);
+      if (timerRef.current) clearTimeout(timerRef.current);
     };
   }, []);
 
-  return { searchValue, onSearchValueChange, debouncedValue } as const;
+  return {
+    searchValue,
+    onSearchValueChange,
+    debouncedValue,
+  } as const;
 }
