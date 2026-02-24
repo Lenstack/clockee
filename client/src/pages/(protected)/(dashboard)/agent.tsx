@@ -34,6 +34,7 @@ import {
   CircleAlert,
   FlaskConical,
   GraduationCap,
+  PencilRuler,
   RefreshCcw,
   Search,
   Send,
@@ -141,6 +142,10 @@ export const AgentDetailsPage = () => {
             <TabsTrigger value="tools">
               <Wrench className="w-4 h-4" />
               Tools
+            </TabsTrigger>
+            <TabsTrigger value="widget">
+              <PencilRuler className="w-4 h-4" />
+              Widget
             </TabsTrigger>
             <TabsTrigger value="security">
               <ShieldCheck className="w-4 h-4" />
@@ -292,6 +297,9 @@ export const AgentDetailsPage = () => {
               </Button>
             </div>
           )}
+        </TabsContent>
+        <TabsContent value="widget" className="flex flex-col gap-4 pt-4">
+          <div></div>
         </TabsContent>
         <TabsContent value="security" className="flex flex-col gap-4 pt-4">
           <div></div>
