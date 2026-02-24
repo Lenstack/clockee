@@ -42,10 +42,27 @@ import {
   Wrench,
   X,
 } from "lucide-react";
-import { useNavigate } from "react-router";
+import { useNavigate, useSearchParams } from "react-router";
+
+const DEFAULT_TAB = "agent";
 
 export const AgentDetailsPage = () => {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  const activeTab = searchParams.get("tab") ?? DEFAULT_TAB;
+
+  const handleTabChange = (value: string) => {
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        next.set("tab", value);
+        return next;
+      },
+      { replace: true },
+    );
+  };
+
   const {
     data: resKnowledge,
     fetchNextPage: fetchNextPageKnowledge,
@@ -124,7 +141,7 @@ export const AgentDetailsPage = () => {
 
   return (
     <div className="space-y-4">
-      <Tabs defaultValue="agent" className="p-4">
+      <Tabs value={activeTab} onValueChange={handleTabChange} className="p-4">
         <ScrollArea className="w-96 md:w-full h-12">
           <TabsList>
             <Button variant="ghost" onClick={() => navigate(-1)}>
