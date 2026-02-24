@@ -32,21 +32,6 @@ export const models = [
         name: "Gemini 3.1 Pro",
         description: "Long context reasoning",
       },
-      {
-        id: "gemini-3-flash",
-        name: "Gemini 3 Flash",
-        description: "Speed optimized",
-      },
-    ],
-  },
-  {
-    provider: "Kimi",
-    models: [
-      {
-        id: "kimi-k2.5",
-        name: "Kimi K2.5",
-        description: "Balanced performance",
-      },
     ],
   },
 ];
