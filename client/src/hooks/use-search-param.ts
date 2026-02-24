@@ -1,5 +1,5 @@
 import { useSearchParams } from "react-router";
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 interface UseSearchParamOptions {
   paramKey?: string;
@@ -8,12 +8,13 @@ interface UseSearchParamOptions {
 
 export function useSearchParam({
   paramKey = "search",
-  debounce = 0,
+  debounce = 300,
 }: UseSearchParamOptions = {}) {
   const [searchParams, setSearchParams] = useSearchParams();
-  const debounceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-
   const searchValue = searchParams.get(paramKey) ?? "";
+
+  const [debouncedValue, setDebouncedValue] = useState(searchValue);
+  const debounceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const onSearchValueChange = useCallback(
     (value: string) => {
@@ -32,6 +33,7 @@ export function useSearchParam({
           },
           { replace: true },
         );
+        setDebouncedValue(value);
       }, debounce);
     },
     [paramKey, debounce, setSearchParams],
@@ -43,5 +45,5 @@ export function useSearchParam({
     };
   }, []);
 
-  return { searchValue, onSearchValueChange } as const;
+  return { searchValue, onSearchValueChange, debouncedValue } as const;
 }
