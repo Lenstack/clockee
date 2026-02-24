@@ -26,5 +26,5 @@ export function useTabParam({
     );
   };
 
-  return { activeTab, setTab } as const;
+  return { tabValue: activeTab, onTabValueChange: setTab } as const;
 }

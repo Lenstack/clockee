@@ -47,7 +47,7 @@ import { useNavigate } from "react-router";
 
 export const AgentDetailsPage = () => {
   const navigate = useNavigate();
-  const { activeTab, setTab } = useTabParam({ defaultTab: "agent" });
+  const { tabValue, onTabValueChange } = useTabParam({ defaultTab: "agent" });
 
   const {
     data: resKnowledge,
@@ -127,7 +127,7 @@ export const AgentDetailsPage = () => {
 
   return (
     <div className="space-y-4">
-      <Tabs value={activeTab} onValueChange={setTab} className="p-4">
+      <Tabs value={tabValue} onValueChange={onTabValueChange} className="p-4">
         <ScrollArea className="w-96 md:w-full h-12">
           <TabsList>
             <Button variant="ghost" onClick={() => navigate(-1)}>

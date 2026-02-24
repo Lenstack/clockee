@@ -32,6 +32,7 @@ import {
   useResendInvitation,
 } from "@/hooks/use-invitations";
 import { useGetMembers } from "@/hooks/use-members";
+import { useTabParam } from "@/hooks/use-tab-param";
 import {
   CircleAlert,
   EllipsisVertical,
@@ -40,25 +41,9 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import { useSearchParams } from "react-router";
-
-const DEFAULT_TAB = "members";
 
 export const MembersPage = () => {
-  const [searchParams, setSearchParams] = useSearchParams();
-
-  const activeTab = searchParams.get("tab") ?? DEFAULT_TAB;
-
-  const handleTabChange = (value: string) => {
-    setSearchParams(
-      (prev) => {
-        const next = new URLSearchParams(prev);
-        next.set("tab", value);
-        return next;
-      },
-      { replace: true },
-    );
-  };
+  const { tabValue, onTabValueChange } = useTabParam({ defaultTab: "members" });
 
   const {
     data: resMembers,
@@ -234,7 +219,7 @@ export const MembersPage = () => {
         </Card>
       </div>
 
-      <Tabs value={activeTab} onValueChange={handleTabChange}>
+      <Tabs value={tabValue} onValueChange={onTabValueChange}>
         <TabsList>
           <TabsTrigger value="members">Members</TabsTrigger>
           <TabsTrigger value="invitations">Invitations</TabsTrigger>
