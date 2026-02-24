@@ -8,7 +8,7 @@ interface UseSearchParamOptions {
 
 export function useSearchParam({
   paramKey = "search",
-  debounce = 300,
+  debounce = 0,
 }: UseSearchParamOptions = {}) {
   const [searchParams, setSearchParams] = useSearchParams();
   const searchValue = searchParams.get(paramKey) ?? "";
