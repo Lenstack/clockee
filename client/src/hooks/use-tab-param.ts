@@ -1,3 +1,4 @@
+import { useCallback, useRef } from "react";
 import { useSearchParams } from "react-router";
 
 interface UseTabParamOptions {
@@ -12,10 +13,21 @@ export function useTabParam({
   replace = true,
 }: UseTabParamOptions) {
   const [searchParams, setSearchParams] = useSearchParams();
-
   const tabValue = searchParams.get(paramKey) ?? defaultTab;
 
-  const onTabValueChange = (value: string) => {
+  const latestRef = useRef<{
+    paramKey: string;
+    replace: boolean;
+    setSearchParams: typeof setSearchParams;
+  }>({ paramKey, replace, setSearchParams });
+
+  latestRef.current.paramKey = paramKey;
+  latestRef.current.replace = replace;
+  latestRef.current.setSearchParams = setSearchParams;
+
+  const onTabValueChange = useCallback((value: string) => {
+    const { paramKey, replace, setSearchParams } = latestRef.current;
+
     setSearchParams(
       (prev) => {
         const next = new URLSearchParams(prev);
@@ -24,7 +36,7 @@ export function useTabParam({
       },
       { replace },
     );
-  };
+  }, []);
 
   return { tabValue, onTabValueChange } as const;
 }
