@@ -24,6 +24,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { CreateConversationForm } from "@/forms/(conversations)/create";
 import type { entities } from "@/generated/client";
 import { useInfiniteGetConversations } from "@/hooks/use-conversations";
+import { useSearchParam } from "@/hooks/use-search-param";
 import {
   CircleAlert,
   MessageCircle,
@@ -33,6 +34,10 @@ import {
 } from "lucide-react";
 
 export const ConversationsPage = () => {
+  const { searchValue, onSearchValueChange, debouncedValue } = useSearchParam({
+    paramKey: "search",
+  });
+
   const {
     data: resConversations,
     fetchNextPage: fetchNextPageConversations,
@@ -40,7 +45,7 @@ export const ConversationsPage = () => {
     isFetchingNextPage: isFetchingNextPageConversations,
     isLoading: isLoadingConversations,
     isError: isErrorConversations,
-  } = useInfiniteGetConversations(20);
+  } = useInfiniteGetConversations(20, debouncedValue);
 
   const Conversations =
     resConversations?.pages.flatMap(
@@ -102,7 +107,11 @@ export const ConversationsPage = () => {
           <ButtonGroup className="w-full">
             <ButtonGroup className="w-full">
               <InputGroup>
-                <InputGroupInput placeholder="Search Conversations..." />
+                <InputGroupInput
+                  placeholder="Search Conversations..."
+                  value={searchValue}
+                  onChange={(e) => onSearchValueChange(e.target.value)}
+                />
               </InputGroup>
             </ButtonGroup>
             <ButtonGroup>
