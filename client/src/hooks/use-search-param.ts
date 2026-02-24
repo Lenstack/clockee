@@ -43,5 +43,5 @@ export function useSearchParam({
     };
   }, []);
 
-  return { searchValue, setSearch } as const;
+  return { searchValue, onSearchValueChange: setSearch } as const;
 }
