@@ -40,8 +40,26 @@ import {
   Trash2,
   X,
 } from "lucide-react";
+import { useSearchParams } from "react-router";
+
+const DEFAULT_TAB = "members";
 
 export const MembersPage = () => {
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  const activeTab = searchParams.get("tab") ?? DEFAULT_TAB;
+
+  const handleTabChange = (value: string) => {
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        next.set("tab", value);
+        return next;
+      },
+      { replace: true },
+    );
+  };
+
   const {
     data: resMembers,
     isLoading: isLoadingMembers,
@@ -216,10 +234,10 @@ export const MembersPage = () => {
         </Card>
       </div>
 
-      <Tabs defaultValue="invitations">
+      <Tabs value={activeTab} onValueChange={handleTabChange}>
         <TabsList>
-          <TabsTrigger value="invitations">Invitations</TabsTrigger>
           <TabsTrigger value="members">Members</TabsTrigger>
+          <TabsTrigger value="invitations">Invitations</TabsTrigger>
         </TabsList>
 
         <TabsContent value="invitations" className="flex flex-col gap-4">
