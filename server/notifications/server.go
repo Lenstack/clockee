@@ -183,18 +183,13 @@ func GetNotifications(ctx context.Context, req *dto.GetNotificationsRequest) (*d
 	pageReq := shared.PageRequest{Page: req.Page, Limit: req.Limit}
 	pageReq.Normalize()
 
-	orgID, err := getActiveOrganization(ctx, string(userID))
-	if err != nil {
-		return nil, err
-	}
-
 	var exists bool
-	err = databaseManager.QueryRow(ctx, `
+	err := databaseManager.QueryRow(ctx, `
         SELECT EXISTS(
             SELECT 1 FROM members
             WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL
         )
-    `, userID, orgID).Scan(&exists)
+    `, userID, req.OrganizationId).Scan(&exists)
 	if err != nil || !exists {
 		return nil, errors.New("access denied to this organization")
 	}
@@ -203,7 +198,7 @@ func GetNotifications(ctx context.Context, req *dto.GetNotificationsRequest) (*d
 	err = databaseManager.QueryRow(ctx, `
         SELECT COUNT(*) FROM notifications
         WHERE organization_id = $1 AND deleted_at IS NULL
-    `, orgID).Scan(&total)
+    `, req.OrganizationId).Scan(&total)
 	if err != nil {
 		return nil, err
 	}
@@ -216,7 +211,7 @@ func GetNotifications(ctx context.Context, req *dto.GetNotificationsRequest) (*d
 	    WHERE organization_id = $1 AND deleted_at IS NULL
 	    ORDER BY created_at DESC
 	    LIMIT $2 OFFSET $3
-    `, orgID, pageReq.Limit, pageReq.Offset())
+    `, req.OrganizationId, pageReq.Limit, pageReq.Offset())
 	if err != nil {
 		return nil, err
 	}

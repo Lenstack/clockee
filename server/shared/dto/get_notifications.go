@@ -6,8 +6,9 @@ import (
 )
 
 type GetNotificationsRequest struct {
-	Page  int `query:"page" json:"page"`
-	Limit int `query:"limit" json:"limit"`
+	OrganizationId string `json:"organization_id"`
+	Page           int    `query:"page" json:"page"`
+	Limit          int    `query:"limit" json:"limit"`
 }
 
 type GetNotificationsResponse struct {
