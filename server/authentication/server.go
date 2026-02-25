@@ -1372,19 +1372,25 @@ func UpdateOrganization(ctx context.Context, organizationId string, req *dto.Upd
 	if err := shared.ValidateStruct(req); err != nil {
 		return nil, err
 	}
+
 	userID, _ := auth.UserID()
 	if userID == "" {
 		return nil, errors.New("unauthorized")
 	}
+
 	tx, err := databaseManager.Begin(ctx)
 	if err != nil {
 		return nil, errors.New("failed to begin transaction: " + err.Error())
 	}
 	defer tx.Rollback()
+
 	var role string
 	err = tx.QueryRow(ctx, `
-SELECT role FROM members WHERE user_id = $1 AND organization_id = $2`,
-		userID, organizationId).Scan(&role)
+		SELECT role FROM members
+		WHERE user_id = $1
+		AND organization_id = $2
+		AND deleted_at IS NULL
+	`, userID, organizationId).Scan(&role)
 	if err != nil {
 		if err == sqldb.ErrNoRows {
 			return nil, errors.New("user is not a member of the organization")
@@ -1394,11 +1400,16 @@ SELECT role FROM members WHERE user_id = $1 AND organization_id = $2`,
 	if role != "admin" && role != "owner" {
 		return nil, errors.New("only admins or owners can update organizations")
 	}
+
 	if req.Slug != "" {
+		req.Slug = strings.ToLower(req.Slug)
 		var count int
 		err = tx.QueryRow(ctx, `
-SELECT COUNT(*) FROM organizations WHERE slug = $1 AND id != $2`,
-			req.Slug, organizationId).Scan(&count)
+			SELECT COUNT(*) FROM organizations
+			WHERE slug = $1
+			AND id != $2
+			AND deleted_at IS NULL
+		`, req.Slug, organizationId).Scan(&count)
 		if err != nil {
 			return nil, errors.New("failed to check slug: " + err.Error())
 		}
@@ -1406,16 +1417,29 @@ SELECT COUNT(*) FROM organizations WHERE slug = $1 AND id != $2`,
 			return nil, errors.New("slug already exists")
 		}
 	}
+
+	if req.Name != "" {
+		req.Name = strings.ToLower(req.Name)
+	}
+
 	_, err = tx.Exec(ctx, `
-UPDATE organizations SET name = $1, slug = $2, image = $3, website = $4, phone = $5, address = $6, timezone = $7, locale = $8, metadata = $9, settings = $10, updated_at = $11
-WHERE id = $12`,
-		req.Name, req.Slug, req.Image, req.Website, req.Phone, req.Address, req.Timezone, req.Locale, req.Metadata, req.Settings, time.Now(), organizationId)
+		UPDATE organizations
+		SET name = $1, slug = $2, image = $3, website = $4, phone = $5,
+		    address = $6, timezone = $7, locale = $8, metadata = $9,
+		    settings = $10, updated_at = $11
+		WHERE id = $12
+		AND deleted_at IS NULL
+	`, req.Name, req.Slug, req.Image, req.Website, req.Phone,
+		req.Address, req.Timezone, req.Locale, req.Metadata,
+		req.Settings, time.Now(), organizationId)
 	if err != nil {
 		return nil, errors.New("failed to update organization: " + err.Error())
 	}
+
 	if err := tx.Commit(); err != nil {
 		return nil, errors.New("failed to commit transaction: " + err.Error())
 	}
+
 	return &dto.UpdateOrganizationResponse{
 		Code:    200,
 		Message: "organization updated successfully",
