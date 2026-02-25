@@ -1752,15 +1752,18 @@ func CancelInvitation(ctx context.Context, organizationId string, invitationId s
 	if userID == "" {
 		return nil, errors.New("unauthorized")
 	}
+
 	tx, err := databaseManager.Begin(ctx)
 	if err != nil {
 		return nil, errors.New("failed to begin transaction: " + err.Error())
 	}
 	defer tx.Rollback()
+
 	var role string
 	err = tx.QueryRow(ctx, `
-SELECT role FROM members WHERE user_id = $1 AND organization_id = $2`,
-		userID, organizationId).Scan(&role)
+		SELECT role FROM members
+		WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL
+	`, userID, organizationId).Scan(&role)
 	if err != nil {
 		if err == sqldb.ErrNoRows {
 			return nil, errors.New("user is not a member of the organization")
@@ -1770,10 +1773,12 @@ SELECT role FROM members WHERE user_id = $1 AND organization_id = $2`,
 	if role != "admin" && role != "owner" {
 		return nil, errors.New("only admins or owners can cancel invitations")
 	}
+
 	var status string
 	err = tx.QueryRow(ctx, `
-SELECT status FROM invitations WHERE id = $1 AND organization_id = $2 AND deleted_at IS NULL`,
-		invitationId, organizationId).Scan(&status)
+		SELECT status FROM invitations
+		WHERE id = $1 AND organization_id = $2 AND deleted_at IS NULL
+	`, invitationId, organizationId).Scan(&status)
 	if err != nil {
 		if err == sqldb.ErrNoRows {
 			return nil, errors.New("invitation not found")
@@ -1783,15 +1788,18 @@ SELECT status FROM invitations WHERE id = $1 AND organization_id = $2 AND delete
 	if status != "pending" {
 		return nil, errors.New("invitation is not pending")
 	}
+
 	_, err = tx.Exec(ctx, `
-UPDATE invitations SET status = 'cancelled', updated_at = $1 WHERE id = $2`,
-		time.Now(), invitationId)
+		UPDATE invitations SET status = 'cancelled', updated_at = $1 WHERE id = $2
+	`, time.Now(), invitationId)
 	if err != nil {
 		return nil, errors.New("failed to cancel invitation: " + err.Error())
 	}
+
 	if err := tx.Commit(); err != nil {
 		return nil, errors.New("failed to commit transaction: " + err.Error())
 	}
+
 	return &dto.CancelInvitationResponse{
 		Code:    200,
 		Message: "invitation cancelled successfully",
