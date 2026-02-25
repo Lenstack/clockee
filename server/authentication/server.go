@@ -1311,8 +1311,8 @@ func CreateOrganization(ctx context.Context, req *dto.CreateOrganizationRequest)
 	orgID := uuid.NewString()
 	org := &entities.Organization{
 		Id:        orgID,
-		Name:      req.Name,
-		Slug:      req.Slug,
+		Name:      strings.ToLower(req.Name),
+		Slug:      strings.ToLower(req.Slug),
 		CreatedAt: shared.PtrTime(time.Now()),
 		UpdatedAt: shared.PtrTime(time.Now()),
 	}
