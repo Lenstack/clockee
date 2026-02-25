@@ -78,23 +78,10 @@ export const OrganizationsPage = () => {
       <ItemContent>
         <ItemTitle>No Organizations Yet</ItemTitle>
         <ItemDescription>
-          You haven't created any organizations yet. Get started by creating
-          your first organization.
+          You haven’t created or joined any organizations yet. Get started by
+          creating a new organization or accepting an invitation.
         </ItemDescription>
       </ItemContent>
-      <ItemActions>
-        <CustomSheet
-          title="Create an organization"
-          description="Create an organization to manage business operations and team collaboration."
-          trigger={
-            <Button variant="secondary" size="icon-sm">
-              <Plus className="h-4 w-4" />
-            </Button>
-          }
-        >
-          <CreateOrganizationForm />
-        </CustomSheet>
-      </ItemActions>
     </Item>
   );
 
