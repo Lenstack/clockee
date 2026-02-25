@@ -1452,31 +1452,50 @@ func DeleteOrganization(ctx context.Context, organizationId string) (*dto.Delete
 	if userID == "" {
 		return nil, errors.New("unauthorized")
 	}
+
 	tx, err := databaseManager.Begin(ctx)
 	if err != nil {
 		return nil, errors.New("failed to begin transaction: " + err.Error())
 	}
 	defer tx.Rollback()
+
 	var role string
 	err = tx.QueryRow(ctx, `
-SELECT role FROM members WHERE user_id = $1 AND organization_id = $2`,
-		userID, organizationId).Scan(&role)
+		SELECT role FROM members
+		WHERE user_id = $1
+		AND organization_id = $2
+		AND deleted_at IS NULL
+	`, userID, organizationId).Scan(&role)
 	if err != nil {
 		if err == sqldb.ErrNoRows {
 			return nil, errors.New("user is not a member of the organization")
 		}
 		return nil, errors.New("failed to verify membership: " + err.Error())
 	}
-	if role != "admin" && role != "owner" {
-		return nil, errors.New("only admins or owners can delete organizations")
+	if role != "owner" {
+		return nil, errors.New("only owners can delete organizations")
 	}
-	_, err = tx.Exec(ctx, `DELETE FROM organizations WHERE id = $1`, organizationId)
+
+	now := time.Now()
+
+	_, err = tx.Exec(ctx, `
+		UPDATE organizations SET deleted_at = $1 WHERE id = $2 AND deleted_at IS NULL
+	`, now, organizationId)
 	if err != nil {
 		return nil, errors.New("failed to delete organization: " + err.Error())
 	}
+
+	_, err = tx.Exec(ctx, `
+		UPDATE members SET deleted_at = $1 WHERE organization_id = $2 AND deleted_at IS NULL
+	`, now, organizationId)
+	if err != nil {
+		return nil, errors.New("failed to delete organization members: " + err.Error())
+	}
+
 	if err := tx.Commit(); err != nil {
 		return nil, errors.New("failed to commit transaction: " + err.Error())
 	}
+
 	return &dto.DeleteOrganizationResponse{
 		Code:    200,
 		Message: "organization deleted successfully",
