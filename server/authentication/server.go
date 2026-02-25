@@ -14,7 +14,6 @@ import (
 	"encore.dev"
 	"encore.dev/beta/auth"
 	"encore.dev/beta/errs"
-	"encore.dev/middleware"
 	"encore.dev/rlog"
 	"encore.dev/storage/cache"
 	"encore.dev/storage/sqldb"
@@ -73,25 +72,6 @@ func AuthenticationHandler(ctx context.Context, access_token string) (auth.UID, 
 	}
 	// Return the UserID as the auth.UID
 	return auth.UID(token.Subject()), nil
-}
-
-//encore:middleware target=all
-func RateLimitMiddleware(req middleware.Request, next middleware.Next) middleware.Response {
-	userID, ok := auth.UserID()
-	if !ok {
-		return next(req)
-	}
-	bucketedUID := auth.UID(fmt.Sprintf("%s:%d", userID, time.Now().Unix()/10))
-	val, err := requestPerUser.Increment(req.Context(), bucketedUID, 1)
-	if err == nil && val > 10 {
-		return middleware.Response{
-			Err: &errs.Error{
-				Code:    errs.ResourceExhausted,
-				Message: "rate limit exceeded",
-			},
-		}
-	}
-	return next(req)
 }
 
 //encore:api public method=POST path=/auth/sign_up
