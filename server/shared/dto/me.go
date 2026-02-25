@@ -22,7 +22,7 @@ type MeUser struct {
 	Email            string     `json:"email"`
 	EmailVerified    bool       `json:"email_verified"`
 	Image            *string    `json:"image,omitempty"`
-	Roles            []string   `json:"roles"`
+	Role             string     `json:"roles"`
 	Permissions      []string   `json:"permissions,omitempty"`
 	TwoFactorEnabled bool       `json:"two_factor_enabled"`
 	Timezone         string     `json:"timezone"`

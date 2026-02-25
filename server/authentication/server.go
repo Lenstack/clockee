@@ -452,7 +452,7 @@ LEFT JOIN sessions s ON u.id = s.user_id
 WHERE u.id = $1
 ORDER BY s.created_at DESC LIMIT 1
 `, userIDStr).Scan(
-		&user.Id, &user.Name, &user.Email, &user.EmailVerified, &user.Image, &user.Roles, &user.Banned, &user.BanReason, &user.BanExpires,
+		&user.Id, &user.Name, &user.Email, &user.EmailVerified, &user.Image, &user.Role, &user.Banned, &user.BanReason, &user.BanExpires,
 		&user.TwoFactorEnabled, &user.StripeCustomerId, &user.Timezone, &user.Locale, &user.LastLoginAt,
 		&user.CreatedAt, &user.UpdatedAt,
 		&session.Id, &session.UserId, &session.AccessTokenJti, &session.RefreshTokenHash, &session.IpAddress, &session.UserAgent,
@@ -563,7 +563,7 @@ ORDER BY s.created_at DESC LIMIT 1
 				Email:            user.Email,
 				EmailVerified:    user.EmailVerified,
 				Image:            user.Image,
-				Roles:            user.Roles,
+				Role:             user.Role,
 				Permissions:      permissions,
 				TwoFactorEnabled: user.TwoFactorEnabled,
 				Timezone:         user.Timezone,
@@ -950,7 +950,7 @@ FROM verifications WHERE value = $1`, req.Token).Scan(
 	err = tx.QueryRow(ctx, `
 SELECT id, name, email, email_verified, image, role, banned, ban_reason, ban_expires, two_factor_enabled, stripe_customer_id, created_at, updated_at
 FROM users WHERE email = $1`, verification.Identifier).Scan(
-		&user.Id, &user.Name, &user.Email, &user.EmailVerified, &user.Image, &user.Roles,
+		&user.Id, &user.Name, &user.Email, &user.EmailVerified, &user.Image, &user.Role,
 		&user.Banned, &user.BanReason, &user.BanExpires, &user.TwoFactorEnabled, &user.StripeCustomerId, &user.CreatedAt, &user.UpdatedAt)
 	if err != nil {
 		if err == sqldb.ErrNoRows {
