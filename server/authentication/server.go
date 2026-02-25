@@ -1201,43 +1201,54 @@ func GetOrganizations(ctx context.Context, req *dto.GetOrganizationsRequest) (*d
 	var total int
 	err := databaseManager.QueryRow(ctx, `
 		SELECT COUNT(DISTINCT o.id)
-    	FROM organizations o
-     	INNER JOIN members m ON m.organization_id = o.id
-      	WHERE m.user_id = $1
-       	AND o.deleted_at IS NULL
-        AND m.deleted_at IS NULL
-    `, userID).Scan(&total)
+		FROM organizations o
+		INNER JOIN members m ON m.organization_id = o.id
+		WHERE m.user_id = $1
+		AND o.deleted_at IS NULL
+		AND m.deleted_at IS NULL
+	`, userID).Scan(&total)
 	if err != nil {
 		return nil, err
 	}
 
 	rows, err := databaseManager.Query(ctx, `
-SELECT o.id, o.name, o.slug, o.image, o.website, o.phone, o.address, o.timezone, o.locale,
-       o.stripe_customer_id, o.stripe_account_id, o.stripe_connect_status, o.stripe_connect_details_submitted,
-       o.stripe_connect_charges_enabled, o.stripe_connect_payouts_enabled, o.stripe_connect_onboarded_at,
-       o.onboarding_completed, o.onboarding_step, o.metadata, o.settings, o.created_at, o.updated_at
-FROM organizations o
-JOIN members m ON o.id = m.organization_id
-WHERE m.user_id = $1 AND o.deleted_at IS NULL`, userID)
+		SELECT o.id, o.name, o.slug, o.image, o.website, o.phone, o.address, o.timezone, o.locale,
+		       o.stripe_customer_id, o.stripe_account_id, o.stripe_connect_status, o.stripe_connect_details_submitted,
+		       o.stripe_connect_charges_enabled, o.stripe_connect_payouts_enabled, o.stripe_connect_onboarded_at,
+		       o.onboarding_completed, o.onboarding_step, o.metadata, o.settings, o.created_at, o.updated_at
+		FROM organizations o
+		JOIN members m ON o.id = m.organization_id
+		WHERE m.user_id = $1
+		AND o.deleted_at IS NULL
+		AND m.deleted_at IS NULL
+		ORDER BY o.created_at DESC
+		LIMIT $2 OFFSET $3
+	`, userID, pageReq.Limit, pageReq.Offset())
 	if err != nil {
 		return nil, errors.New("failed to fetch organizations: " + err.Error())
 	}
 	defer rows.Close()
+
 	organizations := []*entities.Organization{}
 	for rows.Next() {
 		var org entities.Organization
-		err := rows.Scan(&org.Id, &org.Name, &org.Slug, &org.Image, &org.Website, &org.Phone, &org.Address, &org.Timezone, &org.Locale,
+		err := rows.Scan(
+			&org.Id, &org.Name, &org.Slug, &org.Image, &org.Website, &org.Phone, &org.Address, &org.Timezone, &org.Locale,
 			&org.StripeCustomerId, &org.StripeAccountId, &org.StripeConnectStatus, &org.StripeConnectDetailsSubmitted,
 			&org.StripeConnectChargesEnabled, &org.StripeConnectPayoutsEnabled, &org.StripeConnectOnboardedAt,
-			&org.OnboardingCompleted, &org.OnboardingStep, &org.Metadata, &org.Settings, &org.CreatedAt, &org.UpdatedAt)
+			&org.OnboardingCompleted, &org.OnboardingStep, &org.Metadata, &org.Settings, &org.CreatedAt, &org.UpdatedAt,
+		)
 		if err != nil {
 			return nil, errors.New("failed to scan organization: " + err.Error())
 		}
 		organizations = append(organizations, &org)
 	}
 
-	pagination := pageReq.BuildResponse(total)
+	if err := rows.Err(); err != nil {
+		return nil, errors.New("error iterating organizations: " + err.Error())
+	}
 
+	pagination := pageReq.BuildResponse(total)
 	return &dto.GetOrganizationsResponse{
 		Code:          200,
 		Message:       "organizations retrieved successfully",
