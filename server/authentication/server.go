@@ -1263,33 +1263,43 @@ func GetOrganization(ctx context.Context, organizationId string) (*dto.GetOrgani
 	if userID == "" {
 		return nil, errors.New("unauthorized")
 	}
+
 	var count int
 	err := databaseManager.QueryRow(ctx, `
-SELECT COUNT(*) FROM members WHERE user_id = $1 AND organization_id = $2`,
-		userID, organizationId).Scan(&count)
+		SELECT COUNT(*) FROM members
+		WHERE user_id = $1
+		AND organization_id = $2
+		AND deleted_at IS NULL
+	`, userID, organizationId).Scan(&count)
 	if err != nil {
 		return nil, errors.New("failed to verify membership: " + err.Error())
 	}
 	if count == 0 {
 		return nil, errors.New("user is not a member of the organization")
 	}
+
 	var org entities.Organization
 	err = databaseManager.QueryRow(ctx, `
-SELECT id, name, slug, image, website, phone, address, timezone, locale,
-       stripe_customer_id, stripe_account_id, stripe_connect_status, stripe_connect_details_submitted,
-       stripe_connect_charges_enabled, stripe_connect_payouts_enabled, stripe_connect_onboarded_at,
-       onboarding_completed, onboarding_step, metadata, settings, created_at, updated_at
-FROM organizations WHERE id = $1 AND deleted_at IS NULL`, organizationId).Scan(
+		SELECT id, name, slug, image, website, phone, address, timezone, locale,
+		       stripe_customer_id, stripe_account_id, stripe_connect_status, stripe_connect_details_submitted,
+		       stripe_connect_charges_enabled, stripe_connect_payouts_enabled, stripe_connect_onboarded_at,
+		       onboarding_completed, onboarding_step, metadata, settings, created_at, updated_at
+		FROM organizations
+		WHERE id = $1
+		AND deleted_at IS NULL
+	`, organizationId).Scan(
 		&org.Id, &org.Name, &org.Slug, &org.Image, &org.Website, &org.Phone, &org.Address, &org.Timezone, &org.Locale,
 		&org.StripeCustomerId, &org.StripeAccountId, &org.StripeConnectStatus, &org.StripeConnectDetailsSubmitted,
 		&org.StripeConnectChargesEnabled, &org.StripeConnectPayoutsEnabled, &org.StripeConnectOnboardedAt,
-		&org.OnboardingCompleted, &org.OnboardingStep, &org.Metadata, &org.Settings, &org.CreatedAt, &org.UpdatedAt)
+		&org.OnboardingCompleted, &org.OnboardingStep, &org.Metadata, &org.Settings, &org.CreatedAt, &org.UpdatedAt,
+	)
 	if err != nil {
 		if err == sqldb.ErrNoRows {
 			return nil, errors.New("organization not found")
 		}
 		return nil, errors.New("failed to fetch organization: " + err.Error())
 	}
+
 	return &dto.GetOrganizationResponse{
 		Code:         200,
 		Message:      "organization retrieved successfully",
