@@ -1312,49 +1312,55 @@ func CreateOrganization(ctx context.Context, req *dto.CreateOrganizationRequest)
 	if err := shared.ValidateStruct(req); err != nil {
 		return nil, err
 	}
+
 	userID, _ := auth.UserID()
 	if userID == "" {
 		return nil, errors.New("unauthorized")
 	}
+
 	tx, err := databaseManager.Begin(ctx)
 	if err != nil {
 		return nil, errors.New("failed to begin transaction: " + err.Error())
 	}
 	defer tx.Rollback()
+
+	slug := strings.ToLower(req.Slug)
+	name := strings.ToLower(req.Name)
+
 	var count int
-	err = tx.QueryRow(ctx, "SELECT COUNT(*) FROM organizations WHERE slug = $1", req.Slug).Scan(&count)
+	err = tx.QueryRow(ctx, `
+		SELECT COUNT(*) FROM organizations WHERE slug = $1 AND deleted_at IS NULL
+	`, slug).Scan(&count)
 	if err != nil {
 		return nil, errors.New("failed to check slug: " + err.Error())
 	}
 	if count > 0 {
 		return nil, errors.New("slug already exists")
 	}
+
+	now := time.Now()
 	orgID := uuid.NewString()
-	org := &entities.Organization{
-		Id:        orgID,
-		Name:      strings.ToLower(req.Name),
-		Slug:      strings.ToLower(req.Slug),
-		CreatedAt: shared.PtrTime(time.Now()),
-		UpdatedAt: shared.PtrTime(time.Now()),
-	}
+
 	_, err = tx.Exec(ctx, `
-INSERT INTO organizations (id, name, slug, created_at, updated_at)
-VALUES ($1, $2, $3, $4, $5)`,
-		org.Id, org.Name, org.Slug, org.CreatedAt, org.UpdatedAt)
+		INSERT INTO organizations (id, name, slug, created_at, updated_at)
+		VALUES ($1, $2, $3, $4, $5)
+	`, orgID, name, slug, now, now)
 	if err != nil {
 		return nil, errors.New("failed to create organization: " + err.Error())
 	}
-	memberID := uuid.NewString()
+
 	_, err = tx.Exec(ctx, `
-INSERT INTO members (id, organization_id, user_id, role, created_at, updated_at)
-VALUES ($1, $2, $3, $4, $5, $6)`,
-		memberID, orgID, userID, "owner", time.Now(), time.Now())
+		INSERT INTO members (id, organization_id, user_id, role, created_at, updated_at)
+		VALUES ($1, $2, $3, $4, $5, $6)
+	`, uuid.NewString(), orgID, userID, "owner", now, now)
 	if err != nil {
 		return nil, errors.New("failed to create member: " + err.Error())
 	}
+
 	if err := tx.Commit(); err != nil {
 		return nil, errors.New("failed to commit transaction: " + err.Error())
 	}
+
 	return &dto.CreateOrganizationResponse{
 		Code:    201,
 		Message: "organization created successfully",
