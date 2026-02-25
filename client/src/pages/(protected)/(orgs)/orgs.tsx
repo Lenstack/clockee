@@ -14,18 +14,26 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { CreateOrganizationForm } from "@/forms/(organizations)/create";
 import type { entities } from "@/generated/client";
 import {
-  useGetOrganizations,
+  useInfiniteGetOrganizations,
   useSwitchOrganization,
 } from "@/hooks/use-organizations";
-import { CircleAlert, Cloud, Forward, Plus } from "lucide-react";
+import { CircleAlert, Cloud, Forward, Plus, RefreshCcw } from "lucide-react";
 import { Link } from "react-router";
 
 export const OrganizationsPage = () => {
   const {
     data: resOrganizations,
+    fetchNextPage: fetchNextPageOrganizations,
+    hasNextPage: hasNextPageOrganizations,
+    isFetchingNextPage: isFetchingNextPageOrganizations,
     isLoading: isLoadingOrganizations,
-    error: errorOrganizations,
-  } = useGetOrganizations({ limit: 20, page: 1 });
+    isError: isErrorOrganizations,
+  } = useInfiniteGetOrganizations(20);
+
+  const organizations =
+    resOrganizations?.pages.flatMap(
+      (resOrganization) => resOrganization.items,
+    ) ?? [];
 
   const { mutateAsync: mutateAsyncSwitchOrganization } =
     useSwitchOrganization();
@@ -118,14 +126,29 @@ export const OrganizationsPage = () => {
         <div className="grid border *:p-6 sm:grid-cols-2 lg:grid-cols-4">
           {isLoadingOrganizations
             ? renderSkeleton()
-            : errorOrganizations
+            : isErrorOrganizations
               ? renderError()
-              : resOrganizations?.organizations.length === 0
+              : organizations.length === 0
                 ? renderEmpty()
-                : resOrganizations?.organizations?.map((organization) =>
+                : organizations.map((organization) =>
                     renderOrganizationItem(organization),
                   )}
         </div>
+        {hasNextPageOrganizations && (
+          <div className="flex justify-center items-center">
+            <Button
+              onClick={() => fetchNextPageOrganizations()}
+              disabled={isFetchingNextPageOrganizations}
+              variant="outline"
+              size="icon-lg"
+              className="rounded-full"
+            >
+              <RefreshCcw
+                className={`w-4 h-4 transition-transform duration-500 ${isFetchingNextPageOrganizations ? "animate-spin" : ""}`}
+              />
+            </Button>
+          </div>
+        )}
       </div>
     </div>
   );

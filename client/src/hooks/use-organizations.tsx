@@ -1,6 +1,36 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { createServerApi } from "@/lib/api";
 import type { JSONValue } from "@/generated/client";
+
+export const useInfiniteGetOrganizations = (
+  limit: number = 20,
+  search: string = "",
+) => {
+  return useInfiniteQuery({
+    queryKey: ["organizations", search],
+    initialPageParam: 1,
+    queryFn: async ({ pageParam = 1 }) => {
+      const api = await createServerApi("private");
+
+      const response = await api.authentication.GetOrganizations({
+        page: pageParam,
+        limit, // agregar search
+      });
+
+      return {
+        items: response.organizations,
+        nextPage:
+          response.organizations.length === limit ? pageParam + 1 : undefined,
+      };
+    },
+    getNextPageParam: (lastPage) => lastPage.nextPage,
+  });
+};
 
 export const useGetOrganizations = ({
   page,
