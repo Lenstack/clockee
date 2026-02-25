@@ -611,8 +611,9 @@ export namespace notifications {
         public async GetNotifications(params: dto.GetNotificationsRequest): Promise<dto.GetNotificationsResponse> {
             // Convert our params into the objects we need for the request
             const query = makeRecord<string, string | string[]>({
-                limit: String(params.limit),
-                page:  String(params.page),
+                limit:             String(params.limit),
+                "organization_id": params["organization_id"],
+                page:              String(params.page),
             })
 
             // Now make the actual call to the API
@@ -2635,6 +2636,7 @@ export namespace dto {
     }
 
     export interface GetNotificationsRequest {
+        "organization_id": string
         page: number
         limit: number
     }
@@ -2898,7 +2900,7 @@ export namespace dto {
         email: string
         "email_verified": boolean
         image: string
-        role: string
+        roles: string
         permissions: string[]
         "two_factor_enabled": boolean
         timezone: string
