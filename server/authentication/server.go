@@ -1580,15 +1580,18 @@ func CreateInvitation(ctx context.Context, organizationId string, req *dto.Creat
 	if userID == "" {
 		return nil, errors.New("unauthorized")
 	}
+
 	tx, err := databaseManager.Begin(ctx)
 	if err != nil {
 		return nil, errors.New("failed to begin transaction: " + err.Error())
 	}
 	defer tx.Rollback()
+
 	var role string
 	err = tx.QueryRow(ctx, `
-SELECT role FROM members WHERE user_id = $1 AND organization_id = $2`,
-		userID, organizationId).Scan(&role)
+		SELECT role FROM members
+		WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL
+	`, userID, organizationId).Scan(&role)
 	if err != nil {
 		if err == sqldb.ErrNoRows {
 			return nil, errors.New("user is not a member of the organization")
@@ -1598,18 +1601,33 @@ SELECT role FROM members WHERE user_id = $1 AND organization_id = $2`,
 	if role != "admin" && role != "owner" {
 		return nil, errors.New("only admins and owners can create invitations")
 	}
+
 	var count int
 	err = tx.QueryRow(ctx, `
-SELECT COUNT(*) FROM members m
-JOIN users u ON m.user_id = u.id
-WHERE m.organization_id = $1 AND u.email = $2 AND m.deleted_at IS NULL`,
-		organizationId, req.Email).Scan(&count)
+		SELECT COUNT(*) FROM members m
+		JOIN users u ON m.user_id = u.id
+		WHERE m.organization_id = $1 AND u.email = $2 AND m.deleted_at IS NULL
+	`, organizationId, req.Email).Scan(&count)
 	if err != nil {
 		return nil, errors.New("failed to check membership: " + err.Error())
 	}
 	if count > 0 {
 		return nil, errors.New("user is already a member")
 	}
+
+	// Check for existing pending invitation
+	err = tx.QueryRow(ctx, `
+		SELECT COUNT(*) FROM invitations
+		WHERE organization_id = $1 AND email = $2 AND status = 'pending' AND deleted_at IS NULL
+	`, organizationId, req.Email).Scan(&count)
+	if err != nil {
+		return nil, errors.New("failed to check existing invitation: " + err.Error())
+	}
+	if count > 0 {
+		return nil, errors.New("invitation already sent to this email")
+	}
+
+	now := time.Now()
 	invitationID := uuid.NewString()
 	token, _ := shared.GenerateRandomToken(32)
 	invitation := &entities.Invitation{
@@ -1620,20 +1638,24 @@ WHERE m.organization_id = $1 AND u.email = $2 AND m.deleted_at IS NULL`,
 		Role:           req.Role,
 		Status:         "pending",
 		Token:          token,
-		ExpiresAt:      shared.PtrTime(time.Now().Add(7 * 24 * time.Hour)),
-		CreatedAt:      shared.PtrTime(time.Now()),
-		UpdatedAt:      shared.PtrTime(time.Now()),
+		ExpiresAt:      shared.PtrTime(now.Add(7 * 24 * time.Hour)),
+		CreatedAt:      shared.PtrTime(now),
+		UpdatedAt:      shared.PtrTime(now),
 	}
+
 	_, err = tx.Exec(ctx, `
-INSERT INTO invitations (id, organization_id, inviter_id, email, role, status, token, expires_at, created_at, updated_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
-		invitation.Id, invitation.OrganizationId, invitation.InviterId, invitation.Email, invitation.Role, invitation.Status, invitation.Token, invitation.ExpiresAt, invitation.CreatedAt, invitation.UpdatedAt)
+		INSERT INTO invitations (id, organization_id, inviter_id, email, role, status, token, expires_at, created_at, updated_at)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+	`, invitation.Id, invitation.OrganizationId, invitation.InviterId, invitation.Email, invitation.Role,
+		invitation.Status, invitation.Token, invitation.ExpiresAt, invitation.CreatedAt, invitation.UpdatedAt)
 	if err != nil {
 		return nil, errors.New("failed to create invitation: " + err.Error())
 	}
+
 	if err := tx.Commit(); err != nil {
 		return nil, errors.New("failed to commit transaction: " + err.Error())
 	}
+
 	return &dto.CreateInvitationResponse{
 		Code:       201,
 		Message:    "invitation created successfully",
