@@ -8,7 +8,8 @@ type User struct {
 	Email            string
 	EmailVerified    bool
 	Image            *string
-	Role             string
+	Roles            []string
+	Permissions      []string
 	Banned           *bool
 	BanReason        *string
 	BanExpires       *time.Time
