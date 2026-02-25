@@ -1509,22 +1509,11 @@ func GetInvitations(ctx context.Context, organizationId string, req *dto.GetInvi
 		return nil, errors.New("unauthorized")
 	}
 
-	pageReq := shared.PageRequest{Page: req.Page, Limit: req.Limit}
-	pageReq.Normalize()
-
-	var total int
-	err := databaseManager.QueryRow(ctx, `
-        SELECT COUNT(*) FROM customers
-        WHERE organization_id = $1 AND deleted_at IS NULL
-    `, organizationId).Scan(&total)
-	if err != nil {
-		return nil, err
-	}
-
 	var role string
-	err = databaseManager.QueryRow(ctx, `
-		SELECT role FROM members WHERE user_id = $1 AND organization_id = $2`,
-		userID, organizationId).Scan(&role)
+	err := databaseManager.QueryRow(ctx, `
+		SELECT role FROM members
+		WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL
+	`, userID, organizationId).Scan(&role)
 	if err != nil {
 		if err == sqldb.ErrNoRows {
 			return nil, errors.New("user is not a member of the organization")
@@ -1534,13 +1523,31 @@ func GetInvitations(ctx context.Context, organizationId string, req *dto.GetInvi
 	if role != "admin" && role != "owner" {
 		return nil, errors.New("only admins or owners can get invitations")
 	}
+
+	pageReq := shared.PageRequest{Page: req.Page, Limit: req.Limit}
+	pageReq.Normalize()
+
+	var total int
+	err = databaseManager.QueryRow(ctx, `
+		SELECT COUNT(*) FROM invitations
+		WHERE organization_id = $1 AND status = 'pending' AND deleted_at IS NULL
+	`, organizationId).Scan(&total)
+	if err != nil {
+		return nil, err
+	}
+
 	rows, err := databaseManager.Query(ctx, `
 		SELECT id, organization_id, inviter_id, email, role, status, token, expires_at, accepted_at, created_at, updated_at
-		FROM invitations WHERE organization_id = $1 AND status = 'pending' AND deleted_at IS NULL`, organizationId)
+		FROM invitations
+		WHERE organization_id = $1 AND status = 'pending' AND deleted_at IS NULL
+		ORDER BY created_at DESC
+		LIMIT $2 OFFSET $3
+	`, organizationId, pageReq.Limit, pageReq.Offset())
 	if err != nil {
 		return nil, errors.New("failed to fetch invitations: " + err.Error())
 	}
 	defer rows.Close()
+
 	invitations := []*entities.Invitation{}
 	for rows.Next() {
 		var inv entities.Invitation
@@ -1549,6 +1556,10 @@ func GetInvitations(ctx context.Context, organizationId string, req *dto.GetInvi
 			return nil, errors.New("failed to scan invitation: " + err.Error())
 		}
 		invitations = append(invitations, &inv)
+	}
+
+	if err := rows.Err(); err != nil {
+		return nil, errors.New("error iterating invitations: " + err.Error())
 	}
 
 	pagination := pageReq.BuildResponse(total)
