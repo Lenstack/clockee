@@ -293,9 +293,9 @@ export namespace authentication {
             return await resp.json() as dto.DeleteSessionResponse
         }
 
-        public async DisableTwoFactor(): Promise<dto.DisableTwoFactorResponse> {
+        public async DisableTwoFactor(params: dto.VerifyTwoFactorRequest): Promise<dto.DisableTwoFactorResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/auth/two-factor/disable`)
+            const resp = await this.baseClient.callTypedAPI("POST", `/auth/two-factor/disable`, JSON.stringify(params))
             return await resp.json() as dto.DisableTwoFactorResponse
         }
 
@@ -2268,6 +2268,7 @@ export namespace dto {
 
     export interface EnableTwoFactorRequest {
         code: string
+        secret: string
     }
 
     export interface EnableTwoFactorResponse {
