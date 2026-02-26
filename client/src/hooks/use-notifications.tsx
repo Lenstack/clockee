@@ -12,6 +12,7 @@ export const useInfiniteGetNotifications = (
       const api = await createServerApi("private");
 
       const response = await api.notifications.GetNotifications({
+        organization_id: "",
         page: pageParam,
         limit, // agregar search
       });
