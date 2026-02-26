@@ -201,7 +201,7 @@ func SignIn(ctx context.Context, req *dto.SignInRequest) (*dto.SignInResponse, e
 	deviceFingerprint := shared.HashToken(ua + ip + secrets.Issuer)
 
 	var isLocked bool
-	var lockoutUntil time.Time
+	var lockoutUntil *time.Time
 	var attempts int
 	err := databaseManager.QueryRow(ctx, "SELECT * FROM check_account_lockout($1)", req.Email).Scan(&isLocked, &lockoutUntil, &attempts)
 	if err != nil {
