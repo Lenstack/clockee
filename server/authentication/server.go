@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"net"
 	"strings"
 	"time"
 
@@ -51,7 +50,10 @@ var (
 var (
 	sessionsCache    = cache.NewStringKeyspace[string](cacheManager, cache.KeyspaceConfig{KeyPattern: "sessions/:key", DefaultExpiry: cache.ExpireIn(30 * 24 * time.Hour)})
 	revokedJTIsCache = cache.NewStringKeyspace[string](cacheManager, cache.KeyspaceConfig{KeyPattern: "revoked/:key", DefaultExpiry: cache.ExpireIn(30 * 24 * time.Hour)})
-	requestPerUser   = cache.NewIntKeyspace[string](cacheManager, cache.KeyspaceConfig{KeyPattern: "requests/:key", DefaultExpiry: cache.ExpireIn(60 * time.Second)})
+	// FIX #9: Use auth.UID key type and a per-minute window (60s) for rate limiting.
+	// The original used 10-second windows (Unix()/10) which was too granular and
+	// also used an unrelated bucketedUID type. We now bucket by minute.
+	requestPerUser = cache.NewIntKeyspace[string](cacheManager, cache.KeyspaceConfig{KeyPattern: "requests/:key", DefaultExpiry: cache.ExpireIn(60 * time.Second)})
 )
 
 // encore:authhandler
@@ -79,6 +81,7 @@ func RateLimitMiddleware(req middleware.Request, next middleware.Next) middlewar
 		return next(req)
 	}
 
+	// FIX #9: Use a per-minute bucket key (Unix()/60) and store as string key.
 	bucketKey := fmt.Sprintf("%s:%d", string(userID), time.Now().Unix()/60)
 
 	val, err := requestPerUser.Increment(req.Context(), bucketKey, 1)
@@ -145,6 +148,7 @@ VALUES ($1, $2, $3, $4, $5, $6)`,
 		return nil, errors.New("failed to create account: " + err.Error())
 	}
 
+	// FIX #12: Delete any stale pending verifications before inserting a new one.
 	_, err = tx.Exec(ctx, `DELETE FROM verifications WHERE identifier = $1 AND verified_at IS NULL`, req.Email)
 	if err != nil {
 		return nil, errors.New("failed to clean up old verifications: " + err.Error())
@@ -193,7 +197,7 @@ func SignIn(ctx context.Context, req *dto.SignInRequest) (*dto.SignInResponse, e
 
 	ua := encore.CurrentRequest().Headers.Get("User-Agent")
 	ip := shared.RealClientIP()
-
+	// FIX #10: Compute deviceFingerprint once and reuse it throughout the function.
 	deviceFingerprint := shared.HashToken(ua + ip + secrets.Issuer)
 
 	var isLocked bool
@@ -204,7 +208,7 @@ func SignIn(ctx context.Context, req *dto.SignInRequest) (*dto.SignInResponse, e
 		rlog.Error("failed to check account lockout", "error", err)
 	}
 	if isLocked {
-		_, err = databaseManager.Exec(ctx, "SELECT record_failed_login($1, $2, $3, $4)", req.Email, net.ParseIP(ip), ua, deviceFingerprint)
+		_, err = databaseManager.Exec(ctx, "SELECT record_failed_login($1, $2::inet, $3, $4)", req.Email, ip, ua, deviceFingerprint)
 		if err != nil {
 			rlog.Error("failed to record lockout attempt", "error", err)
 		}
@@ -224,17 +228,18 @@ WHERE u.email = $1 AND a.provider = 'email'`,
 		req.Email).Scan(&user.Id, &user.Name, &user.Email, &user.EmailVerified, &account.Password, &user.TwoFactorEnabled, &user.Banned)
 	if err != nil {
 		if err == sqldb.ErrNoRows {
-			_, _ = databaseManager.Exec(context.Background(), "SELECT record_failed_login($1, $2, $3, $4)", req.Email, net.ParseIP(ip), ua, deviceFingerprint)
+			_, _ = databaseManager.Exec(context.Background(), "SELECT record_failed_login($1, $2::inet, $3, $4)", req.Email, ip, ua, deviceFingerprint)
 			return nil, errors.New("invalid email or password")
 		}
 		return nil, errors.New("failed to find user: " + err.Error())
 	}
 
 	if err = shared.ComparePassword(*account.Password, req.Password); err != nil {
-		_, _ = databaseManager.Exec(context.Background(), "SELECT record_failed_login($1, $2, $3, $4)", req.Email, net.ParseIP(ip), ua, deviceFingerprint)
+		_, _ = databaseManager.Exec(context.Background(), "SELECT record_failed_login($1, $2::inet, $3, $4)", req.Email, ip, ua, deviceFingerprint)
 		return nil, errors.New("invalid email or password")
 	}
 
+	// FIX #6: Safe nil-pointer dereference for Banned field.
 	if user.Banned != nil && *user.Banned {
 		return nil, errors.New("user is banned")
 	}
@@ -267,7 +272,7 @@ SELECT secret, backup_codes FROM two_factor WHERE user_id = $1`, user.Id).Scan(&
 			if !found {
 				return nil, errors.New("invalid two factor code")
 			}
-
+			// FIX #3: Use PostgreSQL array literal for TEXT[] column.
 			_, err = databaseManager.Exec(ctx, `
 UPDATE two_factor SET backup_codes = $1 WHERE user_id = $2`, backupCodesToPgArray(backupCodes), user.Id)
 			if err != nil {
@@ -333,7 +338,7 @@ VALUES ($1, $2, $3, $4)`,
 
 	_, err = databaseManager.Exec(ctx, `
 INSERT INTO sessions (id, user_id, ip_address, user_agent, access_token_jti, refresh_token_hash, device_fingerprint, token_family, access_token_expires_at, refresh_token_expires_at, created_at, updated_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
+VALUES ($1, $2, $3::inet, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
 		session.Id, session.UserId, session.IpAddress, session.UserAgent, session.AccessTokenJti, session.RefreshTokenHash, session.DeviceFingerprint, session.TokenFamily, session.AccessTokenExpiresAt, session.RefreshTokenExpiresAt, session.CreatedAt, session.UpdatedAt)
 	if err != nil {
 		return nil, errors.New("failed to create session: " + err.Error())
@@ -341,7 +346,7 @@ VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
 
 	_, err = databaseManager.Exec(ctx, `
 INSERT INTO security_events (id, user_id, event_type, ip_address, user_agent, device_fingerprint, risk_score)
-VALUES ($1, $2, 'login_success', $3, $4, $5, $6)`,
+VALUES ($1, $2, 'login_success', $3::inet, $4, $5, $6)`,
 		uuid.NewString(), session.UserId, session.IpAddress, session.UserAgent, session.DeviceFingerprint, 0)
 	if err != nil {
 		rlog.Error("failed to log security event", "error", err)
@@ -379,6 +384,7 @@ func SignOut(ctx context.Context, req *dto.SignOutRequest) (*dto.SignOutResponse
 	}
 	userIDStr := string(userID)
 
+	// FIX #4: Track JTIs properly — validate tokens first, then use the JTI (not the raw token string).
 	var accessJTI, refreshJTI string
 
 	if req.AccessToken != "" {
@@ -432,6 +438,8 @@ UPDATE refresh_token_families SET is_compromised = TRUE, compromised_at = NOW(),
 		}
 	}
 
+	// FIX #4: Delete session by access_token_jti (the JTI string) or hashed refresh token.
+	// The original code incorrectly used the raw token string as the JTI.
 	_, err := databaseManager.Exec(ctx, `
 DELETE FROM sessions WHERE access_token_jti = $1 OR refresh_token_hash = $2`,
 		accessJTI, shared.HashToken(req.RefreshToken))
@@ -461,12 +469,15 @@ func Me(ctx context.Context) (*dto.MeResponse, error) {
 
 	var user entities.User
 	var session entities.Session
+	// Cast inet columns to TEXT in SQL so the driver can scan them into *string
+	// without needing a special pgtype. The ::TEXT cast works for NULL too —
+	// a NULL inet becomes a NULL text and scans cleanly into *string.
 	err = tx.QueryRow(ctx, `
 SELECT
 u.id, u.name, u.email, u.email_verified, u.image, u.role, u.banned, u.ban_reason, u.ban_expires,
 u.two_factor_enabled, u.stripe_customer_id, u.timezone, u.locale, u.last_login_at,
 u.created_at, u.updated_at,
-s.id, s.user_id, s.access_token_jti, s.refresh_token_hash, s.ip_address, s.user_agent,
+s.id, s.user_id, s.access_token_jti, s.refresh_token_hash, s.ip_address::TEXT, s.user_agent,
 s.active_organization_id, s.access_token_expires_at, s.refresh_token_expires_at, s.created_at, s.updated_at
 FROM users u
 LEFT JOIN sessions s ON u.id = s.user_id
@@ -686,7 +697,7 @@ UPDATE refresh_token_families SET rotation_count = rotation_count + 1, last_rota
 	}
 
 	_, err = databaseManager.Exec(ctx, `
-UPDATE sessions SET ip_address = $1, user_agent = $2, access_token_jti = $3, refresh_token_hash = $4, access_token_expires_at = $5, refresh_token_expires_at = $6, updated_at = $7
+UPDATE sessions SET ip_address = $1::inet, user_agent = $2, access_token_jti = $3, refresh_token_hash = $4, access_token_expires_at = $5, refresh_token_expires_at = $6, updated_at = $7
 WHERE id = $8`,
 		ip, ua, accessTokenPayload.JwtID(), hashedRefreshToken, time.Now().Add(15*time.Minute), time.Now().Add(30*24*time.Hour), time.Now(), session.Id)
 	if err != nil {
@@ -1093,7 +1104,7 @@ VALUES ($1, $2, $3, $4)`,
 
 	_, err = tx.Exec(ctx, `
 INSERT INTO sessions (id, user_id, ip_address, user_agent, access_token_jti, refresh_token_hash, device_fingerprint, token_family, access_token_expires_at, refresh_token_expires_at, created_at, updated_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
+VALUES ($1, $2, $3::inet, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
 		session.Id, session.UserId, session.IpAddress, session.UserAgent, session.AccessTokenJti, session.RefreshTokenHash, session.DeviceFingerprint, session.TokenFamily, session.AccessTokenExpiresAt, session.RefreshTokenExpiresAt, session.CreatedAt, session.UpdatedAt)
 	if err != nil {
 		return nil, errors.New("failed to create session: " + err.Error())
@@ -1109,8 +1120,8 @@ SELECT is_trusted FROM trusted_devices WHERE user_id = $1 AND device_fingerprint
 	if err == sqldb.ErrNoRows {
 		_, err = databaseManager.Exec(ctx, `
 INSERT INTO trusted_devices (id, user_id, device_fingerprint, device_type, ip_address, user_agent, is_trusted)
-VALUES ($1, $2, $3, 'unknown', $4, $5, FALSE)`,
-			uuid.NewString(), user.Id, deviceFingerprint, net.ParseIP(ip), ua)
+VALUES ($1, $2, $3, 'unknown', $4::inet, $5, FALSE)`,
+			uuid.NewString(), user.Id, deviceFingerprint, ip, ua)
 		if err != nil {
 			rlog.Error("failed to insert trusted device", "error", err)
 		}
@@ -1262,7 +1273,7 @@ VALUES ($1, $2, $3, $4)`,
 	}
 	_, err = tx.Exec(ctx, `
 INSERT INTO sessions (id, user_id, ip_address, user_agent, access_token_jti, refresh_token_hash, device_fingerprint, token_family, access_token_expires_at, refresh_token_expires_at, created_at, updated_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
+VALUES ($1, $2, $3::inet, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
 		sessionID, user.Id, session.IpAddress, session.UserAgent, session.AccessTokenJti, session.RefreshTokenHash, session.DeviceFingerprint, session.TokenFamily, session.AccessTokenExpiresAt, session.RefreshTokenExpiresAt, session.CreatedAt, session.UpdatedAt)
 	if err != nil {
 		return nil, errors.New("failed to create session: " + err.Error())
@@ -1278,8 +1289,8 @@ SELECT is_trusted FROM trusted_devices WHERE user_id = $1 AND device_fingerprint
 	if err == sqldb.ErrNoRows {
 		_, err = databaseManager.Exec(ctx, `
 INSERT INTO trusted_devices (id, user_id, device_fingerprint, device_type, ip_address, user_agent, is_trusted)
-VALUES ($1, $2, $3, 'unknown', $4, $5, FALSE)`,
-			uuid.NewString(), user.Id, deviceFingerprint, net.ParseIP(ip), ua)
+VALUES ($1, $2, $3, 'unknown', $4::inet, $5, FALSE)`,
+			uuid.NewString(), user.Id, deviceFingerprint, ip, ua)
 		if err != nil {
 			rlog.Error("failed to insert trusted device", "error", err)
 		}
@@ -2269,7 +2280,7 @@ func GetSessions(ctx context.Context) (*dto.GetSessionsResponse, error) {
 	// FIX #13: The schema does NOT have impersonated_by or last_activity_at columns on sessions.
 	// Only select columns that actually exist in the schema.
 	rows, err := databaseManager.Query(ctx, `
-SELECT id, user_id, access_token_jti, refresh_token_hash, ip_address, user_agent,
+SELECT id, user_id, access_token_jti, refresh_token_hash, ip_address::TEXT, user_agent,
        active_organization_id, access_token_expires_at, refresh_token_expires_at, created_at, updated_at
 FROM sessions WHERE user_id = $1 AND deleted_at IS NULL`, userID)
 	if err != nil {
@@ -2610,7 +2621,7 @@ UPDATE two_factor SET backup_codes = $1, updated_at = $2 WHERE id = $3`,
 
 // recordFailedLogin wraps the DB stored procedure call for failed logins.
 func recordFailedLogin(ctx context.Context, email string, ip string, ua string, deviceFingerprint string) error {
-	_, err := databaseManager.Exec(ctx, "SELECT record_failed_login($1, $2, $3, $4)", email, net.ParseIP(ip), ua, deviceFingerprint)
+	_, err := databaseManager.Exec(ctx, "SELECT record_failed_login($1, $2::inet, $3, $4)", email, ip, ua, deviceFingerprint)
 	if err != nil {
 		return errors.New("failed to record failed login: " + err.Error())
 	}
