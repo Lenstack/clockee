@@ -403,84 +403,11 @@ func MarkNotificationRead(ctx context.Context, id string) (*dto.MarkNotification
 // FIX #5 (context): CreateNotification no longer re-publishes onto this topic —
 // only external services do. This eliminates the infinite loop that existed before.
 func SendNotification(ctx context.Context, event *events.NotificationEvent) error {
-	rlog.Info("Processing notification event", "event_id", event.EventId, "type", event.Type, "user_id", event.UserId)
-
-	// Persist a notifications row for events that carry a user target so that
-	// GetNotifications can surface them in the UI.
-
-	// Event without a user target — dispatch only, nothing to persist.
-	return dispatch(ctx, event)
-}
-
-// dispatch delivers an event over the appropriate channel.
-// Extracted so SendNotification can call it whether or not it persisted a row.
-func dispatch(ctx context.Context, event *events.NotificationEvent) error {
-	switch event.Type {
-	case "email":
-		rlog.Info("Dispatching email notification", "event_id", event.EventId, "user_id", event.UserId)
-		// TODO: call email delivery service
-
-	case "sms":
-		rlog.Info("Dispatching SMS notification", "event_id", event.EventId, "user_id", event.UserId)
-		// TODO: call SMS delivery service
-
-	// FIX #11: 'whatsapp' is a valid type per the schema CHECK constraint but was
-	// missing from the original switch, falling through to the default warn log.
-	case "whatsapp":
-		rlog.Info("Dispatching WhatsApp notification", "event_id", event.EventId, "user_id", event.UserId)
-		// TODO: call WhatsApp delivery service
-
-	case "push":
-		rlog.Info("Dispatching push notification", "event_id", event.EventId, "user_id", event.UserId)
-		// TODO: call push notification service
-
-	case "in_app":
-		payload, err := json.Marshal(event)
-		if err != nil {
-			rlog.Error("failed to marshal in-app event for SSE", "event_id", event.EventId, "err", err)
-			return err
-		}
-		sseHub.SendTo(event.UserId, payload)
-		rlog.Info("Dispatched in-app notification via SSE", "event_id", event.EventId, "user_id", event.UserId)
-
-	default:
-		rlog.Warn("Unknown notification type — skipping dispatch", "type", event.Type, "event_id", event.EventId)
+	switch event.EventType {
+	case events.EventNotificationRequested:
+		rlog.Info("Processing notification event", "event_id", event.EventID, "type", event.EventType, "user_id", event.ActorID)
 	}
-
-	rlog.Info("Notification event processed", "event_id", event.EventId)
 	return nil
-}
-
-// getActiveOrganization returns the active organization for the given user's most
-// recent valid session.
-//
-// FIX #12: The original scanned the nullable active_organization_id UUID column into
-// a plain string var orgID string, which fails with a NULL scan error when the column
-// is NULL — the exact same class of bug as the lockoutUntil fix in authentication.
-// Use *string so NULL scans as nil and is handled gracefully.
-func getActiveOrganization(ctx context.Context, userID string) (string, error) {
-	var orgID *string
-	err := databaseManager.QueryRow(ctx, `
-		SELECT active_organization_id
-		FROM sessions
-		WHERE user_id = $1
-		  AND deleted_at IS NULL
-		  AND refresh_token_expires_at > NOW()
-		ORDER BY created_at DESC
-		LIMIT 1`,
-		userID).Scan(&orgID)
-
-	if err != nil {
-		if err == sqldb.ErrNoRows {
-			return "", errors.New("no active session found")
-		}
-		return "", errors.New("failed to fetch active organization: " + err.Error())
-	}
-	if orgID == nil || *orgID == "" {
-		return "", errors.New("no active organization found")
-	}
-
-	return *orgID, nil
 }
 
 // ---------------------------------------------------------------------------
