@@ -1,6 +1,10 @@
 package dto
 
-import "encoding/json"
+import (
+	"encoding/json"
+
+	"encore.app/server/shared/entities"
+)
 
 type CreateServiceRequest struct {
 	OrganizationId        string          `json:"organization_id"`
@@ -31,6 +35,7 @@ type CreateServiceRequest struct {
 }
 
 type CreateServiceResponse struct {
-	Code    int    `json:"code"`
-	Message string `json:"message"`
+	Code    int               `json:"code"`
+	Message string            `json:"message"`
+	Service *entities.Service `json:"service"`
 }

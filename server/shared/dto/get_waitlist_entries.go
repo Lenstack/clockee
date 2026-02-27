@@ -10,8 +10,8 @@ type GetWaitlistEntriesRequest struct {
 }
 
 type GetWaitlistEntriesResponse struct {
-	Code            int                  `json:"code"`
-	Message         string               `json:"message"`
-	WaitlistEntries []*entities.Waitlist `json:"waitlist_entries"`
+	Code            int                       `json:"code"`
+	Message         string                    `json:"message"`
+	WaitlistEntries []*entities.WaitlistEntry `json:"waitlist_entries"`
 	shared.PageResponse
 }

@@ -3,6 +3,8 @@ package dto
 import (
 	"encoding/json"
 	"time"
+
+	"encore.app/server/shared/entities"
 )
 
 type CreateAppointmentRequest struct {
@@ -30,8 +32,9 @@ type CreateAppointmentRequest struct {
 }
 
 type CreateAppointmentResponse struct {
-	Code    int    `json:"code"`
-	Message string `json:"message"`
+	Code        int                   `json:"code"`
+	Message     string                `json:"message"`
+	Appointment *entities.Appointment `json:"appointment"`
 }
 
 type RecurringPattern struct {

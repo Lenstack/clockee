@@ -60,7 +60,7 @@ func NotificationStream(w http.ResponseWriter, r *http.Request) {
 	// channel, broadcasting ALL users' notifications to every open SSE connection.
 	// Scoping to the authenticated user's own channel fixes the data leak.
 	// sseHub.ServeSSEForUser(w, r, string(userID)) must be
-	sseHub.ServeSSE(w, r)
+	sseHub.ServeSSEForUser(w, r, string(userID))
 }
 
 // encore:api auth method=POST path=/notifications

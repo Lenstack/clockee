@@ -1,6 +1,10 @@
 package dto
 
-import "time"
+import (
+	"time"
+
+	"encore.app/server/shared/entities"
+)
 
 type CreateAvailabilityRequest struct {
 	StaffId     string     `json:"staff_id"`
@@ -12,6 +16,7 @@ type CreateAvailabilityRequest struct {
 }
 
 type CreateAvailabilityResponse struct {
-	Code    int    `json:"code"`
-	Message string `json:"message"`
+	Code         int                    `json:"code"`
+	Message      string                 `json:"message"`
+	Availability *entities.Availability `json:"availability"`
 }
