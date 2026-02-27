@@ -47,10 +47,10 @@ var UsageEventTopic = pubsub.NewTopic[*events.UsageEvent](
 	pubsub.TopicConfig{DeliveryGuarantee: pubsub.AtLeastOnce},
 )
 
-// AIAgentEventTopic is consumed by the ai-agent service to trigger autonomous
+// AgentEventTopic is consumed by the ai-agent service to trigger autonomous
 // workflows such as escalation handling and knowledge retrieval.
-var AIAgentEventTopic = pubsub.NewTopic[*events.AIAgentEvent](
-	"ai-agent-events",
+var AgentEventTopic = pubsub.NewTopic[*events.AgentEvent](
+	"agent-events",
 	pubsub.TopicConfig{DeliveryGuarantee: pubsub.AtLeastOnce},
 )
 
