@@ -47,20 +47,21 @@ func AppointmentStream(w http.ResponseWriter, r *http.Request) {
 
 // encore:api auth method=GET path=/appointments
 func GetAppointments(ctx context.Context, req *dto.GetAppointmentsRequest) (*dto.GetAppointmentsResponse, error) {
+
+	if err := shared.ValidateStruct(req); err != nil {
+		return nil, err
+	}
+
 	userID, ok := auth.UserID()
 	if !ok || userID == "" {
 		return nil, errors.New("unauthorized")
 	}
 	userIDStr := string(userID)
-
-	orgID, err := getActiveOrganization(ctx, userIDStr)
-	if err != nil {
-		return nil, err
-	}
+	orgID := req.OrganizationId
 
 	// Verify membership
 	var exists bool
-	err = databaseManager.QueryRow(ctx, `
+	err := databaseManager.QueryRow(ctx, `
 		SELECT EXISTS(
 			SELECT 1 FROM members
 			WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL
