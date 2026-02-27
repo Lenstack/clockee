@@ -10,6 +10,8 @@ import (
 	"encore.app/server/shared"
 	"encore.app/server/shared/dto"
 	"encore.app/server/shared/entities"
+	"encore.app/server/shared/events"
+	"encore.app/server/shared/topics"
 	"encore.dev/beta/auth"
 	"encore.dev/pubsub"
 	"encore.dev/rlog"
@@ -37,7 +39,7 @@ var UserNotificationsCache = cache.NewStructKeyspace[auth.UID, CachedUserNotific
 
 // Subscribe to notification events published by OTHER services (e.g. authentication).
 // SendNotification is the single handler responsible for delivery + persistence.
-var _ = pubsub.NewSubscription(shared.IncomingNotificationEventManager, "incoming-notification-events", pubsub.SubscriptionConfig[*entities.IncomingNotificationEvent]{
+var _ = pubsub.NewSubscription(topics.NotificationEventTopic, "notification-events", pubsub.SubscriptionConfig[*events.NotificationEvent]{
 	Handler: SendNotification,
 	RetryPolicy: &pubsub.RetryPolicy{
 		MaxRetries: 5,
@@ -400,57 +402,11 @@ func MarkNotificationRead(ctx context.Context, id string) (*dto.MarkNotification
 //
 // FIX #5 (context): CreateNotification no longer re-publishes onto this topic —
 // only external services do. This eliminates the infinite loop that existed before.
-func SendNotification(ctx context.Context, event *entities.IncomingNotificationEvent) error {
-	rlog.Info("Processing notification event", "event_id", event.Id, "type", event.Type, "user_id", event.UserId)
+func SendNotification(ctx context.Context, event *events.NotificationEvent) error {
+	rlog.Info("Processing notification event", "event_id", event.EventId, "type", event.Type, "user_id", event.UserId)
 
 	// Persist a notifications row for events that carry a user target so that
 	// GetNotifications can surface them in the UI.
-	if event.UserId != "" {
-		now := time.Now()
-		notificationID := uuid.New().String()
-
-		var orgID *string
-		if event.OrganizationId != "" {
-			orgID = &event.OrganizationId
-		}
-
-		// FIX #10: The original did:
-		//   UPDATE notifications SET sent_at = $1 WHERE id = $3 → event.Id
-		// event.Id is the pubsub EVENT uuid — it has no corresponding notifications row
-		// when fired from authentication (SignIn, SignUp, etc.), so the UPDATE silently
-		// hit 0 rows. Correct approach: INSERT a fresh row using a new UUID, then
-		// mark sent_at on that same row immediately after dispatch.
-		_, err := databaseManager.Exec(ctx, `
-			INSERT INTO notifications (id, user_id, organization_id, type, category, title, message, priority, created_at, updated_at)
-			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
-			ON CONFLICT (id) DO NOTHING`,
-			notificationID, event.UserId, orgID,
-			event.Type, event.Category, event.Title, event.Message,
-			event.Priority, now, now)
-		if err != nil {
-			rlog.Error("failed to persist notification from event", "event_id", event.Id, "err", err)
-			// Return error so pubsub retries.
-			return errors.New("failed to persist notification: " + err.Error())
-		}
-
-		if _, err := UserNotificationsCache.Delete(ctx, auth.UID(event.UserId)); err != nil && !errors.Is(err, cache.Miss) {
-			rlog.Warn("failed to invalidate cache after event persist", "err", err)
-		}
-
-		// Dispatch then mark the row we just inserted as sent.
-		dispatchErr := dispatch(ctx, event)
-
-		now2 := time.Now()
-		_, updateErr := databaseManager.Exec(ctx, `
-			UPDATE notifications SET sent_at = $1, updated_at = $2
-			WHERE id = $3 AND sent_at IS NULL`,
-			now2, now2, notificationID)
-		if updateErr != nil {
-			rlog.Error("failed to update sent_at", "notification_id", notificationID, "err", updateErr)
-		}
-
-		return dispatchErr
-	}
 
 	// Event without a user target — dispatch only, nothing to persist.
 	return dispatch(ctx, event)
@@ -458,40 +414,40 @@ func SendNotification(ctx context.Context, event *entities.IncomingNotificationE
 
 // dispatch delivers an event over the appropriate channel.
 // Extracted so SendNotification can call it whether or not it persisted a row.
-func dispatch(ctx context.Context, event *entities.IncomingNotificationEvent) error {
+func dispatch(ctx context.Context, event *events.NotificationEvent) error {
 	switch event.Type {
 	case "email":
-		rlog.Info("Dispatching email notification", "event_id", event.Id, "user_id", event.UserId)
+		rlog.Info("Dispatching email notification", "event_id", event.EventId, "user_id", event.UserId)
 		// TODO: call email delivery service
 
 	case "sms":
-		rlog.Info("Dispatching SMS notification", "event_id", event.Id, "user_id", event.UserId)
+		rlog.Info("Dispatching SMS notification", "event_id", event.EventId, "user_id", event.UserId)
 		// TODO: call SMS delivery service
 
 	// FIX #11: 'whatsapp' is a valid type per the schema CHECK constraint but was
 	// missing from the original switch, falling through to the default warn log.
 	case "whatsapp":
-		rlog.Info("Dispatching WhatsApp notification", "event_id", event.Id, "user_id", event.UserId)
+		rlog.Info("Dispatching WhatsApp notification", "event_id", event.EventId, "user_id", event.UserId)
 		// TODO: call WhatsApp delivery service
 
 	case "push":
-		rlog.Info("Dispatching push notification", "event_id", event.Id, "user_id", event.UserId)
+		rlog.Info("Dispatching push notification", "event_id", event.EventId, "user_id", event.UserId)
 		// TODO: call push notification service
 
 	case "in_app":
 		payload, err := json.Marshal(event)
 		if err != nil {
-			rlog.Error("failed to marshal in-app event for SSE", "event_id", event.Id, "err", err)
+			rlog.Error("failed to marshal in-app event for SSE", "event_id", event.EventId, "err", err)
 			return err
 		}
 		sseHub.SendTo(event.UserId, payload)
-		rlog.Info("Dispatched in-app notification via SSE", "event_id", event.Id, "user_id", event.UserId)
+		rlog.Info("Dispatched in-app notification via SSE", "event_id", event.EventId, "user_id", event.UserId)
 
 	default:
-		rlog.Warn("Unknown notification type — skipping dispatch", "type", event.Type, "event_id", event.Id)
+		rlog.Warn("Unknown notification type — skipping dispatch", "type", event.Type, "event_id", event.EventId)
 	}
 
-	rlog.Info("Notification event processed", "event_id", event.Id)
+	rlog.Info("Notification event processed", "event_id", event.EventId)
 	return nil
 }
 
