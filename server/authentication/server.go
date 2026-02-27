@@ -10,6 +10,8 @@ import (
 	"encore.app/server/shared"
 	"encore.app/server/shared/dto"
 	"encore.app/server/shared/entities"
+	"encore.app/server/shared/events"
+	"encore.app/server/shared/topics"
 	"encore.dev"
 	"encore.dev/beta/auth"
 	"encore.dev/beta/errs"
@@ -168,16 +170,9 @@ VALUES ($1, $2, $3, $4, $5, $6)`,
 		return nil, errors.New("failed to commit transaction: " + err.Error())
 	}
 
-	_, err = shared.IncomingNotificationEventManager.Publish(ctx, &entities.IncomingNotificationEvent{
-		Id:        uuid.NewString(),
-		UserId:    userID,
-		Type:      "email",
-		Category:  "system",
-		Title:     "Email Verification",
-		Message:   "Your verification code is: " + verificationToken,
-		Priority:  5,
-		CreatedAt: shared.PtrTime(time.Now()),
-		UpdatedAt: shared.PtrTime(time.Now()),
+	_, err = topics.NotificationEventTopic.Publish(ctx, &events.NotificationEvent{
+		BaseEvent:      events.BaseEvent{},
+		NotificationId: uuid.NewString(),
 	})
 	if err != nil {
 		rlog.Error("failed to publish verification notification", "error", err)
@@ -352,16 +347,9 @@ VALUES ($1, $2, 'login_success', $3::inet, $4, $5, $6)`,
 		rlog.Error("failed to log security event", "error", err)
 	}
 
-	_, err = shared.IncomingNotificationEventManager.Publish(ctx, &entities.IncomingNotificationEvent{
-		Id:        uuid.NewString(),
-		UserId:    session.UserId,
-		Type:      "email",
-		Category:  "system",
-		Title:     "Sign In",
-		Message:   "You have successfully signed in.",
-		Priority:  5,
-		CreatedAt: shared.PtrTime(time.Now()),
-		UpdatedAt: shared.PtrTime(time.Now()),
+	_, err = topics.NotificationEventTopic.Publish(ctx, &events.NotificationEvent{
+		BaseEvent:      events.BaseEvent{},
+		NotificationId: uuid.NewString(),
 	})
 	if err != nil {
 		rlog.Error("failed to publish sign-in notification", "error", err)
@@ -763,16 +751,9 @@ VALUES ($1, $2, $3, $4, $5, $6)`,
 		return nil, errors.New("failed to create verification: " + err.Error())
 	}
 
-	_, err = shared.IncomingNotificationEventManager.Publish(ctx, &entities.IncomingNotificationEvent{
-		Id:        uuid.NewString(),
-		UserId:    userID,
-		Type:      "email",
-		Category:  "system",
-		Title:     "Password Reset",
-		Message:   "Your password reset code is: " + token,
-		Priority:  5,
-		CreatedAt: shared.PtrTime(time.Now()),
-		UpdatedAt: shared.PtrTime(time.Now()),
+	_, err = topics.NotificationEventTopic.Publish(ctx, &events.NotificationEvent{
+		BaseEvent:      events.BaseEvent{},
+		NotificationId: uuid.NewString(),
 	})
 	if err != nil {
 		rlog.Error("failed to publish reset notification", "error", err)
@@ -955,13 +936,9 @@ VALUES ($1, $2, $3, $4, $5, $6)`,
 		return nil, errors.New("failed to create verification: " + err.Error())
 	}
 
-	_, err = shared.IncomingNotificationEventManager.Publish(ctx, &entities.IncomingNotificationEvent{
-		Id:        uuid.NewString(),
-		Category:  "email",
-		Title:     "send email verification",
-		Message:   "here is your verification code: " + token,
-		CreatedAt: shared.PtrTime(time.Now()),
-		UpdatedAt: shared.PtrTime(time.Now()),
+	_, err = topics.NotificationEventTopic.Publish(ctx, &events.NotificationEvent{
+		BaseEvent:      events.BaseEvent{},
+		NotificationId: uuid.NewString(),
 	})
 	if err != nil {
 		rlog.Error("Failed to publish event", "err", err)
@@ -1125,16 +1102,9 @@ VALUES ($1, $2, $3, 'unknown', $4::inet, $5, FALSE)`,
 		if err != nil {
 			rlog.Error("failed to insert trusted device", "error", err)
 		}
-		_, err = shared.IncomingNotificationEventManager.Publish(ctx, &entities.IncomingNotificationEvent{
-			Id:        uuid.NewString(),
-			UserId:    user.Id,
-			Type:      "email",
-			Category:  "security",
-			Title:     "New Login Detected",
-			Message:   fmt.Sprintf("New login from IP %s. If not you, secure your account.", ip),
-			Priority:  1,
-			CreatedAt: shared.PtrTime(time.Now()),
-			UpdatedAt: shared.PtrTime(time.Now()),
+		_, err = topics.NotificationEventTopic.Publish(ctx, &events.NotificationEvent{
+			BaseEvent:      events.BaseEvent{},
+			NotificationId: uuid.NewString(),
 		})
 		if err != nil {
 			rlog.Error("failed to publish new login notification", "error", err)
@@ -1294,16 +1264,9 @@ VALUES ($1, $2, $3, 'unknown', $4::inet, $5, FALSE)`,
 		if err != nil {
 			rlog.Error("failed to insert trusted device", "error", err)
 		}
-		_, err = shared.IncomingNotificationEventManager.Publish(ctx, &entities.IncomingNotificationEvent{
-			Id:        uuid.NewString(),
-			UserId:    user.Id,
-			Type:      "email",
-			Category:  "security",
-			Title:     "New Login Detected",
-			Message:   fmt.Sprintf("New login from IP %s. If not you, secure your account.", ip),
-			Priority:  1,
-			CreatedAt: shared.PtrTime(time.Now()),
-			UpdatedAt: shared.PtrTime(time.Now()),
+		_, err = topics.NotificationEventTopic.Publish(ctx, &events.NotificationEvent{
+			BaseEvent:      events.BaseEvent{},
+			NotificationId: uuid.NewString(),
 		})
 		if err != nil {
 			rlog.Error("failed to publish new login notification", "error", err)
@@ -2207,16 +2170,9 @@ VALUES ($1, $2, $3, $4, $5, $6)`,
 		return nil, errors.New("failed to create verification: " + err.Error())
 	}
 
-	_, err = shared.IncomingNotificationEventManager.Publish(ctx, &entities.IncomingNotificationEvent{
-		Id:        uuid.NewString(),
-		UserId:    userID,
-		Type:      "email",
-		Category:  "system",
-		Title:     "Email Verification",
-		Message:   "Your verification code is: " + token,
-		Priority:  5,
-		CreatedAt: shared.PtrTime(time.Now()),
-		UpdatedAt: shared.PtrTime(time.Now()),
+	_, err = topics.NotificationEventTopic.Publish(ctx, &events.NotificationEvent{
+		BaseEvent:      events.BaseEvent{},
+		NotificationId: uuid.NewString(),
 	})
 	if err != nil {
 		rlog.Error("failed to publish verification notification", "error", err)
