@@ -468,8 +468,8 @@ func GetService(ctx context.Context, id string, req *dto.GetServiceRequest) (*dt
 		WHERE id = $1 AND organization_id = $2 AND deleted_at IS NULL`,
 		id, orgID).Scan(
 		&s.Id, &s.OrganizationId, &s.Name, &s.Description, &s.DurationMinutes,
-		&s.BufferBefore, &s.BufferAfter, &s.Price, &s.Currency, &s.Capacity,
-		&s.IsActive, &s.Color, &s.Image, &s.Category, &s.BookingPageId,
+		&s.BufferBefore, &s.BufferAfter, &s.Price, &s.Currency, &s.MaxCapacity,
+		&s.IsActive, &s.Color, &s.ImageUrl, &s.Category, &s.BookingNotice,
 		&s.Metadata, &s.CreatedAt, &s.UpdatedAt,
 	)
 	if err != nil {
@@ -591,8 +591,8 @@ func UpdateService(ctx context.Context, id string, req *dto.UpdateServiceRequest
 		    is_active = $9, color = $10, image = $11, category = $12, updated_at = $13
 		WHERE id = $14 AND organization_id = $15 AND deleted_at IS NULL`,
 		req.Name, req.Description, req.DurationMinutes, req.BufferBefore,
-		req.BufferAfter, req.Price, req.Currency, req.Capacity,
-		req.IsActive, req.Color, req.Image, req.Category, now,
+		req.BufferAfter, req.Price, req.Currency, req.MaxCapacity,
+		req.IsActive, req.Color, req.ImageUrl, req.Category, now,
 		id, orgID,
 	)
 	if err != nil {
