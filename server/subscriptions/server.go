@@ -13,6 +13,8 @@ import (
 	"encore.app/server/shared"
 	"encore.app/server/shared/dto"
 	"encore.app/server/shared/entities"
+	"encore.app/server/shared/events"
+	"encore.app/server/shared/topics"
 	"encore.dev/beta/auth"
 	"encore.dev/rlog"
 	"encore.dev/storage/cache"
@@ -1187,12 +1189,9 @@ func handleInvoicePaymentFailed(ctx context.Context, inv *stripe.Invoice) error 
 func handleSubscriptionTrialWillEnd(ctx context.Context, sub *stripe.Subscription) error {
 	// Send notification or email about trial ending
 	// For example, publish to notifications
-	_, err := shared.IncomingNotificationEventManager.Publish(ctx, &entities.IncomingNotificationEvent{
-		Id:        uuid.New().String(),
-		Type:      "subscription_trial_will_end",
-		Data:      json.RawMessage(`{"subscription_id": "` + sub.ID + `", "trial_end": ` + time.Unix(sub.TrialEnd, 0).String() + `}`),
-		CreatedAt: shared.PtrTime(time.Now()),
-		UpdatedAt: shared.PtrTime(time.Now()),
+	_, err := topics.NotificationEventTopic.Publish(ctx, &events.NotificationEvent{
+		BaseEvent:      events.BaseEvent{},
+		NotificationId: uuid.NewString(),
 	})
 	if err != nil {
 		rlog.Error("failed to publish trial ending notification", "error", err)
