@@ -14,6 +14,8 @@ import (
 	"encore.app/server/shared"
 	"encore.app/server/shared/dto"
 	"encore.app/server/shared/entities"
+	"encore.app/server/shared/events"
+	"encore.app/server/shared/topics"
 	"encore.dev/beta/auth"
 	"encore.dev/pubsub"
 	"encore.dev/rlog"
@@ -97,7 +99,7 @@ var (
 	cacheManager     = cache.NewCluster("cache-knowledge", cache.ClusterConfig{EvictionPolicy: cache.AllKeysLRU})
 )
 
-var _ = pubsub.NewSubscription(shared.AgentScalationEventManager, "agent-scalation-events", pubsub.SubscriptionConfig[*entities.AgentScalationEvent]{
+var _ = pubsub.NewSubscription(topics.AgentEventTopic, "agent-events", pubsub.SubscriptionConfig[*events.AgentEvent]{
 	Handler: ProcessAgentScalationEvent,
 	RetryPolicy: &pubsub.RetryPolicy{
 		MaxRetries: 5,
@@ -106,7 +108,7 @@ var _ = pubsub.NewSubscription(shared.AgentScalationEventManager, "agent-scalati
 	},
 })
 
-var _ = pubsub.NewSubscription(shared.AgentKnowledgeEventManager, "agent-knowledge-events", pubsub.SubscriptionConfig[*entities.AgentKnowledgeEvent]{
+var _ = pubsub.NewSubscription(topics.KnowledgeEventTopic, "knowledge-events", pubsub.SubscriptionConfig[*events.KnowledgeEvent]{
 	Handler: ProcessUploadAgentKnowledgeEvent,
 	RetryPolicy: &pubsub.RetryPolicy{
 		MaxRetries: 5,
@@ -468,14 +470,9 @@ func UploadAgentKnowledgeBase(w http.ResponseWriter, req *http.Request) {
 		"user_id", userID,
 	)
 
-	_, err = shared.AgentKnowledgeEventManager.Publish(req.Context(), &entities.AgentKnowledgeEvent{
-		AgentId:      agentID,
-		ObjectKey:    objectKey,
-		OriginalName: header.Filename,
-		SizeBytes:    header.Size,
-		ContentType:  header.Header.Get("Content-Type"),
-		UploadedBy:   string(agentID),
-		UploadedAt:   shared.PtrTime(time.Now()),
+	_, err = topics.KnowledgeEventTopic.Publish(req.Context(), &events.KnowledgeEvent{
+		BaseEvent:   events.BaseEvent{},
+		KnowledgeId: uuid.NewString(),
 	})
 	if err != nil {
 		rlog.Error("failed to publish event", "error", err)
@@ -492,7 +489,7 @@ func UploadAgentKnowledgeBase(w http.ResponseWriter, req *http.Request) {
 	})
 }
 
-func ProcessAgentScalationEvent(ctx context.Context, event *entities.AgentScalationEvent) error {
+func ProcessAgentScalationEvent(ctx context.Context, event *events.AgentEvent) error {
 	rlog.Info("Processing incoming agent event", "event", event)
 
 	// check if ai is disabled
@@ -504,7 +501,7 @@ func ProcessAgentScalationEvent(ctx context.Context, event *entities.AgentScalat
 	return nil
 }
 
-func ProcessUploadAgentKnowledgeEvent(ctx context.Context, event *entities.AgentKnowledgeEvent) error {
+func ProcessUploadAgentKnowledgeEvent(ctx context.Context, event *events.KnowledgeEvent) error {
 	rlog.Info("Processing uploaded document event", "event", event)
 
 	// Download the document from storage

@@ -35,6 +35,11 @@ var AgentEventTopic = pubsub.NewTopic[*events.AgentEvent](
 	pubsub.TopicConfig{DeliveryGuarantee: pubsub.AtLeastOnce},
 )
 
+var KnowledgeEventTopic = pubsub.NewTopic[*events.KnowledgeEvent](
+	"knowledge-events",
+	pubsub.TopicConfig{DeliveryGuarantee: pubsub.AtLeastOnce},
+)
+
 var ReviewEventTopic = pubsub.NewTopic[*events.ReviewEvent](
 	"review-events",
 	pubsub.TopicConfig{DeliveryGuarantee: pubsub.AtLeastOnce},
