@@ -510,17 +510,7 @@ func ProcessIncomingMessagingEvent(ctx context.Context, event *entities.Incoming
 			return err
 		}
 		// Publish CustomerUpdatedEvent
-		_, err = shared.CustomerUpdatedEventManager.Publish(ctx, &entities.CustomerUpdatedEvent{
-			CustomerId:     customerID,
-			OrganizationId: orgID,
-			EventType:      "created",
-			Timestamp:      shared.PtrTime(time.Now()),
-			Before:         &entities.Customer{},
-			After:          &customer,
-		})
-		if err != nil {
-			rlog.Error("Failed to publish customer updated event", "error", err)
-		}
+
 	} else if err != nil {
 		rlog.Error("Failed to query customer", "error", err)
 		return err
