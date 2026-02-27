@@ -1,6 +1,7 @@
 package dto
 
 type AssignServiceStaffRequest struct {
+	StaffId string `json:"staff_id"`
 }
 
 type AssignServiceStaffResponse struct {

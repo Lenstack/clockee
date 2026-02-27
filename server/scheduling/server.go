@@ -1522,19 +1522,10 @@ func CreateAvailability(ctx context.Context, req *dto.CreateAvailabilityRequest)
 	newAv := &entities.Availability{
 		Id:             uuid.New().String(),
 		OrganizationId: orgID,
-		StaffId:        req.StaffId,
-		Name:           req.Name,
-		IsDefault:      req.IsDefault,
-		Timezone:       req.Timezone,
-		Monday:         req.Monday,
-		Tuesday:        req.Tuesday,
-		Wednesday:      req.Wednesday,
-		Thursday:       req.Thursday,
-		Friday:         req.Friday,
-		Saturday:       req.Saturday,
-		Sunday:         req.Sunday,
-		CreatedAt:      shared.PtrTime(now),
-		UpdatedAt:      shared.PtrTime(now),
+		StaffId:        &req.StaffId,
+
+		CreatedAt: shared.PtrTime(now),
+		UpdatedAt: shared.PtrTime(now),
 	}
 
 	_, err = databaseManager.Exec(ctx, `

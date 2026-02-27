@@ -1,27 +1,33 @@
 package dto
 
 import (
-	"encoding/json"
 	"time"
 )
 
 type UpdateAppointmentRequest struct {
-	CustomerId    string          `json:"customer_id,omitempty"`
-	StaffId       string          `json:"staff_id,omitempty"`
-	ServiceId     string          `json:"service_id,omitempty"`
-	ResourceId    string          `json:"resource_id,omitempty"`
-	BookingPageId string          `json:"booking_page_id,omitempty"`
-	Title         string          `json:"title,omitempty"`
-	Description   string          `json:"description,omitempty"`
-	StartTime     *time.Time      `json:"start_time,omitempty"`
-	EndTime       *time.Time      `json:"end_time,omitempty"`
-	Timezone      string          `json:"timezone,omitempty"`
-	Location      string          `json:"location,omitempty"`
-	LocationType  string          `json:"location_type,omitempty"`
-	Notes         string          `json:"notes,omitempty"`
-	InternalNotes string          `json:"internal_notes,omitempty"`
-	CustomFields  json.RawMessage `json:"custom_fields,omitempty"`
-	Metadata      json.RawMessage `json:"metadata,omitempty"`
+	ServiceId          *string    `json:"service_id"`
+	StaffId            *string    `json:"staff_id"`
+	CustomerId         *string    `json:"customer_id"`
+	LocationId         *string    `json:"location_id"`
+	ResourceId         *string    `json:"resource_id"`
+	Title              string     `json:"title"`
+	Description        *string    `json:"description"`
+	Status             string     `json:"status"`
+	Type               *string    `json:"type"`
+	StartTime          *time.Time `json:"start_time"`
+	EndTime            *time.Time `json:"end_time"`
+	DurationMinutes    *int       `json:"duration_minutes"`
+	BufferBefore       *int       `json:"buffer_before"`
+	BufferAfter        *int       `json:"buffer_after"`
+	Price              *float64   `json:"price"`
+	Currency           *string    `json:"currency"`
+	Notes              *string    `json:"notes"`
+	InternalNotes      *string    `json:"internal_notes"`
+	Metadata           *string    `json:"metadata"`
+	MeetingLink        *string    `json:"meeting_link"`
+	MeetingProvider    *string    `json:"meeting_provider"`
+	Timezone           *string    `json:"timezone"`
+	CancellationReason *string    `json:"cancellation_reason"`
 }
 
 type UpdateAppointmentResponse struct {
