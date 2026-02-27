@@ -1,33 +1,40 @@
 package events
 
 import (
-	"errors"
 	"time"
+
+	"github.com/google/uuid"
 )
+
+type ReviewRequestedPayload struct {
+	ReviewRequestID uuid.UUID  `json:"review_request_id"`
+	CustomerID      uuid.UUID  `json:"customer_id"`
+	AppointmentID   uuid.UUID  `json:"appointment_id"`
+	StaffID         *uuid.UUID `json:"staff_id,omitempty"`
+	ServiceID       uuid.UUID  `json:"service_id"`
+	SendAfter       time.Time  `json:"send_after"` // cool-down before sending invite
+}
+
+type ReviewSubmittedPayload struct {
+	ReviewID      uuid.UUID  `json:"review_id"`
+	CustomerID    uuid.UUID  `json:"customer_id"`
+	AppointmentID *uuid.UUID `json:"appointment_id,omitempty"`
+	StaffID       *uuid.UUID `json:"staff_id,omitempty"`
+	ServiceID     *uuid.UUID `json:"service_id,omitempty"`
+	Rating        int        `json:"rating"` // 1–5
+	IsPublic      bool       `json:"is_public"`
+}
+
+type ReviewRespondedPayload struct {
+	ReviewID    uuid.UUID `json:"review_id"`
+	RespondedBy uuid.UUID `json:"responded_by"` // staff user ID
+	Response    string    `json:"response"`
+}
 
 type ReviewEvent struct {
 	BaseEvent
-	ReviewId      string    `json:"review_id"`
-	CustomerId    string    `json:"customer_id"`
-	AppointmentId string    `json:"appointment_id"`
-	StaffId       string    `json:"staff_id"`
-	Rating        int       `json:"rating"`
-	Comment       string    `json:"comment,omitempty"`
-	SubmittedAt   time.Time `json:"submitted_at"`
-}
 
-func (e ReviewEvent) Validate() error {
-	if e.ReviewId == "" {
-		return errors.New("review_id is required")
-	}
-	if e.CustomerId == "" {
-		return errors.New("customer_id is required")
-	}
-	if e.Rating < 1 || e.Rating > 5 {
-		return errors.New("rating must be between 1 and 5")
-	}
-	if e.SubmittedAt.IsZero() {
-		return errors.New("submitted_at is required")
-	}
-	return nil
+	ReviewRequested *ReviewRequestedPayload `json:"review_requested,omitempty"`
+	ReviewSubmitted *ReviewSubmittedPayload `json:"review_submitted,omitempty"`
+	ReviewResponded *ReviewRespondedPayload `json:"review_responded,omitempty"`
 }

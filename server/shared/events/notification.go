@@ -1,50 +1,58 @@
 package events
 
-import "errors"
+import (
+	"time"
 
-type NotificationType string
-
-const (
-	NotificationTypeAppointmentReminder NotificationType = "appointment_reminder"
-	NotificationTypePaymentConfirmation NotificationType = "payment_confirmation"
-	NotificationTypePaymentFailed       NotificationType = "payment_failed"
-	NotificationTypeReviewRequest       NotificationType = "review_request"
-	NotificationTypeGeneral             NotificationType = "general"
+	"github.com/google/uuid"
 )
 
-type NotificationContext struct {
-	AppointmentId string `json:"appointment_id,omitempty"`
-	PaymentId     string `json:"payment_id,omitempty"`
-	ReviewId      string `json:"review_id,omitempty"`
-	DeepLink      string `json:"deep_link,omitempty"`
+type NotificationChannel string
+
+const (
+	ChannelEmail    NotificationChannel = "email"
+	ChannelSMS      NotificationChannel = "sms"
+	ChannelWhatsApp NotificationChannel = "whatsapp"
+	ChannelPush     NotificationChannel = "push"
+	ChannelInApp    NotificationChannel = "in_app"
+)
+
+type NotificationRequestedPayload struct {
+	NotificationID uuid.UUID           `json:"notification_id"`
+	UserID         *uuid.UUID          `json:"user_id,omitempty"`
+	CustomerID     *uuid.UUID          `json:"customer_id,omitempty"`
+	Channel        NotificationChannel `json:"channel"`
+	Category       string              `json:"category"` // "booking"|"payment"|"reminder"|"system"|"ai"
+	TemplateKey    string              `json:"template_key"`
+	TemplateData   map[string]any      `json:"template_data"`
+	Priority       int                 `json:"priority"`                // 1=critical … 5=low
+	ScheduledFor   *time.Time          `json:"scheduled_for,omitempty"` // nil = immediate
+}
+
+type NotificationSentPayload struct {
+	NotificationID uuid.UUID           `json:"notification_id"`
+	Channel        NotificationChannel `json:"channel"`
+	ExternalID     string              `json:"external_id,omitempty"` // provider message ID
+}
+
+type NotificationFailedPayload struct {
+	NotificationID uuid.UUID           `json:"notification_id"`
+	Channel        NotificationChannel `json:"channel"`
+	ErrorMessage   string              `json:"error_message"`
+	RetryCount     int                 `json:"retry_count"`
+}
+
+type ReminderScheduledPayload struct {
+	AppointmentID uuid.UUID `json:"appointment_id"`
+	CustomerID    uuid.UUID `json:"customer_id"`
+	ReminderType  string    `json:"reminder_type"` // "24h"|"1h"|"custom"
+	ScheduledFor  time.Time `json:"scheduled_for"`
 }
 
 type NotificationEvent struct {
 	BaseEvent
-	NotificationId string              `json:"notification_id"`
-	CustomerId     string              `json:"customer_id"`
-	Type           NotificationType    `json:"type"`
-	Channels       []MessagingChannel  `json:"channels"`
-	Title          string              `json:"title"`
-	Body           string              `json:"body"`
-	Context        NotificationContext `json:"context,omitempty"`
-}
 
-func (e NotificationEvent) Validate() error {
-	if e.NotificationId == "" {
-		return errors.New("notification_id is required")
-	}
-	if e.CustomerId == "" {
-		return errors.New("customer_id is required")
-	}
-	if len(e.Channels) == 0 {
-		return errors.New("at least one channel is required")
-	}
-	if e.Title == "" {
-		return errors.New("title is required")
-	}
-	if e.Body == "" {
-		return errors.New("body is required")
-	}
-	return nil
+	NotificationRequested *NotificationRequestedPayload `json:"notification_requested,omitempty"`
+	NotificationSent      *NotificationSentPayload      `json:"notification_sent,omitempty"`
+	NotificationFailed    *NotificationFailedPayload    `json:"notification_failed,omitempty"`
+	ReminderScheduled     *ReminderScheduledPayload     `json:"reminder_scheduled,omitempty"`
 }

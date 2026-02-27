@@ -1,53 +1,42 @@
 package events
 
-import (
-	"errors"
-	"time"
-)
+import "github.com/google/uuid"
 
-type InvoiceStatus string
+type InvoiceLineItem struct {
+	Description string `json:"description"`
+	Quantity    int    `json:"quantity"`
+	UnitPrice   string `json:"unit_price"`
+	Amount      string `json:"amount"`
+}
 
-const (
-	InvoiceStatusPending   InvoiceStatus = "pending"
-	InvoiceStatusIssued    InvoiceStatus = "issued"
-	InvoiceStatusOverdue   InvoiceStatus = "overdue"
-	InvoiceStatusCancelled InvoiceStatus = "cancelled"
-)
+type InvoiceRequestedPayload struct {
+	InvoiceRequestID uuid.UUID         `json:"invoice_request_id"`
+	CustomerID       uuid.UUID         `json:"customer_id"`
+	AppointmentID    *uuid.UUID        `json:"appointment_id,omitempty"`
+	PaymentID        uuid.UUID         `json:"payment_id"`
+	Amount           string            `json:"amount"`
+	Currency         string            `json:"currency"`
+	LineItems        []InvoiceLineItem `json:"line_items"`
+}
+
+type InvoiceGeneratedPayload struct {
+	InvoiceID     uuid.UUID `json:"invoice_id"`
+	CustomerID    uuid.UUID `json:"customer_id"`
+	PaymentID     uuid.UUID `json:"payment_id"`
+	InvoiceNumber string    `json:"invoice_number"`
+	StorageURL    string    `json:"storage_url"`
+}
+
+type InvoiceDeliveredPayload struct {
+	InvoiceID  uuid.UUID `json:"invoice_id"`
+	CustomerID uuid.UUID `json:"customer_id"`
+	Channel    string    `json:"channel"` // "email"|"in_app"
+}
 
 type InvoiceEvent struct {
 	BaseEvent
-	InvoiceId      string        `json:"invoice_id"`
-	CustomerId     string        `json:"customer_id"`
-	PaymentId      string        `json:"payment_id"`
-	SubscriptionId string        `json:"subscription_id,omitempty"`
-	AmountCents    int64         `json:"amount_cents"`
-	Currency       string        `json:"currency"`
-	Status         InvoiceStatus `json:"status"`
-	IssuedAt       time.Time     `json:"issued_at"`
-	DueAt          time.Time     `json:"due_at"`
-}
 
-func (e InvoiceEvent) Validate() error {
-	if e.InvoiceId == "" {
-		return errors.New("invoice_id is required")
-	}
-	if e.CustomerId == "" {
-		return errors.New("customer_id is required")
-	}
-	if e.PaymentId == "" {
-		return errors.New("payment_id is required")
-	}
-	if e.AmountCents < 0 {
-		return errors.New("amount_cents cannot be negative")
-	}
-	if !ValidCurrencies[e.Currency] {
-		return errors.New("unsupported currency: " + e.Currency)
-	}
-	if e.IssuedAt.IsZero() {
-		return errors.New("issued_at is required")
-	}
-	if e.DueAt.Before(e.IssuedAt) {
-		return errors.New("due_at cannot be before issued_at")
-	}
-	return nil
+	InvoiceRequested *InvoiceRequestedPayload `json:"invoice_requested,omitempty"`
+	InvoiceGenerated *InvoiceGeneratedPayload `json:"invoice_generated,omitempty"`
+	InvoiceDelivered *InvoiceDeliveredPayload `json:"invoice_delivered,omitempty"`
 }

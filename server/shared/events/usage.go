@@ -1,46 +1,32 @@
 package events
 
 import (
-	"errors"
 	"time"
 )
 
-type UsageMetric string
+type UsageRecordedPayload struct {
+	MetricKey   string    `json:"metric_key"` // matches plan_features.feature_key
+	Delta       int       `json:"delta"`      // amount to add, almost always 1
+	PeriodStart time.Time `json:"period_start"`
+}
 
-const (
-	UsageMetricAPICall         UsageMetric = "api_call"
-	UsageMetricAIToken         UsageMetric = "ai_token"
-	UsageMetricMessageSent     UsageMetric = "message_sent"
-	UsageMetricMessageReceived UsageMetric = "message_received"
-	UsageMetricStorageBytes    UsageMetric = "storage_bytes"
-)
+type PlanLimitApproachingPayload struct {
+	MetricKey    string  `json:"metric_key"`
+	CurrentUsage int     `json:"current_usage"`
+	Limit        int     `json:"limit"`
+	Percentage   float64 `json:"percentage"` // e.g. 0.80
+}
+
+type PlanLimitExceededPayload struct {
+	MetricKey    string `json:"metric_key"`
+	CurrentUsage int    `json:"current_usage"`
+	Limit        int    `json:"limit"`
+}
 
 type UsageEvent struct {
 	BaseEvent
-	ServiceName    string      `json:"service_name"`
-	CustomerId     string      `json:"customer_id"`
-	SubscriptionId string      `json:"subscription_id"`
-	Metric         UsageMetric `json:"metric"`
-	Quantity       int64       `json:"quantity"`
-	Unit           string      `json:"unit"`
-	RecordedAt     time.Time   `json:"recorded_at"`
-}
 
-func (e UsageEvent) Validate() error {
-	if e.ServiceName == "" {
-		return errors.New("service_name is required")
-	}
-	if e.CustomerId == "" {
-		return errors.New("customer_id is required")
-	}
-	if e.SubscriptionId == "" {
-		return errors.New("subscription_id is required")
-	}
-	if e.Metric == "" {
-		return errors.New("metric is required")
-	}
-	if e.Quantity <= 0 {
-		return errors.New("quantity must be positive")
-	}
-	return nil
+	UsageRecorded        *UsageRecordedPayload        `json:"usage_recorded,omitempty"`
+	PlanLimitApproaching *PlanLimitApproachingPayload `json:"plan_limit_approaching,omitempty"`
+	PlanLimitExceeded    *PlanLimitExceededPayload    `json:"plan_limit_exceeded,omitempty"`
 }
