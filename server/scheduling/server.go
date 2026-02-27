@@ -524,10 +524,10 @@ func CreateService(ctx context.Context, req *dto.CreateServiceRequest) (*dto.Cre
 		BufferAfter:     req.BufferAfter,
 		Price:           req.Price,
 		Currency:        req.Currency,
-		Capacity:        req.Capacity,
+		MaxCapacity:     req.MaxCapacity,
 		IsActive:        req.IsActive,
 		Color:           req.Color,
-		Image:           req.Image,
+		ImageUrl:        req.ImageUrl,
 		Category:        req.Category,
 		CreatedAt:       shared.PtrTime(now),
 		UpdatedAt:       shared.PtrTime(now),
@@ -541,8 +541,8 @@ func CreateService(ctx context.Context, req *dto.CreateServiceRequest) (*dto.Cre
 		) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)`,
 		newService.Id, newService.OrganizationId, newService.Name, newService.Description,
 		newService.DurationMinutes, newService.BufferBefore, newService.BufferAfter,
-		newService.Price, newService.Currency, newService.Capacity, newService.IsActive,
-		newService.Color, newService.Image, newService.Category,
+		newService.Price, newService.Currency, newService.MaxCapacity, newService.IsActive,
+		newService.Color, newService.ImageUrl, newService.Category,
 		newService.CreatedAt, newService.UpdatedAt,
 	)
 	if err != nil {
