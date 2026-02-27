@@ -13,6 +13,8 @@ import (
 
 	"encore.app/server/shared"
 	"encore.app/server/shared/entities"
+	"encore.app/server/shared/events"
+	"encore.app/server/shared/topics"
 	"encore.dev/pubsub"
 	"encore.dev/rlog"
 	"encore.dev/storage/cache"
@@ -30,7 +32,7 @@ var (
 	telegramManager  = shared.NewTelegramBot()
 )
 
-var _ = pubsub.NewSubscription(shared.OutgoingMessagingEventManager, "outgoing-messaging-events", pubsub.SubscriptionConfig[*entities.OutgoingMessagingEvent]{
+var _ = pubsub.NewSubscription(topics.OutgoingMessagingEventTopic, "outgoing-messaging-events", pubsub.SubscriptionConfig[*events.OutgoingMessagingEvent]{
 	Handler: SendOutgoingMessagingEvent,
 	RetryPolicy: &pubsub.RetryPolicy{
 		MaxRetries: 5,
@@ -39,7 +41,7 @@ var _ = pubsub.NewSubscription(shared.OutgoingMessagingEventManager, "outgoing-m
 	},
 })
 
-var _ = pubsub.NewSubscription(shared.IncomingMessagingEventManager, "incoming-messaging-events", pubsub.SubscriptionConfig[*entities.IncomingMessagingEvent]{
+var _ = pubsub.NewSubscription(topics.IncomingMessagingEventTopic, "incoming-messaging-events", pubsub.SubscriptionConfig[*events.IncomingMessagingEvent]{
 	Handler: ProcessIncomingMessagingEvent,
 	RetryPolicy: &pubsub.RetryPolicy{
 		MaxRetries: 5,
@@ -113,7 +115,7 @@ func ReceiveWebhook(w http.ResponseWriter, r *http.Request) {
 }
 
 // Helper function to check and set idempotency
-func handleIdempotency(ctx context.Context, platform, organizationId string, body []byte, messagingEvent *entities.IncomingMessagingEvent, notificationEvent *entities.IncomingNotificationEvent) error {
+func handleIdempotency(ctx context.Context, platform, organizationId string, body []byte, messagingEvent *events.IncomingMessagingEvent, notificationEvent *events.NotificationEvent) error {
 	hash := sha256.Sum256(body)
 	key := fmt.Sprintf("%s:%s:%s", platform, organizationId, hex.EncodeToString(hash[:]))
 
@@ -126,13 +128,13 @@ func handleIdempotency(ctx context.Context, platform, organizationId string, bod
 		// Proceed anyway
 	}
 
-	_, err = shared.IncomingMessagingEventManager.Publish(ctx, messagingEvent)
+	_, err = topics.IncomingMessagingEventTopic.Publish(ctx, messagingEvent)
 	if err != nil {
 		rlog.Error("Failed to publish event", "err", err)
 		return fmt.Errorf("failed to publish event: %w", err)
 	}
 
-	_, err = shared.IncomingNotificationEventManager.Publish(ctx, notificationEvent)
+	_, err = topics.NotificationEventTopic.Publish(ctx, notificationEvent)
 	if err != nil {
 		rlog.Error("Failed to publish event", "err", err)
 		return fmt.Errorf("failed to publish event: %w", err)
@@ -206,7 +208,7 @@ func (s *WhatsAppStrategy) Webhook(ctx context.Context, w http.ResponseWriter, r
 		return err
 	}
 
-	messagingEvent := &entities.IncomingMessagingEvent{
+	messagingEvent := &events.IncomingMessagingEvent{
 		MessagingEventBase: entities.MessagingEventBase{
 			Id:   uuid.NewString(),
 			Type: entities.IncomingEventType,
@@ -279,7 +281,7 @@ func (s *InstagramStrategy) Webhook(ctx context.Context, w http.ResponseWriter, 
 		rlog.Error("Failed to marshal payload", "err", err)
 		return err
 	}
-	messagingEvent := &entities.IncomingMessagingEvent{
+	messagingEvent := &events.IncomingMessagingEvent{
 		MessagingEventBase: entities.MessagingEventBase{
 			Id:   uuid.NewString(),
 			Type: entities.IncomingEventType,
@@ -348,7 +350,7 @@ func (s *MessengerStrategy) Webhook(ctx context.Context, w http.ResponseWriter, 
 		rlog.Error("Failed to marshal payload", "err", err)
 		return err
 	}
-	messagingEvent := &entities.IncomingMessagingEvent{
+	messagingEvent := &events.IncomingMessagingEvent{
 		MessagingEventBase: entities.MessagingEventBase{
 			Id:   uuid.NewString(),
 			Type: entities.IncomingEventType,
@@ -412,7 +414,7 @@ func (s *TelegramStrategy) Webhook(ctx context.Context, w http.ResponseWriter, r
 		rlog.Error("Failed to marshal payload", "err", err)
 		return err
 	}
-	messagingEvent := &entities.IncomingMessagingEvent{
+	messagingEvent := &events.IncomingMessagingEvent{
 		MessagingEventBase: entities.MessagingEventBase{
 			Id:   uuid.NewString(),
 			Type: entities.IncomingEventType,
@@ -469,10 +471,10 @@ func (s *WebStrategy) Webhook(ctx context.Context, w http.ResponseWriter, r *htt
 		rlog.Error("Integration not enabled", "error", err)
 		return err
 	}
-	return handleIdempotency(ctx, "web", organizationId, nil, &entities.IncomingMessagingEvent{}, &entities.IncomingNotificationEvent{})
+	return handleIdempotency(ctx, "web", organizationId, nil, &events.IncomingMessagingEvent{}, &entities.IncomingNotificationEvent{})
 }
 
-func ProcessIncomingMessagingEvent(ctx context.Context, event *entities.IncomingMessagingEvent) error {
+func ProcessIncomingMessagingEvent(ctx context.Context, event *events.IncomingMessagingEvent) error {
 	rlog.Info("Processing incoming messaging event", "event", event)
 	orgID := event.Message.Metadata.OrganizationId
 	channel := string(event.Message.Metadata.Channel)

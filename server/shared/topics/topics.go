@@ -1,4 +1,4 @@
-package shared
+package topics
 
 import (
 	"encore.app/server/shared/events"
@@ -19,17 +19,10 @@ var PaymentEventTopic = pubsub.NewTopic[*events.PaymentEvent](
 	pubsub.TopicConfig{DeliveryGuarantee: pubsub.AtLeastOnce},
 )
 
-// IncomingMessagingEventTopic carries inbound messages from external channels
+// MessagingEventTopic carries inbound - outbound messages from external channels
 // (WhatsApp, SMS, email) into the platform. Consumed by messaging and ai-agent.
-var IncomingMessagingEventTopic = pubsub.NewTopic[*events.IncomingMessagingEvent](
-	"incoming-messaging-events",
-	pubsub.TopicConfig{DeliveryGuarantee: pubsub.AtLeastOnce},
-)
-
-// OutgoingMessagingEventTopic carries outbound messages to be dispatched to
-// external channels. Consumed by the messaging service.
-var OutgoingMessagingEventTopic = pubsub.NewTopic[*events.OutgoingMessagingEvent](
-	"outgoing-messaging-events",
+var MessagingEventTopic = pubsub.NewTopic[*events.MessagingEvent](
+	"messaging-events",
 	pubsub.TopicConfig{DeliveryGuarantee: pubsub.AtLeastOnce},
 )
 

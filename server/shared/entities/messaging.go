@@ -65,31 +65,3 @@ type MessagingPayload struct {
 	FileUrl  string
 	Raw      json.RawMessage
 }
-
-type MessagingEventBase struct {
-	Id          string
-	Type        MessagingEventType
-	Message     Messaging
-	Status      MessagingStatus
-	Error       string
-	CreatedAt   *time.Time
-	UpdatedAt   *time.Time
-	ProcessedAt *time.Time
-}
-
-type IncomingMessagingEvent struct {
-	MessagingEventBase
-}
-
-type OutgoingMessagingEvent struct {
-	MessagingEventBase
-	Response OutgoingMessagePayload
-}
-
-type OutgoingMessagePayload struct {
-	Text     string
-	ImageUrl string
-	AudioUrl string
-	FileUrl  string
-	Raw      json.RawMessage
-}
