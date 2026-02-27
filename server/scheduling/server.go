@@ -15,18 +15,9 @@ import (
 	"github.com/google/uuid"
 )
 
-// FIX #10: cacheManager was declared but no keyspace or cache operation was ever
-// defined or called anywhere in this file — dead code that wastes a Redis cluster
-// connection. Removed entirely. Add back if/when caching is actually implemented.
-
 var (
 	databaseManager = sqldb.Named("clockee")
-	// FIX #9: The original used shared.NewWSHub / wsHub.ServeWS which reference a
-	// WSHub type that does not exist in the shared package (only SSEHub exists).
-	// Switched to SSEHub, consistent with the notifications service.
-	// If true WebSocket (bidirectional) semantics are required, a WSHub must be
-	// implemented in shared first — but SSE is sufficient for appointment push updates.
-	sseHub = shared.NewSSEHub(shared.SSEDefaultConfig)
+	sseHub          = shared.NewSSEHub(shared.SSEDefaultConfig)
 )
 
 // encore:api auth raw method=GET path=/ws/appointments
