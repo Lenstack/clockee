@@ -3,6 +3,7 @@ package dto
 import "encore.app/server/shared/entities"
 
 type GetAppointmentRequest struct {
+	OrganizationId string `json:"organization_id"`
 }
 
 type GetAppointmentResponse struct {

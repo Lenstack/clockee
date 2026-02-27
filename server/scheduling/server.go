@@ -132,19 +132,20 @@ func GetAppointments(ctx context.Context, req *dto.GetAppointmentsRequest) (*dto
 
 // encore:api auth method=GET path=/appointments/:id
 func GetAppointment(ctx context.Context, id string, req *dto.GetAppointmentRequest) (*dto.GetAppointmentResponse, error) {
+
+	if err := shared.ValidateStruct(req); err != nil {
+		return nil, err
+	}
+
 	userID, ok := auth.UserID()
 	if !ok || userID == "" {
 		return nil, errors.New("unauthorized")
 	}
-	userIDStr := string(userID)
 
-	orgID, err := getActiveOrganization(ctx, userIDStr)
-	if err != nil {
-		return nil, err
-	}
+	orgID := req.OrganizationId
 
 	var a entities.Appointment
-	err = databaseManager.QueryRow(ctx, `
+	err := databaseManager.QueryRow(ctx, `
 		SELECT id, organization_id, service_id, staff_id, customer_id, location_id,
 		       resource_id, title, description, status, type, start_time, end_time,
 		       duration_minutes, buffer_before, buffer_after, price, currency,
