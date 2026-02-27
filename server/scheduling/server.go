@@ -425,8 +425,8 @@ func GetServices(ctx context.Context, req *dto.GetServicesRequest) (*dto.GetServ
 		var s entities.Service
 		err := rows.Scan(
 			&s.Id, &s.OrganizationId, &s.Name, &s.Description, &s.DurationMinutes,
-			&s.BufferBefore, &s.BufferAfter, &s.Price, &s.Currency, &s.Capacity,
-			&s.IsActive, &s.Color, &s.Image, &s.Category, &s.BookingPageId,
+			&s.BufferBefore, &s.BufferAfter, &s.Price, &s.Currency, &s.MaxCapacity,
+			&s.IsActive, &s.Color, &s.ImageUrl, &s.Category, &s.BookingNotice,
 			&s.Metadata, &s.CreatedAt, &s.UpdatedAt,
 		)
 		if err != nil {
