@@ -1,6 +1,7 @@
 package dto
 
 type AddBookingPageServiceRequest struct {
+	ServiceId string `json:"service_id"`
 }
 
 type AddBookingPageServiceResponse struct {

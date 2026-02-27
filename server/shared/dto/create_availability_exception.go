@@ -1,17 +1,18 @@
 package dto
 
-import "time"
+import "encore.app/server/shared/entities"
 
 type CreateAvailabilityExceptionRequest struct {
-	StaffId     string     `json:"staff_id"`
-	Date        *time.Time `json:"date"`
-	StartTime   *time.Time `json:"start_time,omitempty"`
-	EndTime     *time.Time `json:"end_time,omitempty"`
-	IsAvailable bool       `json:"is_available"`
-	Reason      string     `json:"reason,omitempty"`
+	StaffId     *string `json:"staff_id"`
+	Date        string  `json:"date"`
+	IsAvailable bool    `json:"is_available"`
+	StartTime   *string `json:"start_time"`
+	EndTime     *string `json:"end_time"`
+	Reason      *string `json:"reason"`
 }
 
 type CreateAvailabilityExceptionResponse struct {
-	Code    int    `json:"code"`
-	Message string `json:"message"`
+	Code                  int                             `json:"code"`
+	Message               string                          `json:"message"`
+	AvailabilityException *entities.AvailabilityException `json:"availability_exception"`
 }
