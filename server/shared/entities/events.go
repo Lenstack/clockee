@@ -2,6 +2,15 @@ package entities
 
 import "time"
 
+type AppointmentCreatedEvent struct {
+}
+
+type AppointmentStatusEvent struct {
+}
+
+type StaffAvailabilityEvent struct {
+}
+
 type CustomerUpdatedEvent struct {
 	CustomerId     string
 	OrganizationId string
