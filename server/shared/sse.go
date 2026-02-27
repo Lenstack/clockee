@@ -272,7 +272,7 @@ func (hub *SSEHub) serveSSEWithID(w http.ResponseWriter, r *http.Request, client
 	client.touchPing()
 
 	if topics := r.URL.Query().Get("topics"); topics != "" {
-		for _, topic := range strings.Split(topics, ",") {
+		for topic := range strings.SplitSeq(topics, ",") {
 			topic = strings.TrimSpace(topic)
 			if topic != "" {
 				hub.Subscribe(client, topic)
