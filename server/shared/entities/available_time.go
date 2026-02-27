@@ -1,8 +1,8 @@
 package entities
 
+import "time"
+
 type AvailableTime struct {
-	Id        string `json:"id"`
-	Start     string `json:"start"`
-	End       string `json:"end"`
-	MeetingId string `json:"meeting_id"`
+	StartTime time.Time `json:"start_time"`
+	EndTime   time.Time `json:"end_time"`
 }

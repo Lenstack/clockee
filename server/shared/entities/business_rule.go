@@ -1,9 +1,17 @@
 package entities
 
+import "time"
+
 type BusinessRule struct {
-	ID          string `json:"id"`
-	Name        string `json:"name"`
-	Description string `json:"description"`
-	CreatedAt   string `json:"created_at"`
-	UpdatedAt   string `json:"updated_at"`
+	Id             string     `json:"id"`
+	OrganizationId string     `json:"organization_id"`
+	Name           string     `json:"name"`
+	Type           string     `json:"type"`
+	Conditions     *string    `json:"conditions"` // JSON rule conditions
+	Actions        *string    `json:"actions"`    // JSON rule actions
+	IsActive       bool       `json:"is_active"`
+	Priority       int        `json:"priority"`
+	DeletedAt      *time.Time `json:"deleted_at,omitempty"`
+	CreatedAt      *time.Time `json:"created_at"`
+	UpdatedAt      *time.Time `json:"updated_at"`
 }

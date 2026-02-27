@@ -6,29 +6,26 @@ type PromoCode struct {
 	Id                 string     `json:"id"`
 	OrganizationId     string     `json:"organization_id"`
 	Code               string     `json:"code"`
-	DiscountType       string     `json:"discount_type"` // percentage, fixed, free
-	DiscountValue      float64    `json:"discount_value"`
-	MaxUses            int32      `json:"max_uses,omitempty"`
-	UsedCount          int        `json:"used_count"`
-	ValidFrom          *time.Time `json:"valid_from"`
-	ValidUntil         *time.Time `json:"valid_until"`
-	MinPurchaseAmount  float64    `json:"min_purchase_amount"`
-	ApplicableServices []string   `json:"applicable_services,omitempty"`
+	Type               string     `json:"type"`
+	Value              float64    `json:"value"`
+	Currency           *string    `json:"currency"`
+	MaxUses            *int       `json:"max_uses"`
+	UsesCount          int        `json:"uses_count"`
+	MinBookingValue    *float64   `json:"min_booking_value"`
+	ApplicableServices *string    `json:"applicable_services"`
 	IsActive           bool       `json:"is_active"`
-	IsPublic           bool       `json:"is_public"`
-	Description        string     `json:"description,omitempty"`
+	StartsAt           *time.Time `json:"starts_at"`
+	ExpiresAt          *time.Time `json:"expires_at"`
+	DeletedAt          *time.Time `json:"deleted_at,omitempty"`
 	CreatedAt          *time.Time `json:"created_at"`
 	UpdatedAt          *time.Time `json:"updated_at"`
 }
 
 type PromoCodeUsage struct {
-	Id             string     `json:"id"`
-	PromoCodeId    string     `json:"promo_code_id"`
-	AppointmentId  string     `json:"appointment_id"`
-	CustomerId     string     `json:"customer_id"`
-	OriginalAmount float64    `json:"original_amount"`
-	DiscountAmount float64    `json:"discount_amount"`
-	FinalAmount    float64    `json:"final_amount"`
-	CreatedAt      *time.Time `json:"created_at"`
-	UpdatedAt      *time.Time `json:"updated_at"`
+	PromoCodeId        string  `json:"promo_code_id"`
+	Code               string  `json:"code"`
+	UsesCount          int     `json:"uses_count"`
+	MaxUses            *int    `json:"max_uses"`
+	TotalDiscountGiven float64 `json:"total_discount_given"`
+	TotalAppointments  int     `json:"total_appointments"`
 }
