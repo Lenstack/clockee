@@ -519,4 +519,5 @@ func SendOutgoingMessagingEvent(ctx context.Context, event *events.MessagingEven
 	default:
 		return fmt.Errorf("unknown event platform: %s", event.Channel)
 	}
+	return nil
 }
