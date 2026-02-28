@@ -1405,8 +1405,7 @@ func GetAvailabilities(ctx context.Context, req *dto.GetAvailabilitiesRequest) (
 	}
 
 	rows, err := databaseManager.Query(ctx, `
-		SELECT id, organization_id, staff_id, name, is_default, timezone,
-		       monday, tuesday, wednesday, thursday, friday, saturday, sunday,
+		SELECT id, organization_id, staff_id, day_of_week, is_available, start_time, end_time,
 		       created_at, updated_at
 		FROM availabilities
 		WHERE organization_id = $1 AND deleted_at IS NULL
@@ -1422,9 +1421,8 @@ func GetAvailabilities(ctx context.Context, req *dto.GetAvailabilitiesRequest) (
 	for rows.Next() {
 		var av entities.Availability
 		err := rows.Scan(
-			&av.Id, &av.OrganizationId, &av.StaffId, &av.Name, &av.IsDefault,
-			&av.Timezone, &av.Monday, &av.Tuesday, &av.Wednesday, &av.Thursday,
-			&av.Friday, &av.Saturday, &av.Sunday, &av.CreatedAt, &av.UpdatedAt,
+			&av.Id, &av.OrganizationId, &av.StaffId, &av.DayOfWeek, &av.IsAvailable,
+			&av.StartTime, &av.EndTime, &av.CreatedAt, &av.UpdatedAt,
 		)
 		if err != nil {
 			return nil, errors.New("failed to scan availability: " + err.Error())
