@@ -8,16 +8,10 @@ type Availability struct {
 	Id             string     `json:"id"`
 	OrganizationId string     `json:"organization_id"`
 	StaffId        *string    `json:"staff_id"`
-	Name           string     `json:"name"`
-	IsDefault      bool       `json:"is_default"`
-	Timezone       *string    `json:"timezone"`
-	Monday         *string    `json:"monday"`
-	Tuesday        *string    `json:"tuesday"`
-	Wednesday      *string    `json:"wednesday"`
-	Thursday       *string    `json:"thursday"`
-	Friday         *string    `json:"friday"`
-	Saturday       *string    `json:"saturday"`
-	Sunday         *string    `json:"sunday"`
+	DayOfWeek      int        `json:"day_of_week"`
+	StartTime      time.Time  `json:"start_time"`
+	EndTime        time.Time  `json:"end_time"`
+	IsAvailable    bool       `json:"is_available"`
 	DeletedAt      *time.Time `json:"deleted_at,omitempty"`
 	CreatedAt      *time.Time `json:"created_at"`
 	UpdatedAt      *time.Time `json:"updated_at"`

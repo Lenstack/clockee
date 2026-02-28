@@ -1514,17 +1514,28 @@ func CreateAvailability(ctx context.Context, req *dto.CreateAvailabilityRequest)
 		Id:             uuid.New().String(),
 		OrganizationId: orgID,
 		StaffId:        &req.StaffId,
+		DayOfWeek:      req.DayOfWeek,
+		StartTime:      *req.StartTime,
+		EndTime:        *req.EndTime,
+		IsAvailable:    req.IsAvailable,
 
 		CreatedAt: shared.PtrTime(now),
 		UpdatedAt: shared.PtrTime(now),
 	}
 
 	_, err = databaseManager.Exec(ctx, `
-		INSERT INTO availabilities (id, organization_id, staff_id, name, is_default, timezone, monday, tuesday, wednesday, thursday, friday, saturday, sunday, created_at, updated_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)`,
-		newAv.Id, newAv.OrganizationId, newAv.StaffId, newAv.Name, newAv.IsDefault,
-		newAv.Timezone, newAv.Monday, newAv.Tuesday, newAv.Wednesday, newAv.Thursday,
-		newAv.Friday, newAv.Saturday, newAv.Sunday, newAv.CreatedAt, newAv.UpdatedAt,
+		INSERT INTO availabilities (
+			id,
+			staff_id,
+			day_of_week,
+			start_time,
+			end_time,
+			is_available,
+			created_at,
+			updated_at
+		)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+		newAv.Id, newAv.StaffId, newAv.DayOfWeek, newAv.StartTime, newAv.EndTime, newAv.IsAvailable, newAv.CreatedAt, newAv.UpdatedAt,
 	)
 	if err != nil {
 		return nil, errors.New("failed to create availability: " + err.Error())
