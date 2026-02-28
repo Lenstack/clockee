@@ -1190,8 +1190,10 @@ func handleSubscriptionTrialWillEnd(ctx context.Context, subscription *stripe.Su
 	// Send notification or email about trial ending
 	// For example, publish to notifications
 	_, err := topics.NotificationEventTopic.Publish(ctx, &events.NotificationEvent{
-		BaseEvent:      events.BaseEvent{},
-		NotificationId: uuid.NewString(),
+		BaseEvent: events.BaseEvent{},
+		NotificationRequested: &events.NotificationRequestedPayload{
+			NotificationID: uuid.NewString(),
+		},
 	})
 	if err != nil {
 		rlog.Error("failed to publish trial ending notification", "error", err)
