@@ -33,7 +33,6 @@ func CreatePayment(ctx context.Context, req *dto.CreatePaymentRequest) (*dto.Cre
 		return nil, errors.New("unauthorized")
 	}
 
-	// Here you would typically create the payment and possibly publish an event
 	return &dto.CreatePaymentResponse{
 		Code:    200,
 		Message: "payment created successfully",
