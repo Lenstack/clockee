@@ -2,6 +2,7 @@ package authentication
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"strings"
@@ -349,15 +350,18 @@ VALUES ($1, $2, 'login_success', $3::inet, $4, $5, $6)`,
 		rlog.Error("failed to log security event", "error", err)
 	}
 
-	_, err = topics.NotificationEventTopic.Publish(ctx, &events.NotificationEvent{
-		BaseEvent: events.BaseEvent{},
-		NotificationRequested: &events.NotificationRequestedPayload{
-			NotificationID: uuid.NewString(),
-		},
-	})
-	if err != nil {
-		rlog.Error("failed to publish sign-in notification", "error", err)
-	}
+	topics.NotificationEventTopic.Publish(ctx,
+		events.NewNotificationRequested("", "", nil,
+			events.NotificationRequestedPayload{
+				NotificationID: uuid.NewString(),
+				UserID:         &session.UserId,
+				Channel:        events.ChannelEmail,
+				TemplateKey:    "sign_in_success",
+				TemplateData:   json.RawMessage(`{}`),
+				Priority:       0,
+			},
+		),
+	)
 
 	return &dto.SignInResponse{
 		Code:         200,
