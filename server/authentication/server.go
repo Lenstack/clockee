@@ -2170,12 +2170,16 @@ VALUES ($1, $2, $3, $4, $5, $6)`,
 		return nil, errors.New("failed to create verification: " + err.Error())
 	}
 
-	_, err = topics.NotificationEventTopic.Publish(ctx, &events.NotificationEvent{
-		BaseEvent:      events.BaseEvent{},
-		NotificationId: uuid.NewString(),
-	})
+	orgID := "20b9e70a-c4ee-4d4b-8025-da5d20a726e8"
+	correlationID := "20b9e70a-c4ee-4d4b-8025-da5d20a726e8"
+
+	_, err = topics.NotificationEventTopic.Publish(ctx, events.NewNotificationRequested(
+		orgID,
+		correlationID,
+		events.NotificationRequestedPayload{},
+	))
 	if err != nil {
-		rlog.Error("failed to publish verification notification", "error", err)
+		return nil, errors.New("failed to publish notification event: " + err.Error())
 	}
 
 	return &dto.SendEmailVerificationResponse{Code: 200, Message: "verification email sent successfully"}, nil

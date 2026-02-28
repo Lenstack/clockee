@@ -1,40 +1,36 @@
 package events
 
-import (
-	"github.com/google/uuid"
-)
-
 // ── Scheduling constructors ──────────────────────────────────────────────────
 
-func NewAppointmentBooked(orgID, correlationID uuid.UUID, p AppointmentBookedPayload) *SchedulingEvent {
+func NewAppointmentBooked(orgID, correlationID string, p AppointmentBookedPayload) *SchedulingEvent {
 	return &SchedulingEvent{
 		BaseEvent:         NewBase(EventAppointmentBooked, orgID, correlationID, nil),
 		AppointmentBooked: &p,
 	}
 }
 
-func NewAppointmentCancelled(orgID, correlationID uuid.UUID, causedBy *uuid.UUID, p AppointmentCancelledPayload) *SchedulingEvent {
+func NewAppointmentCancelled(orgID, correlationID string, causedBy *string, p AppointmentCancelledPayload) *SchedulingEvent {
 	return &SchedulingEvent{
 		BaseEvent:            NewBase(EventAppointmentCancelled, orgID, correlationID, causedBy),
 		AppointmentCancelled: &p,
 	}
 }
 
-func NewAppointmentCompleted(orgID, correlationID uuid.UUID, causedBy *uuid.UUID, p AppointmentCompletedPayload) *SchedulingEvent {
+func NewAppointmentCompleted(orgID, correlationID string, causedBy *string, p AppointmentCompletedPayload) *SchedulingEvent {
 	return &SchedulingEvent{
 		BaseEvent:            NewBase(EventAppointmentCompleted, orgID, correlationID, causedBy),
 		AppointmentCompleted: &p,
 	}
 }
 
-func NewAppointmentRescheduled(orgID, correlationID uuid.UUID, causedBy *uuid.UUID, p AppointmentRescheduledPayload) *SchedulingEvent {
+func NewAppointmentRescheduled(orgID, correlationID string, causedBy *string, p AppointmentRescheduledPayload) *SchedulingEvent {
 	return &SchedulingEvent{
 		BaseEvent:              NewBase(EventAppointmentRescheduled, orgID, correlationID, causedBy),
 		AppointmentRescheduled: &p,
 	}
 }
 
-func NewStaffAssigned(orgID, correlationID uuid.UUID, causedBy *uuid.UUID, p StaffAssignedPayload) *SchedulingEvent {
+func NewStaffAssigned(orgID, correlationID string, causedBy *string, p StaffAssignedPayload) *SchedulingEvent {
 	return &SchedulingEvent{
 		BaseEvent:     NewBase(EventStaffAssigned, orgID, correlationID, causedBy),
 		StaffAssigned: &p,
@@ -43,28 +39,28 @@ func NewStaffAssigned(orgID, correlationID uuid.UUID, causedBy *uuid.UUID, p Sta
 
 // ── Payment constructors ─────────────────────────────────────────────────────
 
-func NewPaymentSucceeded(orgID, correlationID uuid.UUID, causedBy *uuid.UUID, p PaymentSucceededPayload) *PaymentEvent {
+func NewPaymentSucceeded(orgID, correlationID string, causedBy *string, p PaymentSucceededPayload) *PaymentEvent {
 	return &PaymentEvent{
 		BaseEvent:        NewBase(EventPaymentSucceeded, orgID, correlationID, causedBy),
 		PaymentSucceeded: &p,
 	}
 }
 
-func NewPaymentFailed(orgID, correlationID uuid.UUID, causedBy *uuid.UUID, p PaymentFailedPayload) *PaymentEvent {
+func NewPaymentFailed(orgID, correlationID string, causedBy *string, p PaymentFailedPayload) *PaymentEvent {
 	return &PaymentEvent{
 		BaseEvent:     NewBase(EventPaymentFailed, orgID, correlationID, causedBy),
 		PaymentFailed: &p,
 	}
 }
 
-func NewStripeWebhookReceived(orgID, correlationID uuid.UUID, p StripeWebhookReceivedPayload) *PaymentEvent {
+func NewStripeWebhookReceived(orgID, correlationID string, p StripeWebhookReceivedPayload) *PaymentEvent {
 	return &PaymentEvent{
 		BaseEvent:             NewBase(EventStripeWebhookReceived, orgID, correlationID, nil),
 		StripeWebhookReceived: &p,
 	}
 }
 
-func NewSubscriptionChanged(orgID, correlationID uuid.UUID, p SubscriptionChangedPayload) *PaymentEvent {
+func NewSubscriptionChanged(orgID, correlationID string, p SubscriptionChangedPayload) *PaymentEvent {
 	return &PaymentEvent{
 		BaseEvent:           NewBase(EventSubscriptionChanged, orgID, correlationID, nil),
 		SubscriptionChanged: &p,
@@ -73,14 +69,14 @@ func NewSubscriptionChanged(orgID, correlationID uuid.UUID, p SubscriptionChange
 
 // ── Notification constructors ────────────────────────────────────────────────
 
-func NewNotificationRequested(orgID, correlationID uuid.UUID, causedBy *uuid.UUID, p NotificationRequestedPayload) *NotificationEvent {
+func NewNotificationRequested(orgID, correlationID string, causedBy *string, p NotificationRequestedPayload) *NotificationEvent {
 	return &NotificationEvent{
 		BaseEvent:             NewBase(EventNotificationRequested, orgID, correlationID, causedBy),
 		NotificationRequested: &p,
 	}
 }
 
-func NewReminderScheduled(orgID, correlationID uuid.UUID, causedBy *uuid.UUID, p ReminderScheduledPayload) *NotificationEvent {
+func NewReminderScheduled(orgID, correlationID string, causedBy *string, p ReminderScheduledPayload) *NotificationEvent {
 	return &NotificationEvent{
 		BaseEvent:         NewBase(EventReminderScheduled, orgID, correlationID, causedBy),
 		ReminderScheduled: &p,
@@ -89,7 +85,7 @@ func NewReminderScheduled(orgID, correlationID uuid.UUID, causedBy *uuid.UUID, p
 
 // ── Usage constructors ───────────────────────────────────────────────────────
 
-func NewUsageRecorded(orgID, correlationID uuid.UUID, causedBy *uuid.UUID, p UsageRecordedPayload) *UsageEvent {
+func NewUsageRecorded(orgID, correlationID string, causedBy *string, p UsageRecordedPayload) *UsageEvent {
 	return &UsageEvent{
 		BaseEvent:     NewBase(EventUsageRecorded, orgID, correlationID, causedBy),
 		UsageRecorded: &p,
@@ -98,14 +94,14 @@ func NewUsageRecorded(orgID, correlationID uuid.UUID, causedBy *uuid.UUID, p Usa
 
 // ── Messaging constructors ───────────────────────────────────────────────────
 
-func NewInboundMessageReceived(orgID, correlationID uuid.UUID, p InboundMessageReceivedPayload) *MessagingEvent {
+func NewInboundMessageReceived(orgID, correlationID string, p InboundMessageReceivedPayload) *MessagingEvent {
 	return &MessagingEvent{
 		BaseEvent:              NewBase(EventInboundMessageReceived, orgID, correlationID, nil),
 		InboundMessageReceived: &p,
 	}
 }
 
-func NewConversationEscalated(orgID, correlationID uuid.UUID, causedBy *uuid.UUID, p ConversationEscalatedPayload) *MessagingEvent {
+func NewConversationEscalated(orgID, correlationID string, causedBy *string, p ConversationEscalatedPayload) *MessagingEvent {
 	return &MessagingEvent{
 		BaseEvent:             NewBase(EventConversationEscalated, orgID, correlationID, causedBy),
 		ConversationEscalated: &p,
@@ -114,7 +110,7 @@ func NewConversationEscalated(orgID, correlationID uuid.UUID, causedBy *uuid.UUI
 
 // ── Invoice constructors ─────────────────────────────────────────────────────
 
-func NewInvoiceRequested(orgID, correlationID uuid.UUID, causedBy *uuid.UUID, p InvoiceRequestedPayload) *InvoiceEvent {
+func NewInvoiceRequested(orgID, correlationID string, causedBy *string, p InvoiceRequestedPayload) *InvoiceEvent {
 	return &InvoiceEvent{
 		BaseEvent:        NewBase(EventInvoiceRequested, orgID, correlationID, causedBy),
 		InvoiceRequested: &p,
@@ -123,7 +119,7 @@ func NewInvoiceRequested(orgID, correlationID uuid.UUID, causedBy *uuid.UUID, p 
 
 // ── Review constructors ──────────────────────────────────────────────────────
 
-func NewReviewRequested(orgID, correlationID uuid.UUID, causedBy *uuid.UUID, p ReviewRequestedPayload) *ReviewEvent {
+func NewReviewRequested(orgID, correlationID string, causedBy *string, p ReviewRequestedPayload) *ReviewEvent {
 	return &ReviewEvent{
 		BaseEvent:       NewBase(EventReviewRequested, orgID, correlationID, causedBy),
 		ReviewRequested: &p,
@@ -132,7 +128,7 @@ func NewReviewRequested(orgID, correlationID uuid.UUID, causedBy *uuid.UUID, p R
 
 // ── Agent constructors ───────────────────────────────────────────────────────
 
-func NewAgentResponseGenerated(orgID, correlationID uuid.UUID, causedBy *uuid.UUID, p AgentResponseGeneratedPayload) *AgentEvent {
+func NewAgentResponseGenerated(orgID, correlationID string, causedBy *string, p AgentResponseGeneratedPayload) *AgentEvent {
 	return &AgentEvent{
 		BaseEvent:         NewBase(EventAgentResponseGenerated, orgID, correlationID, causedBy),
 		ResponseGenerated: &p,

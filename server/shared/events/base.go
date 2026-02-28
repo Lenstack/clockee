@@ -11,7 +11,7 @@ import (
 type BaseEvent struct {
 	// EventID is a unique identifier for this specific event emission.
 	// Used for idempotency checks in consumers.
-	EventID uuid.UUID `json:"event_id"`
+	EventID string `json:"event_id"`
 
 	// EventType is the discriminator used to route/unmarshal the payload.
 	// Convention: "domain.entity.verb" e.g. "scheduling.appointment.booked"
@@ -19,18 +19,18 @@ type BaseEvent struct {
 
 	// OrganizationID enables multi-tenant filtering in every consumer.
 	// Never nil — every event belongs to an org (use uuid.Nil for platform-level events).
-	OrganizationID uuid.UUID `json:"organization_id"`
+	OrganizationID string `json:"organization_id"`
 
 	// CorrelationID links all events produced by the same user action.
 	// Set it once at the API boundary and propagate through all publishes.
-	CorrelationID uuid.UUID `json:"correlation_id"`
+	CorrelationID string `json:"correlation_id"`
 
 	// CausationID is the EventID of the event that directly caused this one.
 	// Builds a causal chain: API call → AppointmentBooked → ReminderScheduled
-	CausationID *uuid.UUID `json:"causation_id,omitempty"`
+	CausationID *string `json:"causation_id,omitempty"`
 
 	// ActorID is the user or system identity that triggered the action.
-	ActorID *uuid.UUID `json:"actor_id,omitempty"`
+	ActorID *string `json:"actor_id,omitempty"`
 
 	// Version enables schema evolution. Increment when payload shape changes.
 	Version int `json:"version"`
@@ -44,10 +44,10 @@ type BaseEvent struct {
 
 // NewBase constructs a BaseEvent with sensible defaults.
 // Pass causationID = nil for root events (originating from an API call).
-func NewBase(eventType string, orgID uuid.UUID, correlationID uuid.UUID, causationID *uuid.UUID) BaseEvent {
+func NewBase(eventType string, orgID string, correlationID string, causationID *string) BaseEvent {
 	now := time.Now().UTC()
 	return BaseEvent{
-		EventID:        uuid.New(),
+		EventID:        uuid.New().String(),
 		EventType:      eventType,
 		OrganizationID: orgID,
 		CorrelationID:  correlationID,
