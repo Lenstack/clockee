@@ -1458,15 +1458,14 @@ func GetAvailability(ctx context.Context, id string, req *dto.GetAvailabilityReq
 
 	var av entities.Availability
 	err = databaseManager.QueryRow(ctx, `
-		SELECT id, organization_id, staff_id, name, is_default, timezone,
-		       monday, tuesday, wednesday, thursday, friday, saturday, sunday,
+		SELECT id, staff_id, day_of_week,
+		       start_time, end_time, is_available,
 		       created_at, updated_at
 		FROM availabilities
-		WHERE id = $1 AND organization_id = $2 AND deleted_at IS NULL`,
+		WHERE id = $1 AND deleted_at IS NULL`,
 		id, orgID).Scan(
-		&av.Id, &av.OrganizationId, &av.StaffId, &av.Name, &av.IsDefault,
-		&av.Timezone, &av.Monday, &av.Tuesday, &av.Wednesday, &av.Thursday,
-		&av.Friday, &av.Saturday, &av.Sunday, &av.CreatedAt, &av.UpdatedAt,
+		&av.Id, &av.StaffId, &av.DayOfWeek, &av.StartTime, &av.EndTime, &av.IsAvailable,
+		&av.CreatedAt, &av.UpdatedAt,
 	)
 	if err != nil {
 		if err == sqldb.ErrNoRows {
