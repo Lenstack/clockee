@@ -502,7 +502,7 @@ func ProcessMessagingEvent(ctx context.Context, event *events.MessagingEvent) er
 
 func SendOutgoingMessagingEvent(ctx context.Context, event *events.MessagingEvent) error {
 	rlog.Info("Sending outgoing messaging event", "event", event)
-	switch event.Channel {
+	switch event.EventType {
 	case "web":
 		return nil
 	case "whatsapp":

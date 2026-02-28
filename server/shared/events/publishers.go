@@ -134,3 +134,26 @@ func NewAgentResponseGenerated(orgID, correlationID string, causedBy *string, p 
 		ResponseGenerated: &p,
 	}
 }
+
+// ── Knowledge constructors ───────────────────────────────────────────────────
+
+func NewKnowledgeSourceUploaded(orgID, correlationID string, p KnowledgeSourceUploadedPayload) *KnowledgeEvent {
+	return &KnowledgeEvent{
+		BaseEvent:      NewBase(EventKnowledgeSourceUploaded, orgID, correlationID, nil),
+		SourceUploaded: &p,
+	}
+}
+
+func NewKnowledgeSourceProcessed(orgID, correlationID string, causedBy *string, p KnowledgeSourceProcessedPayload) *KnowledgeEvent {
+	return &KnowledgeEvent{
+		BaseEvent:       NewBase(EventKnowledgeSourceProcessed, orgID, correlationID, causedBy),
+		SourceProcessed: &p,
+	}
+}
+
+func NewKnowledgeSourceFailed(orgID, correlationID string, causedBy *string, p KnowledgeSourceFailedPayload) *KnowledgeEvent {
+	return &KnowledgeEvent{
+		BaseEvent:    NewBase(EventKnowledgeSourceFailed, orgID, correlationID, causedBy),
+		SourceFailed: &p,
+	}
+}

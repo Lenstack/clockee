@@ -470,10 +470,7 @@ func UploadAgentKnowledgeBase(w http.ResponseWriter, req *http.Request) {
 		"user_id", userID,
 	)
 
-	_, err = topics.KnowledgeEventTopic.Publish(req.Context(), &events.KnowledgeEvent{
-		BaseEvent:   events.BaseEvent{},
-		KnowledgeId: uuid.NewString(),
-	})
+	_, err = topics.KnowledgeEventTopic.Publish(req.Context(), &events.New)
 	if err != nil {
 		rlog.Error("failed to publish event", "error", err)
 	}
