@@ -3,6 +3,7 @@ package dto
 import "encore.app/server/shared/entities"
 
 type CreateCustomerRequest struct {
+	UserId  string `json:"user_id"`
 	Name    string `json:"name"`
 	Email   string `json:"email"`
 	Phone   string `json:"phone"`
