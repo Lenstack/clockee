@@ -2,18 +2,6 @@ package dto
 
 import "encore.app/server/shared/entities"
 
-/*
- * 		UserId:         req.UserId,
-		Name:           req.Name,
-		Email:          req.Email,
-		Phone:          req.Phone,
-		Bio:            req.Bio,
-		Title:          req.Title,
-		Role:           req.Role,
-		IsActive:       req.IsActive,
-		Timezone:       req.Timezone,
-*/
-
 type CreateStaffRequest struct {
 	OrganizationId string `json:"organization_id"`
 	UserId         string `json:"user_id"`

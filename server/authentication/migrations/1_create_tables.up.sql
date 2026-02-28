@@ -2758,6 +2758,17 @@ RETURNS TABLE(
 END;
  $$ LANGUAGE plpgsql;
 
+
+CREATE OR REPLACE FUNCTION create_default_availabilities()
+RETURNS TRIGGER AS $$ BEGIN
+      INSERT INTO availabilities (staff_id, day_of_week, start_time, end_time, is_available)
+      SELECT NEW.id, d, '09:00', '17:00', TRUE
+      FROM generate_series(0, 6) AS d;
+
+      RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
 -- ============================================================================
 -- TRIGGERS
 -- ============================================================================
@@ -2836,6 +2847,11 @@ CREATE TRIGGER validate_subscription_transition_trigger
     BEFORE UPDATE ON subscriptions
     FOR EACH ROW
     EXECUTE FUNCTION validate_subscription_transition();
+
+CREATE TRIGGER create_default_availabilities_trigger
+    AFTER INSERT ON staff
+    FOR EACH ROW
+    EXECUTE FUNCTION create_default_availabilities();
 
 -- ============================================================================
 -- OPTIMIZED VIEWS
