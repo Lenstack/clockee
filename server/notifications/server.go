@@ -30,15 +30,11 @@ type CachedUserNotifications struct {
 	Notifications []*entities.Notification
 }
 
-// FIX #1: Cache key pattern must not contain path separators (/ or \).
-// Original was "notifications/user/:key" which violates the storage rules.
 var UserNotificationsCache = cache.NewStructKeyspace[auth.UID, CachedUserNotifications](cacheManager, cache.KeyspaceConfig{
 	KeyPattern:    "notifications:user::key",
 	DefaultExpiry: cache.ExpireIn(30 * time.Minute),
 })
 
-// Subscribe to notification events published by OTHER services (e.g. authentication).
-// SendNotification is the single handler responsible for delivery + persistence.
 var _ = pubsub.NewSubscription(topics.NotificationEventTopic, "notification-events", pubsub.SubscriptionConfig[*events.NotificationEvent]{
 	Handler: SendNotification,
 	RetryPolicy: &pubsub.RetryPolicy{
@@ -58,10 +54,6 @@ func NotificationStream(w http.ResponseWriter, r *http.Request) {
 
 	rlog.Info("SSE connection from user", "user_id", userID, "remote_addr", r.RemoteAddr)
 
-	// FIX #2: The original called sseHub.ServeSSE(w, r) which subscribes to a global
-	// channel, broadcasting ALL users' notifications to every open SSE connection.
-	// Scoping to the authenticated user's own channel fixes the data leak.
-	// sseHub.ServeSSEForUser(w, r, string(userID)) must be
 	sseHub.ServeSSEForUser(w, r, string(userID))
 }
 
