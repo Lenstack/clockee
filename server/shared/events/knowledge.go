@@ -2,10 +2,13 @@ package events
 
 type KnowledgeSourceUploadedPayload struct {
 	SourceID      string `json:"source_id"`
+	AgentID       string `json:"agent_id"`
 	Name          string `json:"name"`
-	Type          string `json:"type"` // "text"|"url"|"file"|"faq"|"manual"
+	Type          string `json:"type"`
 	Language      string `json:"language"`
-	FileSizeBytes int64  `json:"file_size_bytes,omitempty"`
+	FileSizeBytes int64  `json:"file_size_bytes"`
+	StoragePath   string `json:"storage_path"`
+	MimeType      string `json:"mime_type"`
 }
 
 type KnowledgeSourceProcessedPayload struct {

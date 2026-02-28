@@ -470,7 +470,23 @@ func UploadAgentKnowledgeBase(w http.ResponseWriter, req *http.Request) {
 		"user_id", userID,
 	)
 
-	_, err = topics.KnowledgeEventTopic.Publish(req.Context(), &events.New)
+	_, err = topics.KnowledgeEventTopic.Publish(
+		req.Context(),
+		events.NewKnowledgeSourceUploaded(
+			orgID,
+			correlationID,
+			events.KnowledgeSourceUploadedPayload{
+				SourceID:      sourceID,
+				AgentID:       agentID,
+				Name:          header.Filename,
+				Type:          "file",
+				Language:      "en",
+				FileSizeBytes: header.Size,
+				StoragePath:   objectKey,
+				MimeType:      contentType,
+			},
+		),
+	)
 	if err != nil {
 		rlog.Error("failed to publish event", "error", err)
 	}
