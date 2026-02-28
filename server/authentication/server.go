@@ -171,8 +171,10 @@ VALUES ($1, $2, $3, $4, $5, $6)`,
 	}
 
 	_, err = topics.NotificationEventTopic.Publish(ctx, &events.NotificationEvent{
-		BaseEvent:      events.BaseEvent{},
-		NotificationId: uuid.NewString(),
+		BaseEvent: events.BaseEvent{},
+		NotificationRequested: &events.NotificationRequestedPayload{
+			NotificationID: uuid.NewString(),
+		},
 	})
 	if err != nil {
 		rlog.Error("failed to publish verification notification", "error", err)
@@ -348,8 +350,10 @@ VALUES ($1, $2, 'login_success', $3::inet, $4, $5, $6)`,
 	}
 
 	_, err = topics.NotificationEventTopic.Publish(ctx, &events.NotificationEvent{
-		BaseEvent:      events.BaseEvent{},
-		NotificationId: uuid.NewString(),
+		BaseEvent: events.BaseEvent{},
+		NotificationRequested: &events.NotificationRequestedPayload{
+			NotificationID: uuid.NewString(),
+		},
 	})
 	if err != nil {
 		rlog.Error("failed to publish sign-in notification", "error", err)
@@ -752,8 +756,10 @@ VALUES ($1, $2, $3, $4, $5, $6)`,
 	}
 
 	_, err = topics.NotificationEventTopic.Publish(ctx, &events.NotificationEvent{
-		BaseEvent:      events.BaseEvent{},
-		NotificationId: uuid.NewString(),
+		BaseEvent: events.BaseEvent{},
+		NotificationRequested: &events.NotificationRequestedPayload{
+			NotificationID: uuid.NewString(),
+		},
 	})
 	if err != nil {
 		rlog.Error("failed to publish reset notification", "error", err)
@@ -937,8 +943,10 @@ VALUES ($1, $2, $3, $4, $5, $6)`,
 	}
 
 	_, err = topics.NotificationEventTopic.Publish(ctx, &events.NotificationEvent{
-		BaseEvent:      events.BaseEvent{},
-		NotificationId: uuid.NewString(),
+		BaseEvent: events.BaseEvent{},
+		NotificationRequested: &events.NotificationRequestedPayload{
+			NotificationID: uuid.NewString(),
+		},
 	})
 	if err != nil {
 		rlog.Error("Failed to publish event", "err", err)
@@ -1103,8 +1111,10 @@ VALUES ($1, $2, $3, 'unknown', $4::inet, $5, FALSE)`,
 			rlog.Error("failed to insert trusted device", "error", err)
 		}
 		_, err = topics.NotificationEventTopic.Publish(ctx, &events.NotificationEvent{
-			BaseEvent:      events.BaseEvent{},
-			NotificationId: uuid.NewString(),
+			BaseEvent: events.BaseEvent{},
+			NotificationRequested: &events.NotificationRequestedPayload{
+				NotificationID: uuid.NewString(),
+			},
 		})
 		if err != nil {
 			rlog.Error("failed to publish new login notification", "error", err)
@@ -1265,8 +1275,10 @@ VALUES ($1, $2, $3, 'unknown', $4::inet, $5, FALSE)`,
 			rlog.Error("failed to insert trusted device", "error", err)
 		}
 		_, err = topics.NotificationEventTopic.Publish(ctx, &events.NotificationEvent{
-			BaseEvent:      events.BaseEvent{},
-			NotificationId: uuid.NewString(),
+			BaseEvent: events.BaseEvent{},
+			NotificationRequested: &events.NotificationRequestedPayload{
+				NotificationID: uuid.NewString(),
+			},
 		})
 		if err != nil {
 			rlog.Error("failed to publish new login notification", "error", err)
