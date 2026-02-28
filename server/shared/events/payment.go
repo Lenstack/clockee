@@ -1,51 +1,49 @@
 package events
 
-import "github.com/google/uuid"
-
 type PaymentInitiatedPayload struct {
-	PaymentID             uuid.UUID  `json:"payment_id"`
-	AppointmentID         *uuid.UUID `json:"appointment_id,omitempty"`
-	CustomerID            uuid.UUID  `json:"customer_id"`
-	StripePaymentIntentID string     `json:"stripe_payment_intent_id"`
-	Amount                string     `json:"amount"` // decimal string
-	Currency              string     `json:"currency"`
-	PaymentType           string     `json:"payment_type"` // "full" | "deposit"
+	PaymentID             string  `json:"payment_id"`
+	AppointmentID         *string `json:"appointment_id,omitempty"`
+	CustomerID            string  `json:"customer_id"`
+	StripePaymentIntentID string  `json:"stripe_payment_intent_id"`
+	Amount                string  `json:"amount"` // decimal string
+	Currency              string  `json:"currency"`
+	PaymentType           string  `json:"payment_type"` // "full" | "deposit"
 }
 
 type PaymentSucceededPayload struct {
-	PaymentID             uuid.UUID  `json:"payment_id"`
-	AppointmentID         *uuid.UUID `json:"appointment_id,omitempty"`
-	CustomerID            uuid.UUID  `json:"customer_id"`
-	StripePaymentIntentID string     `json:"stripe_payment_intent_id"`
-	StripeChargeID        string     `json:"stripe_charge_id"`
-	StripeAccountID       string     `json:"stripe_account_id"` // Connect account
-	Amount                string     `json:"amount"`
-	ApplicationFee        string     `json:"application_fee"`
-	Currency              string     `json:"currency"`
-	PaymentMethod         string     `json:"payment_method"`
+	PaymentID             string  `json:"payment_id"`
+	AppointmentID         *string `json:"appointment_id,omitempty"`
+	CustomerID            string  `json:"customer_id"`
+	StripePaymentIntentID string  `json:"stripe_payment_intent_id"`
+	StripeChargeID        string  `json:"stripe_charge_id"`
+	StripeAccountID       string  `json:"stripe_account_id"` // Connect account
+	Amount                string  `json:"amount"`
+	ApplicationFee        string  `json:"application_fee"`
+	Currency              string  `json:"currency"`
+	PaymentMethod         string  `json:"payment_method"`
 }
 
 type PaymentFailedPayload struct {
-	PaymentID             uuid.UUID  `json:"payment_id"`
-	AppointmentID         *uuid.UUID `json:"appointment_id,omitempty"`
-	CustomerID            uuid.UUID  `json:"customer_id"`
-	StripePaymentIntentID string     `json:"stripe_payment_intent_id"`
-	Amount                string     `json:"amount"`
-	Currency              string     `json:"currency"`
-	FailureReason         string     `json:"failure_reason"`
-	FailureCode           string     `json:"failure_code"` // Stripe decline code
-	RetryCount            int        `json:"retry_count"`
+	PaymentID             string  `json:"payment_id"`
+	AppointmentID         *string `json:"appointment_id,omitempty"`
+	CustomerID            string  `json:"customer_id"`
+	StripePaymentIntentID string  `json:"stripe_payment_intent_id"`
+	Amount                string  `json:"amount"`
+	Currency              string  `json:"currency"`
+	FailureReason         string  `json:"failure_reason"`
+	FailureCode           string  `json:"failure_code"` // Stripe decline code
+	RetryCount            int     `json:"retry_count"`
 }
 
 type RefundIssuedPayload struct {
-	RefundID       uuid.UUID `json:"refund_id"`
-	PaymentID      uuid.UUID `json:"payment_id"`
-	CustomerID     uuid.UUID `json:"customer_id"`
-	StripeRefundID string    `json:"stripe_refund_id"`
-	Amount         string    `json:"amount"`
-	Currency       string    `json:"currency"`
-	Reason         string    `json:"reason"`
-	IssuedBy       uuid.UUID `json:"issued_by"`
+	RefundID       string `json:"refund_id"`
+	PaymentID      string `json:"payment_id"`
+	CustomerID     string `json:"customer_id"`
+	StripeRefundID string `json:"stripe_refund_id"`
+	Amount         string `json:"amount"`
+	Currency       string `json:"currency"`
+	Reason         string `json:"reason"`
+	IssuedBy       string `json:"issued_by"`
 }
 
 type PayoutCompletedPayload struct {
@@ -65,12 +63,12 @@ type StripeWebhookReceivedPayload struct {
 }
 
 type SubscriptionChangedPayload struct {
-	SubscriptionID       uuid.UUID `json:"subscription_id"`
-	PlanID               uuid.UUID `json:"plan_id"`
-	StripeSubscriptionID string    `json:"stripe_subscription_id"`
-	PreviousStatus       string    `json:"previous_status"`
-	NewStatus            string    `json:"new_status"`
-	ChangeType           string    `json:"change_type"` // "created"|"upgraded"|"downgraded"|"cancelled"|"renewed"
+	SubscriptionID       string `json:"subscription_id"`
+	PlanID               string `json:"plan_id"`
+	StripeSubscriptionID string `json:"stripe_subscription_id"`
+	PreviousStatus       string `json:"previous_status"`
+	NewStatus            string `json:"new_status"`
+	ChangeType           string `json:"change_type"` // "created"|"upgraded"|"downgraded"|"cancelled"|"renewed"
 }
 
 type PaymentEvent struct {

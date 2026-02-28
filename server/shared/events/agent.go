@@ -1,31 +1,29 @@
 package events
 
-import "github.com/google/uuid"
-
 type AgentResponseGeneratedPayload struct {
-	MessageID      uuid.UUID `json:"message_id"`
-	ConversationID uuid.UUID `json:"conversation_id"`
-	AgentID        uuid.UUID `json:"agent_id"`
-	Intent         string    `json:"intent"`
-	Confidence     float64   `json:"confidence"` // 0.0–1.0
-	ResponseLength int       `json:"response_length"`
-	LatencyMs      int64     `json:"latency_ms"`
+	MessageID      string  `json:"message_id"`
+	ConversationID string  `json:"conversation_id"`
+	AgentID        string  `json:"agent_id"`
+	Intent         string  `json:"intent"`
+	Confidence     float64 `json:"confidence"` // 0.0–1.0
+	ResponseLength int     `json:"response_length"`
+	LatencyMs      int64   `json:"latency_ms"`
 }
 
 type AgentBookingCreatedPayload struct {
-	ConversationID uuid.UUID `json:"conversation_id"`
-	AppointmentID  uuid.UUID `json:"appointment_id"`
-	CustomerID     uuid.UUID `json:"customer_id"`
-	ServiceID      uuid.UUID `json:"service_id"`
-	Channel        string    `json:"channel"`
+	ConversationID string `json:"conversation_id"`
+	AppointmentID  string `json:"appointment_id"`
+	CustomerID     string `json:"customer_id"`
+	ServiceID      string `json:"service_id"`
+	Channel        string `json:"channel"`
 }
 
 type AgentFeedbackReceivedPayload struct {
-	TrainingDataID uuid.UUID  `json:"training_data_id"`
-	ConversationID *uuid.UUID `json:"conversation_id,omitempty"`
-	Rating         int        `json:"rating"` // 1–5
-	WasEscalated   bool       `json:"was_escalated"`
-	WasCorrected   bool       `json:"was_corrected"`
+	TrainingDataID string  `json:"training_data_id"`
+	ConversationID *string `json:"conversation_id,omitempty"`
+	Rating         int     `json:"rating"` // 1–5
+	WasEscalated   bool    `json:"was_escalated"`
+	WasCorrected   bool    `json:"was_corrected"`
 }
 
 type AgentEvent struct {

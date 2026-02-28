@@ -2,8 +2,6 @@ package events
 
 import (
 	"time"
-
-	"github.com/google/uuid"
 )
 
 type NotificationChannel string
@@ -17,9 +15,9 @@ const (
 )
 
 type NotificationRequestedPayload struct {
-	NotificationID uuid.UUID           `json:"notification_id"`
-	UserID         *uuid.UUID          `json:"user_id,omitempty"`
-	CustomerID     *uuid.UUID          `json:"customer_id,omitempty"`
+	NotificationID string              `json:"notification_id"`
+	UserID         *string             `json:"user_id,omitempty"`
+	CustomerID     *string             `json:"customer_id,omitempty"`
 	Channel        NotificationChannel `json:"channel"`
 	Category       string              `json:"category"` // "booking"|"payment"|"reminder"|"system"|"ai"
 	TemplateKey    string              `json:"template_key"`
@@ -29,21 +27,21 @@ type NotificationRequestedPayload struct {
 }
 
 type NotificationSentPayload struct {
-	NotificationID uuid.UUID           `json:"notification_id"`
+	NotificationID string              `json:"notification_id"`
 	Channel        NotificationChannel `json:"channel"`
 	ExternalID     string              `json:"external_id,omitempty"` // provider message ID
 }
 
 type NotificationFailedPayload struct {
-	NotificationID uuid.UUID           `json:"notification_id"`
+	NotificationID string              `json:"notification_id"`
 	Channel        NotificationChannel `json:"channel"`
 	ErrorMessage   string              `json:"error_message"`
 	RetryCount     int                 `json:"retry_count"`
 }
 
 type ReminderScheduledPayload struct {
-	AppointmentID uuid.UUID `json:"appointment_id"`
-	CustomerID    uuid.UUID `json:"customer_id"`
+	AppointmentID string    `json:"appointment_id"`
+	CustomerID    string    `json:"customer_id"`
 	ReminderType  string    `json:"reminder_type"` // "24h"|"1h"|"custom"
 	ScheduledFor  time.Time `json:"scheduled_for"`
 }
