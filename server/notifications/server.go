@@ -406,6 +406,19 @@ func SendNotification(ctx context.Context, event *events.NotificationEvent) erro
 	switch event.EventType {
 	case events.EventNotificationRequested:
 		rlog.Info("Processing notification event", "event_id", event.EventID, "type", event.EventType, "user_id", event.ActorID)
+
+		switch event.NotificationRequested.Channel {
+		case events.ChannelEmail:
+			rlog.Info("Sending email notification", "notification_id", event.NotificationRequested.NotificationID)
+		case events.ChannelSMS:
+			rlog.Info("Sending SMS notification", "notification_id", event.NotificationRequested.NotificationID)
+		case events.ChannelPush:
+			rlog.Info("Sending push notification", "notification_id", event.NotificationRequested.NotificationID)
+		case events.ChannelInApp:
+			rlog.Info("Sending in-app notification", "notification_id", event.NotificationRequested.NotificationID)
+		case events.ChannelWhatsApp:
+			rlog.Info("Sending WhatsApp notification", "notification_id", event.NotificationRequested.NotificationID)
+		}
 	}
 	return nil
 }
