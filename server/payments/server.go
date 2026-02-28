@@ -39,3 +39,16 @@ func CreatePayment(ctx context.Context, req *dto.CreatePaymentRequest) (*dto.Cre
 		Message: "payment created successfully",
 	}, nil
 }
+
+//encore:api auth method=POST path=/payments/{paymentId}/refund
+func RefundPayment(ctx context.Context, req *dto.RefundPaymentRequest) (*dto.RefundPaymentResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	return &dto.RefundPaymentResponse{
+		Code:    200,
+		Message: "payment refunded successfully",
+	}, nil
+}
