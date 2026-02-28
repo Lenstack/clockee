@@ -1518,9 +1518,8 @@ func CreateAvailability(ctx context.Context, req *dto.CreateAvailabilityRequest)
 		StartTime:      *req.StartTime,
 		EndTime:        *req.EndTime,
 		IsAvailable:    req.IsAvailable,
-
-		CreatedAt: shared.PtrTime(now),
-		UpdatedAt: shared.PtrTime(now),
+		CreatedAt:      shared.PtrTime(now),
+		UpdatedAt:      shared.PtrTime(now),
 	}
 
 	_, err = databaseManager.Exec(ctx, `
