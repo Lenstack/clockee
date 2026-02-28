@@ -2,13 +2,7 @@ package agents
 
 import (
 	"context"
-	"database/sql"
-	"encoding/json"
 	"errors"
-	"fmt"
-	"io"
-	"net/http"
-	"path"
 	"time"
 
 	"encore.app/server/shared"
@@ -18,7 +12,6 @@ import (
 	"encore.app/server/shared/topics"
 	"encore.dev/beta/auth"
 	"encore.dev/pubsub"
-	"encore.dev/rlog"
 	"encore.dev/storage/cache"
 	"encore.dev/storage/objects"
 	"encore.dev/storage/sqldb"
@@ -100,7 +93,7 @@ var (
 )
 
 var _ = pubsub.NewSubscription(topics.AgentEventTopic, "agent-events", pubsub.SubscriptionConfig[*events.AgentEvent]{
-	Handler: ProcessAgentScalationEvent,
+	Handler: ProcessAgentEvents,
 	RetryPolicy: &pubsub.RetryPolicy{
 		MaxRetries: 5,
 		MinBackoff: time.Second,
@@ -109,7 +102,7 @@ var _ = pubsub.NewSubscription(topics.AgentEventTopic, "agent-events", pubsub.Su
 })
 
 var _ = pubsub.NewSubscription(topics.KnowledgeEventTopic, "knowledge-events", pubsub.SubscriptionConfig[*events.KnowledgeEvent]{
-	Handler: ProcessUploadAgentKnowledgeEvent,
+	Handler: ProcessKnowledgeEvents,
 	RetryPolicy: &pubsub.RetryPolicy{
 		MaxRetries: 5,
 		MinBackoff: time.Second,
@@ -383,157 +376,6 @@ func DeleteAgent(ctx context.Context, agentId string) (*dto.DeleteAgentResponse,
 	}, nil
 }
 
-//encore:api auth raw method=POST path=/agents/:agentId/upload-knowledge-base
-func UploadAgentKnowledgeBase(w http.ResponseWriter, req *http.Request) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		http.Error(w, "unauthorized", http.StatusUnauthorized)
-		return
-	}
-
-	agentID := req.URL.Query().Get("agentId")
-	if agentID == "" {
-		http.Error(w, "missing agent id", http.StatusBadRequest)
-		return
-	}
-
-	const maxUploadSize = 50 << 20 // 50 MB
-	if err := req.ParseMultipartForm(maxUploadSize); err != nil {
-		rlog.Error("failed to parse multipart form", "error", err)
-		http.Error(w, "file too large or invalid form", http.StatusBadRequest)
-		return
-	}
-
-	file, header, err := req.FormFile("file")
-	if err != nil {
-		rlog.Error("no file in form", "error", err)
-		http.Error(w, "file is required", http.StatusBadRequest)
-		return
-	}
-	defer file.Close()
-
-	if header.Size == 0 {
-		http.Error(w, "empty file", http.StatusBadRequest)
-		return
-	}
-	if header.Size > maxUploadSize {
-		http.Error(w, "file exceeds maximum size (50MB)", http.StatusBadRequest)
-		return
-	}
-
-	var orgID string
-	err = databaseManager.QueryRow(req.Context(),
-		`SELECT organization_id FROM members WHERE user_id = $1 LIMIT 1`, userID).
-		Scan(&orgID)
-	if err == sql.ErrNoRows {
-		http.Error(w, "user has no organization", http.StatusForbidden)
-		return
-	}
-	if err != nil {
-		rlog.Error("db error fetching org", "error", err)
-		http.Error(w, "internal error", http.StatusInternalServerError)
-		return
-	}
-
-	var exists bool
-	err = databaseManager.QueryRow(req.Context(),
-		`SELECT EXISTS(SELECT 1 FROM agents WHERE id = $1 AND organization_id = $2)`,
-		agentID, orgID).Scan(&exists)
-	if err != nil || !exists {
-		http.Error(w, "agent not found or access denied", http.StatusForbidden)
-		return
-	}
-
-	ext := path.Ext(header.Filename)
-	objectKey := fmt.Sprintf("agents/%s/knowledge/%s%s", agentID, uuid.NewString(), ext)
-
-	writer := storageKnowledge.Upload(req.Context(), objectKey)
-	if _, err := io.Copy(writer, file); err != nil {
-		writer.Abort(err)
-		rlog.Error("upload failed during copy", "error", err, "key", objectKey)
-		http.Error(w, "upload failed", http.StatusInternalServerError)
-		return
-	}
-
-	if err := writer.Close(); err != nil {
-		rlog.Error("failed to finalize upload", "error", err, "key", objectKey)
-		http.Error(w, "failed to save file", http.StatusInternalServerError)
-		return
-	}
-
-	rlog.Info("knowledge base uploaded successfully",
-		"agent_id", agentID,
-		"object_key", objectKey,
-		"original_filename", header.Filename,
-		"size_bytes", header.Size,
-		"content_type", header.Header.Get("Content-Type"),
-		"user_id", userID,
-	)
-
-	correlationID := uuid.New().String()
-	_, err = topics.KnowledgeEventTopic.Publish(
-		req.Context(),
-		events.NewKnowledgeSourceUploaded(
-			orgID,
-			correlationID,
-			events.KnowledgeSourceUploadedPayload{
-				SourceID:      sourceID,
-				AgentID:       agentID,
-				Name:          header.Filename,
-				Type:          "file",
-				Language:      "en",
-				FileSizeBytes: header.Size,
-				StoragePath:   objectKey,
-				MimeType:      contentType,
-			},
-		),
-	)
-	if err != nil {
-		rlog.Error("failed to publish event", "error", err)
-	}
-
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(http.StatusOK)
-	json.NewEncoder(w).Encode(map[string]any{
-		"message":    "knowledge base uploaded successfully",
-		"agent_id":   agentID,
-		"file_key":   objectKey,
-		"filename":   header.Filename,
-		"size_bytes": header.Size,
-	})
-}
-
-func ProcessAgentScalationEvent(ctx context.Context, event *events.AgentEvent) error {
-	rlog.Info("Processing incoming agent event", "event", event)
-
-	// check if ai is disabled
-	// process the message with ai agent otherwise send notification to staff and return
-	// check if escalated to human is needed
-	// publish response to outgoing customer
-	// update metrics and status
-
-	return nil
-}
-
-func ProcessUploadAgentKnowledgeEvent(ctx context.Context, event *events.KnowledgeEvent) error {
-	rlog.Info("Processing uploaded document event", "event", event)
-
-	// Download the document from storage
-	// Read the document and divide it into chunks if necessary
-	// Summarize the document using the summarizer agent
-	// Upload the summary to database knowledge base
-	// Delete the document from storage
-
-	agentResponse, err := summarizerAgent.Call(ctx, "prompt", secrets.AppName, "test", "test")
-	if err != nil {
-		rlog.Error("Failed to generate response", "error", err)
-		return err
-	}
-
-	rlog.Info("Generated response", "response", agentResponse)
-	return nil
-}
-
 //encore:api auth method=GET path=/conversations
 func GetConversations(ctx context.Context, req *dto.GetConversationsRequest) (*dto.GetConversationsResponse, error) {
 	userID, ok := auth.UserID()
@@ -580,4 +422,84 @@ func CreateConversation(ctx context.Context, req *dto.CreateConversationRequest)
 		Message:      "conversation created successfully",
 		Conversation: &entities.Conversation{},
 	}, nil
+}
+
+//encore:api auth method=DELETE path=/conversations/:id
+func DeleteConversation(ctx context.Context, id string) (*dto.DeleteConversationResponse, error) {
+	userID, ok := auth.UserID()
+	if !ok || userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	return &dto.DeleteConversationResponse{
+		Code:         200,
+		Message:      "conversation deleted successfully",
+		Conversation: &entities.Conversation{},
+	}, nil
+}
+
+//encore:api auth method=GET path=/agents/:agentId/knowledge-base
+func GetAgentKnowledgeBase(ctx context.Context, id string, req *dto.GetAgentKnowledgeBaseRequest) (*dto.GetAgentKnowledgeBaseResponse, error) {
+	userID, ok := auth.UserID()
+	if !ok || userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	pageReq := shared.PageRequest{Page: req.Page, Limit: req.Limit}
+	pageReq.Normalize()
+
+	pagination := pageReq.BuildResponse(100)
+
+	return &dto.GetAgentKnowledgeBaseResponse{
+		Code:       200,
+		Message:    "knowledge base retrieved successfully",
+		Pagination: pagination,
+	}, nil
+}
+
+//encore:api auth method=POST path=/agents/:agentId/knowledge-base
+func CreateAgentKnowledgeBase(ctx context.Context, req *dto.CreateAgentKnowledgeBaseRequest) (*dto.CreateAgentKnowledgeBaseResponse, error) {
+	userID, ok := auth.UserID()
+	if !ok || userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	return &dto.CreateAgentKnowledgeBaseResponse{
+		Code:    200,
+		Message: "knowledge base uploaded successfully",
+	}, nil
+}
+
+//encore:api auth method=PUT path=/agents/:agentId/knowledge-base
+func UpdateAgentKnowledgeBase(ctx context.Context, req *dto.UpdateAgentKnowledgeBaseRequest) (*dto.UpdateAgentKnowledgeBaseResponse, error) {
+	userID, ok := auth.UserID()
+	if !ok || userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	return &dto.UpdateAgentKnowledgeBaseResponse{
+		Code:    200,
+		Message: "knowledge base updated successfully",
+	}, nil
+}
+
+//encore:api auth method=DELETE path=/agents/:agentId/knowledge-base
+func DeleteAgentKnowledgeBase(ctx context.Context, id string) (*dto.DeleteAgentKnowledgeBaseResponse, error) {
+	userID, ok := auth.UserID()
+	if !ok || userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	return &dto.DeleteAgentKnowledgeBaseResponse{
+		Code:    200,
+		Message: "knowledge base deleted successfully",
+	}, nil
+}
+
+func ProcessAgentEvents(ctx context.Context, event *events.AgentEvent) error {
+	return nil
+}
+
+func ProcessKnowledgeEvents(ctx context.Context, event *events.KnowledgeEvent) error {
+	return nil
 }
