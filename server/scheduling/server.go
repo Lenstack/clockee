@@ -1567,14 +1567,10 @@ func UpdateAvailability(ctx context.Context, id string, req *dto.UpdateAvailabil
 	now := time.Now()
 	result, err := databaseManager.Exec(ctx, `
 		UPDATE availabilities
-		SET name = $1, is_default = $2, timezone = $3,
-		    monday = $4, tuesday = $5, wednesday = $6, thursday = $7,
-		    friday = $8, saturday = $9, sunday = $10, updated_at = $11
-		WHERE id = $12 AND organization_id = $13 AND deleted_at IS NULL`,
-		req.Name, req.IsDefault, req.Timezone,
-		req.Monday, req.Tuesday, req.Wednesday, req.Thursday,
-		req.Friday, req.Saturday, req.Sunday, now,
-		id, orgID,
+		SET start_time = $1, end_time = $2, updated_at = $3
+		WHERE staff_id = $4 AND day_of_week = $5 AND deleted_at IS NULL`,
+		req.StartTime, req.EndTime, now,
+		id, req.DayOfWeek,
 	)
 	if err != nil {
 		return nil, errors.New("failed to update availability: " + err.Error())
