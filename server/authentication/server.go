@@ -2176,6 +2176,7 @@ VALUES ($1, $2, $3, $4, $5, $6)`,
 	_, err = topics.NotificationEventTopic.Publish(ctx, events.NewNotificationRequested(
 		orgID,
 		correlationID,
+		nil,
 		events.NotificationRequestedPayload{},
 	))
 	if err != nil {
