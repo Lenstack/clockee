@@ -696,7 +696,7 @@ func GetResources(ctx context.Context, req *dto.GetResourcesRequest) (*dto.GetRe
 		var r entities.Resource
 		err := rows.Scan(
 			&r.Id, &r.OrganizationId, &r.Name, &r.Description, &r.Type,
-			&r.Capacity, &r.IsActive, &r.LocationId, &r.Metadata,
+			&r.IsActive, &r.Metadata,
 			&r.CreatedAt, &r.UpdatedAt,
 		)
 		if err != nil {
@@ -737,7 +737,7 @@ func GetResource(ctx context.Context, id string, req *dto.GetResourceRequest) (*
 		WHERE id = $1 AND organization_id = $2 AND deleted_at IS NULL`,
 		id, orgID).Scan(
 		&r.Id, &r.OrganizationId, &r.Name, &r.Description, &r.Type,
-		&r.Capacity, &r.IsActive, &r.LocationId, &r.Metadata,
+		&r.IsActive, &r.Metadata,
 		&r.CreatedAt, &r.UpdatedAt,
 	)
 	if err != nil {
@@ -786,11 +786,9 @@ func CreateResource(ctx context.Context, req *dto.CreateResourceRequest) (*dto.C
 		Id:             uuid.New().String(),
 		OrganizationId: orgID,
 		Name:           req.Name,
-		Description:    req.Description,
-		Type:           req.Type,
-		Capacity:       req.Capacity,
+		Description:    &req.Description,
+		Type:           &req.Type,
 		IsActive:       req.IsActive,
-		LocationId:     req.LocationId,
 		CreatedAt:      shared.PtrTime(now),
 		UpdatedAt:      shared.PtrTime(now),
 	}
@@ -799,7 +797,7 @@ func CreateResource(ctx context.Context, req *dto.CreateResourceRequest) (*dto.C
 		INSERT INTO resources (id, organization_id, name, description, type, capacity, is_active, location_id, created_at, updated_at)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
 		newResource.Id, newResource.OrganizationId, newResource.Name, newResource.Description,
-		newResource.Type, newResource.Capacity, newResource.IsActive, newResource.LocationId,
+		newResource.Type,
 		newResource.CreatedAt, newResource.UpdatedAt,
 	)
 	if err != nil {
@@ -845,7 +843,7 @@ func UpdateResource(ctx context.Context, id string, req *dto.UpdateResourceReque
 		UPDATE resources
 		SET name = $1, description = $2, type = $3, capacity = $4, is_active = $5, location_id = $6, updated_at = $7
 		WHERE id = $8 AND organization_id = $9 AND deleted_at IS NULL`,
-		req.Name, req.Description, req.Type, req.Capacity, req.IsActive, req.LocationId, now,
+		req.Name, req.Description, req.Type, req.Capacity, req.IsActive, now,
 		id, orgID,
 	)
 	if err != nil {
@@ -941,7 +939,7 @@ func GetLocations(ctx context.Context, req *dto.GetLocationsRequest) (*dto.GetLo
 	}
 
 	rows, err := databaseManager.Query(ctx, `
-		SELECT id, organization_id, name, address, city, state, country, zip_code,
+		SELECT id, organization_id, name, address, city, state, country, postal_code,
 		       phone, email, timezone, is_active, metadata, created_at, updated_at
 		FROM locations
 		WHERE organization_id = $1 AND deleted_at IS NULL
@@ -958,7 +956,7 @@ func GetLocations(ctx context.Context, req *dto.GetLocationsRequest) (*dto.GetLo
 		var l entities.Location
 		err := rows.Scan(
 			&l.Id, &l.OrganizationId, &l.Name, &l.Address, &l.City, &l.State,
-			&l.Country, &l.ZipCode, &l.Phone, &l.Email, &l.Timezone,
+			&l.Country, &l.PostalCode, &l.Phone, &l.Email, &l.Timezone,
 			&l.IsActive, &l.Metadata, &l.CreatedAt, &l.UpdatedAt,
 		)
 		if err != nil {
@@ -993,13 +991,13 @@ func GetLocation(ctx context.Context, id string, req *dto.GetLocationRequest) (*
 
 	var l entities.Location
 	err = databaseManager.QueryRow(ctx, `
-		SELECT id, organization_id, name, address, city, state, country, zip_code,
+		SELECT id, organization_id, name, address, city, state, country, postal_code,
 		       phone, email, timezone, is_active, metadata, created_at, updated_at
 		FROM locations
 		WHERE id = $1 AND organization_id = $2 AND deleted_at IS NULL`,
 		id, orgID).Scan(
 		&l.Id, &l.OrganizationId, &l.Name, &l.Address, &l.City, &l.State,
-		&l.Country, &l.ZipCode, &l.Phone, &l.Email, &l.Timezone,
+		&l.Country, &l.PostalCode, &l.Phone, &l.Email, &l.Timezone,
 		&l.IsActive, &l.Metadata, &l.CreatedAt, &l.UpdatedAt,
 	)
 	if err != nil {
@@ -1047,25 +1045,16 @@ func CreateLocation(ctx context.Context, req *dto.CreateLocationRequest) (*dto.C
 	newLocation := &entities.Location{
 		Id:             uuid.New().String(),
 		OrganizationId: orgID,
-		Name:           req.Name,
-		Address:        req.Address,
-		City:           req.City,
-		State:          req.State,
-		Country:        req.Country,
-		ZipCode:        req.ZipCode,
-		Phone:          req.Phone,
-		Email:          req.Email,
-		Timezone:       req.Timezone,
-		IsActive:       req.IsActive,
-		CreatedAt:      shared.PtrTime(now),
-		UpdatedAt:      shared.PtrTime(now),
+
+		CreatedAt: shared.PtrTime(now),
+		UpdatedAt: shared.PtrTime(now),
 	}
 
 	_, err = databaseManager.Exec(ctx, `
 		INSERT INTO locations (id, organization_id, name, address, city, state, country, zip_code, phone, email, timezone, is_active, created_at, updated_at)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)`,
 		newLocation.Id, newLocation.OrganizationId, newLocation.Name, newLocation.Address,
-		newLocation.City, newLocation.State, newLocation.Country, newLocation.ZipCode,
+		newLocation.City, newLocation.State, newLocation.Country, newLocation.PostalCode,
 		newLocation.Phone, newLocation.Email, newLocation.Timezone, newLocation.IsActive,
 		newLocation.CreatedAt, newLocation.UpdatedAt,
 	)
@@ -1113,8 +1102,7 @@ func UpdateLocation(ctx context.Context, id string, req *dto.UpdateLocationReque
 		SET name = $1, address = $2, city = $3, state = $4, country = $5, zip_code = $6,
 		    phone = $7, email = $8, timezone = $9, is_active = $10, updated_at = $11
 		WHERE id = $12 AND organization_id = $13 AND deleted_at IS NULL`,
-		req.Name, req.Address, req.City, req.State, req.Country, req.ZipCode,
-		req.Phone, req.Email, req.Timezone, req.IsActive, now,
+		now,
 		id, orgID,
 	)
 	if err != nil {
