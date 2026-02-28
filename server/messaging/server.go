@@ -200,13 +200,13 @@ func (s *WhatsAppStrategy) Webhook(ctx context.Context, w http.ResponseWriter, r
 	}
 
 	messagingEvent := &events.MessagingEvent{
-		BaseEvent: events.BaseEvent{},
-		MessageId: uuid.NewString(),
+		BaseEvent:              events.BaseEvent{},
+		InboundMessageReceived: &events.InboundMessageReceivedPayload{},
 	}
 
 	notificationEvent := &events.NotificationEvent{
-		BaseEvent:      events.BaseEvent{},
-		NotificationId: uuid.NewString(),
+		BaseEvent:             events.BaseEvent{},
+		NotificationRequested: &events.NotificationRequestedPayload{},
 	}
 
 	return handleIdempotency(ctx, "whatsapp", organizationId, payloadBytes, messagingEvent, notificationEvent)
@@ -246,13 +246,13 @@ func (s *InstagramStrategy) Webhook(ctx context.Context, w http.ResponseWriter, 
 	}
 
 	messagingEvent := &events.MessagingEvent{
-		BaseEvent: events.BaseEvent{},
-		MessageId: uuid.NewString(),
+		BaseEvent:              events.BaseEvent{},
+		InboundMessageReceived: &events.InboundMessageReceivedPayload{},
 	}
 
 	notificationEvent := &events.NotificationEvent{
-		BaseEvent:      events.BaseEvent{},
-		NotificationId: uuid.NewString(),
+		BaseEvent:             events.BaseEvent{},
+		NotificationRequested: &events.NotificationRequestedPayload{},
 	}
 
 	return handleIdempotency(ctx, "instagram", organizationId, payloadBytes, messagingEvent, notificationEvent)
@@ -292,13 +292,13 @@ func (s *MessengerStrategy) Webhook(ctx context.Context, w http.ResponseWriter, 
 	}
 
 	messagingEvent := &events.MessagingEvent{
-		BaseEvent: events.BaseEvent{},
-		MessageId: uuid.NewString(),
+		BaseEvent:              events.BaseEvent{},
+		InboundMessageReceived: &events.InboundMessageReceivedPayload{},
 	}
 
 	notificationEvent := &events.NotificationEvent{
-		BaseEvent:      events.BaseEvent{},
-		NotificationId: uuid.NewString(),
+		BaseEvent:             events.BaseEvent{},
+		NotificationRequested: &events.NotificationRequestedPayload{},
 	}
 
 	return handleIdempotency(ctx, "messenger", organizationId, payloadBytes, messagingEvent, notificationEvent)
@@ -333,13 +333,13 @@ func (s *TelegramStrategy) Webhook(ctx context.Context, w http.ResponseWriter, r
 	}
 
 	messagingEvent := &events.MessagingEvent{
-		BaseEvent: events.BaseEvent{},
-		MessageId: uuid.NewString(),
+		BaseEvent:              events.BaseEvent{},
+		InboundMessageReceived: &events.InboundMessageReceivedPayload{},
 	}
 
 	notificationEvent := &events.NotificationEvent{
-		BaseEvent:      events.BaseEvent{},
-		NotificationId: uuid.NewString(),
+		BaseEvent:             events.BaseEvent{},
+		NotificationRequested: &events.NotificationRequestedPayload{},
 	}
 
 	return handleIdempotency(ctx, "telegram", organizationId, payloadBytes, messagingEvent, notificationEvent)

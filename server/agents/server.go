@@ -470,6 +470,7 @@ func UploadAgentKnowledgeBase(w http.ResponseWriter, req *http.Request) {
 		"user_id", userID,
 	)
 
+	correlationID := uuid.New().String()
 	_, err = topics.KnowledgeEventTopic.Publish(
 		req.Context(),
 		events.NewKnowledgeSourceUploaded(
