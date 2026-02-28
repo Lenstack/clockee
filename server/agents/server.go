@@ -439,7 +439,7 @@ func DeleteConversation(ctx context.Context, id string) (*dto.DeleteConversation
 }
 
 //encore:api auth method=GET path=/agents/:agentId/knowledge-base
-func GetAgentKnowledgeBase(ctx context.Context, id string, req *dto.GetAgentKnowledgeBaseRequest) (*dto.GetAgentKnowledgeBaseResponse, error) {
+func GetAgentKnowledgeBase(ctx context.Context, agentId string, req *dto.GetAgentKnowledgeBaseRequest) (*dto.GetAgentKnowledgeBaseResponse, error) {
 	userID, ok := auth.UserID()
 	if !ok || userID == "" {
 		return nil, errors.New("unauthorized")
@@ -458,7 +458,7 @@ func GetAgentKnowledgeBase(ctx context.Context, id string, req *dto.GetAgentKnow
 }
 
 //encore:api auth method=POST path=/agents/:agentId/knowledge-base
-func CreateAgentKnowledgeBase(ctx context.Context, req *dto.CreateAgentKnowledgeBaseRequest) (*dto.CreateAgentKnowledgeBaseResponse, error) {
+func CreateAgentKnowledgeBase(ctx context.Context, agentId string, req *dto.CreateAgentKnowledgeBaseRequest) (*dto.CreateAgentKnowledgeBaseResponse, error) {
 	userID, ok := auth.UserID()
 	if !ok || userID == "" {
 		return nil, errors.New("unauthorized")
@@ -471,7 +471,7 @@ func CreateAgentKnowledgeBase(ctx context.Context, req *dto.CreateAgentKnowledge
 }
 
 //encore:api auth method=PUT path=/agents/:agentId/knowledge-base
-func UpdateAgentKnowledgeBase(ctx context.Context, req *dto.UpdateAgentKnowledgeBaseRequest) (*dto.UpdateAgentKnowledgeBaseResponse, error) {
+func UpdateAgentKnowledgeBase(ctx context.Context, agentId string, req *dto.UpdateAgentKnowledgeBaseRequest) (*dto.UpdateAgentKnowledgeBaseResponse, error) {
 	userID, ok := auth.UserID()
 	if !ok || userID == "" {
 		return nil, errors.New("unauthorized")
@@ -484,7 +484,7 @@ func UpdateAgentKnowledgeBase(ctx context.Context, req *dto.UpdateAgentKnowledge
 }
 
 //encore:api auth method=DELETE path=/agents/:agentId/knowledge-base
-func DeleteAgentKnowledgeBase(ctx context.Context, id string) (*dto.DeleteAgentKnowledgeBaseResponse, error) {
+func DeleteAgentKnowledgeBase(ctx context.Context, agentId string) (*dto.DeleteAgentKnowledgeBaseResponse, error) {
 	userID, ok := auth.UserID()
 	if !ok || userID == "" {
 		return nil, errors.New("unauthorized")

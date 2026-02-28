@@ -219,12 +219,8 @@ func buildInboundEvents(
 			Channel:        events.ChannelInApp,
 			Category:       "ai",
 			TemplateKey:    "inbound_message_received",
-			TemplateData: map[string]any{
-				"platform":  platform,
-				"sender_id": senderID,
-				"content":   content,
-			},
-			Priority: 3,
+			TemplateData:   nil,
+			Priority:       3,
 		},
 	)
 

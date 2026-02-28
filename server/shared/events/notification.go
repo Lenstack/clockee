@@ -1,6 +1,7 @@
 package events
 
 import (
+	"encoding/json"
 	"time"
 )
 
@@ -21,7 +22,7 @@ type NotificationRequestedPayload struct {
 	Channel        NotificationChannel `json:"channel"`
 	Category       string              `json:"category"` // "booking"|"payment"|"reminder"|"system"|"ai"
 	TemplateKey    string              `json:"template_key"`
-	TemplateData   map[string]any      `json:"template_data"`
+	TemplateData   json.RawMessage     `json:"template_data"`
 	Priority       int                 `json:"priority"`                // 1=critical … 5=low
 	ScheduledFor   *time.Time          `json:"scheduled_for,omitempty"` // nil = immediate
 }
