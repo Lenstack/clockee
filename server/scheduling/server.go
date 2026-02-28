@@ -3835,10 +3835,10 @@ func AssignServiceRule(ctx context.Context, id string, req *dto.AssignServiceRul
 
 	now := time.Now()
 	_, err = databaseManager.Exec(ctx, `
-		INSERT INTO service_rules (id, service_id, rule_id, created_at)
+		INSERT INTO service_business_rules (id, service_id, business_rule_id, created_at)
 		VALUES ($1, $2, $3, $4)
-		ON CONFLICT (service_id, rule_id) DO NOTHING`,
-		uuid.New().String(), id, req.RuleId, now,
+		ON CONFLICT (service_id, business_rule_id) DO NOTHING`,
+		uuid.New().String(), id, req.BusinessRuleId, now,
 	)
 	if err != nil {
 		return nil, errors.New("failed to assign service rule: " + err.Error())

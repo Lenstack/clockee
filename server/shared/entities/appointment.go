@@ -43,6 +43,8 @@ type Appointment struct {
 type AppointmentHistory struct {
 	Id            string     `json:"id"`
 	AppointmentId string     `json:"appointment_id"`
+	Action        *string    `json:"action"`
+	Reason        *string    `json:"reason"`
 	ChangedBy     string     `json:"changed_by"`
 	ChangeType    string     `json:"change_type"`
 	OldValues     *string    `json:"old_values"`
