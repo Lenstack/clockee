@@ -1,5 +1,16 @@
 package events
 
+type InboundMessageForAgentPayload struct {
+	MessageID      string `json:"message_id"`
+	ConversationID string `json:"conversation_id"`
+	CustomerID     string `json:"customer_id"`
+	IntegrationID  string `json:"integration_id"`
+	Channel        string `json:"channel"`
+	SenderID       string `json:"sender_id"`
+	Content        string `json:"content"`
+	MessageType    string `json:"message_type"`
+}
+
 type AgentResponseGeneratedPayload struct {
 	MessageID      string  `json:"message_id"`
 	ConversationID string  `json:"conversation_id"`
@@ -29,6 +40,7 @@ type AgentFeedbackReceivedPayload struct {
 type AgentEvent struct {
 	BaseEvent
 
+	InboundMessage    *InboundMessageForAgentPayload `json:"inbound_message,omitempty"`
 	ResponseGenerated *AgentResponseGeneratedPayload `json:"response_generated,omitempty"`
 	BookingCreated    *AgentBookingCreatedPayload    `json:"booking_created,omitempty"`
 	FeedbackReceived  *AgentFeedbackReceivedPayload  `json:"feedback_received,omitempty"`

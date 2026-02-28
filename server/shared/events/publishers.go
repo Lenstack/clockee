@@ -128,6 +128,20 @@ func NewReviewRequested(orgID, correlationID string, causedBy *string, p ReviewR
 
 // ── Agent constructors ───────────────────────────────────────────────────────
 
+func NewInboundMessageForAgent(orgID, correlationID string, causedBy *string, p InboundMessageForAgentPayload) *AgentEvent {
+	return &AgentEvent{
+		BaseEvent:      NewBase(EventAgentInboundMessage, orgID, correlationID, causedBy),
+		InboundMessage: &p,
+	}
+}
+
+func NewConversationStarted(orgID, correlationID string, p ConversationStartedPayload) *MessagingEvent {
+	return &MessagingEvent{
+		BaseEvent:           NewBase(EventConversationStarted, orgID, correlationID, nil),
+		ConversationStarted: &p,
+	}
+}
+
 func NewAgentResponseGenerated(orgID, correlationID string, causedBy *string, p AgentResponseGeneratedPayload) *AgentEvent {
 	return &AgentEvent{
 		BaseEvent:         NewBase(EventAgentResponseGenerated, orgID, correlationID, causedBy),

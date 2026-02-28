@@ -55,6 +55,7 @@ const (
 
 // ── Agent ────────────────────────────────────────────────────────────────────
 const (
+	EventAgentInboundMessage    = "agent.message.inbound"
 	EventAgentResponseGenerated = "agent.response.generated"
 	EventAgentBookingCreated    = "agent.booking.created"
 	EventAgentFeedbackReceived  = "agent.feedback.received"
