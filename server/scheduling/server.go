@@ -31,8 +31,8 @@ func GetAppointments(ctx context.Context, req *dto.GetAppointmentsRequest) (*dto
 	return nil, nil
 }
 
-// encore:api auth method=GET path=/appointments/:id
-func GetAppointment(ctx context.Context, id string, req *dto.GetAppointmentRequest) (*dto.GetAppointmentResponse, error) {
+// encore:api auth method=GET path=/appointments/:appointmentId
+func GetAppointment(ctx context.Context, appointmentId string, req *dto.GetAppointmentRequest) (*dto.GetAppointmentResponse, error) {
 	return nil, nil
 }
 
@@ -41,58 +41,58 @@ func CreateAppointment(ctx context.Context, req *dto.CreateAppointmentRequest) (
 	return nil, nil
 }
 
-// encore:api auth method=PUT path=/appointments/:id
-func UpdateAppointment(ctx context.Context, id string, req *dto.UpdateAppointmentRequest) (*dto.UpdateAppointmentResponse, error) {
+// encore:api auth method=PUT path=/appointments/:appointmentId
+func UpdateAppointment(ctx context.Context, appointmentId string, req *dto.UpdateAppointmentRequest) (*dto.UpdateAppointmentResponse, error) {
 	return nil, nil
 }
 
-// encore:api auth method=DELETE path=/appointments/:id
-func DeleteAppointment(ctx context.Context, id string, req *dto.DeleteAppointmentRequest) (*dto.DeleteAppointmentResponse, error) {
+// encore:api auth method=DELETE path=/appointments/:appointmentId
+func DeleteAppointment(ctx context.Context, appointmentId string, req *dto.DeleteAppointmentRequest) (*dto.DeleteAppointmentResponse, error) {
 	return nil, nil
 }
 
-// encore:api auth method=GET path=/appointments/:id/history
-func GetAppointmentHistory(ctx context.Context, id string, req *dto.GetAppointmentHistoryRequest) (*dto.GetAppointmentHistoryResponse, error) {
+// encore:api auth method=GET path=/appointments/:appointmentId/history
+func GetAppointmentHistory(ctx context.Context, appointmentId string, req *dto.GetAppointmentHistoryRequest) (*dto.GetAppointmentHistoryResponse, error) {
 	return nil, nil
 }
 
-// encore:api auth method=POST path=/appointments/:id/recurring
-func CreateRecurringPattern(ctx context.Context, id string, req *dto.CreateRecurringPatternRequest) (*dto.CreateRecurringPatternResponse, error) {
+// encore:api auth method=POST path=/appointments/:appointmentId/recurring
+func CreateRecurringPattern(ctx context.Context, appointmentId string, req *dto.CreateRecurringPatternRequest) (*dto.CreateRecurringPatternResponse, error) {
 	return nil, nil
 }
 
-// encore:api auth method=PUT path=/appointments/:id/recurring
-func UpdateRecurringPattern(ctx context.Context, id string, req *dto.UpdateRecurringPatternRequest) (*dto.UpdateRecurringPatternResponse, error) {
+// encore:api auth method=PUT path=/appointments/:appointmentId/recurring
+func UpdateRecurringPattern(ctx context.Context, appointmentId string, req *dto.UpdateRecurringPatternRequest) (*dto.UpdateRecurringPatternResponse, error) {
 	return nil, nil
 }
 
-// encore:api auth method=DELETE path=/appointments/:id/recurring
-func DeleteRecurringPattern(ctx context.Context, id string, req *dto.DeleteRecurringPatternRequest) (*dto.DeleteRecurringPatternResponse, error) {
+// encore:api auth method=DELETE path=/appointments/:appointmentId/recurring
+func DeleteRecurringPattern(ctx context.Context, appointmentId string, req *dto.DeleteRecurringPatternRequest) (*dto.DeleteRecurringPatternResponse, error) {
 	return nil, nil
 }
 
-// encore:api auth method=GET path=/appointments/:id/attendees
-func GetAppointmentAttendees(ctx context.Context, id string, req *dto.GetAppointmentAttendeesRequest) (*dto.GetAppointmentAttendeesResponse, error) {
+// encore:api auth method=GET path=/appointments/:appointmentId/attendees
+func GetAppointmentAttendees(ctx context.Context, appointmentId string, req *dto.GetAppointmentAttendeesRequest) (*dto.GetAppointmentAttendeesResponse, error) {
 	return nil, nil
 }
 
-// encore:api auth method=POST path=/appointments/:id/attendees
-func AddAppointmentAttendee(ctx context.Context, id string, req *dto.AddAppointmentAttendeeRequest) (*dto.AddAppointmentAttendeeResponse, error) {
+// encore:api auth method=POST path=/appointments/:appointmentId/attendees
+func AddAppointmentAttendee(ctx context.Context, appointmentId string, req *dto.AddAppointmentAttendeeRequest) (*dto.AddAppointmentAttendeeResponse, error) {
 	return nil, nil
 }
 
-// encore:api auth method=DELETE path=/appointments/:id/attendees/:customer_id
-func DeleteAppointmentAttendee(ctx context.Context, id string, customer_id string, req *dto.DeleteAppointmentAttendeeRequest) (*dto.DeleteAppointmentAttendeeResponse, error) {
+// encore:api auth method=DELETE path=/appointments/:appointmentId/attendees/:customerId
+func DeleteAppointmentAttendee(ctx context.Context, appointmentId string, customerId string, req *dto.DeleteAppointmentAttendeeRequest) (*dto.DeleteAppointmentAttendeeResponse, error) {
 	return nil, nil
 }
 
-// encore:api auth method=GET path=/appointments/:id/submissions
-func GetFormSubmissions(ctx context.Context, id string, req *dto.GetFormSubmissionsRequest) (*dto.GetFormSubmissionsResponse, error) {
+// encore:api auth method=GET path=/appointments/:appointmentId/submissions
+func GetFormSubmissions(ctx context.Context, appointmentId string, req *dto.GetFormSubmissionsRequest) (*dto.GetFormSubmissionsResponse, error) {
 	return nil, nil
 }
 
-// encore:api auth method=POST path=/appointments/:id/submissions
-func CreateFormSubmission(ctx context.Context, id string, req *dto.CreateFormSubmissionRequest) (*dto.CreateFormSubmissionResponse, error) {
+// encore:api auth method=POST path=/appointments/:appointmentId/submissions
+func CreateFormSubmission(ctx context.Context, appointmentId string, req *dto.CreateFormSubmissionRequest) (*dto.CreateFormSubmissionResponse, error) {
 	return nil, nil
 }
 
@@ -101,8 +101,8 @@ func GetServices(ctx context.Context, req *dto.GetServicesRequest) (*dto.GetServ
 	return nil, nil
 }
 
-// encore:api auth method=GET path=/services/:id
-func GetService(ctx context.Context, id string, req *dto.GetServiceRequest) (*dto.GetServiceResponse, error) {
+// encore:api auth method=GET path=/services/:serviceId
+func GetService(ctx context.Context, serviceId string, req *dto.GetServiceRequest) (*dto.GetServiceResponse, error) {
 	return nil, nil
 }
 
@@ -111,33 +111,33 @@ func CreateService(ctx context.Context, req *dto.CreateServiceRequest) (*dto.Cre
 	return nil, nil
 }
 
-// encore:api auth method=PUT path=/services/:id
-func UpdateService(ctx context.Context, id string, req *dto.UpdateServiceRequest) (*dto.UpdateServiceResponse, error) {
+// encore:api auth method=PUT path=/services/:serviceId
+func UpdateService(ctx context.Context, serviceId string, req *dto.UpdateServiceRequest) (*dto.UpdateServiceResponse, error) {
 	return nil, nil
 }
 
-// encore:api auth method=DELETE path=/services/:id
-func DeleteService(ctx context.Context, id string, req *dto.DeleteServiceRequest) (*dto.DeleteServiceResponse, error) {
+// encore:api auth method=DELETE path=/services/:serviceId
+func DeleteService(ctx context.Context, serviceId string, req *dto.DeleteServiceRequest) (*dto.DeleteServiceResponse, error) {
 	return nil, nil
 }
 
-// encore:api auth method=POST path=/services/:id/staff
-func AssignServiceStaff(ctx context.Context, id string, req *dto.AssignServiceStaffRequest) (*dto.AssignServiceStaffResponse, error) {
+// encore:api auth method=POST path=/services/:serviceId/staff
+func AssignServiceStaff(ctx context.Context, serviceId string, req *dto.AssignServiceStaffRequest) (*dto.AssignServiceStaffResponse, error) {
 	return nil, nil
 }
 
-// encore:api auth method=DELETE path=/services/:id/staff/:staff_id
-func DeleteServiceStaff(ctx context.Context, id string, staff_id string, req *dto.DeleteServiceStaffRequest) (*dto.DeleteServiceStaffResponse, error) {
+// encore:api auth method=DELETE path=/services/:serviceId/staff/:staffId
+func DeleteServiceStaff(ctx context.Context, serviceId string, staffId string, req *dto.DeleteServiceStaffRequest) (*dto.DeleteServiceStaffResponse, error) {
 	return nil, nil
 }
 
-// encore:api auth method=POST path=/services/:id/rules
-func AssignServiceRule(ctx context.Context, id string, req *dto.AssignServiceRuleRequest) (*dto.AssignServiceRuleResponse, error) {
+// encore:api auth method=POST path=/services/:serviceId/rules
+func AssignServiceRule(ctx context.Context, serviceId string, req *dto.AssignServiceRuleRequest) (*dto.AssignServiceRuleResponse, error) {
 	return nil, nil
 }
 
-// encore:api auth method=DELETE path=/services/:id/rules/:rule_id
-func DeleteServiceRule(ctx context.Context, id string, rule_id string, req *dto.DeleteServiceRuleRequest) (*dto.DeleteServiceRuleResponse, error) {
+// encore:api auth method=DELETE path=/services/:serviceId/rules/:ruleId
+func DeleteServiceRule(ctx context.Context, serviceId string, ruleId string, req *dto.DeleteServiceRuleRequest) (*dto.DeleteServiceRuleResponse, error) {
 	return nil, nil
 }
 
@@ -146,8 +146,8 @@ func GetResources(ctx context.Context, req *dto.GetResourcesRequest) (*dto.GetRe
 	return nil, nil
 }
 
-// encore:api auth method=GET path=/resources/:id
-func GetResource(ctx context.Context, id string, req *dto.GetResourceRequest) (*dto.GetResourceResponse, error) {
+// encore:api auth method=GET path=/resources/:resourceId
+func GetResource(ctx context.Context, resourceId string, req *dto.GetResourceRequest) (*dto.GetResourceResponse, error) {
 	return nil, nil
 }
 
@@ -156,13 +156,13 @@ func CreateResource(ctx context.Context, req *dto.CreateResourceRequest) (*dto.C
 	return nil, nil
 }
 
-// encore:api auth method=PUT path=/resources/:id
-func UpdateResource(ctx context.Context, id string, req *dto.UpdateResourceRequest) (*dto.UpdateResourceResponse, error) {
+// encore:api auth method=PUT path=/resources/:resourceId
+func UpdateResource(ctx context.Context, resourceId string, req *dto.UpdateResourceRequest) (*dto.UpdateResourceResponse, error) {
 	return nil, nil
 }
 
-// encore:api auth method=DELETE path=/resources/:id
-func DeleteResource(ctx context.Context, id string, req *dto.DeleteResourceRequest) (*dto.DeleteResourceResponse, error) {
+// encore:api auth method=DELETE path=/resources/:resourceId
+func DeleteResource(ctx context.Context, resourceId string, req *dto.DeleteResourceRequest) (*dto.DeleteResourceResponse, error) {
 	return nil, nil
 }
 
@@ -171,8 +171,8 @@ func GetLocations(ctx context.Context, req *dto.GetLocationsRequest) (*dto.GetLo
 	return nil, nil
 }
 
-// encore:api auth method=GET path=/locations/:id
-func GetLocation(ctx context.Context, id string, req *dto.GetLocationRequest) (*dto.GetLocationResponse, error) {
+// encore:api auth method=GET path=/locations/:locationId
+func GetLocation(ctx context.Context, locationId string, req *dto.GetLocationRequest) (*dto.GetLocationResponse, error) {
 	return nil, nil
 }
 
@@ -181,13 +181,13 @@ func CreateLocation(ctx context.Context, req *dto.CreateLocationRequest) (*dto.C
 	return nil, nil
 }
 
-// encore:api auth method=PUT path=/locations/:id
-func UpdateLocation(ctx context.Context, id string, req *dto.UpdateLocationRequest) (*dto.UpdateLocationResponse, error) {
+// encore:api auth method=PUT path=/locations/:locationId
+func UpdateLocation(ctx context.Context, locationId string, req *dto.UpdateLocationRequest) (*dto.UpdateLocationResponse, error) {
 	return nil, nil
 }
 
-// encore:api auth method=DELETE path=/locations/:id
-func DeleteLocation(ctx context.Context, id string, req *dto.DeleteLocationRequest) (*dto.DeleteLocationResponse, error) {
+// encore:api auth method=DELETE path=/locations/:locationId
+func DeleteLocation(ctx context.Context, locationId string, req *dto.DeleteLocationRequest) (*dto.DeleteLocationResponse, error) {
 	return nil, nil
 }
 
@@ -196,8 +196,8 @@ func GetStaffs(ctx context.Context, req *dto.GetStaffsRequest) (*dto.GetStaffsRe
 	return nil, nil
 }
 
-// encore:api auth method=GET path=/staffs/:id
-func GetStaff(ctx context.Context, id string, req *dto.GetStaffRequest) (*dto.GetStaffResponse, error) {
+// encore:api auth method=GET path=/staffs/:staffId
+func GetStaff(ctx context.Context, staffId string, req *dto.GetStaffRequest) (*dto.GetStaffResponse, error) {
 	return nil, nil
 }
 
@@ -206,13 +206,13 @@ func CreateStaff(ctx context.Context, req *dto.CreateStaffRequest) (*dto.CreateS
 	return nil, nil
 }
 
-// encore:api auth method=PUT path=/staffs/:id
-func UpdateStaff(ctx context.Context, id string, req *dto.UpdateStaffRequest) (*dto.UpdateStaffResponse, error) {
+// encore:api auth method=PUT path=/staffs/:staffId
+func UpdateStaff(ctx context.Context, staffId string, req *dto.UpdateStaffRequest) (*dto.UpdateStaffResponse, error) {
 	return nil, nil
 }
 
-// encore:api auth method=DELETE path=/staffs/:id
-func DeleteStaff(ctx context.Context, id string, req *dto.DeleteStaffRequest) (*dto.DeleteStaffResponse, error) {
+// encore:api auth method=DELETE path=/staffs/:staffId
+func DeleteStaff(ctx context.Context, staffId string, req *dto.DeleteStaffRequest) (*dto.DeleteStaffResponse, error) {
 	return nil, nil
 }
 
@@ -221,8 +221,8 @@ func GetStaffPools(ctx context.Context, req *dto.GetStaffPoolsRequest) (*dto.Get
 	return nil, nil
 }
 
-// encore:api auth method=GET path=/staff-pools/:id
-func GetStaffPool(ctx context.Context, id string, req *dto.GetStaffPoolRequest) (*dto.GetStaffPoolResponse, error) {
+// encore:api auth method=GET path=/staff-pools/:staffPoolId
+func GetStaffPool(ctx context.Context, staffPoolId string, req *dto.GetStaffPoolRequest) (*dto.GetStaffPoolResponse, error) {
 	return nil, nil
 }
 
@@ -231,28 +231,28 @@ func CreateStaffPool(ctx context.Context, req *dto.CreateStaffPoolRequest) (*dto
 	return nil, nil
 }
 
-// encore:api auth method=PUT path=/staff-pools/:id
-func UpdateStaffPool(ctx context.Context, id string, req *dto.UpdateStaffPoolRequest) (*dto.UpdateStaffPoolResponse, error) {
+// encore:api auth method=PUT path=/staff-pools/:staffPoolId
+func UpdateStaffPool(ctx context.Context, staffPoolId string, req *dto.UpdateStaffPoolRequest) (*dto.UpdateStaffPoolResponse, error) {
 	return nil, nil
 }
 
-// encore:api auth method=DELETE path=/staff-pools/:id
-func DeleteStaffPool(ctx context.Context, id string, req *dto.DeleteStaffPoolRequest) (*dto.DeleteStaffPoolResponse, error) {
+// encore:api auth method=DELETE path=/staff-pools/:staffPoolId
+func DeleteStaffPool(ctx context.Context, staffPoolId string, req *dto.DeleteStaffPoolRequest) (*dto.DeleteStaffPoolResponse, error) {
 	return nil, nil
 }
 
-// encore:api auth method=POST path=/staff-pools/:id/members
-func AddStaffPoolMember(ctx context.Context, id string, req *dto.AddStaffPoolMemberRequest) (*dto.AddStaffPoolMemberResponse, error) {
+// encore:api auth method=POST path=/staff-pools/:staffPoolId/members
+func AddStaffPoolMember(ctx context.Context, staffPoolId string, req *dto.AddStaffPoolMemberRequest) (*dto.AddStaffPoolMemberResponse, error) {
 	return nil, nil
 }
 
-// encore:api auth method=DELETE path=/staff-pools/:id/members/:staff_id
-func DeleteStaffPoolMember(ctx context.Context, id string, staff_id string, req *dto.DeleteStaffPoolMemberRequest) (*dto.DeleteStaffPoolMemberResponse, error) {
+// encore:api auth method=DELETE path=/staff-pools/:staffPoolId/members/:memberId
+func DeleteStaffPoolMember(ctx context.Context, staffPoolId string, memberId string, req *dto.DeleteStaffPoolMemberRequest) (*dto.DeleteStaffPoolMemberResponse, error) {
 	return nil, nil
 }
 
-// encore:api auth method=GET path=/staff/:id/busy-times
-func GetBusyTimes(ctx context.Context, id string, req *dto.GetBusyTimesRequest) (*dto.GetBusyTimesResponse, error) {
+// encore:api auth method=GET path=/staff/:staffId/busy-times
+func GetBusyTimes(ctx context.Context, staffId string, req *dto.GetBusyTimesRequest) (*dto.GetBusyTimesResponse, error) {
 	return nil, nil
 }
 
@@ -261,8 +261,8 @@ func GetCustomers(ctx context.Context, req *dto.GetCustomersRequest) (*dto.GetCu
 	return nil, nil
 }
 
-// encore:api auth method=GET path=/customers/:id
-func GetCustomer(ctx context.Context, id string, req *dto.GetCustomerRequest) (*dto.GetCustomerResponse, error) {
+// encore:api auth method=GET path=/customers/:customerId
+func GetCustomer(ctx context.Context, customerId string, req *dto.GetCustomerRequest) (*dto.GetCustomerResponse, error) {
 	return nil, nil
 }
 
@@ -271,13 +271,13 @@ func CreateCustomer(ctx context.Context, req *dto.CreateCustomerRequest) (*dto.C
 	return nil, nil
 }
 
-// encore:api auth method=PUT path=/customers/:id
-func UpdateCustomer(ctx context.Context, id string, req *dto.UpdateCustomerRequest) (*dto.UpdateCustomerResponse, error) {
+// encore:api auth method=PUT path=/customers/:customerId
+func UpdateCustomer(ctx context.Context, customerId string, req *dto.UpdateCustomerRequest) (*dto.UpdateCustomerResponse, error) {
 	return nil, nil
 }
 
-// encore:api auth method=DELETE path=/customers/:id
-func DeleteCustomer(ctx context.Context, id string, req *dto.DeleteCustomerRequest) (*dto.DeleteCustomerResponse, error) {
+// encore:api auth method=DELETE path=/customers/:customerId
+func DeleteCustomer(ctx context.Context, customerId string, req *dto.DeleteCustomerRequest) (*dto.DeleteCustomerResponse, error) {
 	return nil, nil
 }
 
@@ -286,23 +286,23 @@ func GetAvailabilities(ctx context.Context, req *dto.GetAvailabilitiesRequest) (
 	return nil, nil
 }
 
-// encore:api auth method=GET path=/availability/:id
-func GetAvailability(ctx context.Context, id string, req *dto.GetAvailabilityRequest) (*dto.GetAvailabilityResponse, error) {
+// encore:api auth method=GET path=/availabilities/:availabilityId
+func GetAvailability(ctx context.Context, availabilityId string, req *dto.GetAvailabilityRequest) (*dto.GetAvailabilityResponse, error) {
 	return nil, nil
 }
 
-// encore:api auth method=POST path=/availability
+// encore:api auth method=POST path=/availabilities
 func CreateAvailability(ctx context.Context, req *dto.CreateAvailabilityRequest) (*dto.CreateAvailabilityResponse, error) {
 	return nil, nil
 }
 
-// encore:api auth method=PUT path=/availability/:id
-func UpdateAvailability(ctx context.Context, id string, req *dto.UpdateAvailabilityRequest) (*dto.UpdateAvailabilityResponse, error) {
+// encore:api auth method=PUT path=/availabilities/:availabilityId
+func UpdateAvailability(ctx context.Context, availabilityId string, req *dto.UpdateAvailabilityRequest) (*dto.UpdateAvailabilityResponse, error) {
 	return nil, nil
 }
 
-// encore:api auth method=DELETE path=/availability/:id
-func DeleteAvailability(ctx context.Context, id string, req *dto.DeleteAvailabilityRequest) (*dto.DeleteAvailabilityResponse, error) {
+// encore:api auth method=DELETE path=/availabilities/:availabilityId
+func DeleteAvailability(ctx context.Context, availabilityId string, req *dto.DeleteAvailabilityRequest) (*dto.DeleteAvailabilityResponse, error) {
 	return nil, nil
 }
 
@@ -316,8 +316,8 @@ func GetAvailabilityExceptions(ctx context.Context, req *dto.GetAvailabilityExce
 	return nil, nil
 }
 
-// encore:api auth method=GET path=/availability-exceptions/:id
-func GetAvailabilityException(ctx context.Context, id string, req *dto.GetAvailabilityExceptionRequest) (*dto.GetAvailabilityExceptionResponse, error) {
+// encore:api auth method=GET path=/availability-exceptions/:availabilityExceptionId
+func GetAvailabilityException(ctx context.Context, availabilityExceptionId string, req *dto.GetAvailabilityExceptionRequest) (*dto.GetAvailabilityExceptionResponse, error) {
 	return nil, nil
 }
 
@@ -326,48 +326,48 @@ func CreateAvailabilityException(ctx context.Context, req *dto.CreateAvailabilit
 	return nil, nil
 }
 
-// encore:api auth method=PUT path=/availability-exceptions/:id
-func UpdateAvailabilityException(ctx context.Context, id string, req *dto.UpdateAvailabilityExceptionRequest) (*dto.UpdateAvailabilityExceptionResponse, error) {
+// encore:api auth method=PUT path=/availability-exceptions/:availabilityExceptionId
+func UpdateAvailabilityException(ctx context.Context, availabilityExceptionId string, req *dto.UpdateAvailabilityExceptionRequest) (*dto.UpdateAvailabilityExceptionResponse, error) {
 	return nil, nil
 }
 
-// encore:api auth method=DELETE path=/availability-exceptions/:id
-func DeleteAvailabilityException(ctx context.Context, id string, req *dto.DeleteAvailabilityExceptionRequest) (*dto.DeleteAvailabilityExceptionResponse, error) {
+// encore:api auth method=DELETE path=/availability-exceptions/:availabilityExceptionId
+func DeleteAvailabilityException(ctx context.Context, availabilityExceptionId string, req *dto.DeleteAvailabilityExceptionRequest) (*dto.DeleteAvailabilityExceptionResponse, error) {
 	return nil, nil
 }
 
-// encore:api auth method=GET path=/waitlist/:id
-func GetWaitlist(ctx context.Context, id string, req *dto.GetWaitlistRequest) (*dto.GetWaitlistResponse, error) {
+// encore:api auth method=GET path=/waitlists/:waitlistId
+func GetWaitlist(ctx context.Context, waitlistId string, req *dto.GetWaitlistRequest) (*dto.GetWaitlistResponse, error) {
 	return nil, nil
 }
 
-// encore:api auth method=POST path=/waitlist
+// encore:api auth method=POST path=/waitlists
 func CreateWaitlist(ctx context.Context, req *dto.CreateWaitlistRequest) (*dto.CreateWaitlistResponse, error) {
 	return nil, nil
 }
 
-// encore:api auth method=PUT path=/waitlist/:id
-func UpdateWaitlist(ctx context.Context, id string, req *dto.UpdateWaitlistRequest) (*dto.UpdateWaitlistResponse, error) {
+// encore:api auth method=PUT path=/waitlists/:waitlistId
+func UpdateWaitlist(ctx context.Context, waitlistId string, req *dto.UpdateWaitlistRequest) (*dto.UpdateWaitlistResponse, error) {
 	return nil, nil
 }
 
-// encore:api auth method=DELETE path=/waitlist/:id
-func DeleteWaitlist(ctx context.Context, id string, req *dto.DeleteWaitlistRequest) (*dto.DeleteWaitlistResponse, error) {
+// encore:api auth method=DELETE path=/waitlists/:waitlistId
+func DeleteWaitlist(ctx context.Context, waitlistId string, req *dto.DeleteWaitlistRequest) (*dto.DeleteWaitlistResponse, error) {
 	return nil, nil
 }
 
-// encore:api auth method=GET path=/waitlists/:id/entries
-func GetWaitlistEntries(ctx context.Context, id string, req *dto.GetWaitlistEntriesRequest) (*dto.GetWaitlistEntriesResponse, error) {
+// encore:api auth method=GET path=/waitlists/:waitlistId/entries
+func GetWaitlistEntries(ctx context.Context, waitlistId string, req *dto.GetWaitlistEntriesRequest) (*dto.GetWaitlistEntriesResponse, error) {
 	return nil, nil
 }
 
-// encore:api auth method=POST path=/waitlists/:id/entries
-func CreateWaitlistEntry(ctx context.Context, id string, req *dto.CreateWaitlistEntryRequest) (*dto.CreateWaitlistEntryResponse, error) {
+// encore:api auth method=POST path=/waitlists/:waitlistId/entries
+func CreateWaitlistEntry(ctx context.Context, waitlistId string, req *dto.CreateWaitlistEntryRequest) (*dto.CreateWaitlistEntryResponse, error) {
 	return nil, nil
 }
 
-// encore:api auth method=DELETE path=/waitlists/:id/entries/:entry_id
-func DeleteWaitlistEntry(ctx context.Context, id string, entry_id string, req *dto.DeleteWaitlistEntryRequest) (*dto.DeleteWaitlistEntryResponse, error) {
+// encore:api auth method=DELETE path=/waitlists/:waitlistId/entries/:entry_id
+func DeleteWaitlistEntry(ctx context.Context, waitlistId string, entry_id string, req *dto.DeleteWaitlistEntryRequest) (*dto.DeleteWaitlistEntryResponse, error) {
 	return nil, nil
 }
 
@@ -376,28 +376,28 @@ func GetPromoCodes(ctx context.Context, req *dto.GetPromoCodesRequest) (*dto.Get
 	return nil, nil
 }
 
-// encore:api auth method=GET path=/promo-code/:id
-func GetPromoCode(ctx context.Context, id string, req *dto.GetPromoCodeRequest) (*dto.GetPromoCodeResponse, error) {
+// encore:api auth method=GET path=/promo-codes/:promoCodeId
+func GetPromoCode(ctx context.Context, promoCodeId string, req *dto.GetPromoCodeRequest) (*dto.GetPromoCodeResponse, error) {
 	return nil, nil
 }
 
-// encore:api auth method=POST path=/promo-code
+// encore:api auth method=POST path=/promo-codes
 func CreatePromoCode(ctx context.Context, req *dto.CreatePromoCodeRequest) (*dto.CreatePromoCodeResponse, error) {
 	return nil, nil
 }
 
-// encore:api auth method=PUT path=/promo-code/:id
-func UpdatePromoCode(ctx context.Context, id string, req *dto.UpdatePromoCodeRequest) (*dto.UpdatePromoCodeResponse, error) {
+// encore:api auth method=PUT path=/promo-codes/:promoCodeId
+func UpdatePromoCode(ctx context.Context, promoCodeId string, req *dto.UpdatePromoCodeRequest) (*dto.UpdatePromoCodeResponse, error) {
 	return nil, nil
 }
 
-// encore:api auth method=DELETE path=/promo-code/:id
-func DeletePromoCode(ctx context.Context, id string, req *dto.DeletePromoCodeRequest) (*dto.DeletePromoCodeResponse, error) {
+// encore:api auth method=DELETE path=/promo-codes/:promoCodeId
+func DeletePromoCode(ctx context.Context, promoCodeId string, req *dto.DeletePromoCodeRequest) (*dto.DeletePromoCodeResponse, error) {
 	return nil, nil
 }
 
-// encore:api auth method=GET path=/promo-codes/:id/usage
-func GetPromoCodeUsage(ctx context.Context, id string, req *dto.GetPromoCodeUsageRequest) (*dto.GetPromoCodeUsageResponse, error) {
+// encore:api auth method=GET path=/promo-codes/:promoCodeId/usage
+func GetPromoCodeUsage(ctx context.Context, promoCodeId string, req *dto.GetPromoCodeUsageRequest) (*dto.GetPromoCodeUsageResponse, error) {
 	return nil, nil
 }
 
@@ -406,8 +406,8 @@ func GetMeetingPolls(ctx context.Context, req *dto.GetMeetingPollsRequest) (*dto
 	return nil, nil
 }
 
-// encore:api auth method=GET path=/meeting-polls/:id
-func GetMeetingPoll(ctx context.Context, id string, req *dto.GetMeetingPollRequest) (*dto.GetMeetingPollResponse, error) {
+// encore:api auth method=GET path=/meeting-polls/:meetingPollId
+func GetMeetingPoll(ctx context.Context, meetingPollId string, req *dto.GetMeetingPollRequest) (*dto.GetMeetingPollResponse, error) {
 	return nil, nil
 }
 
@@ -416,63 +416,63 @@ func CreateMeetingPoll(ctx context.Context, req *dto.CreateMeetingPollRequest) (
 	return nil, nil
 }
 
-// encore:api auth method=PUT path=/meeting-polls/:id
-func UpdateMeetingPoll(ctx context.Context, id string, req *dto.UpdateMeetingPollRequest) (*dto.UpdateMeetingPollResponse, error) {
+// encore:api auth method=PUT path=/meeting-polls/:meetingPollId
+func UpdateMeetingPoll(ctx context.Context, meetingPollId string, req *dto.UpdateMeetingPollRequest) (*dto.UpdateMeetingPollResponse, error) {
 	return nil, nil
 }
 
-// encore:api auth method=DELETE path=/meeting-polls/:id
-func DeleteMeetingPoll(ctx context.Context, id string, req *dto.DeleteMeetingPollRequest) (*dto.DeleteMeetingPollResponse, error) {
+// encore:api auth method=DELETE path=/meeting-polls/:meetingPollId
+func DeleteMeetingPoll(ctx context.Context, meetingPollId string, req *dto.DeleteMeetingPollRequest) (*dto.DeleteMeetingPollResponse, error) {
 	return nil, nil
 }
 
-// encore:api auth method=GET path=/meeting-polls/:id/options
-func GetMeetingPollOptions(ctx context.Context, id string, req *dto.GetMeetingPollOptionsRequest) (*dto.GetMeetingPollOptionsResponse, error) {
+// encore:api auth method=GET path=/meeting-polls/:meetingPollId/options
+func GetMeetingPollOptions(ctx context.Context, meetingPollId string, req *dto.GetMeetingPollOptionsRequest) (*dto.GetMeetingPollOptionsResponse, error) {
 	return nil, nil
 }
 
-// encore:api auth method=POST path=/meeting-polls/:id/options
-func CreateMeetingPollOption(ctx context.Context, id string, req *dto.CreateMeetingPollOptionRequest) (*dto.CreateMeetingPollOptionResponse, error) {
+// encore:api auth method=POST path=/meeting-polls/:meetingPollId/options
+func CreateMeetingPollOption(ctx context.Context, meetingPollId string, req *dto.CreateMeetingPollOptionRequest) (*dto.CreateMeetingPollOptionResponse, error) {
 	return nil, nil
 }
 
-// encore:api auth method=PUT path=/meeting-polls/:id/options/:option_id
-func UpdateMeetingPollOption(ctx context.Context, id string, option_id string, req *dto.UpdateMeetingPollOptionRequest) (*dto.UpdateMeetingPollOptionResponse, error) {
+// encore:api auth method=PUT path=/meeting-polls/:meetingPollId/options/:optionId
+func UpdateMeetingPollOption(ctx context.Context, meetingPollId string, optionId string, req *dto.UpdateMeetingPollOptionRequest) (*dto.UpdateMeetingPollOptionResponse, error) {
 	return nil, nil
 }
 
-// encore:api auth method=DELETE path=/meeting-polls/:id/options/:option_id
-func DeleteMeetingPollOption(ctx context.Context, id string, option_id string, req *dto.DeleteMeetingPollOptionRequest) (*dto.DeleteMeetingPollOptionResponse, error) {
+// encore:api auth method=DELETE path=/meeting-polls/:meetingPollId/options/:optionId
+func DeleteMeetingPollOption(ctx context.Context, meetingPollId string, optionId string, req *dto.DeleteMeetingPollOptionRequest) (*dto.DeleteMeetingPollOptionResponse, error) {
 	return nil, nil
 }
 
-// encore:api auth method=GET path=/meeting-polls/:id/participants
-func GetMeetingPollParticipants(ctx context.Context, id string, req *dto.GetMeetingPollParticipantsRequest) (*dto.GetMeetingPollParticipantsResponse, error) {
+// encore:api auth method=GET path=/meeting-polls/:meetingPollId/participants
+func GetMeetingPollParticipants(ctx context.Context, meetingPollId string, req *dto.GetMeetingPollParticipantsRequest) (*dto.GetMeetingPollParticipantsResponse, error) {
 	return nil, nil
 }
 
-// encore:api auth method=POST path=/meeting-polls/:id/participants
-func AddMeetingPollParticipant(ctx context.Context, id string, req *dto.AddMeetingPollParticipantRequest) (*dto.AddMeetingPollParticipantResponse, error) {
+// encore:api auth method=POST path=/meeting-polls/:meetingPollId/participants
+func AddMeetingPollParticipant(ctx context.Context, meetingPollId string, req *dto.AddMeetingPollParticipantRequest) (*dto.AddMeetingPollParticipantResponse, error) {
 	return nil, nil
 }
 
-// encore:api auth method=DELETE path=/meeting-polls/:id/participants/:email
-func DeleteMeetingPollParticipant(ctx context.Context, id string, email string, req *dto.DeleteMeetingPollParticipantRequest) (*dto.DeleteMeetingPollParticipantResponse, error) {
+// encore:api auth method=DELETE path=/meeting-polls/:meetingPollId/participants/:email
+func DeleteMeetingPollParticipant(ctx context.Context, meetingPollId string, email string, req *dto.DeleteMeetingPollParticipantRequest) (*dto.DeleteMeetingPollParticipantResponse, error) {
 	return nil, nil
 }
 
-// encore:api auth method=POST path=/meeting-polls/:id/votes
-func SubmitMeetingPollVote(ctx context.Context, id string, req *dto.SubmitMeetingPollVoteRequest) (*dto.SubmitMeetingPollVoteResponse, error) {
+// encore:api auth method=POST path=/meeting-polls/:meetingPollId/votes
+func SubmitMeetingPollVote(ctx context.Context, meetingPollId string, req *dto.SubmitMeetingPollVoteRequest) (*dto.SubmitMeetingPollVoteResponse, error) {
 	return nil, nil
 }
 
-// encore:api auth method=GET path=/meeting-polls/:id/votes
-func GetMeetingPollVotes(ctx context.Context, id string, req *dto.GetMeetingPollVotesRequest) (*dto.GetMeetingPollVotesResponse, error) {
+// encore:api auth method=GET path=/meeting-polls/:meetingPollId/votes
+func GetMeetingPollVotes(ctx context.Context, meetingPollId string, req *dto.GetMeetingPollVotesRequest) (*dto.GetMeetingPollVotesResponse, error) {
 	return nil, nil
 }
 
-// encore:api auth method=POST path=/meeting-polls/:id/finalize
-func FinalizeMeetingPoll(ctx context.Context, id string, req *dto.FinalizeMeetingPollRequest) (*dto.FinalizeMeetingPollResponse, error) {
+// encore:api auth method=POST path=/meeting-polls/:meetingPollId/finalize
+func FinalizeMeetingPoll(ctx context.Context, meetingPollId string, req *dto.FinalizeMeetingPollRequest) (*dto.FinalizeMeetingPollResponse, error) {
 	return nil, nil
 }
 
@@ -481,8 +481,8 @@ func GetBookingPages(ctx context.Context, req *dto.GetBookingPagesRequest) (*dto
 	return nil, nil
 }
 
-// encore:api auth method=GET path=/booking-pages/:id
-func GetBookingPage(ctx context.Context, id string, req *dto.GetBookingPageRequest) (*dto.GetBookingPageResponse, error) {
+// encore:api auth method=GET path=/booking-pages/:bookingPageId
+func GetBookingPage(ctx context.Context, bookingPageId string, req *dto.GetBookingPageRequest) (*dto.GetBookingPageResponse, error) {
 	return nil, nil
 }
 
@@ -491,23 +491,23 @@ func CreateBookingPage(ctx context.Context, req *dto.CreateBookingPageRequest) (
 	return nil, nil
 }
 
-// encore:api auth method=PUT path=/booking-pages/:id
-func UpdateBookingPage(ctx context.Context, id string, req *dto.UpdateBookingPageRequest) (*dto.UpdateBookingPageResponse, error) {
+// encore:api auth method=PUT path=/booking-pages/:bookingPageId
+func UpdateBookingPage(ctx context.Context, bookingPageId string, req *dto.UpdateBookingPageRequest) (*dto.UpdateBookingPageResponse, error) {
 	return nil, nil
 }
 
-// encore:api auth method=DELETE path=/booking-pages/:id
-func DeleteBookingPage(ctx context.Context, id string, req *dto.DeleteBookingPageRequest) (*dto.DeleteBookingPageResponse, error) {
+// encore:api auth method=DELETE path=/booking-pages/:bookingPageId
+func DeleteBookingPage(ctx context.Context, bookingPageId string, req *dto.DeleteBookingPageRequest) (*dto.DeleteBookingPageResponse, error) {
 	return nil, nil
 }
 
-// encore:api auth method=POST path=/booking-pages/:id/services
-func AddBookingPageService(ctx context.Context, id string, req *dto.AddBookingPageServiceRequest) (*dto.AddBookingPageServiceResponse, error) {
+// encore:api auth method=POST path=/booking-pages/:bookingPageId/services
+func AddBookingPageService(ctx context.Context, bookingPageId string, req *dto.AddBookingPageServiceRequest) (*dto.AddBookingPageServiceResponse, error) {
 	return nil, nil
 }
 
-// encore:api auth method=DELETE path=/booking-pages/:id/services/:service_id
-func DeleteBookingPageService(ctx context.Context, id string, service_id string, req *dto.DeleteBookingPageServiceRequest) (*dto.DeleteBookingPageServiceResponse, error) {
+// encore:api auth method=DELETE path=/booking-pages/:bookingPageId/services/:serviceId
+func DeleteBookingPageService(ctx context.Context, bookingPageId string, serviceId string, req *dto.DeleteBookingPageServiceRequest) (*dto.DeleteBookingPageServiceResponse, error) {
 	return nil, nil
 }
 
@@ -516,8 +516,8 @@ func GetForms(ctx context.Context, req *dto.GetFormsRequest) (*dto.GetFormsRespo
 	return nil, nil
 }
 
-// encore:api auth method=GET path=/forms/:id
-func GetForm(ctx context.Context, id string, req *dto.GetFormRequest) (*dto.GetFormResponse, error) {
+// encore:api auth method=GET path=/forms/:formId
+func GetForm(ctx context.Context, formId string, req *dto.GetFormRequest) (*dto.GetFormResponse, error) {
 	return nil, nil
 }
 
@@ -526,18 +526,18 @@ func CreateForm(ctx context.Context, req *dto.CreateFormRequest) (*dto.CreateFor
 	return nil, nil
 }
 
-// encore:api auth method=PUT path=/forms/:id
-func UpdateForm(ctx context.Context, id string, req *dto.UpdateFormRequest) (*dto.UpdateFormResponse, error) {
+// encore:api auth method=PUT path=/forms/:formId
+func UpdateForm(ctx context.Context, formId string, req *dto.UpdateFormRequest) (*dto.UpdateFormResponse, error) {
 	return nil, nil
 }
 
-// encore:api auth method=DELETE path=/forms/:id
-func DeleteForm(ctx context.Context, id string, req *dto.DeleteFormRequest) (*dto.DeleteFormResponse, error) {
+// encore:api auth method=DELETE path=/forms/:formId
+func DeleteForm(ctx context.Context, formId string, req *dto.DeleteFormRequest) (*dto.DeleteFormResponse, error) {
 	return nil, nil
 }
 
-// encore:api auth method=POST path=/forms/:id/assignments
-func AssignForm(ctx context.Context, id string, req *dto.AssignFormRequest) (*dto.AssignFormResponse, error) {
+// encore:api auth method=POST path=/forms/:formId/assignments
+func AssignForm(ctx context.Context, formId string, req *dto.AssignFormRequest) (*dto.AssignFormResponse, error) {
 	return nil, nil
 }
 
@@ -546,8 +546,8 @@ func GetBusinessRules(ctx context.Context, req *dto.GetBusinessRulesRequest) (*d
 	return nil, nil
 }
 
-// encore:api auth method=GET path=/business-rules/:id
-func GetBusinessRule(ctx context.Context, id string, req *dto.GetBusinessRuleRequest) (*dto.GetBusinessRuleResponse, error) {
+// encore:api auth method=GET path=/business-rules/:businessRuleId
+func GetBusinessRule(ctx context.Context, businessRuleId string, req *dto.GetBusinessRuleRequest) (*dto.GetBusinessRuleResponse, error) {
 	return nil, nil
 }
 
@@ -556,13 +556,13 @@ func CreateBusinessRule(ctx context.Context, req *dto.CreateBusinessRuleRequest)
 	return nil, nil
 }
 
-// encore:api auth method=PUT path=/business-rules/:id
-func UpdateBusinessRule(ctx context.Context, id string, req *dto.UpdateBusinessRuleRequest) (*dto.UpdateBusinessRuleResponse, error) {
+// encore:api auth method=PUT path=/business-rules/:businessRuleId
+func UpdateBusinessRule(ctx context.Context, businessRuleId string, req *dto.UpdateBusinessRuleRequest) (*dto.UpdateBusinessRuleResponse, error) {
 	return nil, nil
 }
 
-// encore:api auth method=DELETE path=/business-rules/:id
-func DeleteBusinessRule(ctx context.Context, id string, req *dto.DeleteBusinessRuleRequest) (*dto.DeleteBusinessRuleResponse, error) {
+// encore:api auth method=DELETE path=/business-rules/:businessRuleId
+func DeleteBusinessRule(ctx context.Context, businessRuleId string, req *dto.DeleteBusinessRuleRequest) (*dto.DeleteBusinessRuleResponse, error) {
 	return nil, nil
 }
 
@@ -571,7 +571,7 @@ func GetWebhooks(ctx context.Context, req *dto.GetWebhooksRequest) (*dto.GetWebh
 	return nil, nil
 }
 
-// encore:api auth method=GET path=/webhooks/:id
+// encore:api auth method=GET path=/webhooks/:webhookId
 func GetWebhook(ctx context.Context, id string, req *dto.GetWebhookRequest) (*dto.GetWebhookResponse, error) {
 	return nil, nil
 }
@@ -581,12 +581,12 @@ func CreateWebhook(ctx context.Context, req *dto.CreateWebhookRequest) (*dto.Cre
 	return nil, nil
 }
 
-// encore:api auth method=PUT path=/webhooks/:id
-func UpdateWebhook(ctx context.Context, id string, req *dto.UpdateWebhookRequest) (*dto.UpdateWebhookResponse, error) {
+// encore:api auth method=PUT path=/webhooks/:webhookId
+func UpdateWebhook(ctx context.Context, webhookId string, req *dto.UpdateWebhookRequest) (*dto.UpdateWebhookResponse, error) {
 	return nil, nil
 }
 
-// encore:api auth method=DELETE path=/webhooks/:id
-func DeleteWebhook(ctx context.Context, id string, req *dto.DeleteWebhookRequest) (*dto.DeleteWebhookResponse, error) {
+// encore:api auth method=DELETE path=/webhooks/:webhookId
+func DeleteWebhook(ctx context.Context, webhookId string, req *dto.DeleteWebhookRequest) (*dto.DeleteWebhookResponse, error) {
 	return nil, nil
 }
