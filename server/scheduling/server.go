@@ -19,7 +19,7 @@ var (
 // SSE
 // ============================================================================
 
-// encore:api auth raw method=GET path=/stream/appointments
+// encore:api auth raw method=GET path=/sse/appointments
 func AppointmentStream(w http.ResponseWriter, r *http.Request) {
 	userID, ok := auth.UserID()
 	if !ok || userID == "" {
