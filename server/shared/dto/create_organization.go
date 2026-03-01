@@ -2,7 +2,7 @@ package dto
 
 type CreateOrganizationRequest struct {
 	Name string `json:"name" validate:"required,min=2,max=100"`
-	Slug string `json:"slug" validate:"required,alphanum,min=3,max=50"`
+	Slug string `json:"slug" validate:"required,min=3,max=50"`
 }
 
 type CreateOrganizationResponse struct {

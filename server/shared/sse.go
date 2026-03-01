@@ -40,7 +40,15 @@ type SSEClient struct {
 	Id            string
 	SendChan      chan string
 	Subscriptions map[string]struct{}
-	LastPing      time.Time
+	lastPingNano  atomic.Int64
+}
+
+func (c *SSEClient) touchPing() {
+	c.lastPingNano.Store(time.Now().UnixNano())
+}
+
+func (c *SSEClient) lastPing() time.Time {
+	return time.Unix(0, c.lastPingNano.Load())
 }
 
 type SSEHub struct {
@@ -53,6 +61,7 @@ type SSEHub struct {
 	cfg          SSEConfig
 	nextClientId atomic.Int64
 	done         chan struct{}
+	stopped      chan struct{}
 }
 
 func NewSSEHub(cfg SSEConfig) *SSEHub {
@@ -78,13 +87,19 @@ func NewSSEHub(cfg SSEConfig) *SSEHub {
 		unregister: make(chan string),
 		heartbeat:  time.NewTicker(cfg.HeartbeatInterval),
 		done:       make(chan struct{}),
+		stopped:    make(chan struct{}),
 		cfg:        cfg,
 	}
+
+	go h.Run()
+
 	return h
 }
 
 func (h *SSEHub) Run() {
+	defer close(h.stopped)
 	defer h.heartbeat.Stop()
+
 	for {
 		select {
 		case client := <-h.register:
@@ -96,6 +111,7 @@ func (h *SSEHub) Run() {
 			}
 			h.clients[client.Id] = client
 			h.mu.Unlock()
+
 		case clientID := <-h.unregister:
 			h.mu.Lock()
 			if client, ok := h.clients[clientID]; ok {
@@ -103,10 +119,13 @@ func (h *SSEHub) Run() {
 				close(client.SendChan)
 			}
 			h.mu.Unlock()
+
 		case msg := <-h.broadcast:
 			h.broadcastMessage(msg)
+
 		case <-h.heartbeat.C:
 			h.sendHeartbeats()
+
 		case <-h.done:
 			h.mu.Lock()
 			for _, client := range h.clients {
@@ -121,7 +140,7 @@ func (h *SSEHub) Run() {
 
 func (h *SSEHub) Shutdown() {
 	close(h.done)
-	<-h.done // Wait for Run to exit
+	<-h.stopped
 }
 
 func (h *SSEHub) Subscribe(client *SSEClient, topic string) {
@@ -146,11 +165,7 @@ func (h *SSEHub) SendTo(clientID string, payload json.RawMessage) error {
 
 	select {
 	case client.SendChan <- string(payload):
-		h.mu.Lock()
-		if c, ok := h.clients[clientID]; ok && c == client {
-			c.LastPing = time.Now()
-		}
-		h.mu.Unlock()
+		client.touchPing()
 		return nil
 	default:
 		go func() {
@@ -162,13 +177,13 @@ func (h *SSEHub) SendTo(clientID string, payload json.RawMessage) error {
 
 func (h *SSEHub) broadcastMessage(msg SSEMessage) {
 	h.mu.RLock()
-	toUnregister := make([]string, 0, 32) // Pre-allocate small buffer
+	toUnregister := make([]string, 0, 32)
 	for _, client := range h.clients {
 		if _, subbed := client.Subscriptions[msg.Topic]; subbed || msg.Topic == "global" {
 			if msg.Filter == "" || msg.Filter == client.Id {
 				select {
 				case client.SendChan <- string(msg.Data):
-					client.LastPing = time.Now()
+					client.touchPing()
 				default:
 					toUnregister = append(toUnregister, client.Id)
 				}
@@ -194,13 +209,13 @@ func (h *SSEHub) sendHeartbeats() {
 	toUnregister := make([]string, 0, 32)
 	now := time.Now()
 	for id, client := range h.clients {
-		if now.Sub(client.LastPing) > h.cfg.ClientTimeout {
+		if now.Sub(client.lastPing()) > h.cfg.ClientTimeout {
 			toUnregister = append(toUnregister, id)
 			continue
 		}
 		select {
 		case client.SendChan <- ":ping":
-			client.LastPing = now
+			client.touchPing()
 		default:
 			toUnregister = append(toUnregister, id)
 		}
@@ -219,29 +234,43 @@ func (h *SSEHub) sendHeartbeats() {
 	}
 }
 
-// ServeSSE handles an HTTP request for Server-Sent Events.
 func (hub *SSEHub) ServeSSE(w http.ResponseWriter, r *http.Request) {
 	if r.Method != "GET" {
 		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
 
-	// Set SSE headers
 	w.Header().Set("Content-Type", "text/event-stream")
 	w.Header().Set("Cache-Control", "no-cache")
 	w.Header().Set("Connection", "keep-alive")
 	w.Header().Set("Access-Control-Allow-Origin", "*")
 
-	// Create client
 	clientId := strconv.FormatInt(hub.nextClientId.Add(1), 10)
+	hub.serveSSEWithID(w, r, clientId)
+}
+
+func (hub *SSEHub) ServeSSEForUser(w http.ResponseWriter, r *http.Request, userID string) {
+	if r.Method != "GET" {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	w.Header().Set("Content-Type", "text/event-stream")
+	w.Header().Set("Cache-Control", "no-cache")
+	w.Header().Set("Connection", "keep-alive")
+	w.Header().Set("Access-Control-Allow-Origin", "*")
+
+	hub.serveSSEWithID(w, r, userID)
+}
+
+func (hub *SSEHub) serveSSEWithID(w http.ResponseWriter, r *http.Request, clientId string) {
 	client := &SSEClient{
 		Id:            clientId,
 		SendChan:      make(chan string, hub.cfg.SendBufferSize),
 		Subscriptions: make(map[string]struct{}),
-		LastPing:      time.Now(),
 	}
+	client.touchPing()
 
-	// Subscribe to initial topics from query param
 	if topics := r.URL.Query().Get("topics"); topics != "" {
 		for topic := range strings.SplitSeq(topics, ",") {
 			topic = strings.TrimSpace(topic)
@@ -251,34 +280,43 @@ func (hub *SSEHub) ServeSSE(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	// Register client
 	hub.register <- client
 
-	// Notify client connected (optional)
 	connectedMsg := `{"status":"connected"}`
 	select {
 	case client.SendChan <- connectedMsg:
 	default:
-		// If buffer full already, unlikely
 	}
 
 	flusher, canFlush := w.(http.Flusher)
+	ctx := r.Context()
 
-	for data := range client.SendChan {
-		var eventData string
-		if data == ":ping" {
-			eventData = ":\n\n"
-		} else {
-			eventData = fmt.Sprintf("data: %s\n\n", data)
-		}
-
-		if _, err := io.WriteString(w, eventData); err != nil {
-			hub.unregister <- client.Id
+	for {
+		select {
+		case <-ctx.Done():
+			go func() { hub.unregister <- clientId }()
 			return
-		}
 
-		if canFlush {
-			flusher.Flush()
+		case data, ok := <-client.SendChan:
+			if !ok {
+				return
+			}
+
+			var eventData string
+			if data == ":ping" {
+				eventData = ":\n\n"
+			} else {
+				eventData = fmt.Sprintf("data: %s\n\n", data)
+			}
+
+			if _, err := io.WriteString(w, eventData); err != nil {
+				go func() { hub.unregister <- clientId }()
+				return
+			}
+
+			if canFlush {
+				flusher.Flush()
+			}
 		}
 	}
 }

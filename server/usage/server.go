@@ -5,16 +5,16 @@ import (
 	"errors"
 	"time"
 
-	"encore.app/server/shared"
-	"encore.app/server/shared/entities"
+	"encore.app/server/shared/events"
+	"encore.app/server/shared/topics"
 	"encore.dev/beta/auth"
 	"encore.dev/pubsub"
 	"encore.dev/rlog"
 )
 
-var _ = pubsub.NewSubscription(shared.IncomingUsageEventManager, "incoming-messaging-events", pubsub.SubscriptionConfig[*entities.IncomingUsageEvent]{
+var _ = pubsub.NewSubscription(topics.UsageEventTopic, "usage-events", pubsub.SubscriptionConfig[*events.UsageEvent]{
 	Handler: ProcessIncomingUsageEvent,
-	RetryPolicy: &pubsub.RetryPolicy{ // Added retry policy for reliability
+	RetryPolicy: &pubsub.RetryPolicy{
 		MaxRetries: 5,
 		MinBackoff: time.Second,
 		MaxBackoff: time.Minute,
@@ -30,7 +30,7 @@ func GetUsage(ctx context.Context) error {
 	return nil
 }
 
-func ProcessIncomingUsageEvent(ctx context.Context, event *entities.IncomingUsageEvent) error {
+func ProcessIncomingUsageEvent(ctx context.Context, event *events.UsageEvent) error {
 	rlog.Info("Processing incoming usage event", event)
 	return nil
 }

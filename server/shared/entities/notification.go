@@ -6,48 +6,48 @@ import (
 )
 
 type Notification struct {
-	Id             string          `json:"id"`
-	UserId         string          `json:"user_id"`
-	OrganizationId string          `json:"organization_id,omitempty"`
-	Type           string          `json:"type"`
-	Category       string          `json:"category"`
-	Title          string          `json:"title"`
-	Message        string          `json:"message"`
-	Data           json.RawMessage `json:"data,omitempty"`
-	Priority       int             `json:"priority"`
-	ReadAt         *time.Time      `json:"read_at,omitempty"`
-	SentAt         *time.Time      `json:"sent_at,omitempty"`
-	CreatedAt      *time.Time      `json:"created_at,omitempty"`
-	UpdatedAt      *time.Time      `json:"updated_at,omitempty"`
-	DeletedAt      *time.Time      `json:"deleted_at,omitempty"`
+	Id             string
+	UserId         string
+	OrganizationId string
+	Type           string
+	Category       string
+	Title          string
+	Message        string
+	Data           json.RawMessage
+	Priority       int
+	ReadAt         *time.Time
+	SentAt         *time.Time
+	CreatedAt      *time.Time
+	UpdatedAt      *time.Time
+	DeletedAt      *time.Time
 }
 
 type NotificationSchedule struct {
-	Id            string     `json:"id"`
-	AppointmentId string     `json:"appointment_id"`
-	Channel       string     `json:"channel"` // email, sms, whatsapp, push
-	TimingMinutes int        `json:"timing_minutes"`
-	Subject       string     `json:"subject,omitempty"`
-	Message       string     `json:"message"`
-	ScheduledFor  time.Time  `json:"scheduled_for"`
-	SentAt        *time.Time `json:"sent_at,omitempty"`
-	Status        string     `json:"status"` // pending, sent, failed, cancelled
-	ErrorMessage  string     `json:"error_message,omitempty"`
-	Attempts      int        `json:"attempts"`
-	CreatedAt     *time.Time `json:"created_at"`
-	UpdatedAt     *time.Time `json:"updated_at"`
+	Id            string
+	AppointmentId string
+	Channel       string // email, sms, whatsapp, push
+	TimingMinutes int
+	Subject       string
+	Message       string
+	ScheduledFor  time.Time
+	SentAt        *time.Time
+	Status        string // pending, sent, failed, cancelled
+	ErrorMessage  string
+	Attempts      int
+	CreatedAt     *time.Time
+	UpdatedAt     *time.Time
 }
 
 type IncomingNotificationEvent struct {
-	Id             string          `json:"id"`
-	UserId         string          `json:"user_id"`
-	OrganizationId string          `json:"organization_id,omitempty"`
-	Type           string          `json:"type"`
-	Category       string          `json:"category"`
-	Title          string          `json:"title"`
-	Message        string          `json:"message"`
-	Data           json.RawMessage `json:"data,omitempty"`
-	Priority       int             `json:"priority"`
-	CreatedAt      *time.Time      `json:"created_at,omitempty"`
-	UpdatedAt      *time.Time      `json:"updated_at,omitempty"`
+	Id             string
+	UserId         string
+	OrganizationId string
+	Type           string
+	Category       string
+	Title          string
+	Message        string
+	Data           json.RawMessage
+	Priority       int
+	CreatedAt      *time.Time
+	UpdatedAt      *time.Time
 }

@@ -6,12 +6,13 @@ import (
 )
 
 type GetCustomersRequest struct {
-	shared.PageRequest
+	Page  int `query:"page" json:"page"`
+	Limit int `query:"limit" json:"limit"`
 }
 
 type GetCustomersResponse struct {
-	Code      int                  `json:"code"`
-	Message   string               `json:"message"`
-	Customers []*entities.Customer `json:"customers"`
-	shared.PageResponse
+	Code       int                  `json:"code"`
+	Message    string               `json:"message"`
+	Customers  []*entities.Customer `json:"customers"`
+	Pagination shared.PageResponse  `json:"pagination"`
 }

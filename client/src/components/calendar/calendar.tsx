@@ -1,5 +1,3 @@
-"use client";
-
 import { useState } from "react";
 import { CalendarHeader } from "@/components/calendar/calendar-header";
 import { DayView } from "@/components/calendar/day-view";

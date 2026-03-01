@@ -1,7 +1,6 @@
 package entities
 
 import (
-	"encoding/json"
 	"time"
 )
 
@@ -16,12 +15,4 @@ type Usage struct {
 	LastResetAt    *time.Time
 	CreatedAt      time.Time
 	UpdatedAt      time.Time
-}
-
-type IncomingUsageEvent struct {
-	OrganizationId string
-	MetricKey      string
-	Increment      int
-	EventTime      time.Time
-	Metadata       json.RawMessage
 }

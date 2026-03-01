@@ -1,19 +1,20 @@
-"use client";
-
+import { Menu, User, X } from "lucide-react";
 import { useState } from "react";
-import Link from "next/link";
-import { Bell, Menu, User, X } from "lucide-react";
-
-import { AppLogo } from "@/components/app-logo";
 import { AppDropdown } from "@/components/app-dropdown";
-import { Button } from "@/components/ui/button";
+import { AppLogo } from "@/components/app-logo";
+import { AppNotifications } from "@/components/app-notifications";
+import { Link } from "react-router";
+import { PUBLIC_ROUTES } from "@/constants/routes";
+import { ModeToggle } from "@/components/mode-toggle";
 
 export const AppHeader = ({
   navItems = [],
   user,
+  notifications,
 }: {
   navItems?: { href: string; label: string }[];
   user?: { name: string; email: string; image: string };
+  notifications?: boolean;
 }) => {
   const [menuState, setMenuState] = useState(false);
 
@@ -36,7 +37,7 @@ export const AppHeader = ({
             {/* Logo + Mobile Toggle */}
             <div className="flex w-full items-center justify-between gap-12 lg:w-auto">
               <Link
-                href="/"
+                to={PUBLIC_ROUTES.HOME}
                 aria-label="home"
                 className="flex items-center space-x-2"
               >
@@ -61,7 +62,7 @@ export const AppHeader = ({
                   {navItems.map((item, index) => (
                     <li key={index}>
                       <Link
-                        href={item.href}
+                        to={item.href}
                         className="block text-muted-foreground duration-150 hover:text-accent-foreground"
                       >
                         {item.label}
@@ -80,7 +81,7 @@ export const AppHeader = ({
                   {navItems.map((item, index) => (
                     <li key={index}>
                       <Link
-                        href={item.href}
+                        to={item.href}
                         className="block text-muted-foreground duration-150 hover:text-accent-foreground"
                         onClick={() => setMenuState(false)}
                       >
@@ -93,9 +94,8 @@ export const AppHeader = ({
 
               {/* User Dropdown */}
               <div className="flex w-full justify-end gap-4 md:w-fit">
-                <Button variant="outline" size="icon" className="rounded-full">
-                  <Bell className="w-4 h-4" />
-                </Button>
+                {notifications && <AppNotifications />}
+                <ModeToggle />
                 <AppDropdown user={user} dropdownItems={userDropdownItems} />
               </div>
             </div>

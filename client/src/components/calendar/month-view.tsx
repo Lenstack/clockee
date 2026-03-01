@@ -1,5 +1,3 @@
-"use client";
-
 import type { CalendarEvent } from "@/components/calendar/calendar";
 import { cn } from "@/lib/utils";
 
@@ -15,7 +13,6 @@ export function MonthView({ date, events, onEventClick }: MonthViewProps) {
 
   // Get first day of month
   const firstDay = new Date(year, month, 1);
-  const lastDay = new Date(year, month + 1, 0);
 
   // Get starting day (Sunday of the week containing first day)
   const startDate = new Date(firstDay);

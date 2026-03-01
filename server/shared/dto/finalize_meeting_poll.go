@@ -1,6 +1,7 @@
 package dto
 
 type FinalizeMeetingPollRequest struct {
+	OptionId string `json:"option_id"`
 }
 
 type FinalizeMeetingPollResponse struct {

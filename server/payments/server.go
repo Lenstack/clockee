@@ -5,18 +5,24 @@ import (
 	"errors"
 
 	"encore.app/server/shared/dto"
+	"encore.app/server/shared/entities"
 	"encore.dev/beta/auth"
 )
 
 //encore:api auth method=GET path=/payments
-func GetPayments(ctx context.Context) (*dto.GetPaymentsResponse, error) {
+func GetPayments(ctx context.Context, req *dto.GetPaymentsRequest) (*dto.GetPaymentsResponse, error) {
 	userID, _ := auth.UserID()
 	if userID == "" {
 		return nil, errors.New("unauthorized")
 	}
+
+	req.Normalize()
+
 	return &dto.GetPaymentsResponse{
-		Code:    200,
-		Message: "payments retrieved successfully",
+		Code:         200,
+		Message:      "payments retrieved successfully",
+		Payments:     []*entities.Payment{},
+		PageResponse: req.BuildResponse(100),
 	}, nil
 }
 
@@ -27,9 +33,21 @@ func CreatePayment(ctx context.Context, req *dto.CreatePaymentRequest) (*dto.Cre
 		return nil, errors.New("unauthorized")
 	}
 
-	// Here you would typically create the payment and possibly publish an event
 	return &dto.CreatePaymentResponse{
 		Code:    200,
 		Message: "payment created successfully",
+	}, nil
+}
+
+//encore:api auth method=POST path=/payments/{paymentId}/refund
+func RefundPayment(ctx context.Context, req *dto.RefundPaymentRequest) (*dto.RefundPaymentResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	return &dto.RefundPaymentResponse{
+		Code:    200,
+		Message: "payment refunded successfully",
 	}, nil
 }
