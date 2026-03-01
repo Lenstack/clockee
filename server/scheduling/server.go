@@ -7,7 +7,6 @@ import (
 	"encore.app/server/shared"
 	"encore.app/server/shared/dto"
 	"encore.dev/beta/auth"
-	"encore.dev/rlog"
 	"encore.dev/storage/sqldb"
 )
 
@@ -24,7 +23,6 @@ func AppointmentStream(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	rlog.Info("appointment stream connection from user", "user_id", userID, "remote_addr", r.RemoteAddr)
 	sseHub.ServeSSEForUser(w, r, string(userID))
 }
 
