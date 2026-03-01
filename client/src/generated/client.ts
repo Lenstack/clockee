@@ -131,20 +131,30 @@ export namespace agents {
         constructor(baseClient: BaseClient) {
             this.baseClient = baseClient
             this.CreateAgent = this.CreateAgent.bind(this)
+            this.CreateAgentKnowledgeBase = this.CreateAgentKnowledgeBase.bind(this)
             this.CreateConversation = this.CreateConversation.bind(this)
             this.DeleteAgent = this.DeleteAgent.bind(this)
+            this.DeleteAgentKnowledgeBase = this.DeleteAgentKnowledgeBase.bind(this)
+            this.DeleteConversation = this.DeleteConversation.bind(this)
             this.GetAgent = this.GetAgent.bind(this)
+            this.GetAgentKnowledgeBase = this.GetAgentKnowledgeBase.bind(this)
             this.GetAgents = this.GetAgents.bind(this)
             this.GetConversation = this.GetConversation.bind(this)
             this.GetConversations = this.GetConversations.bind(this)
             this.UpdateAgent = this.UpdateAgent.bind(this)
-            this.UploadAgentKnowledgeBase = this.UploadAgentKnowledgeBase.bind(this)
+            this.UpdateAgentKnowledgeBase = this.UpdateAgentKnowledgeBase.bind(this)
         }
 
         public async CreateAgent(params: dto.CreateAgentRequest): Promise<dto.CreateAgentResponse> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/agents`, JSON.stringify(params))
             return await resp.json() as dto.CreateAgentResponse
+        }
+
+        public async CreateAgentKnowledgeBase(agentId: string, params: dto.CreateAgentKnowledgeBaseRequest): Promise<dto.CreateAgentKnowledgeBaseResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/agents/${encodeURIComponent(agentId)}/knowledge-base`)
+            return await resp.json() as dto.CreateAgentKnowledgeBaseResponse
         }
 
         public async CreateConversation(params: dto.CreateConversationRequest): Promise<dto.CreateConversationResponse> {
@@ -159,10 +169,34 @@ export namespace agents {
             return await resp.json() as dto.DeleteAgentResponse
         }
 
+        public async DeleteAgentKnowledgeBase(agentId: string): Promise<dto.DeleteAgentKnowledgeBaseResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/agents/${encodeURIComponent(agentId)}/knowledge-base`)
+            return await resp.json() as dto.DeleteAgentKnowledgeBaseResponse
+        }
+
+        public async DeleteConversation(id: string): Promise<dto.DeleteConversationResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/conversations/${encodeURIComponent(id)}`)
+            return await resp.json() as dto.DeleteConversationResponse
+        }
+
         public async GetAgent(agentId: string, params: dto.GetAgentRequest): Promise<dto.GetAgentResponse> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/agents/${encodeURIComponent(agentId)}`)
             return await resp.json() as dto.GetAgentResponse
+        }
+
+        public async GetAgentKnowledgeBase(agentId: string, params: dto.GetAgentKnowledgeBaseRequest): Promise<dto.GetAgentKnowledgeBaseResponse> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                limit: String(params.limit),
+                page:  String(params.page),
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/agents/${encodeURIComponent(agentId)}/knowledge-base`, undefined, {query})
+            return await resp.json() as dto.GetAgentKnowledgeBaseResponse
         }
 
         public async GetAgents(params: dto.GetAgentsRequest): Promise<dto.GetAgentsResponse> {
@@ -195,8 +229,10 @@ export namespace agents {
             return await resp.json() as dto.UpdateAgentResponse
         }
 
-        public async UploadAgentKnowledgeBase(method: "POST", agentId: string, body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
-            return this.baseClient.callAPI(method, `/agents/${encodeURIComponent(agentId)}/upload-knowledge-base`, body, options)
+        public async UpdateAgentKnowledgeBase(agentId: string, params: dto.UpdateAgentKnowledgeBaseRequest): Promise<dto.UpdateAgentKnowledgeBaseResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/agents/${encodeURIComponent(agentId)}/knowledge-base`)
+            return await resp.json() as dto.UpdateAgentKnowledgeBaseResponse
         }
     }
 }
@@ -648,6 +684,7 @@ export namespace payments {
             this.baseClient = baseClient
             this.CreatePayment = this.CreatePayment.bind(this)
             this.GetPayments = this.GetPayments.bind(this)
+            this.RefundPayment = this.RefundPayment.bind(this)
         }
 
         public async CreatePayment(params: dto.CreatePaymentRequest): Promise<dto.CreatePaymentResponse> {
@@ -660,6 +697,12 @@ export namespace payments {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/payments`)
             return await resp.json() as dto.GetPaymentsResponse
+        }
+
+        public async RefundPayment(params: dto.RefundPaymentRequest): Promise<dto.RefundPaymentResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/payments/{paymentId}/refund`, JSON.stringify(params))
+            return await resp.json() as dto.RefundPaymentResponse
         }
     }
 }
@@ -807,25 +850,25 @@ export namespace scheduling {
 
         public async AddAppointmentAttendee(id: string, params: dto.AddAppointmentAttendeeRequest): Promise<dto.AddAppointmentAttendeeResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/appointments/${encodeURIComponent(id)}/attendees`)
+            const resp = await this.baseClient.callTypedAPI("POST", `/appointments/${encodeURIComponent(id)}/attendees`, JSON.stringify(params))
             return await resp.json() as dto.AddAppointmentAttendeeResponse
         }
 
         public async AddBookingPageService(id: string, params: dto.AddBookingPageServiceRequest): Promise<dto.AddBookingPageServiceResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/booking-pages/${encodeURIComponent(id)}/services`)
+            const resp = await this.baseClient.callTypedAPI("POST", `/booking-pages/${encodeURIComponent(id)}/services`, JSON.stringify(params))
             return await resp.json() as dto.AddBookingPageServiceResponse
         }
 
         public async AddMeetingPollParticipant(id: string, params: dto.AddMeetingPollParticipantRequest): Promise<dto.AddMeetingPollParticipantResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/meeting-polls/${encodeURIComponent(id)}/participants`)
+            const resp = await this.baseClient.callTypedAPI("POST", `/meeting-polls/${encodeURIComponent(id)}/participants`, JSON.stringify(params))
             return await resp.json() as dto.AddMeetingPollParticipantResponse
         }
 
         public async AddStaffPoolMember(id: string, params: dto.AddStaffPoolMemberRequest): Promise<dto.AddStaffPoolMemberResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/staff-pools/${encodeURIComponent(id)}/members`)
+            const resp = await this.baseClient.callTypedAPI("POST", `/staff-pools/${encodeURIComponent(id)}/members`, JSON.stringify(params))
             return await resp.json() as dto.AddStaffPoolMemberResponse
         }
 
@@ -835,24 +878,25 @@ export namespace scheduling {
 
         public async AssignForm(id: string, params: dto.AssignFormRequest): Promise<dto.AssignFormResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/forms/${encodeURIComponent(id)}/assignments`)
+            const resp = await this.baseClient.callTypedAPI("POST", `/forms/${encodeURIComponent(id)}/assignments`, JSON.stringify(params))
             return await resp.json() as dto.AssignFormResponse
         }
 
         public async AssignServiceRule(id: string, params: dto.AssignServiceRuleRequest): Promise<dto.AssignServiceRuleResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/services/${encodeURIComponent(id)}/rules`)
+            const resp = await this.baseClient.callTypedAPI("POST", `/services/${encodeURIComponent(id)}/rules`, JSON.stringify(params))
             return await resp.json() as dto.AssignServiceRuleResponse
         }
 
         public async AssignServiceStaff(id: string, params: dto.AssignServiceStaffRequest): Promise<dto.AssignServiceStaffResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/services/${encodeURIComponent(id)}/staff`)
+            const resp = await this.baseClient.callTypedAPI("POST", `/services/${encodeURIComponent(id)}/staff`, JSON.stringify(params))
             return await resp.json() as dto.AssignServiceStaffResponse
         }
 
         /**
-         * CreateAppointment by One on One, Group, Round Robin, Collective, One off meeting, Meeting poll.
+         * CreateAppointment supports One on One, Group, Round Robin, Collective,
+         * One-off meeting, and Meeting poll appointment types.
          */
         public async CreateAppointment(params: dto.CreateAppointmentRequest): Promise<dto.CreateAppointmentResponse> {
             // Now make the actual call to the API
@@ -874,13 +918,13 @@ export namespace scheduling {
 
         public async CreateBookingPage(params: dto.CreateBookingPageRequest): Promise<dto.CreateBookingPageResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/booking-pages`)
+            const resp = await this.baseClient.callTypedAPI("POST", `/booking-pages`, JSON.stringify(params))
             return await resp.json() as dto.CreateBookingPageResponse
         }
 
         public async CreateBusinessRule(params: dto.CreateBusinessRuleRequest): Promise<dto.CreateBusinessRuleResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/business-rules`)
+            const resp = await this.baseClient.callTypedAPI("POST", `/business-rules`, JSON.stringify(params))
             return await resp.json() as dto.CreateBusinessRuleResponse
         }
 
@@ -892,13 +936,13 @@ export namespace scheduling {
 
         public async CreateForm(params: dto.CreateFormRequest): Promise<dto.CreateFormResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/forms`)
+            const resp = await this.baseClient.callTypedAPI("POST", `/forms`, JSON.stringify(params))
             return await resp.json() as dto.CreateFormResponse
         }
 
         public async CreateFormSubmission(id: string, params: dto.CreateFormSubmissionRequest): Promise<dto.CreateFormSubmissionResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/appointments/${encodeURIComponent(id)}/submissions`)
+            const resp = await this.baseClient.callTypedAPI("POST", `/appointments/${encodeURIComponent(id)}/submissions`, JSON.stringify(params))
             return await resp.json() as dto.CreateFormSubmissionResponse
         }
 
@@ -910,25 +954,25 @@ export namespace scheduling {
 
         public async CreateMeetingPoll(params: dto.CreateMeetingPollRequest): Promise<dto.CreateMeetingPollResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/meeting-polls`)
+            const resp = await this.baseClient.callTypedAPI("POST", `/meeting-polls`, JSON.stringify(params))
             return await resp.json() as dto.CreateMeetingPollResponse
         }
 
         public async CreateMeetingPollOption(id: string, params: dto.CreateMeetingPollOptionRequest): Promise<dto.CreateMeetingPollOptionResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/meeting-polls/${encodeURIComponent(id)}/options`)
+            const resp = await this.baseClient.callTypedAPI("POST", `/meeting-polls/${encodeURIComponent(id)}/options`, JSON.stringify(params))
             return await resp.json() as dto.CreateMeetingPollOptionResponse
         }
 
         public async CreatePromoCode(params: dto.CreatePromoCodeRequest): Promise<dto.CreatePromoCodeResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/promo-code`)
+            const resp = await this.baseClient.callTypedAPI("POST", `/promo-code`, JSON.stringify(params))
             return await resp.json() as dto.CreatePromoCodeResponse
         }
 
         public async CreateRecurringPattern(id: string, params: dto.CreateRecurringPatternRequest): Promise<dto.CreateRecurringPatternResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/appointments/${encodeURIComponent(id)}/recurring`)
+            const resp = await this.baseClient.callTypedAPI("POST", `/appointments/${encodeURIComponent(id)}/recurring`, JSON.stringify(params))
             return await resp.json() as dto.CreateRecurringPatternResponse
         }
 
@@ -952,25 +996,25 @@ export namespace scheduling {
 
         public async CreateStaffPool(params: dto.CreateStaffPoolRequest): Promise<dto.CreateStaffPoolResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/staff-pools`)
+            const resp = await this.baseClient.callTypedAPI("POST", `/staff-pools`, JSON.stringify(params))
             return await resp.json() as dto.CreateStaffPoolResponse
         }
 
         public async CreateWaitlist(params: dto.CreateWaitlistRequest): Promise<dto.CreateWaitlistResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/waitlist`)
+            const resp = await this.baseClient.callTypedAPI("POST", `/waitlist`, JSON.stringify(params))
             return await resp.json() as dto.CreateWaitlistResponse
         }
 
         public async CreateWaitlistEntry(id: string, params: dto.CreateWaitlistEntryRequest): Promise<dto.CreateWaitlistEntryResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/waitlists/${encodeURIComponent(id)}/entries`)
+            const resp = await this.baseClient.callTypedAPI("POST", `/waitlists/${encodeURIComponent(id)}/entries`, JSON.stringify(params))
             return await resp.json() as dto.CreateWaitlistEntryResponse
         }
 
         public async CreateWebhook(params: dto.CreateWebhookRequest): Promise<dto.CreateWebhookResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/webhooks`)
+            const resp = await this.baseClient.callTypedAPI("POST", `/webhooks`, JSON.stringify(params))
             return await resp.json() as dto.CreateWebhookResponse
         }
 
@@ -1126,13 +1170,18 @@ export namespace scheduling {
 
         public async FinalizeMeetingPoll(id: string, params: dto.FinalizeMeetingPollRequest): Promise<dto.FinalizeMeetingPollResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/meeting-polls/${encodeURIComponent(id)}/finalize`)
+            const resp = await this.baseClient.callTypedAPI("POST", `/meeting-polls/${encodeURIComponent(id)}/finalize`, JSON.stringify(params))
             return await resp.json() as dto.FinalizeMeetingPollResponse
         }
 
         public async GetAppointment(id: string, params: dto.GetAppointmentRequest): Promise<dto.GetAppointmentResponse> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                "organization_id": params["organization_id"],
+            })
+
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/appointments/${encodeURIComponent(id)}`)
+            const resp = await this.baseClient.callTypedAPI("GET", `/appointments/${encodeURIComponent(id)}`, undefined, {query})
             return await resp.json() as dto.GetAppointmentResponse
         }
 
@@ -1189,9 +1238,23 @@ export namespace scheduling {
             return await resp.json() as dto.GetAvailabilityExceptionsResponse
         }
 
+        /**
+         * GetAvailableTimes computes open booking slots for a service by subtracting
+         * confirmed appointments and availability exceptions from the staff member's
+         * weekly availability schedule for the requested date range.
+         */
         public async GetAvailableTimes(params: dto.GetAvailableTimesRequest): Promise<dto.GetAvailableTimesResponse> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                "end_date":   String(params["end_date"]),
+                "service_id": params["service_id"],
+                "staff_id":   params["staff_id"],
+                "start_date": String(params["start_date"]),
+                timezone:     params.timezone,
+            })
+
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/availabilities/available-times`)
+            const resp = await this.baseClient.callTypedAPI("GET", `/availabilities/available-times`, undefined, {query})
             return await resp.json() as dto.GetAvailableTimesResponse
         }
 
@@ -1219,9 +1282,19 @@ export namespace scheduling {
             return await resp.json() as dto.GetBusinessRulesResponse
         }
 
+        /**
+         * GetBusyTimes returns confirmed appointment windows for a staff member within
+         * a date range, used by clients to render calendar busy blocks.
+         */
         public async GetBusyTimes(id: string, params: dto.GetBusyTimesRequest): Promise<dto.GetBusyTimesResponse> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                "end_date":   String(params["end_date"]),
+                "start_date": String(params["start_date"]),
+            })
+
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/staff/${encodeURIComponent(id)}/busy-times`)
+            const resp = await this.baseClient.callTypedAPI("GET", `/staff/${encodeURIComponent(id)}/busy-times`, undefined, {query})
             return await resp.json() as dto.GetBusyTimesResponse
         }
 
@@ -1405,7 +1478,7 @@ export namespace scheduling {
 
         public async SubmitMeetingPollVote(id: string, params: dto.SubmitMeetingPollVoteRequest): Promise<dto.SubmitMeetingPollVoteResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/meeting-polls/${encodeURIComponent(id)}/votes`)
+            const resp = await this.baseClient.callTypedAPI("POST", `/meeting-polls/${encodeURIComponent(id)}/votes`, JSON.stringify(params))
             return await resp.json() as dto.SubmitMeetingPollVoteResponse
         }
 
@@ -1423,31 +1496,31 @@ export namespace scheduling {
 
         public async UpdateAvailabilityException(id: string, params: dto.UpdateAvailabilityExceptionRequest): Promise<dto.UpdateAvailabilityExceptionResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("PUT", `/availability-exceptions/${encodeURIComponent(id)}`)
+            const resp = await this.baseClient.callTypedAPI("PUT", `/availability-exceptions/${encodeURIComponent(id)}`, JSON.stringify(params))
             return await resp.json() as dto.UpdateAvailabilityExceptionResponse
         }
 
         public async UpdateBookingPage(id: string, params: dto.UpdateBookingPageRequest): Promise<dto.UpdateBookingPageResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("PUT", `/booking-pages/${encodeURIComponent(id)}`)
+            const resp = await this.baseClient.callTypedAPI("PUT", `/booking-pages/${encodeURIComponent(id)}`, JSON.stringify(params))
             return await resp.json() as dto.UpdateBookingPageResponse
         }
 
         public async UpdateBusinessRule(id: string, params: dto.UpdateBusinessRuleRequest): Promise<dto.UpdateBusinessRuleResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("PUT", `/business-rules/${encodeURIComponent(id)}`)
+            const resp = await this.baseClient.callTypedAPI("PUT", `/business-rules/${encodeURIComponent(id)}`, JSON.stringify(params))
             return await resp.json() as dto.UpdateBusinessRuleResponse
         }
 
         public async UpdateCustomer(id: string, params: dto.UpdateCustomerRequest): Promise<dto.UpdateCustomerResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("PUT", `/customers/${encodeURIComponent(id)}`)
+            const resp = await this.baseClient.callTypedAPI("PUT", `/customers/${encodeURIComponent(id)}`, JSON.stringify(params))
             return await resp.json() as dto.UpdateCustomerResponse
         }
 
         public async UpdateForm(id: string, params: dto.UpdateFormRequest): Promise<dto.UpdateFormResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("PUT", `/forms/${encodeURIComponent(id)}`)
+            const resp = await this.baseClient.callTypedAPI("PUT", `/forms/${encodeURIComponent(id)}`, JSON.stringify(params))
             return await resp.json() as dto.UpdateFormResponse
         }
 
@@ -1459,25 +1532,25 @@ export namespace scheduling {
 
         public async UpdateMeetingPoll(id: string, params: dto.UpdateMeetingPollRequest): Promise<dto.UpdateMeetingPollResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("PUT", `/meeting-polls/${encodeURIComponent(id)}`)
+            const resp = await this.baseClient.callTypedAPI("PUT", `/meeting-polls/${encodeURIComponent(id)}`, JSON.stringify(params))
             return await resp.json() as dto.UpdateMeetingPollResponse
         }
 
         public async UpdateMeetingPollOption(id: string, option_id: string, params: dto.UpdateMeetingPollOptionRequest): Promise<dto.UpdateMeetingPollOptionResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("PUT", `/meeting-polls/${encodeURIComponent(id)}/options/${encodeURIComponent(option_id)}`)
+            const resp = await this.baseClient.callTypedAPI("PUT", `/meeting-polls/${encodeURIComponent(id)}/options/${encodeURIComponent(option_id)}`, JSON.stringify(params))
             return await resp.json() as dto.UpdateMeetingPollOptionResponse
         }
 
         public async UpdatePromoCode(id: string, params: dto.UpdatePromoCodeRequest): Promise<dto.UpdatePromoCodeResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("PUT", `/promo-code/${encodeURIComponent(id)}`)
+            const resp = await this.baseClient.callTypedAPI("PUT", `/promo-code/${encodeURIComponent(id)}`, JSON.stringify(params))
             return await resp.json() as dto.UpdatePromoCodeResponse
         }
 
         public async UpdateRecurringPattern(id: string, params: dto.UpdateRecurringPatternRequest): Promise<dto.UpdateRecurringPatternResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("PUT", `/appointments/${encodeURIComponent(id)}/recurring`)
+            const resp = await this.baseClient.callTypedAPI("PUT", `/appointments/${encodeURIComponent(id)}/recurring`, JSON.stringify(params))
             return await resp.json() as dto.UpdateRecurringPatternResponse
         }
 
@@ -1495,25 +1568,25 @@ export namespace scheduling {
 
         public async UpdateStaff(id: string, params: dto.UpdateStaffRequest): Promise<dto.UpdateStaffResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("PUT", `/staffs/${encodeURIComponent(id)}`)
+            const resp = await this.baseClient.callTypedAPI("PUT", `/staffs/${encodeURIComponent(id)}`, JSON.stringify(params))
             return await resp.json() as dto.UpdateStaffResponse
         }
 
         public async UpdateStaffPool(id: string, params: dto.UpdateStaffPoolRequest): Promise<dto.UpdateStaffPoolResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("PUT", `/staff-pools/${encodeURIComponent(id)}`)
+            const resp = await this.baseClient.callTypedAPI("PUT", `/staff-pools/${encodeURIComponent(id)}`, JSON.stringify(params))
             return await resp.json() as dto.UpdateStaffPoolResponse
         }
 
         public async UpdateWaitlist(id: string, params: dto.UpdateWaitlistRequest): Promise<dto.UpdateWaitlistResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("PUT", `/waitlist/${encodeURIComponent(id)}`)
+            const resp = await this.baseClient.callTypedAPI("PUT", `/waitlist/${encodeURIComponent(id)}`, JSON.stringify(params))
             return await resp.json() as dto.UpdateWaitlistResponse
         }
 
         public async UpdateWebhook(id: string, params: dto.UpdateWebhookRequest): Promise<dto.UpdateWebhookResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("PUT", `/webhooks/${encodeURIComponent(id)}`)
+            const resp = await this.baseClient.callTypedAPI("PUT", `/webhooks/${encodeURIComponent(id)}`, JSON.stringify(params))
             return await resp.json() as dto.UpdateWebhookResponse
         }
     }
@@ -1614,6 +1687,9 @@ export namespace dto {
     }
 
     export interface AddAppointmentAttendeeRequest {
+        "customer_id": string
+        status: string
+        notes: string
     }
 
     export interface AddAppointmentAttendeeResponse {
@@ -1622,6 +1698,7 @@ export namespace dto {
     }
 
     export interface AddBookingPageServiceRequest {
+        "service_id": string
     }
 
     export interface AddBookingPageServiceResponse {
@@ -1630,6 +1707,8 @@ export namespace dto {
     }
 
     export interface AddMeetingPollParticipantRequest {
+        name: string
+        email: string
     }
 
     export interface AddMeetingPollParticipantResponse {
@@ -1638,6 +1717,7 @@ export namespace dto {
     }
 
     export interface AddStaffPoolMemberRequest {
+        "staff_id": string
     }
 
     export interface AddStaffPoolMemberResponse {
@@ -1645,9 +1725,8 @@ export namespace dto {
         message: string
     }
 
-    export type AppointmentType = string
-
     export interface AssignFormRequest {
+        "service_id": string
     }
 
     export interface AssignFormResponse {
@@ -1656,6 +1735,7 @@ export namespace dto {
     }
 
     export interface AssignServiceRuleRequest {
+        "business_rule_id": string
     }
 
     export interface AssignServiceRuleResponse {
@@ -1664,6 +1744,7 @@ export namespace dto {
     }
 
     export interface AssignServiceStaffRequest {
+        "staff_id": string
     }
 
     export interface AssignServiceStaffResponse {
@@ -1691,6 +1772,14 @@ export namespace dto {
         message: string
     }
 
+    export interface CreateAgentKnowledgeBaseRequest {
+    }
+
+    export interface CreateAgentKnowledgeBaseResponse {
+        code: number
+        message: string
+    }
+
     export interface CreateAgentRequest {
         name: string
         description: string
@@ -1702,76 +1791,107 @@ export namespace dto {
     }
 
     export interface CreateAppointmentRequest {
-        "organization_id": string
-        type: AppointmentType
-        "customer_id": string
-        "staff_id": string
         "service_id": string
+        "staff_id": string
+        "customer_id": string
+        "location_id": string
         "resource_id": string
-        "booking_page_id": string
         title: string
         description: string
+        status: string
+        type: string
         "start_time": string
         "end_time": string
-        timezone: string
-        location: string
-        "location_type": string
+        "duration_minutes": number
+        "buffer_before": number
+        "buffer_after": number
+        price: number
+        currency: string
+        "promo_code_id": string
         notes: string
         "internal_notes": string
-        "custom_fields": JSONValue
-        metadata: JSONValue
-        "max_attendees": number
-        "allow_waitlist": boolean
-        "recurring_pattern": RecurringPattern
+        metadata: string
+        "meeting_link": string
+        "meeting_provider": string
+        timezone: string
     }
 
     export interface CreateAppointmentResponse {
         code: number
         message: string
+        appointment: entities.Appointment
     }
 
     export interface CreateAvailabilityExceptionRequest {
         "staff_id": string
         date: string
+        "is_available": boolean
         "start_time": string
         "end_time": string
-        "is_available": boolean
         reason: string
     }
 
     export interface CreateAvailabilityExceptionResponse {
         code: number
         message: string
+        "availability_exception": entities.AvailabilityException
     }
 
     export interface CreateAvailabilityRequest {
         "staff_id": string
-        date: string
+        /**
+         * 0 = Sunday … 6 = Saturday
+         */
+        "day_of_week": number
+
+        /**
+         * HH:MM or HH:MM:SS
+         */
         "start_time": string
+
+        /**
+         * HH:MM or HH:MM:SS, must be > start_time
+         */
         "end_time": string
+
         "is_available": boolean
-        reason: string
     }
 
     export interface CreateAvailabilityResponse {
         code: number
         message: string
+        availability: entities.Availability
     }
 
     export interface CreateBookingPageRequest {
+        name: string
+        slug: string
+        description: string
+        "is_active": boolean
+        timezone: string
+        logo: string
+        "custom_css": string
     }
 
     export interface CreateBookingPageResponse {
         code: number
         message: string
+        "booking_page": entities.BookingPage
     }
 
     export interface CreateBusinessRuleRequest {
+        name: string
+        type: string
+        conditions: string
+        actions: string
+        "is_active": boolean
+        priority: number
     }
 
     export interface CreateBusinessRuleResponse {
         code: number
         message: string
+        "business_rule": entities.BusinessRule
     }
 
     export interface CreateCheckoutSessionRequest {
@@ -1807,6 +1927,7 @@ export namespace dto {
     }
 
     export interface CreateCustomerRequest {
+        "user_id": string
         name: string
         email: string
         phone: string
@@ -1824,14 +1945,22 @@ export namespace dto {
     }
 
     export interface CreateFormRequest {
+        name: string
+        description: string
+        fields: string
+        "is_active": boolean
     }
 
     export interface CreateFormResponse {
         code: number
         message: string
+        form: entities.Form
     }
 
     export interface CreateFormSubmissionRequest {
+        "form_id": string
+        "customer_id": string
+        responses: string
     }
 
     export interface CreateFormSubmissionResponse {
@@ -1868,20 +1997,28 @@ export namespace dto {
     }
 
     export interface CreateMeetingPollOptionRequest {
+        "start_time": string
+        "end_time": string
     }
 
     export interface CreateMeetingPollOptionResponse {
         code: number
         message: string
-        "meeting_poll_option": entities.MeetingPollOption
     }
 
     export interface CreateMeetingPollRequest {
+        title: string
+        description: string
+        deadline: string
+        "duration_minutes": number
+        location: string
+        "meeting_link": string
     }
 
     export interface CreateMeetingPollResponse {
         code: number
         message: string
+        "meeting_poll": entities.MeetingPoll
     }
 
     export interface CreateNotificationRequest {
@@ -1920,19 +2057,38 @@ export namespace dto {
     }
 
     export interface CreatePromoCodeRequest {
+        code: string
+        type: string
+        value: number
+        currency: string
+        "max_uses": number
+        "min_booking_value": number
+        "applicable_services": string
+        "is_active": boolean
+        "starts_at": string
+        "expires_at": string
     }
 
     export interface CreatePromoCodeResponse {
         code: number
         message: string
+        "promo_code": entities.PromoCode
     }
 
     export interface CreateRecurringPatternRequest {
+        frequency: string
+        interval: number
+        "days_of_week": string
+        "day_of_month": number
+        "month_of_year": number
+        "end_date": string
+        "max_occurrences": number
     }
 
     export interface CreateRecurringPatternResponse {
         code: number
         message: string
+        "recurring_pattern": entities.RecurringPattern
     }
 
     export interface CreateResourceRequest {
@@ -1953,65 +2109,81 @@ export namespace dto {
     }
 
     export interface CreateServiceRequest {
-        "organization_id": string
         name: string
-        slug: string
         description: string
-        duration: number
+        category: string
+        "duration_minutes": number
         "buffer_before": number
         "buffer_after": number
         price: number
         currency: string
-        "deposit_amount": number
-        "deposit_type": string
-        color: string
-        image: string
-        category: string
+        "max_capacity": number
         "is_active": boolean
-        "is_public": boolean
-        "requires_confirmation": boolean
-        "max_advance_booking_days": number
-        "min_booking_notice_hours": number
-        "max_bookings_per_day": number
-        "max_attendees": number
-        "location_type": string
-        "location_details": string
-        "staff_pool_id": string
-        metadata: JSONValue
+        "requires_approval": boolean
+        color: string
+        metadata: string
+        "image_url": string
+        visibility: string
+        "booking_notice": number
+        "cancellation_policy": string
     }
 
     export interface CreateServiceResponse {
         code: number
         message: string
+        service: entities.Service
     }
 
     export interface CreateStaffPoolRequest {
+        name: string
+        description: string
+        algorithm: string
+        "is_active": boolean
     }
 
     export interface CreateStaffPoolResponse {
         code: number
         message: string
+        "staff_pool": entities.StaffPool
     }
 
     export interface CreateStaffRequest {
         "organization_id": string
+        "user_id": string
+        name: string
+        email: string
+        phone: string
+        bio: string
+        title: string
+        role: string
+        "is_active": boolean
+        timezone: string
     }
 
     export interface CreateStaffResponse {
         code: number
         message: string
+        staff: entities.Staff
     }
 
     export interface CreateWaitlistEntryRequest {
+        "customer_id": string
+        notes: string
     }
 
     export interface CreateWaitlistEntryResponse {
         code: number
         message: string
-        "waitlist_entries": entities.Waitlist[]
     }
 
     export interface CreateWaitlistRequest {
+        "service_id": string
+        name: string
+        description: string
+        "max_size": number
+        "is_active": boolean
+        "auto_promote": boolean
+        "notify_on_availability": boolean
     }
 
     export interface CreateWaitlistResponse {
@@ -2021,9 +2193,19 @@ export namespace dto {
     }
 
     export interface CreateWebhookRequest {
+        url: string
+        events: string
+        secret: string
+        "is_active": boolean
     }
 
     export interface CreateWebhookResponse {
+        code: number
+        message: string
+        webhook: entities.Webhook
+    }
+
+    export interface DeleteAgentKnowledgeBaseResponse {
         code: number
         message: string
     }
@@ -2087,6 +2269,12 @@ export namespace dto {
     export interface DeleteBusinessRuleResponse {
         code: number
         message: string
+    }
+
+    export interface DeleteConversationResponse {
+        code: number
+        message: string
+        conversation: entities.Conversation
     }
 
     export interface DeleteCustomerRequest {
@@ -2279,6 +2467,7 @@ export namespace dto {
     }
 
     export interface FinalizeMeetingPollRequest {
+        "option_id": string
     }
 
     export interface FinalizeMeetingPollResponse {
@@ -2299,6 +2488,17 @@ export namespace dto {
         code: number
         message: string
         "backup_codes": string[]
+    }
+
+    export interface GetAgentKnowledgeBaseRequest {
+        page: number
+        limit: number
+    }
+
+    export interface GetAgentKnowledgeBaseResponse {
+        code: number
+        message: string
+        pagination: shared.PageResponse
     }
 
     export interface GetAgentRequest {
@@ -2325,7 +2525,7 @@ export namespace dto {
     export interface GetAppointmentAttendeesResponse {
         code: number
         message: string
-        attendees: entities.AppointmentAttendee[]
+        "appointment_attendees": entities.AppointmentAttendee[]
     }
 
     export interface GetAppointmentHistoryRequest {
@@ -2338,6 +2538,7 @@ export namespace dto {
     }
 
     export interface GetAppointmentRequest {
+        "organization_id": string
     }
 
     export interface GetAppointmentResponse {
@@ -2399,6 +2600,11 @@ export namespace dto {
     }
 
     export interface GetAvailableTimesRequest {
+        "service_id": string
+        "staff_id": string
+        "start_date": string
+        "end_date": string
+        timezone: string
     }
 
     export interface GetAvailableTimesResponse {
@@ -2444,6 +2650,8 @@ export namespace dto {
     }
 
     export interface GetBusyTimesRequest {
+        "start_date": string
+        "end_date": string
     }
 
     export interface GetBusyTimesResponse {
@@ -2810,7 +3018,7 @@ export namespace dto {
     export interface GetWaitlistEntriesResponse {
         code: number
         message: string
-        "waitlist_entries": entities.Waitlist[]
+        "waitlist_entries": entities.WaitlistEntry[]
     }
 
     export interface GetWaitlistRequest {
@@ -2910,24 +3118,6 @@ export namespace dto {
         "created_at": string
     }
 
-    export interface RecurringPattern {
-        /**
-         * "daily", "weekly", "monthly", "yearly"
-         */
-        frequency: string
-
-        interval: number
-        "days_of_week": number[]
-        "day_of_month": number
-        /**
-         * "date", "count", "never"
-         */
-        "end_type": string
-
-        "end_date": string
-        "occurrence_count": number
-    }
-
     export interface RefreshTokenRequest {
         "refresh_token": string
     }
@@ -2938,6 +3128,15 @@ export namespace dto {
         "access_token": string
         "refresh_token": string
         "expires_at": number
+    }
+
+    export interface RefundPaymentRequest {
+        "payment_id": string
+    }
+
+    export interface RefundPaymentResponse {
+        code: number
+        message: string
     }
 
     export interface RefundRequest {
@@ -3050,6 +3249,8 @@ export namespace dto {
     }
 
     export interface SubmitMeetingPollVoteRequest {
+        "option_id": string
+        "participant_email": string
     }
 
     export interface SubmitMeetingPollVoteResponse {
@@ -3074,6 +3275,14 @@ export namespace dto {
         message: string
     }
 
+    export interface UpdateAgentKnowledgeBaseRequest {
+    }
+
+    export interface UpdateAgentKnowledgeBaseResponse {
+        code: number
+        message: string
+    }
+
     export interface UpdateAgentRequest {
     }
 
@@ -3083,22 +3292,29 @@ export namespace dto {
     }
 
     export interface UpdateAppointmentRequest {
-        "customer_id": string
-        "staff_id": string
         "service_id": string
+        "staff_id": string
+        "customer_id": string
+        "location_id": string
         "resource_id": string
-        "booking_page_id": string
         title: string
         description: string
+        status: string
+        type: string
         "start_time": string
         "end_time": string
-        timezone: string
-        location: string
-        "location_type": string
+        "duration_minutes": number
+        "buffer_before": number
+        "buffer_after": number
+        price: number
+        currency: string
         notes: string
         "internal_notes": string
-        "custom_fields": JSONValue
-        metadata: JSONValue
+        metadata: string
+        "meeting_link": string
+        "meeting_provider": string
+        timezone: string
+        "cancellation_reason": string
     }
 
     export interface UpdateAppointmentResponse {
@@ -3107,6 +3323,11 @@ export namespace dto {
     }
 
     export interface UpdateAvailabilityExceptionRequest {
+        date: string
+        "is_available": boolean
+        "start_time": string
+        "end_time": string
+        reason: string
     }
 
     export interface UpdateAvailabilityExceptionResponse {
@@ -3117,6 +3338,8 @@ export namespace dto {
     export interface UpdateAvailabilityRequest {
         "start_time": string
         "end_time": string
+        "is_available": boolean
+        "day_of_week": number
     }
 
     export interface UpdateAvailabilityResponse {
@@ -3125,6 +3348,13 @@ export namespace dto {
     }
 
     export interface UpdateBookingPageRequest {
+        name: string
+        slug: string
+        description: string
+        "is_active": boolean
+        timezone: string
+        logo: string
+        "custom_css": string
     }
 
     export interface UpdateBookingPageResponse {
@@ -3133,6 +3363,12 @@ export namespace dto {
     }
 
     export interface UpdateBusinessRuleRequest {
+        name: string
+        type: string
+        conditions: string
+        actions: string
+        "is_active": boolean
+        priority: number
     }
 
     export interface UpdateBusinessRuleResponse {
@@ -3141,6 +3377,12 @@ export namespace dto {
     }
 
     export interface UpdateCustomerRequest {
+        name: string
+        email: string
+        phone: string
+        notes: string
+        tags: string[]
+        "custom_fields": JSONValue
     }
 
     export interface UpdateCustomerResponse {
@@ -3149,6 +3391,10 @@ export namespace dto {
     }
 
     export interface UpdateFormRequest {
+        name: string
+        description: string
+        fields: string
+        "is_active": boolean
     }
 
     export interface UpdateFormResponse {
@@ -3173,6 +3419,8 @@ export namespace dto {
     }
 
     export interface UpdateMeetingPollOptionRequest {
+        "start_time": string
+        "end_time": string
     }
 
     export interface UpdateMeetingPollOptionResponse {
@@ -3181,6 +3429,12 @@ export namespace dto {
     }
 
     export interface UpdateMeetingPollRequest {
+        title: string
+        description: string
+        deadline: string
+        "duration_minutes": number
+        location: string
+        "meeting_link": string
     }
 
     export interface UpdateMeetingPollResponse {
@@ -3216,6 +3470,16 @@ export namespace dto {
     }
 
     export interface UpdatePromoCodeRequest {
+        code: string
+        type: string
+        value: number
+        currency: string
+        "max_uses": number
+        "min_booking_value": number
+        "applicable_services": string
+        "is_active": boolean
+        "starts_at": string
+        "expires_at": string
     }
 
     export interface UpdatePromoCodeResponse {
@@ -3224,6 +3488,13 @@ export namespace dto {
     }
 
     export interface UpdateRecurringPatternRequest {
+        frequency: string
+        interval: number
+        "days_of_week": string
+        "day_of_month": number
+        "month_of_year": number
+        "end_date": string
+        "max_occurrences": number
     }
 
     export interface UpdateRecurringPatternResponse {
@@ -3249,29 +3520,22 @@ export namespace dto {
 
     export interface UpdateServiceRequest {
         name: string
-        slug: string
         description: string
-        duration: number
+        category: string
+        "duration_minutes": number
         "buffer_before": number
         "buffer_after": number
         price: number
         currency: string
-        "deposit_amount": number
-        "deposit_type": string
-        color: string
-        image: string
-        category: string
+        "max_capacity": number
         "is_active": boolean
-        "is_public": boolean
-        "requires_confirmation": boolean
-        "max_advance_booking_days": number
-        "min_booking_notice_hours": number
-        "max_bookings_per_day": number
-        "max_attendees": number
-        "location_type": string
-        "location_details": string
-        "staff_pool_id": string
-        metadata: JSONValue
+        "requires_approval": boolean
+        color: string
+        metadata: string
+        "image_url": string
+        visibility: string
+        "booking_notice": number
+        "cancellation_policy": string
     }
 
     export interface UpdateServiceResponse {
@@ -3280,6 +3544,10 @@ export namespace dto {
     }
 
     export interface UpdateStaffPoolRequest {
+        name: string
+        description: string
+        algorithm: string
+        "is_active": boolean
     }
 
     export interface UpdateStaffPoolResponse {
@@ -3288,6 +3556,14 @@ export namespace dto {
     }
 
     export interface UpdateStaffRequest {
+        name: string
+        email: string
+        phone: string
+        bio: string
+        title: string
+        role: string
+        "is_active": boolean
+        timezone: string
     }
 
     export interface UpdateStaffResponse {
@@ -3306,6 +3582,12 @@ export namespace dto {
     }
 
     export interface UpdateWaitlistRequest {
+        name: string
+        description: string
+        "max_size": number
+        "is_active": boolean
+        "auto_promote": boolean
+        "notify_on_availability": boolean
     }
 
     export interface UpdateWaitlistResponse {
@@ -3314,6 +3596,10 @@ export namespace dto {
     }
 
     export interface UpdateWebhookRequest {
+        url: string
+        events: string
+        secret: string
+        "is_active": boolean
     }
 
     export interface UpdateWebhookResponse {
@@ -3365,43 +3651,45 @@ export namespace entities {
     export interface Appointment {
         id: string
         "organization_id": string
-        "customer_id": string
-        "staff_id": string
         "service_id": string
+        "staff_id": string
+        "customer_id": string
+        "location_id": string
         "resource_id": string
-        "booking_page_id": string
         title: string
         description: string
+        status: string
+        type: string
         "start_time": string
         "end_time": string
-        timezone: string
-        location: string
-        "location_type": string
-        status: AppointmentStatus
-        "cancellation_reason": string
-        "cancelled_by": string
-        "cancelled_at": string
-        "confirmed_at": string
-        "checked_in_at": string
-        "completed_at": string
-        "meeting_url": string
-        "calendar_event_id": string
+        "duration_minutes": number
+        "buffer_before": number
+        "buffer_after": number
+        price: number
+        currency: string
+        "promo_code_id": string
+        "discount_amount": number
         notes: string
         "internal_notes": string
-        "custom_fields": JSONValue
-        metadata: JSONValue
+        metadata: string
+        "recurring_pattern_id": string
+        "meeting_link": string
+        "meeting_provider": string
+        "cancelled_at": string
+        "cancellation_reason": string
+        "no_show_at": string
+        "rescheduled_from": string
+        timezone: string
         "created_at": string
         "updated_at": string
-        "deleted_at": string
     }
 
     export interface AppointmentAttendee {
         id: string
         "appointment_id": string
         "customer_id": string
-        status: AppointmentStatus
-        "checked_in": boolean
-        "checked_in_at": string
+        status: string
+        notes: string
         "created_at": string
         "updated_at": string
     }
@@ -3409,86 +3697,90 @@ export namespace entities {
     export interface AppointmentHistory {
         id: string
         "appointment_id": string
-        action: AppointmentStatus
-        "performed_by": string
-        "previous_start_time": string
-        "previous_end_time": string
-        "previous_staff_id": string
+        action: string
         reason: string
-        metadata: JSONValue
+        "changed_by": string
+        "change_type": string
+        "old_values": string
+        "new_values": string
         "created_at": string
     }
 
-    export type AppointmentStatus = string
-
     export interface Availability {
         id: string
+        "organization_id": string
         "staff_id": string
-        /**
-         * 0 = Sunday, 6 = Saturday
-         */
         "day_of_week": number
-
         "start_time": string
         "end_time": string
         "is_available": boolean
+        "deleted_at": string
         "created_at": string
         "updated_at": string
     }
 
     export interface AvailabilityException {
         id: string
+        "organization_id": string
         "staff_id": string
         date: string
+        "is_available": boolean
         "start_time": string
         "end_time": string
-        "is_available": boolean
         reason: string
         "created_at": string
         "updated_at": string
     }
 
     export interface AvailableTime {
-        id: string
-        start: string
-        end: string
-        "meeting_id": string
+        "start_time": string
+        "end_time": string
     }
 
     export interface BookingPage {
         id: string
         "organization_id": string
-        "staff_id": string
-        "staff_pool_id": string
         name: string
         slug: string
         description: string
-        "welcome_message": string
-        "thank_you_message": string
         "is_active": boolean
-        "is_public": boolean
-        "requires_login": boolean
-        "custom_branding": JSONValue
-        "seo_settings": JSONValue
-        "redirect_url": string
+        timezone: string
+        logo: string
+        "custom_css": string
+        metadata: string
+        "deleted_at": string
         "created_at": string
         "updated_at": string
     }
 
     export interface BusinessRule {
         id: string
+        "organization_id": string
         name: string
-        description: string
+        type: string
+        /**
+         * JSON rule conditions
+         */
+        conditions: string
+
+        /**
+         * JSON rule actions
+         */
+        actions: string
+
+        "is_active": boolean
+        priority: number
+        "deleted_at": string
         "created_at": string
         "updated_at": string
     }
 
     export interface BusyTime {
-        id: string
-        start: string
-        end: string
-        "created_at": string
-        "updated_at": string
+        "appointment_id": string
+        "start_time": string
+        "end_time": string
+        title: string
+        status: string
     }
 
     export interface Conversation {
@@ -3516,25 +3808,26 @@ export namespace entities {
     }
 
     export interface Customer {
-        Id: string
-        OrganizationId: string
-        UserId: string
-        Name: string
-        Email: string
-        Phone: string
-        Avatar: string
-        Notes: string
-        Tags: string[]
-        CustomFields: JSONValue
-        StripeCustomerId: string
-        TotalBookings: number
-        TotalNoShows: number
-        TotalCancellations: number
-        TotalSpent: number
-        LastBookingAt: string
-        Metadata: JSONValue
-        CreatedAt: string
-        UpdatedAt: string
+        id: string
+        "organization_id": string
+        "user_id": string
+        name: string
+        email: string
+        phone: string
+        avatar: string
+        notes: string
+        tags: string
+        "custom_fields": string
+        "stripe_customer_id": string
+        "total_bookings": number
+        "total_no_shows": number
+        "total_cancellations": number
+        "total_spent": number
+        "last_booking_at": string
+        metadata: string
+        "deleted_at": string
+        "created_at": string
+        "updated_at": string
     }
 
     export interface Form {
@@ -3542,8 +3835,13 @@ export namespace entities {
         "organization_id": string
         name: string
         description: string
-        fields: JSONValue
+        /**
+         * JSON array of field definitions
+         */
+        fields: string
+
         "is_active": boolean
+        "deleted_at": string
         "created_at": string
         "updated_at": string
     }
@@ -3553,9 +3851,13 @@ export namespace entities {
         "form_id": string
         "appointment_id": string
         "customer_id": string
-        responses: JSONValue
+        /**
+         * JSON key-value map
+         */
+        responses: string
+
         "submitted_at": string
-        "updated_at": string
+        "created_at": string
     }
 
     export interface Integration {
@@ -3600,12 +3902,20 @@ export namespace entities {
 
     export interface Location {
         id: string
+        "organization_id": string
         name: string
         address: string
         city: string
         state: string
-        "zip_code": string
         country: string
+        "postal_code": string
+        timezone: string
+        phone: string
+        email: string
+        instructions: string
+        metadata: string
+        "is_active": boolean
+        "deleted_at": string
         "created_at": string
         "updated_at": string
     }
@@ -3613,21 +3923,21 @@ export namespace entities {
     export interface MeetingPoll {
         id: string
         "organization_id": string
-        "created_by": string
         title: string
         description: string
-        "service_id": string
-        duration: number
-        "location_type": string
-        deadline: string
         /**
-         * active, finalized, cancelled, expired
+         * open | finalized
          */
         status: string
 
-        "created_appointment_id": string
-        "finalized_at": string
+        "created_by": string
+        deadline: string
+        "duration_minutes": number
+        location: string
+        "meeting_link": string
         "finalized_option_id": string
+        metadata: string
+        "deleted_at": string
         "created_at": string
         "updated_at": string
     }
@@ -3637,6 +3947,7 @@ export namespace entities {
         "poll_id": string
         "start_time": string
         "end_time": string
+        "votes_count": number
         "created_at": string
         "updated_at": string
     }
@@ -3644,13 +3955,9 @@ export namespace entities {
     export interface MeetingPollParticipant {
         id: string
         "poll_id": string
-        email: string
         name: string
-        "is_required": boolean
-        "invited_at": string
-        "reminder_sent_at": string
+        email: string
         "created_at": string
-        "updated_at": string
     }
 
     export interface Member {
@@ -3760,43 +4067,49 @@ export namespace entities {
     export interface PollVote {
         id: string
         "poll_id": string
-        "user_id": string
-        vote: string
+        "option_id": string
+        "participant_email": string
         "created_at": string
-        "updated_at": string
     }
 
     export interface PromoCode {
         id: string
         "organization_id": string
         code: string
-        /**
-         * percentage, fixed, free
-         */
-        "discount_type": string
-
-        "discount_value": number
+        type: string
+        value: number
+        currency: string
         "max_uses": number
-        "used_count": number
-        "valid_from": string
-        "valid_until": string
-        "min_purchase_amount": number
-        "applicable_services": string[]
+        "uses_count": number
+        "min_booking_value": number
+        "applicable_services": string
         "is_active": boolean
-        "is_public": boolean
-        description: string
+        "starts_at": string
+        "expires_at": string
+        "deleted_at": string
         "created_at": string
         "updated_at": string
     }
 
     export interface PromoCodeUsage {
-        id: string
         "promo_code_id": string
+        code: string
+        "uses_count": number
+        "max_uses": number
+        "total_discount_given": number
+        "total_appointments": number
+    }
+
+    export interface RecurringPattern {
+        id: string
         "appointment_id": string
-        "customer_id": string
-        "original_amount": number
-        "discount_amount": number
-        "final_amount": number
+        frequency: string
+        interval: number
+        "days_of_week": string
+        "day_of_month": number
+        "month_of_year": number
+        "end_date": string
+        "max_occurrences": number
         "created_at": string
         "updated_at": string
     }
@@ -3805,16 +4118,14 @@ export namespace entities {
         id: string
         "organization_id": string
         name: string
-        /**
-         * room, equipment, vehicle, other
-         */
-        type: string
-
         description: string
-        capacity: number
-        location: string
+        type: string
+        quantity: number
         "is_active": boolean
-        metadata: JSONValue
+        metadata: string
+        color: string
+        "image_url": string
+        "deleted_at": string
         "created_at": string
         "updated_at": string
     }
@@ -3842,41 +4153,23 @@ export namespace entities {
         id: string
         "organization_id": string
         name: string
-        slug: string
         description: string
-        /**
-         * minutes
-         */
-        duration: number
-
+        category: string
+        "duration_minutes": number
         "buffer_before": number
         "buffer_after": number
         price: number
         currency: string
-        "deposit_amount": number
-        /**
-         * fixed, percentage
-         */
-        "deposit_type": string
-
-        color: string
-        image: string
-        category: string
+        "max_capacity": number
         "is_active": boolean
-        "is_public": boolean
-        "requires_confirmation": boolean
-        "max_advance_booking_days": number
-        "min_booking_notice_hours": number
-        "max_bookings_per_day": number
-        "max_attendees": number
-        /**
-         * physical, phone, video, custom
-         */
-        "location_type": string
-
-        "location_details": string
-        "staff_pool_id": string
-        metadata: JSONValue
+        "requires_approval": boolean
+        color: string
+        metadata: string
+        "image_url": string
+        visibility: string
+        "booking_notice": number
+        "cancellation_policy": string
+        "deleted_at": string
         "created_at": string
         "updated_at": string
     }
@@ -3905,17 +4198,19 @@ export namespace entities {
         id: string
         "organization_id": string
         "user_id": string
-        "display_name": string
-        title: string
-        bio: string
-        avatar: string
+        name: string
         email: string
         phone: string
-        color: string
+        avatar: string
+        bio: string
+        title: string
+        role: string
         "is_active": boolean
-        "accepts_bookings": boolean
-        "booking_priority": number
-        metadata: JSONValue
+        timezone: string
+        "working_hours": string
+        services: string
+        metadata: string
+        "deleted_at": string
         "created_at": string
         "updated_at": string
     }
@@ -3924,12 +4219,14 @@ export namespace entities {
         id: string
         "organization_id": string
         name: string
+        description: string
         /**
-         * round_robin, least_busy, priority, random, skill_based
+         * round_robin | least_busy | random
          */
-        "assignment_strategy": string
+        algorithm: string
 
-        "max_bookings_per_staff": number
+        "is_active": boolean
+        "deleted_at": string
         "created_at": string
         "updated_at": string
     }
@@ -3958,23 +4255,47 @@ export namespace entities {
     export interface Waitlist {
         id: string
         "organization_id": string
-        "customer_id": string
         "service_id": string
-        "preferred_date": string
-        "preferred_time_start": string
-        "preferred_time_end": string
-        "preferred_staff_id": string
-        notified: boolean
-        "notified_at": string
-        "appointment_created_id": string
-        "expires_at": string
-        priority: number
+        name: string
+        description: string
+        "max_size": number
+        "is_active": boolean
+        "auto_promote": boolean
+        "notify_on_availability": boolean
+        "deleted_at": string
+        "created_at": string
+        "updated_at": string
+    }
+
+    export interface WaitlistEntry {
+        id: string
+        "waitlist_id": string
+        "customer_id": string
+        position: number
+        status: string
         notes: string
+        "notified_at": string
+        "expires_at": string
         "created_at": string
         "updated_at": string
     }
 
     export interface Webhook {
+        id: string
+        "organization_id": string
+        url: string
+        /**
+         * JSON array of event names
+         */
+        events: string
+
+        secret: string
+        "is_active": boolean
+        "last_triggered_at": string
+        "failure_count": number
+        "deleted_at": string
+        "created_at": string
+        "updated_at": string
     }
 }
 
