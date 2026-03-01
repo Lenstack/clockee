@@ -306,8 +306,8 @@ func DeleteAvailability(ctx context.Context, availabilityId string, req *dto.Del
 	return nil, nil
 }
 
-// encore:api auth method=GET path=/availabilities/available-times
-func GetAvailableTimes(ctx context.Context, req *dto.GetAvailableTimesRequest) (*dto.GetAvailableTimesResponse, error) {
+// encore:api auth method=GET path=/availabilities/:availabilityId/available-times
+func GetAvailableTimes(ctx context.Context, availabilityId string, req *dto.GetAvailableTimesRequest) (*dto.GetAvailableTimesResponse, error) {
 	return nil, nil
 }
 
@@ -572,7 +572,7 @@ func GetWebhooks(ctx context.Context, req *dto.GetWebhooksRequest) (*dto.GetWebh
 }
 
 // encore:api auth method=GET path=/webhooks/:webhookId
-func GetWebhook(ctx context.Context, id string, req *dto.GetWebhookRequest) (*dto.GetWebhookResponse, error) {
+func GetWebhook(ctx context.Context, webhookId string, req *dto.GetWebhookRequest) (*dto.GetWebhookResponse, error) {
 	return nil, nil
 }
 
