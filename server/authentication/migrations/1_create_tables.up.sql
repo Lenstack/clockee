@@ -2988,9 +2988,6 @@ CREATE TABLE notification_log (
     PRIMARY KEY (id, sent_at)
 ) PARTITION BY RANGE (sent_at);
 
-CREATE TABLE notification_log_2025 PARTITION OF notification_log FOR VALUES FROM ('2025-01-01') TO ('2026-01-01');
-CREATE TABLE notification_log_2026 PARTITION OF notification_log FOR VALUES FROM ('2026-01-01') TO ('2027-01-01');
-CREATE TABLE notification_log_2027 PARTITION OF notification_log FOR VALUES FROM ('2027-01-01') TO ('2028-01-01');
 CREATE INDEX idx_notif_log_org  ON notification_log(organization_id, sent_at);
 CREATE INDEX idx_notif_log_appt ON notification_log(appointment_id) WHERE appointment_id IS NOT NULL;
 
@@ -3073,9 +3070,6 @@ CREATE TABLE webhook_deliveries (
     PRIMARY KEY (id, created_at)
 ) PARTITION BY RANGE (created_at);
 
-CREATE TABLE webhook_deliveries_2025 PARTITION OF webhook_deliveries FOR VALUES FROM ('2025-01-01') TO ('2026-01-01');
-CREATE TABLE webhook_deliveries_2026 PARTITION OF webhook_deliveries FOR VALUES FROM ('2026-01-01') TO ('2027-01-01');
-CREATE TABLE webhook_deliveries_2027 PARTITION OF webhook_deliveries FOR VALUES FROM ('2027-01-01') TO ('2028-01-01');
 CREATE INDEX idx_wh_del_webhook  ON webhook_deliveries(webhook_id, created_at);
 CREATE INDEX idx_wh_del_status   ON webhook_deliveries(status, next_retry_at);
 CREATE INDEX idx_wh_del_created  ON webhook_deliveries(created_at DESC);
