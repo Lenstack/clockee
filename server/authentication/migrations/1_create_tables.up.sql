@@ -1,5 +1,5 @@
 -- ============================================================================
---  CLOCKEE v4.0 — AI-POWERED BOOKING PLATFORM
+--  CLOCKEE v1.0 — AI-POWERED BOOKING PLATFORM
 --  Production-Grade PostgreSQL Schema
 --  PostgreSQL 14+ | Multi-tenant | Enterprise-Ready
 -- ============================================================================
@@ -4269,14 +4269,14 @@ ANALYZE;
 DO $$
 BEGIN
     RAISE NOTICE '╔══════════════════════════════════════════════════════════════════╗';
-    RAISE NOTICE '║              CLOCKEE v4.0 — Schema installed successfully        ║';
+    RAISE NOTICE '║            CLOCKEE v1.0 — Schema installed successfully          ║';
     RAISE NOTICE '╠══════════════════════════════════════════════════════════════════╣';
-    RAISE NOTICE '║  Tables:     ~130  │  Indexes: 320+  │  Views:      16          ║';
-    RAISE NOTICE '║  Functions:  45+   │  Triggers: 95+  │  ENUMs:      42          ║';
+    RAISE NOTICE '║  Tables:     ~130  │  Indexes: 320+  │  Views:      16           ║';
+    RAISE NOTICE '║  Functions:  45+   │  Triggers: 95+  │  ENUMs:      42           ║';
     RAISE NOTICE '║  RLS:        85+ tables  │  Partitions: 4 tables (yearly+monthly)║';
     RAISE NOTICE '╠══════════════════════════════════════════════════════════════════╣';
-    RAISE NOTICE '║  FULL MERGER — v1.0 + v3.0 — zero omissions:                    ║';
-    RAISE NOTICE '║  ✓ OAuth 2.1 auth (sessions, token rotation, PKCE)              ║';
+    RAISE NOTICE '║  FULL — v1.0                                                     ║';
+    RAISE NOTICE '║  ✓ OAuth 2.1 auth (sessions, token rotation, PKCE)               ║';
     RAISE NOTICE '║  ✓ Security audit trail (risk scoring, device trust)             ║';
     RAISE NOTICE '║  ✓ Multi-tenant organizations (franchise, white-label)           ║';
     RAISE NOTICE '║  ✓ AI Agents (booking, support, upsell, follow-up)               ║';
@@ -4284,9 +4284,9 @@ BEGIN
     RAISE NOTICE '║  ✓ AI booking sessions state machine                             ║';
     RAISE NOTICE '║  ✓ AI tool calls audit log                                       ║';
     RAISE NOTICE '║  ✓ WhatsApp Business API templates (Meta-compliant)              ║';
-    RAISE NOTICE '║  ✓ GDPR/LGPD/TCPA opt-out management                            ║';
+    RAISE NOTICE '║  ✓ GDPR/LGPD/TCPA opt-out management                             ║';
     RAISE NOTICE '║  ✓ Calendly features: polls, round-robin, collective, recurring  ║';
-    RAISE NOTICE '║  ✓ Square features: POS orders, products, tips, terminals         ║';
+    RAISE NOTICE '║  ✓ Square features: POS orders, products, tips, terminals        ║';
     RAISE NOTICE '║  ✓ Packages (session bundles) + Memberships (recurring)          ║';
     RAISE NOTICE '║  ✓ Payments (Stripe + Square), refunds, invoices, gift cards     ║';
     RAISE NOTICE '║  ✓ Loyalty program (points ledger)                               ║';
@@ -4303,8 +4303,8 @@ BEGIN
     RAISE NOTICE '║  ✓ Audit logs + Analytics events (partitioned by month)          ║';
     RAISE NOTICE '╠══════════════════════════════════════════════════════════════════╣';
     RAISE NOTICE '║  NEXT STEPS:                                                     ║';
-    RAISE NOTICE '║  1. SET app.encryption_key = ''your-256-bit-key''               ║';
-    RAISE NOTICE '║  2. SET app.current_user_id in connection middleware              ║';
+    RAISE NOTICE '║  1. SET app.encryption_key = ''your-256-bit-key''                ║';
+    RAISE NOTICE '║  2. SET app.current_user_id in connection middleware             ║';
     RAISE NOTICE '║  3. Run: SELECT create_monthly_partitions();                     ║';
     RAISE NOTICE '║  4. Configure pg_cron for cleanup jobs                           ║';
     RAISE NOTICE '║  5. Run: SELECT health_check();                                  ║';
