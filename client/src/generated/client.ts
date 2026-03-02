@@ -737,17 +737,17 @@ export namespace scheduling {
             this.AddMeetingPollParticipant = this.AddMeetingPollParticipant.bind(this)
             this.AddStaffPoolMember = this.AddStaffPoolMember.bind(this)
             this.AppointmentStream = this.AppointmentStream.bind(this)
-            this.AssignForm = this.AssignForm.bind(this)
             this.AssignServiceRule = this.AssignServiceRule.bind(this)
             this.AssignServiceStaff = this.AssignServiceStaff.bind(this)
             this.CreateAppointment = this.CreateAppointment.bind(this)
-            this.CreateAvailability = this.CreateAvailability.bind(this)
+            this.CreateAppointmentSubmission = this.CreateAppointmentSubmission.bind(this)
             this.CreateAvailabilityException = this.CreateAvailabilityException.bind(this)
             this.CreateBookingPage = this.CreateBookingPage.bind(this)
             this.CreateBusinessRule = this.CreateBusinessRule.bind(this)
             this.CreateCustomer = this.CreateCustomer.bind(this)
             this.CreateForm = this.CreateForm.bind(this)
-            this.CreateFormSubmission = this.CreateFormSubmission.bind(this)
+            this.CreateFormAssignment = this.CreateFormAssignment.bind(this)
+            this.CreateGroupAppointment = this.CreateGroupAppointment.bind(this)
             this.CreateLocation = this.CreateLocation.bind(this)
             this.CreateMeetingPoll = this.CreateMeetingPoll.bind(this)
             this.CreateMeetingPollOption = this.CreateMeetingPollOption.bind(this)
@@ -756,19 +756,19 @@ export namespace scheduling {
             this.CreateResource = this.CreateResource.bind(this)
             this.CreateService = this.CreateService.bind(this)
             this.CreateStaff = this.CreateStaff.bind(this)
+            this.CreateStaffAvailability = this.CreateStaffAvailability.bind(this)
             this.CreateStaffPool = this.CreateStaffPool.bind(this)
-            this.CreateWaitlist = this.CreateWaitlist.bind(this)
             this.CreateWaitlistEntry = this.CreateWaitlistEntry.bind(this)
             this.CreateWebhook = this.CreateWebhook.bind(this)
             this.DeleteAppointment = this.DeleteAppointment.bind(this)
             this.DeleteAppointmentAttendee = this.DeleteAppointmentAttendee.bind(this)
-            this.DeleteAvailability = this.DeleteAvailability.bind(this)
             this.DeleteAvailabilityException = this.DeleteAvailabilityException.bind(this)
             this.DeleteBookingPage = this.DeleteBookingPage.bind(this)
             this.DeleteBookingPageService = this.DeleteBookingPageService.bind(this)
             this.DeleteBusinessRule = this.DeleteBusinessRule.bind(this)
             this.DeleteCustomer = this.DeleteCustomer.bind(this)
             this.DeleteForm = this.DeleteForm.bind(this)
+            this.DeleteFormAssignment = this.DeleteFormAssignment.bind(this)
             this.DeleteLocation = this.DeleteLocation.bind(this)
             this.DeleteMeetingPoll = this.DeleteMeetingPoll.bind(this)
             this.DeleteMeetingPollOption = this.DeleteMeetingPollOption.bind(this)
@@ -780,31 +780,30 @@ export namespace scheduling {
             this.DeleteServiceRule = this.DeleteServiceRule.bind(this)
             this.DeleteServiceStaff = this.DeleteServiceStaff.bind(this)
             this.DeleteStaff = this.DeleteStaff.bind(this)
+            this.DeleteStaffAvailability = this.DeleteStaffAvailability.bind(this)
             this.DeleteStaffPool = this.DeleteStaffPool.bind(this)
             this.DeleteStaffPoolMember = this.DeleteStaffPoolMember.bind(this)
-            this.DeleteWaitlist = this.DeleteWaitlist.bind(this)
             this.DeleteWaitlistEntry = this.DeleteWaitlistEntry.bind(this)
             this.DeleteWebhook = this.DeleteWebhook.bind(this)
             this.FinalizeMeetingPoll = this.FinalizeMeetingPoll.bind(this)
             this.GetAppointment = this.GetAppointment.bind(this)
             this.GetAppointmentAttendees = this.GetAppointmentAttendees.bind(this)
             this.GetAppointmentHistory = this.GetAppointmentHistory.bind(this)
+            this.GetAppointmentSubmissions = this.GetAppointmentSubmissions.bind(this)
             this.GetAppointments = this.GetAppointments.bind(this)
-            this.GetAvailabilities = this.GetAvailabilities.bind(this)
-            this.GetAvailability = this.GetAvailability.bind(this)
             this.GetAvailabilityException = this.GetAvailabilityException.bind(this)
             this.GetAvailabilityExceptions = this.GetAvailabilityExceptions.bind(this)
-            this.GetAvailableTimes = this.GetAvailableTimes.bind(this)
             this.GetBookingPage = this.GetBookingPage.bind(this)
+            this.GetBookingPageServices = this.GetBookingPageServices.bind(this)
             this.GetBookingPages = this.GetBookingPages.bind(this)
             this.GetBusinessRule = this.GetBusinessRule.bind(this)
             this.GetBusinessRules = this.GetBusinessRules.bind(this)
-            this.GetBusyTimes = this.GetBusyTimes.bind(this)
             this.GetCustomer = this.GetCustomer.bind(this)
             this.GetCustomers = this.GetCustomers.bind(this)
             this.GetForm = this.GetForm.bind(this)
-            this.GetFormSubmissions = this.GetFormSubmissions.bind(this)
+            this.GetFormAssignments = this.GetFormAssignments.bind(this)
             this.GetForms = this.GetForms.bind(this)
+            this.GetGroupAppointment = this.GetGroupAppointment.bind(this)
             this.GetLocation = this.GetLocation.bind(this)
             this.GetLocations = this.GetLocations.bind(this)
             this.GetMeetingPoll = this.GetMeetingPoll.bind(this)
@@ -815,26 +814,34 @@ export namespace scheduling {
             this.GetPromoCode = this.GetPromoCode.bind(this)
             this.GetPromoCodeUsage = this.GetPromoCodeUsage.bind(this)
             this.GetPromoCodes = this.GetPromoCodes.bind(this)
+            this.GetRecurringPattern = this.GetRecurringPattern.bind(this)
             this.GetResource = this.GetResource.bind(this)
             this.GetResources = this.GetResources.bind(this)
             this.GetService = this.GetService.bind(this)
+            this.GetServiceRules = this.GetServiceRules.bind(this)
+            this.GetServiceStaff = this.GetServiceStaff.bind(this)
             this.GetServices = this.GetServices.bind(this)
             this.GetStaff = this.GetStaff.bind(this)
+            this.GetStaffAvailabilities = this.GetStaffAvailabilities.bind(this)
+            this.GetStaffAvailability = this.GetStaffAvailability.bind(this)
+            this.GetStaffAvailableTimes = this.GetStaffAvailableTimes.bind(this)
+            this.GetStaffBusyTimes = this.GetStaffBusyTimes.bind(this)
+            this.GetStaffList = this.GetStaffList.bind(this)
             this.GetStaffPool = this.GetStaffPool.bind(this)
+            this.GetStaffPoolMembers = this.GetStaffPoolMembers.bind(this)
             this.GetStaffPools = this.GetStaffPools.bind(this)
-            this.GetStaffs = this.GetStaffs.bind(this)
-            this.GetWaitlist = this.GetWaitlist.bind(this)
             this.GetWaitlistEntries = this.GetWaitlistEntries.bind(this)
+            this.GetWaitlistEntry = this.GetWaitlistEntry.bind(this)
             this.GetWebhook = this.GetWebhook.bind(this)
             this.GetWebhooks = this.GetWebhooks.bind(this)
             this.SubmitMeetingPollVote = this.SubmitMeetingPollVote.bind(this)
             this.UpdateAppointment = this.UpdateAppointment.bind(this)
-            this.UpdateAvailability = this.UpdateAvailability.bind(this)
             this.UpdateAvailabilityException = this.UpdateAvailabilityException.bind(this)
             this.UpdateBookingPage = this.UpdateBookingPage.bind(this)
             this.UpdateBusinessRule = this.UpdateBusinessRule.bind(this)
             this.UpdateCustomer = this.UpdateCustomer.bind(this)
             this.UpdateForm = this.UpdateForm.bind(this)
+            this.UpdateGroupAppointment = this.UpdateGroupAppointment.bind(this)
             this.UpdateLocation = this.UpdateLocation.bind(this)
             this.UpdateMeetingPoll = this.UpdateMeetingPoll.bind(this)
             this.UpdateMeetingPollOption = this.UpdateMeetingPollOption.bind(this)
@@ -843,76 +850,68 @@ export namespace scheduling {
             this.UpdateResource = this.UpdateResource.bind(this)
             this.UpdateService = this.UpdateService.bind(this)
             this.UpdateStaff = this.UpdateStaff.bind(this)
+            this.UpdateStaffAvailability = this.UpdateStaffAvailability.bind(this)
             this.UpdateStaffPool = this.UpdateStaffPool.bind(this)
-            this.UpdateWaitlist = this.UpdateWaitlist.bind(this)
+            this.UpdateWaitlistEntry = this.UpdateWaitlistEntry.bind(this)
             this.UpdateWebhook = this.UpdateWebhook.bind(this)
+            this.ValidatePromoCode = this.ValidatePromoCode.bind(this)
         }
 
-        public async AddAppointmentAttendee(id: string, params: dto.AddAppointmentAttendeeRequest): Promise<dto.AddAppointmentAttendeeResponse> {
+        public async AddAppointmentAttendee(appointmentId: string, params: dto.AddAppointmentAttendeeRequest): Promise<dto.AddAppointmentAttendeeResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/appointments/${encodeURIComponent(id)}/attendees`, JSON.stringify(params))
+            const resp = await this.baseClient.callTypedAPI("POST", `/appointments/${encodeURIComponent(appointmentId)}/attendees`, JSON.stringify(params))
             return await resp.json() as dto.AddAppointmentAttendeeResponse
         }
 
-        public async AddBookingPageService(id: string, params: dto.AddBookingPageServiceRequest): Promise<dto.AddBookingPageServiceResponse> {
+        public async AddBookingPageService(bookingPageId: string, params: dto.AddBookingPageServiceRequest): Promise<dto.AddBookingPageServiceResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/booking-pages/${encodeURIComponent(id)}/services`, JSON.stringify(params))
+            const resp = await this.baseClient.callTypedAPI("POST", `/booking-pages/${encodeURIComponent(bookingPageId)}/services`, JSON.stringify(params))
             return await resp.json() as dto.AddBookingPageServiceResponse
         }
 
-        public async AddMeetingPollParticipant(id: string, params: dto.AddMeetingPollParticipantRequest): Promise<dto.AddMeetingPollParticipantResponse> {
+        public async AddMeetingPollParticipant(pollId: string, params: dto.AddMeetingPollParticipantRequest): Promise<dto.AddMeetingPollParticipantResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/meeting-polls/${encodeURIComponent(id)}/participants`, JSON.stringify(params))
+            const resp = await this.baseClient.callTypedAPI("POST", `/meeting-polls/${encodeURIComponent(pollId)}/participants`, JSON.stringify(params))
             return await resp.json() as dto.AddMeetingPollParticipantResponse
         }
 
-        public async AddStaffPoolMember(id: string, params: dto.AddStaffPoolMemberRequest): Promise<dto.AddStaffPoolMemberResponse> {
+        public async AddStaffPoolMember(staffPoolId: string, params: dto.AddStaffPoolMemberRequest): Promise<dto.AddStaffPoolMemberResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/staff-pools/${encodeURIComponent(id)}/members`, JSON.stringify(params))
+            const resp = await this.baseClient.callTypedAPI("POST", `/staff-pools/${encodeURIComponent(staffPoolId)}/members`, JSON.stringify(params))
             return await resp.json() as dto.AddStaffPoolMemberResponse
         }
 
         public async AppointmentStream(method: "GET", body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
-            return this.baseClient.callAPI(method, `/ws/appointments`, body, options)
+            return this.baseClient.callAPI(method, `/sse/appointments`, body, options)
         }
 
-        public async AssignForm(id: string, params: dto.AssignFormRequest): Promise<dto.AssignFormResponse> {
+        public async AssignServiceRule(serviceId: string, params: dto.AssignServiceRuleRequest): Promise<dto.AssignServiceRuleResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/forms/${encodeURIComponent(id)}/assignments`, JSON.stringify(params))
-            return await resp.json() as dto.AssignFormResponse
-        }
-
-        public async AssignServiceRule(id: string, params: dto.AssignServiceRuleRequest): Promise<dto.AssignServiceRuleResponse> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/services/${encodeURIComponent(id)}/rules`, JSON.stringify(params))
+            const resp = await this.baseClient.callTypedAPI("POST", `/services/${encodeURIComponent(serviceId)}/rules`, JSON.stringify(params))
             return await resp.json() as dto.AssignServiceRuleResponse
         }
 
-        public async AssignServiceStaff(id: string, params: dto.AssignServiceStaffRequest): Promise<dto.AssignServiceStaffResponse> {
+        public async AssignServiceStaff(serviceId: string, params: dto.AssignServiceStaffRequest): Promise<dto.AssignServiceStaffResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/services/${encodeURIComponent(id)}/staff`, JSON.stringify(params))
+            const resp = await this.baseClient.callTypedAPI("POST", `/services/${encodeURIComponent(serviceId)}/staff`, JSON.stringify(params))
             return await resp.json() as dto.AssignServiceStaffResponse
         }
 
-        /**
-         * CreateAppointment supports One on One, Group, Round Robin, Collective,
-         * One-off meeting, and Meeting poll appointment types.
-         */
         public async CreateAppointment(params: dto.CreateAppointmentRequest): Promise<dto.CreateAppointmentResponse> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/appointments`, JSON.stringify(params))
             return await resp.json() as dto.CreateAppointmentResponse
         }
 
-        public async CreateAvailability(params: dto.CreateAvailabilityRequest): Promise<dto.CreateAvailabilityResponse> {
+        public async CreateAppointmentSubmission(appointmentId: string, params: dto.CreateFormSubmissionRequest): Promise<dto.CreateFormSubmissionResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/availability`, JSON.stringify(params))
-            return await resp.json() as dto.CreateAvailabilityResponse
+            const resp = await this.baseClient.callTypedAPI("POST", `/appointments/${encodeURIComponent(appointmentId)}/submissions`, JSON.stringify(params))
+            return await resp.json() as dto.CreateFormSubmissionResponse
         }
 
-        public async CreateAvailabilityException(params: dto.CreateAvailabilityExceptionRequest): Promise<dto.CreateAvailabilityExceptionResponse> {
+        public async CreateAvailabilityException(staffId: string, params: dto.CreateAvailabilityExceptionRequest): Promise<dto.CreateAvailabilityExceptionResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/availability-exceptions`, JSON.stringify(params))
+            const resp = await this.baseClient.callTypedAPI("POST", `/staff/${encodeURIComponent(staffId)}/availability-exceptions`, JSON.stringify(params))
             return await resp.json() as dto.CreateAvailabilityExceptionResponse
         }
 
@@ -940,10 +939,16 @@ export namespace scheduling {
             return await resp.json() as dto.CreateFormResponse
         }
 
-        public async CreateFormSubmission(id: string, params: dto.CreateFormSubmissionRequest): Promise<dto.CreateFormSubmissionResponse> {
+        public async CreateFormAssignment(formId: string, params: dto.CreateFormAssignmentRequest): Promise<dto.CreateFormAssignmentResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/appointments/${encodeURIComponent(id)}/submissions`, JSON.stringify(params))
-            return await resp.json() as dto.CreateFormSubmissionResponse
+            const resp = await this.baseClient.callTypedAPI("POST", `/forms/${encodeURIComponent(formId)}/assignments`)
+            return await resp.json() as dto.CreateFormAssignmentResponse
+        }
+
+        public async CreateGroupAppointment(appointmentId: string, params: dto.CreateGroupAppointmentRequest): Promise<dto.CreateGroupAppointmentResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/appointments/${encodeURIComponent(appointmentId)}/group`)
+            return await resp.json() as dto.CreateGroupAppointmentResponse
         }
 
         public async CreateLocation(params: dto.CreateLocationRequest): Promise<dto.CreateLocationResponse> {
@@ -958,21 +963,21 @@ export namespace scheduling {
             return await resp.json() as dto.CreateMeetingPollResponse
         }
 
-        public async CreateMeetingPollOption(id: string, params: dto.CreateMeetingPollOptionRequest): Promise<dto.CreateMeetingPollOptionResponse> {
+        public async CreateMeetingPollOption(pollId: string, params: dto.CreateMeetingPollOptionRequest): Promise<dto.CreateMeetingPollOptionResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/meeting-polls/${encodeURIComponent(id)}/options`, JSON.stringify(params))
+            const resp = await this.baseClient.callTypedAPI("POST", `/meeting-polls/${encodeURIComponent(pollId)}/options`, JSON.stringify(params))
             return await resp.json() as dto.CreateMeetingPollOptionResponse
         }
 
         public async CreatePromoCode(params: dto.CreatePromoCodeRequest): Promise<dto.CreatePromoCodeResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/promo-code`, JSON.stringify(params))
+            const resp = await this.baseClient.callTypedAPI("POST", `/promo-codes`, JSON.stringify(params))
             return await resp.json() as dto.CreatePromoCodeResponse
         }
 
-        public async CreateRecurringPattern(id: string, params: dto.CreateRecurringPatternRequest): Promise<dto.CreateRecurringPatternResponse> {
+        public async CreateRecurringPattern(appointmentId: string, params: dto.CreateRecurringPatternRequest): Promise<dto.CreateRecurringPatternResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/appointments/${encodeURIComponent(id)}/recurring`, JSON.stringify(params))
+            const resp = await this.baseClient.callTypedAPI("POST", `/appointments/${encodeURIComponent(appointmentId)}/recurring`, JSON.stringify(params))
             return await resp.json() as dto.CreateRecurringPatternResponse
         }
 
@@ -990,8 +995,14 @@ export namespace scheduling {
 
         public async CreateStaff(params: dto.CreateStaffRequest): Promise<dto.CreateStaffResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/staffs`, JSON.stringify(params))
+            const resp = await this.baseClient.callTypedAPI("POST", `/staff`, JSON.stringify(params))
             return await resp.json() as dto.CreateStaffResponse
+        }
+
+        public async CreateStaffAvailability(staffId: string, params: dto.CreateAvailabilityRequest): Promise<dto.CreateAvailabilityResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/staff/${encodeURIComponent(staffId)}/availabilities`, JSON.stringify(params))
+            return await resp.json() as dto.CreateAvailabilityResponse
         }
 
         public async CreateStaffPool(params: dto.CreateStaffPoolRequest): Promise<dto.CreateStaffPoolResponse> {
@@ -1000,15 +1011,9 @@ export namespace scheduling {
             return await resp.json() as dto.CreateStaffPoolResponse
         }
 
-        public async CreateWaitlist(params: dto.CreateWaitlistRequest): Promise<dto.CreateWaitlistResponse> {
+        public async CreateWaitlistEntry(params: dto.CreateWaitlistEntryRequest): Promise<dto.CreateWaitlistEntryResponse> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/waitlist`, JSON.stringify(params))
-            return await resp.json() as dto.CreateWaitlistResponse
-        }
-
-        public async CreateWaitlistEntry(id: string, params: dto.CreateWaitlistEntryRequest): Promise<dto.CreateWaitlistEntryResponse> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/waitlists/${encodeURIComponent(id)}/entries`, JSON.stringify(params))
             return await resp.json() as dto.CreateWaitlistEntryResponse
         }
 
@@ -1018,183 +1023,189 @@ export namespace scheduling {
             return await resp.json() as dto.CreateWebhookResponse
         }
 
-        public async DeleteAppointment(id: string, params: dto.DeleteAppointmentRequest): Promise<dto.DeleteAppointmentResponse> {
+        public async DeleteAppointment(appointmentId: string, params: dto.DeleteAppointmentRequest): Promise<dto.DeleteAppointmentResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("DELETE", `/appointments/${encodeURIComponent(id)}`)
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/appointments/${encodeURIComponent(appointmentId)}`)
             return await resp.json() as dto.DeleteAppointmentResponse
         }
 
-        public async DeleteAppointmentAttendee(id: string, customer_id: string, params: dto.DeleteAppointmentAttendeeRequest): Promise<dto.DeleteAppointmentAttendeeResponse> {
+        public async DeleteAppointmentAttendee(appointmentId: string, customerId: string, params: dto.DeleteAppointmentAttendeeRequest): Promise<dto.DeleteAppointmentAttendeeResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("DELETE", `/appointments/${encodeURIComponent(id)}/attendees/${encodeURIComponent(customer_id)}`)
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/appointments/${encodeURIComponent(appointmentId)}/attendees/${encodeURIComponent(customerId)}`)
             return await resp.json() as dto.DeleteAppointmentAttendeeResponse
         }
 
-        public async DeleteAvailability(id: string, params: dto.DeleteAvailabilityRequest): Promise<dto.DeleteAvailabilityResponse> {
+        public async DeleteAvailabilityException(staffId: string, exceptionId: string, params: dto.DeleteAvailabilityExceptionRequest): Promise<dto.DeleteAvailabilityExceptionResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("DELETE", `/availability/${encodeURIComponent(id)}`)
-            return await resp.json() as dto.DeleteAvailabilityResponse
-        }
-
-        public async DeleteAvailabilityException(id: string, params: dto.DeleteAvailabilityExceptionRequest): Promise<dto.DeleteAvailabilityExceptionResponse> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("DELETE", `/availability-exceptions/${encodeURIComponent(id)}`)
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/staff/${encodeURIComponent(staffId)}/availability-exceptions/${encodeURIComponent(exceptionId)}`)
             return await resp.json() as dto.DeleteAvailabilityExceptionResponse
         }
 
-        public async DeleteBookingPage(id: string, params: dto.DeleteBookingPageRequest): Promise<dto.DeleteBookingPageResponse> {
+        public async DeleteBookingPage(bookingPageId: string, params: dto.DeleteBookingPageRequest): Promise<dto.DeleteBookingPageResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("DELETE", `/booking-pages/${encodeURIComponent(id)}`)
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/booking-pages/${encodeURIComponent(bookingPageId)}`)
             return await resp.json() as dto.DeleteBookingPageResponse
         }
 
-        public async DeleteBookingPageService(id: string, service_id: string, params: dto.DeleteBookingPageServiceRequest): Promise<dto.DeleteBookingPageServiceResponse> {
+        public async DeleteBookingPageService(bookingPageId: string, serviceId: string, params: dto.DeleteBookingPageServiceRequest): Promise<dto.DeleteBookingPageServiceResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("DELETE", `/booking-pages/${encodeURIComponent(id)}/services/${encodeURIComponent(service_id)}`)
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/booking-pages/${encodeURIComponent(bookingPageId)}/services/${encodeURIComponent(serviceId)}`)
             return await resp.json() as dto.DeleteBookingPageServiceResponse
         }
 
-        public async DeleteBusinessRule(id: string, params: dto.DeleteBusinessRuleRequest): Promise<dto.DeleteBusinessRuleResponse> {
+        public async DeleteBusinessRule(ruleId: string, params: dto.DeleteBusinessRuleRequest): Promise<dto.DeleteBusinessRuleResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("DELETE", `/business-rules/${encodeURIComponent(id)}`)
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/business-rules/${encodeURIComponent(ruleId)}`)
             return await resp.json() as dto.DeleteBusinessRuleResponse
         }
 
-        public async DeleteCustomer(id: string, params: dto.DeleteCustomerRequest): Promise<dto.DeleteCustomerResponse> {
+        public async DeleteCustomer(customerId: string, params: dto.DeleteCustomerRequest): Promise<dto.DeleteCustomerResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("DELETE", `/customers/${encodeURIComponent(id)}`)
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/customers/${encodeURIComponent(customerId)}`)
             return await resp.json() as dto.DeleteCustomerResponse
         }
 
-        public async DeleteForm(id: string, params: dto.DeleteFormRequest): Promise<dto.DeleteFormResponse> {
+        public async DeleteForm(formId: string, params: dto.DeleteFormRequest): Promise<dto.DeleteFormResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("DELETE", `/forms/${encodeURIComponent(id)}`)
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/forms/${encodeURIComponent(formId)}`)
             return await resp.json() as dto.DeleteFormResponse
         }
 
-        public async DeleteLocation(id: string, params: dto.DeleteLocationRequest): Promise<dto.DeleteLocationResponse> {
+        public async DeleteFormAssignment(formId: string, assignmentId: string, params: dto.DeleteFormAssignmentRequest): Promise<dto.DeleteFormAssignmentResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("DELETE", `/locations/${encodeURIComponent(id)}`)
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/forms/${encodeURIComponent(formId)}/assignments/${encodeURIComponent(assignmentId)}`)
+            return await resp.json() as dto.DeleteFormAssignmentResponse
+        }
+
+        public async DeleteLocation(locationId: string, params: dto.DeleteLocationRequest): Promise<dto.DeleteLocationResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/locations/${encodeURIComponent(locationId)}`)
             return await resp.json() as dto.DeleteLocationResponse
         }
 
-        public async DeleteMeetingPoll(id: string, params: dto.DeleteMeetingPollRequest): Promise<dto.DeleteMeetingPollResponse> {
+        public async DeleteMeetingPoll(pollId: string, params: dto.DeleteMeetingPollRequest): Promise<dto.DeleteMeetingPollResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("DELETE", `/meeting-polls/${encodeURIComponent(id)}`)
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/meeting-polls/${encodeURIComponent(pollId)}`)
             return await resp.json() as dto.DeleteMeetingPollResponse
         }
 
-        public async DeleteMeetingPollOption(id: string, option_id: string, params: dto.DeleteMeetingPollOptionRequest): Promise<dto.DeleteMeetingPollOptionResponse> {
+        public async DeleteMeetingPollOption(pollId: string, optionId: string, params: dto.DeleteMeetingPollOptionRequest): Promise<dto.DeleteMeetingPollOptionResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("DELETE", `/meeting-polls/${encodeURIComponent(id)}/options/${encodeURIComponent(option_id)}`)
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/meeting-polls/${encodeURIComponent(pollId)}/options/${encodeURIComponent(optionId)}`)
             return await resp.json() as dto.DeleteMeetingPollOptionResponse
         }
 
-        public async DeleteMeetingPollParticipant(id: string, email: string, params: dto.DeleteMeetingPollParticipantRequest): Promise<dto.DeleteMeetingPollParticipantResponse> {
+        public async DeleteMeetingPollParticipant(pollId: string, participantId: string, params: dto.DeleteMeetingPollParticipantRequest): Promise<dto.DeleteMeetingPollParticipantResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("DELETE", `/meeting-polls/${encodeURIComponent(id)}/participants/${encodeURIComponent(email)}`)
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/meeting-polls/${encodeURIComponent(pollId)}/participants/${encodeURIComponent(participantId)}`)
             return await resp.json() as dto.DeleteMeetingPollParticipantResponse
         }
 
-        public async DeletePromoCode(id: string, params: dto.DeletePromoCodeRequest): Promise<dto.DeletePromoCodeResponse> {
+        public async DeletePromoCode(promoCodeId: string, params: dto.DeletePromoCodeRequest): Promise<dto.DeletePromoCodeResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("DELETE", `/promo-code/${encodeURIComponent(id)}`)
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/promo-codes/${encodeURIComponent(promoCodeId)}`)
             return await resp.json() as dto.DeletePromoCodeResponse
         }
 
-        public async DeleteRecurringPattern(id: string, params: dto.DeleteRecurringPatternRequest): Promise<dto.DeleteRecurringPatternResponse> {
+        public async DeleteRecurringPattern(appointmentId: string, params: dto.DeleteRecurringPatternRequest): Promise<dto.DeleteRecurringPatternResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("DELETE", `/appointments/${encodeURIComponent(id)}/recurring`)
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/appointments/${encodeURIComponent(appointmentId)}/recurring`)
             return await resp.json() as dto.DeleteRecurringPatternResponse
         }
 
-        public async DeleteResource(id: string, params: dto.DeleteResourceRequest): Promise<dto.DeleteResourceResponse> {
+        public async DeleteResource(resourceId: string, params: dto.DeleteResourceRequest): Promise<dto.DeleteResourceResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("DELETE", `/resources/${encodeURIComponent(id)}`)
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/resources/${encodeURIComponent(resourceId)}`)
             return await resp.json() as dto.DeleteResourceResponse
         }
 
-        public async DeleteService(id: string, params: dto.DeleteServiceRequest): Promise<dto.DeleteServiceResponse> {
+        public async DeleteService(serviceId: string, params: dto.DeleteServiceRequest): Promise<dto.DeleteServiceResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("DELETE", `/services/${encodeURIComponent(id)}`)
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/services/${encodeURIComponent(serviceId)}`)
             return await resp.json() as dto.DeleteServiceResponse
         }
 
-        public async DeleteServiceRule(id: string, rule_id: string, params: dto.DeleteServiceRuleRequest): Promise<dto.DeleteServiceRuleResponse> {
+        public async DeleteServiceRule(serviceId: string, ruleId: string, params: dto.DeleteServiceRuleRequest): Promise<dto.DeleteServiceRuleResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("DELETE", `/services/${encodeURIComponent(id)}/rules/${encodeURIComponent(rule_id)}`)
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/services/${encodeURIComponent(serviceId)}/rules/${encodeURIComponent(ruleId)}`)
             return await resp.json() as dto.DeleteServiceRuleResponse
         }
 
-        public async DeleteServiceStaff(id: string, staff_id: string, params: dto.DeleteServiceStaffRequest): Promise<dto.DeleteServiceStaffResponse> {
+        public async DeleteServiceStaff(serviceId: string, staffId: string, params: dto.DeleteServiceStaffRequest): Promise<dto.DeleteServiceStaffResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("DELETE", `/services/${encodeURIComponent(id)}/staff/${encodeURIComponent(staff_id)}`)
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/services/${encodeURIComponent(serviceId)}/staff/${encodeURIComponent(staffId)}`)
             return await resp.json() as dto.DeleteServiceStaffResponse
         }
 
-        public async DeleteStaff(id: string, params: dto.DeleteStaffRequest): Promise<dto.DeleteStaffResponse> {
+        public async DeleteStaff(staffId: string, params: dto.DeleteStaffRequest): Promise<dto.DeleteStaffResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("DELETE", `/staffs/${encodeURIComponent(id)}`)
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/staff/${encodeURIComponent(staffId)}`)
             return await resp.json() as dto.DeleteStaffResponse
         }
 
-        public async DeleteStaffPool(id: string, params: dto.DeleteStaffPoolRequest): Promise<dto.DeleteStaffPoolResponse> {
+        public async DeleteStaffAvailability(staffId: string, availabilityId: string, params: dto.DeleteAvailabilityRequest): Promise<dto.DeleteAvailabilityResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("DELETE", `/staff-pools/${encodeURIComponent(id)}`)
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/staff/${encodeURIComponent(staffId)}/availabilities/${encodeURIComponent(availabilityId)}`)
+            return await resp.json() as dto.DeleteAvailabilityResponse
+        }
+
+        public async DeleteStaffPool(staffPoolId: string, params: dto.DeleteStaffPoolRequest): Promise<dto.DeleteStaffPoolResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/staff-pools/${encodeURIComponent(staffPoolId)}`)
             return await resp.json() as dto.DeleteStaffPoolResponse
         }
 
-        public async DeleteStaffPoolMember(id: string, staff_id: string, params: dto.DeleteStaffPoolMemberRequest): Promise<dto.DeleteStaffPoolMemberResponse> {
+        public async DeleteStaffPoolMember(staffPoolId: string, staffId: string, params: dto.DeleteStaffPoolMemberRequest): Promise<dto.DeleteStaffPoolMemberResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("DELETE", `/staff-pools/${encodeURIComponent(id)}/members/${encodeURIComponent(staff_id)}`)
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/staff-pools/${encodeURIComponent(staffPoolId)}/members/${encodeURIComponent(staffId)}`)
             return await resp.json() as dto.DeleteStaffPoolMemberResponse
         }
 
-        public async DeleteWaitlist(id: string, params: dto.DeleteWaitlistRequest): Promise<dto.DeleteWaitlistResponse> {
+        public async DeleteWaitlistEntry(entryId: string, params: dto.DeleteWaitlistEntryRequest): Promise<dto.DeleteWaitlistEntryResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("DELETE", `/waitlist/${encodeURIComponent(id)}`)
-            return await resp.json() as dto.DeleteWaitlistResponse
-        }
-
-        public async DeleteWaitlistEntry(id: string, entry_id: string, params: dto.DeleteWaitlistEntryRequest): Promise<dto.DeleteWaitlistEntryResponse> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("DELETE", `/waitlists/${encodeURIComponent(id)}/entries/${encodeURIComponent(entry_id)}`)
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/waitlist/${encodeURIComponent(entryId)}`)
             return await resp.json() as dto.DeleteWaitlistEntryResponse
         }
 
-        public async DeleteWebhook(id: string, params: dto.DeleteWebhookRequest): Promise<dto.DeleteWebhookResponse> {
+        public async DeleteWebhook(webhookId: string, params: dto.DeleteWebhookRequest): Promise<dto.DeleteWebhookResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("DELETE", `/webhooks/${encodeURIComponent(id)}`)
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/webhooks/${encodeURIComponent(webhookId)}`)
             return await resp.json() as dto.DeleteWebhookResponse
         }
 
-        public async FinalizeMeetingPoll(id: string, params: dto.FinalizeMeetingPollRequest): Promise<dto.FinalizeMeetingPollResponse> {
+        public async FinalizeMeetingPoll(pollId: string, params: dto.FinalizeMeetingPollRequest): Promise<dto.FinalizeMeetingPollResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/meeting-polls/${encodeURIComponent(id)}/finalize`, JSON.stringify(params))
+            const resp = await this.baseClient.callTypedAPI("POST", `/meeting-polls/${encodeURIComponent(pollId)}/finalize`, JSON.stringify(params))
             return await resp.json() as dto.FinalizeMeetingPollResponse
         }
 
-        public async GetAppointment(id: string, params: dto.GetAppointmentRequest): Promise<dto.GetAppointmentResponse> {
+        public async GetAppointment(appointmentId: string, params: dto.GetAppointmentRequest): Promise<dto.GetAppointmentResponse> {
             // Convert our params into the objects we need for the request
             const query = makeRecord<string, string | string[]>({
                 "organization_id": params["organization_id"],
             })
 
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/appointments/${encodeURIComponent(id)}`, undefined, {query})
+            const resp = await this.baseClient.callTypedAPI("GET", `/appointments/${encodeURIComponent(appointmentId)}`, undefined, {query})
             return await resp.json() as dto.GetAppointmentResponse
         }
 
-        public async GetAppointmentAttendees(id: string, params: dto.GetAppointmentAttendeesRequest): Promise<dto.GetAppointmentAttendeesResponse> {
+        public async GetAppointmentAttendees(appointmentId: string, params: dto.GetAppointmentAttendeesRequest): Promise<dto.GetAppointmentAttendeesResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/appointments/${encodeURIComponent(id)}/attendees`)
+            const resp = await this.baseClient.callTypedAPI("GET", `/appointments/${encodeURIComponent(appointmentId)}/attendees`)
             return await resp.json() as dto.GetAppointmentAttendeesResponse
         }
 
-        public async GetAppointmentHistory(id: string, params: dto.GetAppointmentHistoryRequest): Promise<dto.GetAppointmentHistoryResponse> {
+        public async GetAppointmentHistory(appointmentId: string, params: dto.GetAppointmentHistoryRequest): Promise<dto.GetAppointmentHistoryResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/appointments/${encodeURIComponent(id)}/history`)
+            const resp = await this.baseClient.callTypedAPI("GET", `/appointments/${encodeURIComponent(appointmentId)}/history`)
             return await resp.json() as dto.GetAppointmentHistoryResponse
+        }
+
+        public async GetAppointmentSubmissions(appointmentId: string, params: dto.GetFormSubmissionsRequest): Promise<dto.GetFormSubmissionsResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/appointments/${encodeURIComponent(appointmentId)}/submissions`)
+            return await resp.json() as dto.GetFormSubmissionsResponse
         }
 
         public async GetAppointments(params: dto.GetAppointmentsRequest): Promise<dto.GetAppointmentsResponse> {
@@ -1214,54 +1225,28 @@ export namespace scheduling {
             return await resp.json() as dto.GetAppointmentsResponse
         }
 
-        public async GetAvailabilities(params: dto.GetAvailabilitiesRequest): Promise<dto.GetAvailabilitiesResponse> {
+        public async GetAvailabilityException(staffId: string, exceptionId: string, params: dto.GetAvailabilityExceptionRequest): Promise<dto.GetAvailabilityExceptionResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/availabilities`)
-            return await resp.json() as dto.GetAvailabilitiesResponse
-        }
-
-        public async GetAvailability(id: string, params: dto.GetAvailabilityRequest): Promise<dto.GetAvailabilityResponse> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/availability/${encodeURIComponent(id)}`)
-            return await resp.json() as dto.GetAvailabilityResponse
-        }
-
-        public async GetAvailabilityException(id: string, params: dto.GetAvailabilityExceptionRequest): Promise<dto.GetAvailabilityExceptionResponse> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/availability-exceptions/${encodeURIComponent(id)}`)
+            const resp = await this.baseClient.callTypedAPI("GET", `/staff/${encodeURIComponent(staffId)}/availability-exceptions/${encodeURIComponent(exceptionId)}`)
             return await resp.json() as dto.GetAvailabilityExceptionResponse
         }
 
-        public async GetAvailabilityExceptions(params: dto.GetAvailabilityExceptionsRequest): Promise<dto.GetAvailabilityExceptionsResponse> {
+        public async GetAvailabilityExceptions(staffId: string, params: dto.GetAvailabilityExceptionsRequest): Promise<dto.GetAvailabilityExceptionsResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/availability-exceptions`)
+            const resp = await this.baseClient.callTypedAPI("GET", `/staff/${encodeURIComponent(staffId)}/availability-exceptions`)
             return await resp.json() as dto.GetAvailabilityExceptionsResponse
         }
 
-        /**
-         * GetAvailableTimes computes open booking slots for a service by subtracting
-         * confirmed appointments and availability exceptions from the staff member's
-         * weekly availability schedule for the requested date range.
-         */
-        public async GetAvailableTimes(params: dto.GetAvailableTimesRequest): Promise<dto.GetAvailableTimesResponse> {
-            // Convert our params into the objects we need for the request
-            const query = makeRecord<string, string | string[]>({
-                "end_date":   String(params["end_date"]),
-                "service_id": params["service_id"],
-                "staff_id":   params["staff_id"],
-                "start_date": String(params["start_date"]),
-                timezone:     params.timezone,
-            })
-
+        public async GetBookingPage(bookingPageId: string, params: dto.GetBookingPageRequest): Promise<dto.GetBookingPageResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/availabilities/available-times`, undefined, {query})
-            return await resp.json() as dto.GetAvailableTimesResponse
+            const resp = await this.baseClient.callTypedAPI("GET", `/booking-pages/${encodeURIComponent(bookingPageId)}`)
+            return await resp.json() as dto.GetBookingPageResponse
         }
 
-        public async GetBookingPage(id: string, params: dto.GetBookingPageRequest): Promise<dto.GetBookingPageResponse> {
+        public async GetBookingPageServices(bookingPageId: string, params: dto.GetBookingPageServicesRequest): Promise<dto.GetBookingPageServicesResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/booking-pages/${encodeURIComponent(id)}`)
-            return await resp.json() as dto.GetBookingPageResponse
+            const resp = await this.baseClient.callTypedAPI("GET", `/booking-pages/${encodeURIComponent(bookingPageId)}/services`)
+            return await resp.json() as dto.GetBookingPageServicesResponse
         }
 
         public async GetBookingPages(params: dto.GetBookingPagesRequest): Promise<dto.GetBookingPagesResponse> {
@@ -1270,9 +1255,9 @@ export namespace scheduling {
             return await resp.json() as dto.GetBookingPagesResponse
         }
 
-        public async GetBusinessRule(id: string, params: dto.GetBusinessRuleRequest): Promise<dto.GetBusinessRuleResponse> {
+        public async GetBusinessRule(ruleId: string, params: dto.GetBusinessRuleRequest): Promise<dto.GetBusinessRuleResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/business-rules/${encodeURIComponent(id)}`)
+            const resp = await this.baseClient.callTypedAPI("GET", `/business-rules/${encodeURIComponent(ruleId)}`)
             return await resp.json() as dto.GetBusinessRuleResponse
         }
 
@@ -1282,25 +1267,9 @@ export namespace scheduling {
             return await resp.json() as dto.GetBusinessRulesResponse
         }
 
-        /**
-         * GetBusyTimes returns confirmed appointment windows for a staff member within
-         * a date range, used by clients to render calendar busy blocks.
-         */
-        public async GetBusyTimes(id: string, params: dto.GetBusyTimesRequest): Promise<dto.GetBusyTimesResponse> {
-            // Convert our params into the objects we need for the request
-            const query = makeRecord<string, string | string[]>({
-                "end_date":   String(params["end_date"]),
-                "start_date": String(params["start_date"]),
-            })
-
+        public async GetCustomer(customerId: string, params: dto.GetCustomerRequest): Promise<dto.GetCustomerResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/staff/${encodeURIComponent(id)}/busy-times`, undefined, {query})
-            return await resp.json() as dto.GetBusyTimesResponse
-        }
-
-        public async GetCustomer(id: string, params: dto.GetCustomerRequest): Promise<dto.GetCustomerResponse> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/customers/${encodeURIComponent(id)}`)
+            const resp = await this.baseClient.callTypedAPI("GET", `/customers/${encodeURIComponent(customerId)}`)
             return await resp.json() as dto.GetCustomerResponse
         }
 
@@ -1316,16 +1285,16 @@ export namespace scheduling {
             return await resp.json() as dto.GetCustomersResponse
         }
 
-        public async GetForm(id: string, params: dto.GetFormRequest): Promise<dto.GetFormResponse> {
+        public async GetForm(formId: string, params: dto.GetFormRequest): Promise<dto.GetFormResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/forms/${encodeURIComponent(id)}`)
+            const resp = await this.baseClient.callTypedAPI("GET", `/forms/${encodeURIComponent(formId)}`)
             return await resp.json() as dto.GetFormResponse
         }
 
-        public async GetFormSubmissions(id: string, params: dto.GetFormSubmissionsRequest): Promise<dto.GetFormSubmissionsResponse> {
+        public async GetFormAssignments(formId: string, params: dto.GetFormAssignmentsRequest): Promise<dto.GetFormAssignmentsResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/appointments/${encodeURIComponent(id)}/submissions`)
-            return await resp.json() as dto.GetFormSubmissionsResponse
+            const resp = await this.baseClient.callTypedAPI("GET", `/forms/${encodeURIComponent(formId)}/assignments`)
+            return await resp.json() as dto.GetFormAssignmentsResponse
         }
 
         public async GetForms(params: dto.GetFormsRequest): Promise<dto.GetFormsResponse> {
@@ -1334,9 +1303,15 @@ export namespace scheduling {
             return await resp.json() as dto.GetFormsResponse
         }
 
-        public async GetLocation(id: string, params: dto.GetLocationRequest): Promise<dto.GetLocationResponse> {
+        public async GetGroupAppointment(appointmentId: string, params: dto.GetGroupAppointmentRequest): Promise<dto.GetGroupAppointmentResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/locations/${encodeURIComponent(id)}`)
+            const resp = await this.baseClient.callTypedAPI("GET", `/appointments/${encodeURIComponent(appointmentId)}/group`)
+            return await resp.json() as dto.GetGroupAppointmentResponse
+        }
+
+        public async GetLocation(locationId: string, params: dto.GetLocationRequest): Promise<dto.GetLocationResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/locations/${encodeURIComponent(locationId)}`)
             return await resp.json() as dto.GetLocationResponse
         }
 
@@ -1346,27 +1321,27 @@ export namespace scheduling {
             return await resp.json() as dto.GetLocationsResponse
         }
 
-        public async GetMeetingPoll(id: string, params: dto.GetMeetingPollRequest): Promise<dto.GetMeetingPollResponse> {
+        public async GetMeetingPoll(pollId: string, params: dto.GetMeetingPollRequest): Promise<dto.GetMeetingPollResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/meeting-polls/${encodeURIComponent(id)}`)
+            const resp = await this.baseClient.callTypedAPI("GET", `/meeting-polls/${encodeURIComponent(pollId)}`)
             return await resp.json() as dto.GetMeetingPollResponse
         }
 
-        public async GetMeetingPollOptions(id: string, params: dto.GetMeetingPollOptionsRequest): Promise<dto.GetMeetingPollOptionsResponse> {
+        public async GetMeetingPollOptions(pollId: string, params: dto.GetMeetingPollOptionsRequest): Promise<dto.GetMeetingPollOptionsResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/meeting-polls/${encodeURIComponent(id)}/options`)
+            const resp = await this.baseClient.callTypedAPI("GET", `/meeting-polls/${encodeURIComponent(pollId)}/options`)
             return await resp.json() as dto.GetMeetingPollOptionsResponse
         }
 
-        public async GetMeetingPollParticipants(id: string, params: dto.GetMeetingPollParticipantsRequest): Promise<dto.GetMeetingPollParticipantsResponse> {
+        public async GetMeetingPollParticipants(pollId: string, params: dto.GetMeetingPollParticipantsRequest): Promise<dto.GetMeetingPollParticipantsResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/meeting-polls/${encodeURIComponent(id)}/participants`)
+            const resp = await this.baseClient.callTypedAPI("GET", `/meeting-polls/${encodeURIComponent(pollId)}/participants`)
             return await resp.json() as dto.GetMeetingPollParticipantsResponse
         }
 
-        public async GetMeetingPollVotes(id: string, params: dto.GetMeetingPollVotesRequest): Promise<dto.GetMeetingPollVotesResponse> {
+        public async GetMeetingPollVotes(pollId: string, params: dto.GetMeetingPollVotesRequest): Promise<dto.GetMeetingPollVotesResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/meeting-polls/${encodeURIComponent(id)}/votes`)
+            const resp = await this.baseClient.callTypedAPI("GET", `/meeting-polls/${encodeURIComponent(pollId)}/votes`)
             return await resp.json() as dto.GetMeetingPollVotesResponse
         }
 
@@ -1376,15 +1351,15 @@ export namespace scheduling {
             return await resp.json() as dto.GetMeetingPollsResponse
         }
 
-        public async GetPromoCode(id: string, params: dto.GetPromoCodeRequest): Promise<dto.GetPromoCodeResponse> {
+        public async GetPromoCode(promoCodeId: string, params: dto.GetPromoCodeRequest): Promise<dto.GetPromoCodeResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/promo-code/${encodeURIComponent(id)}`)
+            const resp = await this.baseClient.callTypedAPI("GET", `/promo-codes/${encodeURIComponent(promoCodeId)}`)
             return await resp.json() as dto.GetPromoCodeResponse
         }
 
-        public async GetPromoCodeUsage(id: string, params: dto.GetPromoCodeUsageRequest): Promise<dto.GetPromoCodeUsageResponse> {
+        public async GetPromoCodeUsage(promoCodeId: string, params: dto.GetPromoCodeUsageRequest): Promise<dto.GetPromoCodeUsageResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/promo-codes/${encodeURIComponent(id)}/usage`)
+            const resp = await this.baseClient.callTypedAPI("GET", `/promo-codes/${encodeURIComponent(promoCodeId)}/usage`)
             return await resp.json() as dto.GetPromoCodeUsageResponse
         }
 
@@ -1394,9 +1369,15 @@ export namespace scheduling {
             return await resp.json() as dto.GetPromoCodesResponse
         }
 
-        public async GetResource(id: string, params: dto.GetResourceRequest): Promise<dto.GetResourceResponse> {
+        public async GetRecurringPattern(appointmentId: string, params: dto.GetRecurringPatternRequest): Promise<dto.GetRecurringPatternResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/resources/${encodeURIComponent(id)}`)
+            const resp = await this.baseClient.callTypedAPI("GET", `/appointments/${encodeURIComponent(appointmentId)}/recurring`)
+            return await resp.json() as dto.GetRecurringPatternResponse
+        }
+
+        public async GetResource(resourceId: string, params: dto.GetResourceRequest): Promise<dto.GetResourceResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/resources/${encodeURIComponent(resourceId)}`)
             return await resp.json() as dto.GetResourceResponse
         }
 
@@ -1411,10 +1392,22 @@ export namespace scheduling {
             return await resp.json() as dto.GetResourcesResponse
         }
 
-        public async GetService(id: string, params: dto.GetServiceRequest): Promise<dto.GetServiceResponse> {
+        public async GetService(serviceId: string, params: dto.GetServiceRequest): Promise<dto.GetServiceResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/services/${encodeURIComponent(id)}`)
+            const resp = await this.baseClient.callTypedAPI("GET", `/services/${encodeURIComponent(serviceId)}`)
             return await resp.json() as dto.GetServiceResponse
+        }
+
+        public async GetServiceRules(serviceId: string, params: dto.GetServiceRulesRequest): Promise<dto.GetServiceRulesResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/services/${encodeURIComponent(serviceId)}/rules`)
+            return await resp.json() as dto.GetServiceRulesResponse
+        }
+
+        public async GetServiceStaff(serviceId: string, params: dto.GetServiceStaffRequest): Promise<dto.GetServiceStaffResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/services/${encodeURIComponent(serviceId)}/staff`)
+            return await resp.json() as dto.GetServiceStaffResponse
         }
 
         public async GetServices(params: dto.GetServicesRequest): Promise<dto.GetServicesResponse> {
@@ -1423,21 +1416,75 @@ export namespace scheduling {
             return await resp.json() as dto.GetServicesResponse
         }
 
-        public async GetStaff(id: string, params: dto.GetStaffRequest): Promise<dto.GetStaffResponse> {
+        public async GetStaff(staffId: string, params: dto.GetStaffRequest): Promise<dto.GetStaffResponse> {
             // Convert our params into the objects we need for the request
             const query = makeRecord<string, string | string[]>({
                 "organization_id": params["organization_id"],
             })
 
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/staffs/${encodeURIComponent(id)}`, undefined, {query})
+            const resp = await this.baseClient.callTypedAPI("GET", `/staff/${encodeURIComponent(staffId)}`, undefined, {query})
             return await resp.json() as dto.GetStaffResponse
         }
 
-        public async GetStaffPool(id: string, params: dto.GetStaffPoolRequest): Promise<dto.GetStaffPoolResponse> {
+        public async GetStaffAvailabilities(staffId: string, params: dto.GetAvailabilitiesRequest): Promise<dto.GetAvailabilitiesResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/staff-pools/${encodeURIComponent(id)}`)
+            const resp = await this.baseClient.callTypedAPI("GET", `/staff/${encodeURIComponent(staffId)}/availabilities`)
+            return await resp.json() as dto.GetAvailabilitiesResponse
+        }
+
+        public async GetStaffAvailability(staffId: string, availabilityId: string, params: dto.GetAvailabilityRequest): Promise<dto.GetAvailabilityResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/staff/${encodeURIComponent(staffId)}/availabilities/${encodeURIComponent(availabilityId)}`)
+            return await resp.json() as dto.GetAvailabilityResponse
+        }
+
+        /**
+         * ── Available times (calculado — combina availabilities + exceptions + appointments)
+         */
+        public async GetStaffAvailableTimes(staffId: string, params: dto.GetAvailableTimesRequest): Promise<dto.GetAvailableTimesResponse> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                "end_date":   String(params["end_date"]),
+                "service_id": params["service_id"],
+                "staff_id":   params["staff_id"],
+                "start_date": String(params["start_date"]),
+                timezone:     params.timezone,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/staff/${encodeURIComponent(staffId)}/available-times`, undefined, {query})
+            return await resp.json() as dto.GetAvailableTimesResponse
+        }
+
+        public async GetStaffBusyTimes(staffId: string, params: dto.GetBusyTimesRequest): Promise<dto.GetBusyTimesResponse> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                "end_date":   String(params["end_date"]),
+                "start_date": String(params["start_date"]),
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/staff/${encodeURIComponent(staffId)}/busy-times`, undefined, {query})
+            return await resp.json() as dto.GetBusyTimesResponse
+        }
+
+        public async GetStaffList(params: dto.GetStaffListRequest): Promise<dto.GetStaffListResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/staff`)
+            return await resp.json() as dto.GetStaffListResponse
+        }
+
+        public async GetStaffPool(staffPoolId: string, params: dto.GetStaffPoolRequest): Promise<dto.GetStaffPoolResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/staff-pools/${encodeURIComponent(staffPoolId)}`)
             return await resp.json() as dto.GetStaffPoolResponse
+        }
+
+        public async GetStaffPoolMembers(staffPoolId: string, params: dto.GetStaffPoolMembersRequest): Promise<dto.GetStaffPoolMembersResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/staff-pools/${encodeURIComponent(staffPoolId)}/members`)
+            return await resp.json() as dto.GetStaffPoolMembersResponse
         }
 
         public async GetStaffPools(params: dto.GetStaffPoolsRequest): Promise<dto.GetStaffPoolsResponse> {
@@ -1446,27 +1493,21 @@ export namespace scheduling {
             return await resp.json() as dto.GetStaffPoolsResponse
         }
 
-        public async GetStaffs(params: dto.GetStaffsRequest): Promise<dto.GetStaffsResponse> {
+        public async GetWaitlistEntries(params: dto.GetWaitlistEntriesRequest): Promise<dto.GetWaitlistEntriesResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/staffs`)
-            return await resp.json() as dto.GetStaffsResponse
-        }
-
-        public async GetWaitlist(id: string, params: dto.GetWaitlistRequest): Promise<dto.GetWaitlistResponse> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/waitlist/${encodeURIComponent(id)}`)
-            return await resp.json() as dto.GetWaitlistResponse
-        }
-
-        public async GetWaitlistEntries(id: string, params: dto.GetWaitlistEntriesRequest): Promise<dto.GetWaitlistEntriesResponse> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/waitlists/${encodeURIComponent(id)}/entries`)
+            const resp = await this.baseClient.callTypedAPI("GET", `/waitlist`)
             return await resp.json() as dto.GetWaitlistEntriesResponse
         }
 
-        public async GetWebhook(id: string, params: dto.GetWebhookRequest): Promise<dto.GetWebhookResponse> {
+        public async GetWaitlistEntry(entryId: string, params: dto.GetWaitlistEntryRequest): Promise<dto.GetWaitlistEntryResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/webhooks/${encodeURIComponent(id)}`)
+            const resp = await this.baseClient.callTypedAPI("GET", `/waitlist/${encodeURIComponent(entryId)}`)
+            return await resp.json() as dto.GetWaitlistEntryResponse
+        }
+
+        public async GetWebhook(webhookId: string, params: dto.GetWebhookRequest): Promise<dto.GetWebhookResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/webhooks/${encodeURIComponent(webhookId)}`)
             return await resp.json() as dto.GetWebhookResponse
         }
 
@@ -1476,118 +1517,130 @@ export namespace scheduling {
             return await resp.json() as dto.GetWebhooksResponse
         }
 
-        public async SubmitMeetingPollVote(id: string, params: dto.SubmitMeetingPollVoteRequest): Promise<dto.SubmitMeetingPollVoteResponse> {
+        public async SubmitMeetingPollVote(pollId: string, params: dto.SubmitMeetingPollVoteRequest): Promise<dto.SubmitMeetingPollVoteResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/meeting-polls/${encodeURIComponent(id)}/votes`, JSON.stringify(params))
+            const resp = await this.baseClient.callTypedAPI("POST", `/meeting-polls/${encodeURIComponent(pollId)}/votes`, JSON.stringify(params))
             return await resp.json() as dto.SubmitMeetingPollVoteResponse
         }
 
-        public async UpdateAppointment(id: string, params: dto.UpdateAppointmentRequest): Promise<dto.UpdateAppointmentResponse> {
+        public async UpdateAppointment(appointmentId: string, params: dto.UpdateAppointmentRequest): Promise<dto.UpdateAppointmentResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("PUT", `/appointments/${encodeURIComponent(id)}`, JSON.stringify(params))
+            const resp = await this.baseClient.callTypedAPI("PUT", `/appointments/${encodeURIComponent(appointmentId)}`, JSON.stringify(params))
             return await resp.json() as dto.UpdateAppointmentResponse
         }
 
-        public async UpdateAvailability(id: string, params: dto.UpdateAvailabilityRequest): Promise<dto.UpdateAvailabilityResponse> {
+        public async UpdateAvailabilityException(staffId: string, exceptionId: string, params: dto.UpdateAvailabilityExceptionRequest): Promise<dto.UpdateAvailabilityExceptionResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("PUT", `/availability/${encodeURIComponent(id)}`, JSON.stringify(params))
-            return await resp.json() as dto.UpdateAvailabilityResponse
-        }
-
-        public async UpdateAvailabilityException(id: string, params: dto.UpdateAvailabilityExceptionRequest): Promise<dto.UpdateAvailabilityExceptionResponse> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("PUT", `/availability-exceptions/${encodeURIComponent(id)}`, JSON.stringify(params))
+            const resp = await this.baseClient.callTypedAPI("PUT", `/staff/${encodeURIComponent(staffId)}/availability-exceptions/${encodeURIComponent(exceptionId)}`, JSON.stringify(params))
             return await resp.json() as dto.UpdateAvailabilityExceptionResponse
         }
 
-        public async UpdateBookingPage(id: string, params: dto.UpdateBookingPageRequest): Promise<dto.UpdateBookingPageResponse> {
+        public async UpdateBookingPage(bookingPageId: string, params: dto.UpdateBookingPageRequest): Promise<dto.UpdateBookingPageResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("PUT", `/booking-pages/${encodeURIComponent(id)}`, JSON.stringify(params))
+            const resp = await this.baseClient.callTypedAPI("PUT", `/booking-pages/${encodeURIComponent(bookingPageId)}`, JSON.stringify(params))
             return await resp.json() as dto.UpdateBookingPageResponse
         }
 
-        public async UpdateBusinessRule(id: string, params: dto.UpdateBusinessRuleRequest): Promise<dto.UpdateBusinessRuleResponse> {
+        public async UpdateBusinessRule(ruleId: string, params: dto.UpdateBusinessRuleRequest): Promise<dto.UpdateBusinessRuleResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("PUT", `/business-rules/${encodeURIComponent(id)}`, JSON.stringify(params))
+            const resp = await this.baseClient.callTypedAPI("PUT", `/business-rules/${encodeURIComponent(ruleId)}`, JSON.stringify(params))
             return await resp.json() as dto.UpdateBusinessRuleResponse
         }
 
-        public async UpdateCustomer(id: string, params: dto.UpdateCustomerRequest): Promise<dto.UpdateCustomerResponse> {
+        public async UpdateCustomer(customerId: string, params: dto.UpdateCustomerRequest): Promise<dto.UpdateCustomerResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("PUT", `/customers/${encodeURIComponent(id)}`, JSON.stringify(params))
+            const resp = await this.baseClient.callTypedAPI("PUT", `/customers/${encodeURIComponent(customerId)}`, JSON.stringify(params))
             return await resp.json() as dto.UpdateCustomerResponse
         }
 
-        public async UpdateForm(id: string, params: dto.UpdateFormRequest): Promise<dto.UpdateFormResponse> {
+        public async UpdateForm(formId: string, params: dto.UpdateFormRequest): Promise<dto.UpdateFormResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("PUT", `/forms/${encodeURIComponent(id)}`, JSON.stringify(params))
+            const resp = await this.baseClient.callTypedAPI("PUT", `/forms/${encodeURIComponent(formId)}`, JSON.stringify(params))
             return await resp.json() as dto.UpdateFormResponse
         }
 
-        public async UpdateLocation(id: string, params: dto.UpdateLocationRequest): Promise<dto.UpdateLocationResponse> {
+        public async UpdateGroupAppointment(appointmentId: string, params: dto.UpdateGroupAppointmentRequest): Promise<dto.UpdateGroupAppointmentResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("PUT", `/locations/${encodeURIComponent(id)}`)
+            const resp = await this.baseClient.callTypedAPI("PUT", `/appointments/${encodeURIComponent(appointmentId)}/group`)
+            return await resp.json() as dto.UpdateGroupAppointmentResponse
+        }
+
+        public async UpdateLocation(locationId: string, params: dto.UpdateLocationRequest): Promise<dto.UpdateLocationResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/locations/${encodeURIComponent(locationId)}`)
             return await resp.json() as dto.UpdateLocationResponse
         }
 
-        public async UpdateMeetingPoll(id: string, params: dto.UpdateMeetingPollRequest): Promise<dto.UpdateMeetingPollResponse> {
+        public async UpdateMeetingPoll(pollId: string, params: dto.UpdateMeetingPollRequest): Promise<dto.UpdateMeetingPollResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("PUT", `/meeting-polls/${encodeURIComponent(id)}`, JSON.stringify(params))
+            const resp = await this.baseClient.callTypedAPI("PUT", `/meeting-polls/${encodeURIComponent(pollId)}`, JSON.stringify(params))
             return await resp.json() as dto.UpdateMeetingPollResponse
         }
 
-        public async UpdateMeetingPollOption(id: string, option_id: string, params: dto.UpdateMeetingPollOptionRequest): Promise<dto.UpdateMeetingPollOptionResponse> {
+        public async UpdateMeetingPollOption(pollId: string, optionId: string, params: dto.UpdateMeetingPollOptionRequest): Promise<dto.UpdateMeetingPollOptionResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("PUT", `/meeting-polls/${encodeURIComponent(id)}/options/${encodeURIComponent(option_id)}`, JSON.stringify(params))
+            const resp = await this.baseClient.callTypedAPI("PUT", `/meeting-polls/${encodeURIComponent(pollId)}/options/${encodeURIComponent(optionId)}`, JSON.stringify(params))
             return await resp.json() as dto.UpdateMeetingPollOptionResponse
         }
 
-        public async UpdatePromoCode(id: string, params: dto.UpdatePromoCodeRequest): Promise<dto.UpdatePromoCodeResponse> {
+        public async UpdatePromoCode(promoCodeId: string, params: dto.UpdatePromoCodeRequest): Promise<dto.UpdatePromoCodeResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("PUT", `/promo-code/${encodeURIComponent(id)}`, JSON.stringify(params))
+            const resp = await this.baseClient.callTypedAPI("PUT", `/promo-codes/${encodeURIComponent(promoCodeId)}`, JSON.stringify(params))
             return await resp.json() as dto.UpdatePromoCodeResponse
         }
 
-        public async UpdateRecurringPattern(id: string, params: dto.UpdateRecurringPatternRequest): Promise<dto.UpdateRecurringPatternResponse> {
+        public async UpdateRecurringPattern(appointmentId: string, params: dto.UpdateRecurringPatternRequest): Promise<dto.UpdateRecurringPatternResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("PUT", `/appointments/${encodeURIComponent(id)}/recurring`, JSON.stringify(params))
+            const resp = await this.baseClient.callTypedAPI("PUT", `/appointments/${encodeURIComponent(appointmentId)}/recurring`, JSON.stringify(params))
             return await resp.json() as dto.UpdateRecurringPatternResponse
         }
 
-        public async UpdateResource(id: string, params: dto.UpdateResourceRequest): Promise<dto.UpdateResourceResponse> {
+        public async UpdateResource(resourceId: string, params: dto.UpdateResourceRequest): Promise<dto.UpdateResourceResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("PUT", `/resources/${encodeURIComponent(id)}`, JSON.stringify(params))
+            const resp = await this.baseClient.callTypedAPI("PUT", `/resources/${encodeURIComponent(resourceId)}`, JSON.stringify(params))
             return await resp.json() as dto.UpdateResourceResponse
         }
 
-        public async UpdateService(id: string, params: dto.UpdateServiceRequest): Promise<dto.UpdateServiceResponse> {
+        public async UpdateService(serviceId: string, params: dto.UpdateServiceRequest): Promise<dto.UpdateServiceResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("PUT", `/services/${encodeURIComponent(id)}`, JSON.stringify(params))
+            const resp = await this.baseClient.callTypedAPI("PUT", `/services/${encodeURIComponent(serviceId)}`, JSON.stringify(params))
             return await resp.json() as dto.UpdateServiceResponse
         }
 
-        public async UpdateStaff(id: string, params: dto.UpdateStaffRequest): Promise<dto.UpdateStaffResponse> {
+        public async UpdateStaff(staffId: string, params: dto.UpdateStaffRequest): Promise<dto.UpdateStaffResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("PUT", `/staffs/${encodeURIComponent(id)}`, JSON.stringify(params))
+            const resp = await this.baseClient.callTypedAPI("PUT", `/staff/${encodeURIComponent(staffId)}`, JSON.stringify(params))
             return await resp.json() as dto.UpdateStaffResponse
         }
 
-        public async UpdateStaffPool(id: string, params: dto.UpdateStaffPoolRequest): Promise<dto.UpdateStaffPoolResponse> {
+        public async UpdateStaffAvailability(staffId: string, availabilityId: string, params: dto.UpdateAvailabilityRequest): Promise<dto.UpdateAvailabilityResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("PUT", `/staff-pools/${encodeURIComponent(id)}`, JSON.stringify(params))
+            const resp = await this.baseClient.callTypedAPI("PUT", `/staff/${encodeURIComponent(staffId)}/availabilities/${encodeURIComponent(availabilityId)}`, JSON.stringify(params))
+            return await resp.json() as dto.UpdateAvailabilityResponse
+        }
+
+        public async UpdateStaffPool(staffPoolId: string, params: dto.UpdateStaffPoolRequest): Promise<dto.UpdateStaffPoolResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/staff-pools/${encodeURIComponent(staffPoolId)}`, JSON.stringify(params))
             return await resp.json() as dto.UpdateStaffPoolResponse
         }
 
-        public async UpdateWaitlist(id: string, params: dto.UpdateWaitlistRequest): Promise<dto.UpdateWaitlistResponse> {
+        public async UpdateWaitlistEntry(entryId: string, params: dto.UpdateWaitlistEntryRequest): Promise<dto.UpdateWaitlistEntryResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("PUT", `/waitlist/${encodeURIComponent(id)}`, JSON.stringify(params))
-            return await resp.json() as dto.UpdateWaitlistResponse
+            const resp = await this.baseClient.callTypedAPI("PUT", `/waitlist/${encodeURIComponent(entryId)}`)
+            return await resp.json() as dto.UpdateWaitlistEntryResponse
         }
 
-        public async UpdateWebhook(id: string, params: dto.UpdateWebhookRequest): Promise<dto.UpdateWebhookResponse> {
+        public async UpdateWebhook(webhookId: string, params: dto.UpdateWebhookRequest): Promise<dto.UpdateWebhookResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("PUT", `/webhooks/${encodeURIComponent(id)}`, JSON.stringify(params))
+            const resp = await this.baseClient.callTypedAPI("PUT", `/webhooks/${encodeURIComponent(webhookId)}`, JSON.stringify(params))
             return await resp.json() as dto.UpdateWebhookResponse
+        }
+
+        public async ValidatePromoCode(params: dto.ValidatePromoCodeRequest): Promise<dto.ValidatePromoCodeResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/promo-codes/validate`)
+            return await resp.json() as dto.ValidatePromoCodeResponse
         }
     }
 }
@@ -1721,15 +1774,6 @@ export namespace dto {
     }
 
     export interface AddStaffPoolMemberResponse {
-        code: number
-        message: string
-    }
-
-    export interface AssignFormRequest {
-        "service_id": string
-    }
-
-    export interface AssignFormResponse {
         code: number
         message: string
     }
@@ -1944,6 +1988,14 @@ export namespace dto {
         customer: entities.Customer
     }
 
+    export interface CreateFormAssignmentRequest {
+    }
+
+    export interface CreateFormAssignmentResponse {
+        code: number
+        message: string
+    }
+
     export interface CreateFormRequest {
         name: string
         description: string
@@ -1964,6 +2016,14 @@ export namespace dto {
     }
 
     export interface CreateFormSubmissionResponse {
+        code: number
+        message: string
+    }
+
+    export interface CreateGroupAppointmentRequest {
+    }
+
+    export interface CreateGroupAppointmentResponse {
         code: number
         message: string
     }
@@ -2176,22 +2236,6 @@ export namespace dto {
         message: string
     }
 
-    export interface CreateWaitlistRequest {
-        "service_id": string
-        name: string
-        description: string
-        "max_size": number
-        "is_active": boolean
-        "auto_promote": boolean
-        "notify_on_availability": boolean
-    }
-
-    export interface CreateWaitlistResponse {
-        code: number
-        message: string
-        waitlist: entities.Waitlist
-    }
-
     export interface CreateWebhookRequest {
         url: string
         events: string
@@ -2281,6 +2325,14 @@ export namespace dto {
     }
 
     export interface DeleteCustomerResponse {
+        code: number
+        message: string
+    }
+
+    export interface DeleteFormAssignmentRequest {
+    }
+
+    export interface DeleteFormAssignmentResponse {
         code: number
         message: string
     }
@@ -2429,14 +2481,6 @@ export namespace dto {
     }
 
     export interface DeleteWaitlistEntryResponse {
-        code: number
-        message: string
-    }
-
-    export interface DeleteWaitlistRequest {
-    }
-
-    export interface DeleteWaitlistResponse {
         code: number
         message: string
     }
@@ -2622,6 +2666,14 @@ export namespace dto {
         "booking_page": entities.BookingPage
     }
 
+    export interface GetBookingPageServicesRequest {
+    }
+
+    export interface GetBookingPageServicesResponse {
+        code: number
+        message: string
+    }
+
     export interface GetBookingPagesRequest {
     }
 
@@ -2702,6 +2754,14 @@ export namespace dto {
         pagination: shared.PageResponse
     }
 
+    export interface GetFormAssignmentsRequest {
+    }
+
+    export interface GetFormAssignmentsResponse {
+        code: number
+        message: string
+    }
+
     export interface GetFormRequest {
     }
 
@@ -2727,6 +2787,14 @@ export namespace dto {
         code: number
         message: string
         forms: entities.Form[]
+    }
+
+    export interface GetGroupAppointmentRequest {
+    }
+
+    export interface GetGroupAppointmentResponse {
+        code: number
+        message: string
     }
 
     export interface GetIntegrationLogsRequest {
@@ -2917,6 +2985,14 @@ export namespace dto {
         "promo_codes": entities.PromoCode[]
     }
 
+    export interface GetRecurringPatternRequest {
+    }
+
+    export interface GetRecurringPatternResponse {
+        code: number
+        message: string
+    }
+
     export interface GetResourceRequest {
     }
 
@@ -2954,6 +3030,22 @@ export namespace dto {
         service: entities.Service
     }
 
+    export interface GetServiceRulesRequest {
+    }
+
+    export interface GetServiceRulesResponse {
+        code: number
+        message: string
+    }
+
+    export interface GetServiceStaffRequest {
+    }
+
+    export interface GetServiceStaffResponse {
+        code: number
+        message: string
+    }
+
     export interface GetServicesRequest {
     }
 
@@ -2967,6 +3059,22 @@ export namespace dto {
         code: number
         message: string
         sessions: entities.Session[]
+    }
+
+    export interface GetStaffListRequest {
+    }
+
+    export interface GetStaffListResponse {
+        code: number
+        message: string
+    }
+
+    export interface GetStaffPoolMembersRequest {
+    }
+
+    export interface GetStaffPoolMembersResponse {
+        code: number
+        message: string
     }
 
     export interface GetStaffPoolRequest {
@@ -2997,15 +3105,6 @@ export namespace dto {
         staff: entities.Staff
     }
 
-    export interface GetStaffsRequest {
-    }
-
-    export interface GetStaffsResponse {
-        code: number
-        message: string
-        staffs: entities.Staff[]
-    }
-
     export interface GetSubscriptionResponse {
         code: number
         message: string
@@ -3021,13 +3120,12 @@ export namespace dto {
         "waitlist_entries": entities.WaitlistEntry[]
     }
 
-    export interface GetWaitlistRequest {
+    export interface GetWaitlistEntryRequest {
     }
 
-    export interface GetWaitlistResponse {
+    export interface GetWaitlistEntryResponse {
         code: number
         message: string
-        waitlist: entities.Waitlist
     }
 
     export interface GetWebhookRequest {
@@ -3402,6 +3500,14 @@ export namespace dto {
         message: string
     }
 
+    export interface UpdateGroupAppointmentRequest {
+    }
+
+    export interface UpdateGroupAppointmentResponse {
+        code: number
+        message: string
+    }
+
     export interface UpdateIntegrationRequest {
     }
 
@@ -3581,16 +3687,10 @@ export namespace dto {
         message: string
     }
 
-    export interface UpdateWaitlistRequest {
-        name: string
-        description: string
-        "max_size": number
-        "is_active": boolean
-        "auto_promote": boolean
-        "notify_on_availability": boolean
+    export interface UpdateWaitlistEntryRequest {
     }
 
-    export interface UpdateWaitlistResponse {
+    export interface UpdateWaitlistEntryResponse {
         code: number
         message: string
     }
@@ -3603,6 +3703,14 @@ export namespace dto {
     }
 
     export interface UpdateWebhookResponse {
+        code: number
+        message: string
+    }
+
+    export interface ValidatePromoCodeRequest {
+    }
+
+    export interface ValidatePromoCodeResponse {
         code: number
         message: string
     }
@@ -4250,21 +4358,6 @@ export namespace entities {
         CreatedAt: string
         UpdatedAt: string
         DeletedAt: string
-    }
-
-    export interface Waitlist {
-        id: string
-        "organization_id": string
-        "service_id": string
-        name: string
-        description: string
-        "max_size": number
-        "is_active": boolean
-        "auto_promote": boolean
-        "notify_on_availability": boolean
-        "deleted_at": string
-        "created_at": string
-        "updated_at": string
     }
 
     export interface WaitlistEntry {
