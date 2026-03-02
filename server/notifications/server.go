@@ -153,7 +153,9 @@ func CreateNotification(ctx context.Context, req *dto.CreateNotificationRequest)
 		if err != nil {
 			rlog.Error("failed to marshal in-app notification for SSE", "err", err)
 		} else {
-			sseHub.SendTo(targetUserID, payload)
+			sseHub.SendTo(targetUserID, shared.SSEEvent{
+				Data: string(payload),
+			})
 		}
 	}
 	// FIX #5: For non-in_app types the original re-published the notification back onto
