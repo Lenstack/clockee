@@ -6,15 +6,6 @@ import {
   type UseQueryOptions,
 } from "@tanstack/react-query";
 
-// ─── Types ────────────────────────────────────────────────────────────────────
-
-/**
- * Anything a streamFactory can return:
- *  - AsyncIterable<T>           → typed SDK streams (your private API, openai, etc.)
- *  - ReadableStream<T>          → typed web streams
- *  - ReadableStream<Uint8Array> → raw fetch body  (auto-parsed as SSE)
- *  - Response                   → raw fetch response (auto-parsed as SSE)
- */
 export type SSESource<TData> =
   | AsyncIterable<TData>
   | ReadableStream<TData>
@@ -45,16 +36,6 @@ export interface UseSSEResult<TAccumulated> {
   restart: () => void;
 }
 
-// ─── SSE text/event-stream parser ─────────────────────────────────────────────
-
-/**
- * Wraps a fetch() call so its raw SSE byte stream is parsed and each
- * `data:` payload is JSON-decoded into TData.
- *
- * @example
- * streamFactory: () =>
- *   parseFetchSSE<Notification>(() => fetch("/api/notifications/stream"))
- */
 export async function parseFetchSSE<TData>(
   fetcher: () => Promise<Response>,
 ): Promise<AsyncIterable<TData>> {
@@ -68,24 +49,12 @@ export async function parseFetchSSE<TData>(
   return sseBodyToAsyncIterable<TData>(response.body);
 }
 
-/**
- * Converts a Response object into an AsyncIterable<TData> by parsing
- * the `text/event-stream` protocol line-by-line.
- *
- * @example
- * streamFactory: async () => {
- *   const res = await fetch("/api/stream");
- *   return sseResponseToAsyncIterable<Notification>(res);
- * }
- */
 export function sseResponseToAsyncIterable<TData>(
   response: Response,
 ): AsyncIterable<TData> {
   if (!response.body) throw new Error("Response has no body");
   return sseBodyToAsyncIterable<TData>(response.body);
 }
-
-// ─── Internal helpers ──────────────────────────────────────────────────────────
 
 async function* sseBodyToAsyncIterable<TData>(
   body: ReadableStream<Uint8Array>,
@@ -101,22 +70,21 @@ async function* sseBodyToAsyncIterable<TData>(
 
       buffer += decoder.decode(value, { stream: true });
       const lines = buffer.split("\n");
-      buffer = lines.pop() ?? ""; // keep last incomplete line
+      buffer = lines.pop() ?? "";
 
       for (const line of lines) {
         const trimmed = line.trim();
         if (trimmed.startsWith("data:")) {
           const payload = trimmed.slice(5).trim();
-          if (payload === "[DONE]") return; // OpenAI-style terminator
+          if (payload === "[DONE]") return;
           if (payload) {
             try {
               yield JSON.parse(payload) as TData;
             } catch {
-              yield payload as unknown as TData; // non-JSON — yield raw
+              yield payload as unknown as TData;
             }
           }
         }
-        // Ignore event:, id:, retry:, comment lines (:)
       }
     }
   } finally {
@@ -127,18 +95,14 @@ async function* sseBodyToAsyncIterable<TData>(
 function toAsyncIterable<TData>(
   source: SSESource<TData>,
 ): AsyncIterable<TData> {
-  // 1. AsyncIterable — typed SDK streams, generator functions
   if (Symbol.asyncIterator in (source as object)) {
     return source as AsyncIterable<TData>;
   }
 
-  // 2. Response — parse body as SSE
   if (source instanceof Response) {
     return sseResponseToAsyncIterable<TData>(source);
   }
 
-  // 3. ReadableStream — could be typed ReadableStream<TData> or raw ReadableStream<Uint8Array>
-  //    Peek at the first chunk to decide at runtime.
   const rs = source as ReadableStream<TData | Uint8Array>;
   return (async function* () {
     const reader = rs.getReader();
@@ -148,8 +112,6 @@ function toAsyncIterable<TData>(
       if (done) return;
 
       if (firstChunk instanceof Uint8Array) {
-        // Raw bytes → SSE parser. Re-assemble via TransformStream so we don't
-        // lose the first chunk we already pulled out.
         reader.releaseLock();
         const { readable, writable } = new TransformStream<
           Uint8Array,
@@ -157,7 +119,6 @@ function toAsyncIterable<TData>(
         >();
         const writer = writable.getWriter();
 
-        // Pipe: write first chunk, then drain the original stream
         (async () => {
           await writer.write(firstChunk as Uint8Array);
           const origReader = (source as ReadableStream<Uint8Array>).getReader();
@@ -175,7 +136,6 @@ function toAsyncIterable<TData>(
 
         yield* sseBodyToAsyncIterable<TData>(readable);
       } else {
-        // Typed stream — yield first chunk, then drain
         yield firstChunk as TData;
         while (true) {
           const { done, value } = await reader.read();
@@ -186,14 +146,10 @@ function toAsyncIterable<TData>(
     } finally {
       try {
         reader.releaseLock();
-      } catch {
-        /* already released */
-      }
+      } catch {}
     }
   })();
 }
-
-// ─── Hook ──────────────────────────────────────────────────────────────────────
 
 export function useSSE<TData, TAccumulated = TData[]>({
   queryKey,
@@ -209,9 +165,6 @@ export function useSSE<TData, TAccumulated = TData[]>({
   const isStreamingRef = useRef(false);
   const abortRef = useRef<AbortController | null>(null);
 
-  // ── Stable refs for every value that would otherwise break useCallback deps ──
-  // Serialise queryKey so the effect only re-fires when the key actually changes,
-  // not because the caller passed a new array literal on every render.
   const queryKeyRef = useRef(queryKey);
   queryKeyRef.current = queryKey;
   const stableQueryKey = JSON.stringify(queryKey);
@@ -219,12 +172,11 @@ export function useSSE<TData, TAccumulated = TData[]>({
   const emptyRef = useRef<TAccumulated>(
     initialData !== undefined ? initialData : ([] as unknown as TAccumulated),
   );
-  // Only update empty when initialData identity changes
+
   useEffect(() => {
     if (initialData !== undefined) emptyRef.current = initialData;
   }, [initialData]);
 
-  // Keep callbacks in refs so they never appear in useCallback deps
   const accRef = useRef(
     accumulator ??
       ((prev: TAccumulated, chunk: TData) =>
@@ -244,7 +196,6 @@ export function useSSE<TData, TAccumulated = TData[]>({
   const streamFactoryRef = useRef(streamFactory);
   streamFactoryRef.current = streamFactory;
 
-  // ── startStream is stable — reads everything via refs ───────────────────────
   const startStream = useCallback(async () => {
     abortRef.current?.abort();
     const controller = new AbortController();
@@ -275,18 +226,15 @@ export function useSSE<TData, TAccumulated = TData[]>({
       }
     } finally {
       isStreamingRef.current = false;
-      // No invalidateQueries here — that would trigger a re-render → infinite loop
     }
-  }, [queryClient]); // queryClient is stable; nothing else needed
+  }, [queryClient]);
 
-  // ── Re-start only when the query key genuinely changes ──────────────────────
   useEffect(() => {
     startStream();
     return () => {
       abortRef.current?.abort();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [stableQueryKey]); // intentionally omit startStream — it's always stable
+  }, [stableQueryKey]);
 
   const empty = emptyRef.current;
   const query = useQuery<TAccumulated, Error, TAccumulated, QueryKey>({
