@@ -41,7 +41,7 @@ export const AppNotifications = () => {
     ) ?? [];
 
   const renderNotificationItem = (notification: entities.Notification) => (
-    <Item variant="outline">
+    <Item variant="outline" key={notification.Id}>
       <ItemMedia variant="icon">
         <Bell className="w-4 h-4" />
       </ItemMedia>
