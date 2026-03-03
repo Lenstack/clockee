@@ -1,57 +1,25 @@
 import { createServerApi } from "@/lib/api";
-import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect } from "react";
+import { useInfiniteQuery } from "@tanstack/react-query";
+import { useSSEQuery } from "@/hooks/use-sse";
+import type { entities } from "@/generated/client";
 
 export const useNotificationStream = () => {
-  const queryClient = useQueryClient();
-
-  useEffect(() => {
-    let isActive = true;
-    let reader: ReadableStreamDefaultReader<Uint8Array> | null = null;
-
-    const start = async () => {
+  useSSEQuery<entities.Notification>({
+    queryKey: ["notifications"],
+    streamFn: async (signal) => {
       const api = await createServerApi("private");
-      const response = await api.notifications.NotificationStream("GET");
-
-      if (!response.body) return;
-
-      reader = response.body.getReader();
-      const decoder = new TextDecoder("utf-8");
-
-      let buffer = "";
-
-      while (isActive) {
-        const { done, value } = await reader.read();
-        if (done) break;
-
-        buffer += decoder.decode(value, { stream: true });
-
-        // SSE events are separated by double newline
-        const events = buffer.split("\n\n");
-        buffer = events.pop() || "";
-
-        for (const event of events) {
-          if (event.startsWith("data:")) {
-            const json = event.replace(/^data:\s*/, "");
-            const parsed = JSON.parse(json);
-
-            queryClient.setQueryData(["notifications"], (old: any[] = []) => {
-              // dedupe
-              if (old.some((n) => n.id === parsed.id)) return old;
-              return [parsed, ...old];
-            });
-          }
-        }
+      return api.notifications.NotificationStream("GET", undefined, { signal });
+    },
+    onMessage: (incoming, old = []) => {
+      if (!old) return [incoming];
+      if (old.some((n: any) => n.id === incoming.Id)) {
+        return old;
       }
-    };
+      return [incoming, ...old];
+    },
 
-    start().catch(console.error);
-
-    return () => {
-      isActive = false;
-      reader?.cancel();
-    };
-  }, [queryClient]);
+    reconnect: true,
+  });
 };
 
 export const useInfiniteGetNotifications = (
