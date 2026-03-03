@@ -7,7 +7,7 @@ export const useNotificationStream = () => {
     queryKey: ["notifications"],
     streamFn: async () => {
       const api = await createServerApi("private");
-      return api.notifications.NotificationStream("GET");
+      return await api.notifications.NotificationStream("GET");
     },
     mode: "prepend",
   });
