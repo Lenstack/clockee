@@ -18,7 +18,10 @@ import {
 } from "@/components/ui/item";
 import { SheetClose } from "@/components/ui/sheet";
 import type { entities } from "@/generated/client";
-import { useInfiniteGetNotifications } from "@/hooks/use-notifications";
+import {
+  useInfiniteGetNotifications,
+  useNotificationStream,
+} from "@/hooks/use-notifications";
 import { Bell, BellDot, Loader2, RefreshCcw } from "lucide-react";
 
 export const AppNotifications = () => {
@@ -30,6 +33,7 @@ export const AppNotifications = () => {
     isLoading: isLoadingNotifications,
     isError: isErrorNotifications,
   } = useInfiniteGetNotifications(20);
+  useNotificationStream();
 
   const notifications =
     resNotifications?.pages.flatMap(
