@@ -1,23 +1,20 @@
 import { createServerApi } from "@/lib/api";
 import { useInfiniteQuery } from "@tanstack/react-query";
-import { useSSEQuery } from "@/hooks/use-sse";
+import { useSSE } from "@/hooks/use-sse";
 import type { entities } from "@/generated/client";
 
 export const useNotificationStream = () => {
-  useSSEQuery<entities.Notification>({
-    queryKey: ["notifications"],
-    streamFn: async (signal) => {
+  return useSSE<entities.Notification>({
+    queryKey: ["notifications", "stream"],
+    streamFactory: async () => {
       const api = await createServerApi("private");
-      return api.notifications.NotificationStream("GET", undefined, { signal });
+      return api.notifications.NotificationStream("GET");
     },
-    onMessage: (incoming, old = []) => {
-      if (!old) return [incoming];
-      if (old.some((n: entities.Notification) => n.Id === incoming.Id))
-        return old;
-      return [incoming, ...old];
+    onChunk: (notification) => {
+      console.log("New notification:", notification);
     },
-
-    reconnect: true,
+    onComplete: () => console.log("Stream closed"),
+    onError: (err) => console.error("Stream error:", err),
   });
 };
 
