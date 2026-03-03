@@ -12,7 +12,7 @@ export const useNotificationStream = () => {
     },
     onMessage: (incoming, old = []) => {
       if (!old) return [incoming];
-      if (old.some((n: any) => n.id === incoming.Id)) {
+      if (old.some((n: entities.Notification) => n.Id === incoming.Id)) {
         return old;
       }
       return [incoming, ...old];
