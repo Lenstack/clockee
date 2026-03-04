@@ -19,7 +19,8 @@ export const RequireSubscription = () => {
    * - organization.plan !== "free"
    */
 
-  const hasActiveSubscription = subscription.status === "active";
+  const hasActiveSubscription =
+    subscription.status === "active" || subscription.status === "trialing";
 
   if (!hasActiveSubscription) {
     return <Navigate to={`/${org}/subscribe`} replace />;
