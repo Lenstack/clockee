@@ -11,9 +11,8 @@ type MeResponse struct {
 }
 
 type MeSession struct {
-	User         *MeUser         `json:"user"`
-	Organization *MeOrganization `json:"organization,omitempty"`
-	Subscription *MeSubscription `json:"subscription,omitempty"`
+	User          *MeUser           `json:"user"`
+	Organizations []*MeOrganization `json:"organizations,omitempty"`
 }
 
 type MeUser struct {
@@ -22,8 +21,7 @@ type MeUser struct {
 	Email            string     `json:"email"`
 	EmailVerified    bool       `json:"email_verified"`
 	Image            *string    `json:"image,omitempty"`
-	Role             string     `json:"roles"`
-	Permissions      []string   `json:"permissions,omitempty"`
+	Role             string     `json:"role"`
 	TwoFactorEnabled bool       `json:"two_factor_enabled"`
 	Timezone         string     `json:"timezone"`
 	Locale           string     `json:"locale"`
@@ -32,14 +30,18 @@ type MeUser struct {
 }
 
 type MeOrganization struct {
-	Id                  string  `json:"id"`
-	Name                string  `json:"name"`
-	Slug                string  `json:"slug"`
-	Image               *string `json:"image,omitempty"`
-	Timezone            string  `json:"timezone"`
-	Locale              string  `json:"locale"`
-	OnboardingCompleted bool    `json:"onboarding_completed"`
-	StripeConnectStatus string  `json:"stripe_connect_status,omitempty"`
+	Id                  string          `json:"id"`
+	Name                string          `json:"name"`
+	Slug                string          `json:"slug"`
+	Image               *string         `json:"image,omitempty"`
+	Timezone            string          `json:"timezone"`
+	Locale              string          `json:"locale"`
+	OnboardingCompleted bool            `json:"onboarding_completed"`
+	StripeConnectStatus string          `json:"stripe_connect_status,omitempty"`
+	Roles               []string        `json:"roles"`
+	Permissions         []string        `json:"permissions,omitempty"`
+	IsCurrent           bool            `json:"is_current"`
+	Subscription        *MeSubscription `json:"subscription,omitempty"`
 }
 
 type MeSubscription struct {
