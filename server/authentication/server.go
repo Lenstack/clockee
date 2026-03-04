@@ -561,9 +561,9 @@ ORDER BY s.created_at DESC LIMIT 1
 		return nil, fmt.Errorf("failed to commit transaction: %w", err)
 	}
 
-	var orgDTO *dto.MeOrganization
+	var orgsDTO []*dto.MeOrganization
 	if organization != nil {
-		orgDTO = &dto.MeOrganization{
+		orgsDTO = append(orgsDTO, &dto.MeOrganization{
 			Id:                  organization.Id,
 			Name:                organization.Name,
 			Slug:                organization.Slug,
@@ -572,20 +572,7 @@ ORDER BY s.created_at DESC LIMIT 1
 			Locale:              organization.Locale,
 			OnboardingCompleted: organization.OnboardingCompleted,
 			StripeConnectStatus: organization.StripeConnectStatus,
-		}
-	}
-
-	var subDTO *dto.MeSubscription
-	if subscription != nil {
-		subDTO = &dto.MeSubscription{
-			PlanName:           planName,
-			Status:             subscription.Status,
-			CurrentPeriodStart: subscription.PeriodStart,
-			CurrentPeriodEnd:   subscription.PeriodEnd,
-			Seats:              subscription.Seats,
-			TrialEnd:           subscription.TrialEnd,
-			CancelAtPeriodEnd:  subscription.CancelAtPeriodEnd,
-		}
+		})
 	}
 
 	return &dto.MeResponse{
@@ -605,7 +592,7 @@ ORDER BY s.created_at DESC LIMIT 1
 				LastLoginAt:      user.LastLoginAt,
 				CreatedAt:        user.CreatedAt,
 			},
-			Organizations: []*dto.MeOrganization{},
+			Organizations: orgsDTO,
 		},
 	}, nil
 }
