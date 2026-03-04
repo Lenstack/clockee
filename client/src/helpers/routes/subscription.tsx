@@ -8,8 +8,8 @@ export const RequireSubscription = () => {
   if (isLoading) return null;
 
   const active =
-    session?.organization?.subscription_status === "active" ||
-    session?.organization?.subscription_status === "trialing";
+    session?.subscription?.status === "active" ||
+    session?.subscription?.status === "trialing";
 
   if (!active) {
     return <Navigate to={`/${org}/subscribe`} replace />;

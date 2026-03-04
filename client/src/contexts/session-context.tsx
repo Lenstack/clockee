@@ -1,8 +1,9 @@
 import { createContext, useContext, type ReactNode } from "react";
 import { useGetMe } from "@/hooks/use-me";
+import type { dto } from "@/generated/client";
 
 type SessionContextType = {
-  session: any | null;
+  session: dto.MeSession | null;
   isLoading: boolean;
 };
 
