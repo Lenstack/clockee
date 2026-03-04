@@ -3,18 +3,10 @@ import { useGetMe } from "@/hooks/use-me";
 
 export const RequireSubscription = () => {
   const { org } = useParams<{ org: string }>();
-  const { data, isLoading } = useGetMe();
+  const { data } = useGetMe();
 
-  if (isLoading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        Loading...
-      </div>
-    );
-  }
-
-  if (!data) {
-    return <Navigate to="/sign-in" replace />;
+  if (!data?.session.subscription) {
+    return <Navigate to={`/${org}/subscribe`} replace />;
   }
 
   const { subscription } = data.session;
