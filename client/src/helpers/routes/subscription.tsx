@@ -1,28 +1,17 @@
+import { useSession } from "@/contexts/session-context";
 import { Navigate, Outlet, useParams } from "react-router";
-import { useGetMe } from "@/hooks/use-me";
 
 export const RequireSubscription = () => {
-  const { org } = useParams<{ org: string }>();
-  const { data } = useGetMe();
+  const { session, isLoading } = useSession();
+  const { org } = useParams();
 
-  if (!data?.session.subscription) {
-    return <Navigate to={`/${org}/subscribe`} replace />;
-  }
+  if (isLoading) return null;
 
-  const { subscription } = data.session;
+  const active =
+    session?.organization?.subscription_status === "active" ||
+    session?.organization?.subscription_status === "trialing";
 
-  /**
-   * Adjust this depending on your API shape.
-   * Common patterns:
-   * - organization.subscription_status === "active"
-   * - organization.subscription?.status === "active"
-   * - organization.plan !== "free"
-   */
-
-  const hasActiveSubscription =
-    subscription.status === "active" || subscription.status === "trialing";
-
-  if (!hasActiveSubscription) {
+  if (!active) {
     return <Navigate to={`/${org}/subscribe`} replace />;
   }
 
