@@ -58,6 +58,10 @@ export const App = () => {
           <Route index element={<OnboardingPage />} />
         </Route>
 
+        <Route path="subscribe" element={<SubscribeLayout />}>
+          <Route index element={<SubscribePage />} />
+        </Route>
+
         <Route element={<ProtectedRoute />}>
           <Route path=":org">
             <Route element={<RequireOnboarding />}>
@@ -86,9 +90,6 @@ export const App = () => {
                 <Route path="integrations" element={<IntegrationsPage />} />
                 <Route path="notifications" element={<NotificationsPage />} />
                 <Route path="webhooks" element={<WebhooksPage />} />
-              </Route>
-              <Route path="subscribe" element={<SubscribeLayout />}>
-                <Route index element={<SubscribePage />} />
               </Route>
             </Route>
           </Route>
