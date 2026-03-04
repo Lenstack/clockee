@@ -599,15 +599,13 @@ ORDER BY s.created_at DESC LIMIT 1
 				EmailVerified:    user.EmailVerified,
 				Image:            user.Image,
 				Role:             user.Role,
-				Permissions:      permissions,
 				TwoFactorEnabled: user.TwoFactorEnabled,
 				Timezone:         user.Timezone,
 				Locale:           user.Locale,
 				LastLoginAt:      user.LastLoginAt,
 				CreatedAt:        user.CreatedAt,
 			},
-			Organization: orgDTO,
-			Subscription: subDTO,
+			Organizations: []*dto.MeOrganization{},
 		},
 	}, nil
 }
