@@ -77,7 +77,6 @@ export const App = () => {
                 <Route path="staff" element={<StaffPage />} />
                 <Route path="waitlist" element={<WaitlistPage />} />
               </Route>
-
               <Route path="settings" element={<SettingsLayout />}>
                 <Route index element={<SettingsPage />} />
                 <Route path="branding" element={<BrandingPage />} />
