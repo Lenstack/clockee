@@ -7,13 +7,11 @@ export const RequireSubscription = () => {
 
   if (isLoading) return null;
 
-  const active =
-    session?.organizations?.find((org) => org.slug === orgSlug)?.subscription
-      .status === "active" ||
-    session?.organizations?.find((org) => org.slug === orgSlug)?.subscription
-      .status === "trialing";
+  const isSubscribed = session?.organizations?.find(
+    (org) => org.slug === orgSlug,
+  )?.subscription;
 
-  if (!active) {
+  if (!isSubscribed) {
     return <Navigate to={`/${orgSlug}/subscribe`} replace />;
   }
 
