@@ -1,5 +1,6 @@
 import { AppHeader } from "@/components/app-header";
 import { AppSidebar } from "@/components/app-sidebar";
+import { useGetMe } from "@/hooks/use-me";
 import {
   ArrowLeft,
   Blocks,
@@ -17,10 +18,17 @@ import {
   Star,
   Users,
 } from "lucide-react";
-import { Outlet, useParams } from "react-router";
+import { Navigate, Outlet, useParams } from "react-router";
 
 export const DashboardLayout = () => {
   const { org } = useParams();
+  const { data } = useGetMe();
+
+  if (!data) return null;
+
+  if (!data?.session.organization.onboarding_completed) {
+    return <Navigate to={`/${org}/onboarding`} replace />;
+  }
 
   const sidebarItems = [
     {
@@ -102,7 +110,7 @@ export const DashboardLayout = () => {
 
   return (
     <div className="min-h-screen">
-      <AppHeader notifications />
+      <AppHeader notifications user={data?.session.user} />
       <div className="relative flex min-h-screen">
         <AppSidebar sidebarItems={sidebarItems} />
         <main className="flex-1 pt-16 transition-all duration-300 pl-16 md:pl-16 lg:pl-16">
