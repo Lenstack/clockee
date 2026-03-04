@@ -3,12 +3,15 @@ import { Navigate, Outlet, useParams } from "react-router";
 
 export const RequireOnboarding = () => {
   const { session, isLoading } = useSession();
-  const { org } = useParams();
+  const { org: orgSlug } = useParams();
 
   if (isLoading) return null;
 
-  if (!session?.organization?.onboarding_completed) {
-    return <Navigate to={`/${org}/onboarding`} replace />;
+  if (
+    !session?.organizations?.find((org) => org.slug === orgSlug)
+      ?.onboarding_completed
+  ) {
+    return <Navigate to={`/${orgSlug}/onboarding`} replace />;
   }
 
   return <Outlet />;

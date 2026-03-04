@@ -3177,6 +3177,10 @@ export namespace dto {
         locale: string
         "onboarding_completed": boolean
         "stripe_connect_status": string
+        roles: string[]
+        permissions: string[]
+        "is_current": boolean
+        subscription: MeSubscription
     }
 
     export interface MeResponse {
@@ -3187,8 +3191,7 @@ export namespace dto {
 
     export interface MeSession {
         user: MeUser
-        organization: MeOrganization
-        subscription: MeSubscription
+        organizations: MeOrganization[]
     }
 
     export interface MeSubscription {
@@ -3207,8 +3210,7 @@ export namespace dto {
         email: string
         "email_verified": boolean
         image: string
-        roles: string
-        permissions: string[]
+        role: string
         "two_factor_enabled": boolean
         timezone: string
         locale: string
