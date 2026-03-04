@@ -154,7 +154,10 @@ func CreateNotification(ctx context.Context, req *dto.CreateNotificationRequest)
 			rlog.Error("failed to marshal in-app notification for SSE", "err", err)
 		} else {
 			sseHub.SendTo(targetUserID, shared.SSEEvent{
-				Data: string(payload),
+				ID:      uuid.NewString(),
+				Event:   "notification",
+				Data:    string(payload),
+				Comment: "notification created",
 			})
 		}
 	}
