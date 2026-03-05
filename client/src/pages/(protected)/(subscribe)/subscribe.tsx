@@ -11,7 +11,7 @@ import {
 import { Separator } from "@/components/ui/separator";
 import { Switch } from "@/components/ui/switch";
 import { PLANS } from "@/constants/plans";
-import { Check } from "lucide-react";
+import { ArrowLeft, Check } from "lucide-react";
 import { Link, useNavigate } from "react-router";
 
 export const SubscribePage = () => {
@@ -25,7 +25,11 @@ export const SubscribePage = () => {
             Plan that fits your organization's needs.
           </CardDescription>
         </CardHeader>
-        <CardFooter>
+        <CardFooter className="flex justify-between">
+          <Button variant="outline" onClick={() => navigate(-1)}>
+            <ArrowLeft className="w-4 h-4" />
+            Go back
+          </Button>
           <Switch />
         </CardFooter>
       </Card>
