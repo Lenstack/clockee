@@ -7,32 +7,34 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import {
+  Item,
+  ItemActions,
+  ItemContent,
+  ItemDescription,
+  ItemTitle,
+} from "@/components/ui/item";
 import { Separator } from "@/components/ui/separator";
 import { Switch } from "@/components/ui/switch";
 import { PLANS } from "@/constants/plans";
-import { ArrowLeft, Check } from "lucide-react";
+import { Check } from "lucide-react";
 import { Link, useNavigate } from "react-router";
 
 export const SubscribePage = () => {
   const navigate = useNavigate();
   return (
-    <div className="flex flex-col gap-4 p-4">
-      <div className="flex items-center justify-start">
-        <Button variant="outline" size="sm" onClick={() => navigate(-1)}>
-          <ArrowLeft className="h-4 w-4" />
-          Go back
-        </Button>
-      </div>
-      <div className="mx-auto max-w-2xl space-y-6 text-center">
-        <h1 className="text-4xl font-semibold lg:text-5xl">
-          Choose organization plan
-        </h1>
-
-        <p>Choose a plan that fits your organization's needs.</p>
-
-        <Switch />
-      </div>
-
+    <div>
+      <Item variant="outline" className="bg-card">
+        <ItemContent>
+          <ItemTitle>Choose organization plan</ItemTitle>
+          <ItemDescription>
+            Plan that fits your organization's needs.
+          </ItemDescription>
+        </ItemContent>
+        <ItemActions>
+          <Switch />
+        </ItemActions>
+      </Item>
       <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-2 pt-12">
         {PLANS.map((plan) => (
           <Card key={plan.id}>
