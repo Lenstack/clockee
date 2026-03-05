@@ -18,12 +18,7 @@ export const SubscribePage = () => {
   return (
     <div className="flex flex-col gap-4">
       <section>
-        <ToggleGroup
-          type="single"
-          size="sm"
-          defaultValue="monthly"
-          variant="outline"
-        >
+        <ToggleGroup type="single" defaultValue="monthly" variant="outline">
           <ToggleGroupItem value="monthly" aria-label="Monthly">
             Monthly
           </ToggleGroupItem>
