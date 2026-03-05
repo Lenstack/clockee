@@ -1,10 +1,14 @@
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useTabParam } from "@/hooks/use-tab-param";
 import { ArrowLeft, Brush } from "lucide-react";
 import { useNavigate } from "react-router";
 
 export const OnboardingPage = () => {
   const navigate = useNavigate();
+  const { tabValue, onTabValueChange } = useTabParam({
+    defaultTab: "business",
+  });
 
   const onboardingSteps = [
     {
@@ -41,7 +45,11 @@ export const OnboardingPage = () => {
         </Button>
       </div>
       <div>
-        <Tabs defaultValue="account" orientation="vertical">
+        <Tabs
+          value={tabValue}
+          onValueChange={onTabValueChange}
+          orientation="vertical"
+        >
           <TabsList>
             {onboardingSteps.map((step) => (
               <TabsTrigger key={step.value} value={step.value}>
