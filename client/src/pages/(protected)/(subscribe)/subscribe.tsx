@@ -10,7 +10,7 @@ import {
 import { Separator } from "@/components/ui/separator";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { PLANS } from "@/constants/plans";
-import { Check, CircleCheck, HandCoins } from "lucide-react";
+import { Check, HandCoins } from "lucide-react";
 import { Link, useNavigate } from "react-router";
 
 export const SubscribePage = () => {
