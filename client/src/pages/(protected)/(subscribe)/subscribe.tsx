@@ -10,7 +10,13 @@ import {
 import { Separator } from "@/components/ui/separator";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { PLANS } from "@/constants/plans";
-import { Check, HandCoins } from "lucide-react";
+import {
+  ArrowLeft,
+  Calendar,
+  Check,
+  HandCoins,
+  PartyPopper,
+} from "lucide-react";
 import { Link, useNavigate } from "react-router";
 
 export const SubscribePage = () => {
@@ -19,10 +25,16 @@ export const SubscribePage = () => {
     <div className="flex flex-col gap-4">
       <section>
         <ToggleGroup type="single" defaultValue="monthly" variant="outline">
+          <ToggleGroupItem value="#" onClick={() => navigate(-1)}>
+            <ArrowLeft className="w-4 h-4" />
+            Go Back
+          </ToggleGroupItem>
           <ToggleGroupItem value="monthly" aria-label="Monthly">
+            <Calendar className="w-4 h-4" />
             Monthly
           </ToggleGroupItem>
           <ToggleGroupItem value="yearly" aria-label="Yearly">
+            <PartyPopper className="w-4 h-4" />
             Yearly
             <Badge variant="default">
               <HandCoins data-icon="inline-start" />
