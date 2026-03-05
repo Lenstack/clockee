@@ -26,7 +26,7 @@ export const SubscribePage = () => {
           </CardDescription>
         </CardHeader>
         <CardFooter className="flex justify-between">
-          <Button variant="outline" onClick={() => navigate(-1)}>
+          <Button variant="outline" size="sm" onClick={() => navigate(-1)}>
             <ArrowLeft className="w-4 h-4" />
             Go back
           </Button>
