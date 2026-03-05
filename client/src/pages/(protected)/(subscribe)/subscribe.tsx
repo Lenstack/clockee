@@ -6,9 +6,10 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { Separator } from "@/components/ui/separator";
 import { PLANS } from "@/constants/plans";
 import { ArrowLeft, Check } from "lucide-react";
-import { useNavigate } from "react-router";
+import { Link, useNavigate } from "react-router";
 
 export const SubscribePage = () => {
   const navigate = useNavigate();
@@ -21,19 +22,23 @@ export const SubscribePage = () => {
         </Button>
       </div>
       <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-2">
-        {PLANS.map((plan, index) => (
-          <Card key={index}>
-            <CardHeader>
+        {PLANS.map((plan) => (
+          <Card key={plan.id}>
+            <CardHeader className="space-y-2">
               <CardTitle className="font-medium">{plan.name}</CardTitle>
-              <span className="text-2xl font-semibold">${plan.price} / mo</span>
+              <CardDescription className="text-2xl font-semibold">
+                ${plan.price} / mo
+              </CardDescription>
               <CardDescription className="text-sm">
                 {plan.seats} Per Organization
               </CardDescription>
+              <Button variant="outline" size="sm" asChild className="w-full">
+                <Link to={"#"}>Get Started</Link>
+              </Button>
             </CardHeader>
-
+            <Separator />
             <CardContent className="space-y-4">
-              <hr className="border-dashed" />
-              <ul className="list-outside space-y-3 text-sm">
+              <ul className="list-outside space-y-4 text-sm">
                 {plan.features.map((feature, index) => (
                   <li key={index} className="flex items-center gap-2">
                     <Check className="size-3" />
