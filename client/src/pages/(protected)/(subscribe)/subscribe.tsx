@@ -10,7 +10,7 @@ import {
 import { Separator } from "@/components/ui/separator";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { PLANS } from "@/constants/plans";
-import { Check, HandCoins } from "lucide-react";
+import { Check, CircleCheck, HandCoins } from "lucide-react";
 import { Link, useNavigate } from "react-router";
 
 export const SubscribePage = () => {
@@ -62,7 +62,7 @@ export const SubscribePage = () => {
               <ul className="list-outside space-y-4 text-sm">
                 {plan.features.map((feature, index) => (
                   <li key={index} className="flex items-center gap-2">
-                    <Check className="size-3" />
+                    <Check className="w-3 h-3" />
                     {feature}
                   </li>
                 ))}
