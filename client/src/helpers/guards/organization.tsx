@@ -8,19 +8,17 @@ export const OrganizationGuard = () => {
 
   if (isLoading) return null;
 
-  const org = session?.organizations?.find((o) => o.slug === orgSlug);
+  const currentOrg = session?.organizations?.find((o) => o.slug === orgSlug);
 
-  if (!org) return <Navigate to="/orgs" replace />;
+  const isOnboardingComplete = currentOrg?.onboarding_completed;
+  const isSubscribed = !!currentOrg?.subscription;
 
-  const isComplete = org.onboarding_completed;
-  const isSubscribed = !!org.subscription;
-
-  if (!isComplete && !location.pathname.includes("/onboarding")) {
+  if (!currentOrg) return <Navigate to="/orgs" replace />;
+  if (!isOnboardingComplete && !location.pathname.includes("/onboarding")) {
     return <Navigate to={`/${orgSlug}/onboarding`} replace />;
   }
-
   if (
-    isComplete &&
+    isOnboardingComplete &&
     !isSubscribed &&
     !location.pathname.includes("/subscribe")
   ) {
