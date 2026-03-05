@@ -2,6 +2,7 @@ export interface TPlan {
   id: string;
   name: string;
   price: number;
+  credits: number;
   features: string[];
   seats: number;
   limits: {
@@ -17,6 +18,7 @@ export const PLANS: TPlan[] = [
     id: "free",
     name: "Free",
     price: 0,
+    credits: 5,
     features: ["Unlimited users", "Unlimited projects", "Unlimited tasks"],
     seats: 1,
     limits: {
@@ -30,6 +32,7 @@ export const PLANS: TPlan[] = [
     id: "basic",
     name: "Basic",
     price: 5,
+    credits: 50,
     features: ["Unlimited users", "Unlimited projects", "Unlimited tasks"],
     seats: 1,
     limits: {
@@ -43,6 +46,7 @@ export const PLANS: TPlan[] = [
     id: "pro",
     name: "Pro",
     price: 10,
+    credits: 100,
     features: [
       "Unlimited users",
       "Unlimited projects",
@@ -61,6 +65,7 @@ export const PLANS: TPlan[] = [
     id: "enterprise",
     name: "Enterprise",
     price: 20,
+    credits: 200,
     features: [
       "Unlimited users",
       "Unlimited projects",
