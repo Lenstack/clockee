@@ -1,3 +1,4 @@
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -25,7 +26,12 @@ export const SubscribePage = () => {
         {PLANS.map((plan) => (
           <Card key={plan.id}>
             <CardHeader className="space-y-2">
-              <CardTitle className="font-medium">{plan.name}</CardTitle>
+              <div className="flex items-center justify-between gap-2">
+                <CardTitle className="font-medium">{plan.name}</CardTitle>
+                <Badge variant="secondary" className="font-medium">
+                  Current plan
+                </Badge>
+              </div>
               <CardDescription className="text-2xl font-semibold">
                 ${plan.price} / mo
               </CardDescription>
