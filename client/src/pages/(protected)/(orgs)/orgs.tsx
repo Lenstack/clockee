@@ -48,7 +48,9 @@ export const OrganizationsPage = () => {
         <ItemDescription>{organization.Slug}</ItemDescription>
       </ItemContent>
       <ItemActions>
-        <Badge variant="secondary">
+        <Badge
+          variant={organization.OnboardingCompleted ? "default" : "secondary"}
+        >
           {organization.OnboardingCompleted ? "Completed" : "Incomplete"}
         </Badge>
         <Link to={`/${organization.Slug}/dashboard`}>
