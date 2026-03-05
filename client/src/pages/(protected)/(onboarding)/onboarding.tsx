@@ -7,9 +7,14 @@ export const OnboardingPage = () => {
   const navigate = useNavigate();
 
   const onboardingSteps = [
-    { value: "account", label: "Account", content: <div></div> },
-    { value: "password", label: "Password", content: <div></div> },
-    { value: "notifications", label: "Notifications", content: <div></div> },
+    { value: "business", label: "Business", content: <div>business</div> },
+    { value: "services", label: "Services", content: <div>services</div> },
+    {
+      value: "availability",
+      label: "Availability",
+      content: <div>availability</div>,
+    },
+    { value: "complete", label: "Complete", content: <div>complete</div> },
   ];
 
   return (
