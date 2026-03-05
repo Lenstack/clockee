@@ -1,6 +1,6 @@
 import { SessionProvider } from "@/contexts/session-context";
 import { OrganizationGuard } from "@/helpers/guards/organization";
-import { ProtectedRoute } from "@/helpers/guards/protected";
+import { ProtectedRouteGuard } from "@/helpers/guards/protected";
 import { Providers } from "@/helpers/providers";
 import { AccountLayout } from "@/layouts/account";
 import { DashboardLayout } from "@/layouts/dashboard";
@@ -54,7 +54,7 @@ export const App = () => {
             <Route path="callback/:provider" element={<SignInCallbackPage />} />
           </Route>
 
-          <Route element={<ProtectedRoute />}>
+          <Route element={<ProtectedRouteGuard />}>
             <Route path=":org" element={<OrganizationGuard />}>
               <Route path="onboarding" element={<OnboardingLayout />}>
                 <Route index element={<OnboardingPage />} />

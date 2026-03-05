@@ -2,7 +2,7 @@ import { Navigate, Outlet } from "react-router";
 import { PUBLIC_ROUTES } from "@/constants/routes";
 import { useSession } from "@/contexts/session-context";
 
-export const ProtectedRoute = () => {
+export const ProtectedRouteGuard = () => {
   const { session, isLoading } = useSession();
 
   if (isLoading) return <div></div>;
