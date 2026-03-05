@@ -8,6 +8,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
+import { Switch } from "@/components/ui/switch";
 import { PLANS } from "@/constants/plans";
 import { ArrowLeft, Check } from "lucide-react";
 import { Link, useNavigate } from "react-router";
@@ -22,7 +23,17 @@ export const SubscribePage = () => {
           Go back
         </Button>
       </div>
-      <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-2">
+      <div className="mx-auto max-w-2xl space-y-6 text-center">
+        <h1 className="text-4xl font-semibold lg:text-5xl">
+          Choose organization plan
+        </h1>
+
+        <p>Choose a plan that fits your organization's needs.</p>
+
+        <Switch />
+      </div>
+
+      <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-2 pt-12">
         {PLANS.map((plan) => (
           <Card key={plan.id}>
             <CardHeader className="space-y-2">
