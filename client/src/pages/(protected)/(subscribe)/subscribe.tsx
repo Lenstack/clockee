@@ -4,35 +4,38 @@ import {
   Card,
   CardContent,
   CardDescription,
-  CardFooter,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
-import { Switch } from "@/components/ui/switch";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { PLANS } from "@/constants/plans";
-import { ArrowLeft, Check } from "lucide-react";
+import { Check, HandCoins } from "lucide-react";
 import { Link, useNavigate } from "react-router";
 
 export const SubscribePage = () => {
   const navigate = useNavigate();
   return (
     <div className="flex flex-col gap-4">
-      <Card>
-        <CardHeader>
-          <CardTitle>Choose organization plan</CardTitle>
-          <CardDescription>
-            Plan that fits your organization's needs.
-          </CardDescription>
-        </CardHeader>
-        <CardFooter className="flex justify-between">
-          <Button variant="outline" size="sm" onClick={() => navigate(-1)}>
-            <ArrowLeft className="w-4 h-4" />
-            Go back
-          </Button>
-          <Switch />
-        </CardFooter>
-      </Card>
+      <section>
+        <ToggleGroup
+          type="single"
+          size="sm"
+          defaultValue="monthly"
+          variant="outline"
+        >
+          <ToggleGroupItem value="monthly" aria-label="Monthly">
+            Monthly
+          </ToggleGroupItem>
+          <ToggleGroupItem value="yearly" aria-label="Yearly">
+            Yearly
+            <Badge variant="default" className="font-medium">
+              <HandCoins data-icon="inline-start" />
+              Save 10%
+            </Badge>
+          </ToggleGroupItem>
+        </ToggleGroup>
+      </section>
       <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-2">
         {PLANS.map((plan) => (
           <Card key={plan.id}>
