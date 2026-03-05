@@ -1,6 +1,4 @@
 import { Button } from "@/components/ui/button";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { useTabParam } from "@/hooks/use-tab-param";
 import {
   ArrowLeft,
   Briefcase,
@@ -12,9 +10,6 @@ import { useNavigate } from "react-router";
 
 export const OnboardingPage = () => {
   const navigate = useNavigate();
-  const { tabValue, onTabValueChange } = useTabParam({
-    defaultTab: "business",
-  });
 
   const onboardingSteps = [
     {
@@ -22,24 +17,28 @@ export const OnboardingPage = () => {
       value: "business",
       label: "Business",
       content: <div>business</div>,
+      isOptional: false,
     },
     {
       icon: <Briefcase className={"w-4 h-4"} />,
       value: "services",
       label: "Services",
       content: <div>services</div>,
+      isOptional: false,
     },
     {
       icon: <CalendarClock className={"w-4 h-4"} />,
       value: "availability",
       label: "Availability",
       content: <div>availability</div>,
+      isOptional: false,
     },
     {
       icon: <CheckCircle2 className={"w-4 h-4"} />,
       value: "complete",
       label: "Complete",
       content: <div>complete</div>,
+      isOptional: false,
     },
   ];
 
@@ -50,27 +49,7 @@ export const OnboardingPage = () => {
           <ArrowLeft className="h-4 w-4" />
         </Button>
       </div>
-      <div>
-        <Tabs
-          value={tabValue}
-          onValueChange={onTabValueChange}
-          orientation="vertical"
-        >
-          <TabsList>
-            {onboardingSteps.map((step) => (
-              <TabsTrigger key={step.value} value={step.value}>
-                {step.icon}
-                {step.label}
-              </TabsTrigger>
-            ))}
-          </TabsList>
-          {onboardingSteps.map((step) => (
-            <TabsContent key={step.value} value={step.value}>
-              {step.content}
-            </TabsContent>
-          ))}
-        </Tabs>
-      </div>
+      <div></div>
     </div>
   );
 };
