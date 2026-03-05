@@ -1,7 +1,13 @@
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useTabParam } from "@/hooks/use-tab-param";
-import { ArrowLeft, Brush } from "lucide-react";
+import {
+  ArrowLeft,
+  Briefcase,
+  Building2,
+  CalendarClock,
+  CheckCircle2,
+} from "lucide-react";
 import { useNavigate } from "react-router";
 
 export const OnboardingPage = () => {
@@ -12,25 +18,25 @@ export const OnboardingPage = () => {
 
   const onboardingSteps = [
     {
-      icon: <Brush className="w-4 h-4" />,
+      icon: <Building2 className={"w-4 h-4"} />,
       value: "business",
       label: "Business",
       content: <div>business</div>,
     },
     {
-      icon: <Brush className="w-4 h-4" />,
+      icon: <Briefcase className={"w-4 h-4"} />,
       value: "services",
       label: "Services",
       content: <div>services</div>,
     },
     {
-      icon: <Brush className="w-4 h-4" />,
+      icon: <CalendarClock className={"w-4 h-4"} />,
       value: "availability",
       label: "Availability",
       content: <div>availability</div>,
     },
     {
-      icon: <Brush className="w-4 h-4" />,
+      icon: <CheckCircle2 className={"w-4 h-4"} />,
       value: "complete",
       label: "Complete",
       content: <div>complete</div>,
