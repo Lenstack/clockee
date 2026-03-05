@@ -5,7 +5,7 @@ export const SubscribeLayout = () => {
   return (
     <div className="min-h-screen">
       <AppHeader />
-      <main className="pt-32 p-4">
+      <main className="pt-24 p-4">
         <Outlet />
       </main>
     </div>
