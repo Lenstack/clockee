@@ -17,7 +17,7 @@ import { Link, useNavigate } from "react-router";
 export const SubscribePage = () => {
   const navigate = useNavigate();
   return (
-    <div>
+    <div className="flex flex-col gap-4">
       <Card>
         <CardHeader>
           <CardTitle>Choose organization plan</CardTitle>
@@ -33,7 +33,7 @@ export const SubscribePage = () => {
           <Switch />
         </CardFooter>
       </Card>
-      <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-2 pt-12">
+      <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-2">
         {PLANS.map((plan) => (
           <Card key={plan.id}>
             <CardHeader className="space-y-2">
