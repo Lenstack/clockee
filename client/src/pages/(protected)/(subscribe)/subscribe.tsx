@@ -42,8 +42,11 @@ export const SubscribePage = () => {
             <CardHeader className="space-y-2">
               <div className="flex items-center justify-between gap-2">
                 <CardTitle className="font-medium">{plan.name}</CardTitle>
-                <Badge variant="secondary" className="font-medium">
-                  Current plan
+                <Badge
+                  variant={plan.popular ? "default" : "secondary"}
+                  className="font-medium"
+                >
+                  {plan.popular ? "Popular" : "Current plan"}
                 </Badge>
               </div>
               <CardDescription className="text-2xl font-semibold">
