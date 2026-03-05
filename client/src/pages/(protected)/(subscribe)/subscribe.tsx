@@ -15,12 +15,12 @@ export const SubscribePage = () => {
   return (
     <div className="flex flex-col gap-4 p-4">
       <div className="flex items-center justify-start">
-        <Button variant="secondary" size="sm" onClick={() => navigate(-1)}>
+        <Button variant="outline" size="sm" onClick={() => navigate(-1)}>
           <ArrowLeft className="h-4 w-4" />
           Go back
         </Button>
       </div>
-      <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2">
+      <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-2">
         {PLANS.map((plan, index) => (
           <Card key={index}>
             <CardHeader>
