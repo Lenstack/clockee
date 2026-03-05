@@ -13,6 +13,7 @@ export const OnboardingPage = () => {
 
   const onboardingSteps = [
     {
+      id: "business",
       icon: <Building2 className={"w-4 h-4"} />,
       value: "business",
       label: "Business",
@@ -20,6 +21,7 @@ export const OnboardingPage = () => {
       isOptional: false,
     },
     {
+      id: "services",
       icon: <Briefcase className={"w-4 h-4"} />,
       value: "services",
       label: "Services",
@@ -27,6 +29,7 @@ export const OnboardingPage = () => {
       isOptional: false,
     },
     {
+      id: "availability",
       icon: <CalendarClock className={"w-4 h-4"} />,
       value: "availability",
       label: "Availability",
@@ -34,6 +37,7 @@ export const OnboardingPage = () => {
       isOptional: false,
     },
     {
+      id: "complete",
       icon: <CheckCircle2 className={"w-4 h-4"} />,
       value: "complete",
       label: "Complete",
@@ -50,7 +54,6 @@ export const OnboardingPage = () => {
           Go Back
         </Button>
       </div>
-      <div></div>
     </div>
   );
 };
