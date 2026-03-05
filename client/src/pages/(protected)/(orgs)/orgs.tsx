@@ -39,7 +39,7 @@ export const OrganizationsPage = () => {
     useSwitchOrganization();
 
   const renderOrganizationItem = (organization: entities.Organization) => (
-    <Item variant="outline" className="border-none">
+    <Item variant="outline" className="border-none" key={organization.Id}>
       <ItemMedia variant="icon">
         <Cloud className="w-4 h-4" />
       </ItemMedia>
