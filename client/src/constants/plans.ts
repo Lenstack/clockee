@@ -9,6 +9,7 @@ export interface TPlan {
     projects: number;
     tasks: number;
   };
+  popular: boolean;
 }
 
 export const PLANS: TPlan[] = [
@@ -23,6 +24,7 @@ export const PLANS: TPlan[] = [
       projects: 1,
       tasks: 1,
     },
+    popular: false,
   },
   {
     id: "basic",
@@ -35,6 +37,7 @@ export const PLANS: TPlan[] = [
       projects: 1,
       tasks: 1,
     },
+    popular: true,
   },
   {
     id: "pro",
@@ -52,6 +55,7 @@ export const PLANS: TPlan[] = [
       projects: 5,
       tasks: 5,
     },
+    popular: false,
   },
   {
     id: "enterprise",
@@ -70,5 +74,6 @@ export const PLANS: TPlan[] = [
       projects: 10,
       tasks: 10,
     },
+    popular: false,
   },
 ];
