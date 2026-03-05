@@ -24,7 +24,7 @@ export const SubscribePage = () => {
           </ToggleGroupItem>
           <ToggleGroupItem value="yearly" aria-label="Yearly">
             Yearly
-            <Badge variant="default" className="font-medium">
+            <Badge variant="default">
               <HandCoins data-icon="inline-start" />
               Save 10%
             </Badge>
