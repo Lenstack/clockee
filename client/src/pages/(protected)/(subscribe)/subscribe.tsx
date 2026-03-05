@@ -48,7 +48,10 @@ export const SubscribePage = () => {
                 ${plan.price} / mo
               </CardDescription>
               <CardDescription className="text-sm">
-                {plan.seats} Per Organization
+                {plan.seats} Members Per Organization
+              </CardDescription>
+              <CardDescription className="text-sm">
+                {plan.credits} Credits
               </CardDescription>
               <Button variant="outline" size="sm" asChild className="w-full">
                 <Link to={"#"}>Get Started</Link>
