@@ -4,16 +4,10 @@ import {
   Card,
   CardContent,
   CardDescription,
+  CardFooter,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import {
-  Item,
-  ItemActions,
-  ItemContent,
-  ItemDescription,
-  ItemTitle,
-} from "@/components/ui/item";
 import { Separator } from "@/components/ui/separator";
 import { Switch } from "@/components/ui/switch";
 import { PLANS } from "@/constants/plans";
@@ -24,17 +18,17 @@ export const SubscribePage = () => {
   const navigate = useNavigate();
   return (
     <div>
-      <Item variant="outline" className="bg-card">
-        <ItemContent>
-          <ItemTitle>Choose organization plan</ItemTitle>
-          <ItemDescription>
+      <Card>
+        <CardHeader>
+          <CardTitle>Choose organization plan</CardTitle>
+          <CardDescription>
             Plan that fits your organization's needs.
-          </ItemDescription>
-        </ItemContent>
-        <ItemActions>
+          </CardDescription>
+        </CardHeader>
+        <CardFooter>
           <Switch />
-        </ItemActions>
-      </Item>
+        </CardFooter>
+      </Card>
       <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-2 pt-12">
         {PLANS.map((plan) => (
           <Card key={plan.id}>
