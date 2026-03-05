@@ -1,20 +1,36 @@
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Brush } from "lucide-react";
 import { useNavigate } from "react-router";
 
 export const OnboardingPage = () => {
   const navigate = useNavigate();
 
   const onboardingSteps = [
-    { value: "business", label: "Business", content: <div>business</div> },
-    { value: "services", label: "Services", content: <div>services</div> },
     {
+      icon: <Brush className="w-4 h-4" />,
+      value: "business",
+      label: "Business",
+      content: <div>business</div>,
+    },
+    {
+      icon: <Brush className="w-4 h-4" />,
+      value: "services",
+      label: "Services",
+      content: <div>services</div>,
+    },
+    {
+      icon: <Brush className="w-4 h-4" />,
       value: "availability",
       label: "Availability",
       content: <div>availability</div>,
     },
-    { value: "complete", label: "Complete", content: <div>complete</div> },
+    {
+      icon: <Brush className="w-4 h-4" />,
+      value: "complete",
+      label: "Complete",
+      content: <div>complete</div>,
+    },
   ];
 
   return (
@@ -29,6 +45,7 @@ export const OnboardingPage = () => {
           <TabsList>
             {onboardingSteps.map((step) => (
               <TabsTrigger key={step.value} value={step.value}>
+                {step.icon}
                 {step.label}
               </TabsTrigger>
             ))}
