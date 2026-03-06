@@ -96,6 +96,7 @@ export const App = () => {
             <Route path="orgs">
               <Route index element={<OrganizationsPage />} />
             </Route>
+
             <Route path="account" element={<AccountLayout />}>
               <Route index element={<AccountPage />} />
               <Route path="profile" element={<AccountProfilePage />} />
