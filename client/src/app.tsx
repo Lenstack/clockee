@@ -92,19 +92,19 @@ export const App = () => {
                 <Route path="webhooks" element={<WebhooksPage />} />
               </Route>
             </Route>
-          </Route>
 
-          <Route path="orgs">
-            <Route index element={<OrganizationsPage />} />
-          </Route>
-          <Route path="account" element={<AccountLayout />}>
-            <Route index element={<AccountPage />} />
-            <Route path="profile" element={<AccountProfilePage />} />
-            <Route path="security" element={<AccountSecurityPage />} />
-            <Route
-              path="notifications"
-              element={<AccountNotificationsPage />}
-            />
+            <Route path="orgs">
+              <Route index element={<OrganizationsPage />} />
+            </Route>
+            <Route path="account" element={<AccountLayout />}>
+              <Route index element={<AccountPage />} />
+              <Route path="profile" element={<AccountProfilePage />} />
+              <Route path="security" element={<AccountSecurityPage />} />
+              <Route
+                path="notifications"
+                element={<AccountNotificationsPage />}
+              />
+            </Route>
           </Route>
 
           <Route path="*" element={<CustomNotFound />} />
