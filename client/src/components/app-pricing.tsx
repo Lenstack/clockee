@@ -36,7 +36,7 @@ export const AppPricing = () => {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 divide-y md:divide-y-0 md:divide-x divide-border">
           {PLANS.map((plan) => (
             <div
-              className={`relative flex flex-col p-4 ${plan.popular ? "" : ""}`}
+              className={`relative flex flex-col p-4 ${plan.popular ? "bg-cyan-400/2" : ""}`}
               key={plan.id}
             >
               <div className="flex flex-col gap-2">
