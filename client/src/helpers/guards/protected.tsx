@@ -1,24 +1,12 @@
-import { Navigate, Outlet } from "react-router";
 import { PUBLIC_ROUTES } from "@/constants/routes";
-import { useSession } from "@/contexts/session-context";
-import { Empty, EmptyHeader, EmptyMedia } from "@/components/ui/empty";
-import { Spinner } from "@/components/ui/spinner";
+import { $isAuthenticated } from "@/stores/(auth)/auth";
+import { useStore } from "@nanostores/react";
+import { Navigate, Outlet } from "react-router";
 
 export const ProtectedRouteGuard = () => {
-  const { session, isLoading } = useSession();
+  const isAuthenticated = useStore($isAuthenticated);
 
-  if (isLoading)
-    return (
-      <Empty className="h-screen flex justify-center items-center">
-        <EmptyHeader>
-          <EmptyMedia variant="icon">
-            <Spinner />
-          </EmptyMedia>
-        </EmptyHeader>
-      </Empty>
-    );
-
-  if (!session) {
+  if (!isAuthenticated) {
     return <Navigate to={PUBLIC_ROUTES.SIGN_IN} replace />;
   }
 
