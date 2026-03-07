@@ -1,12 +1,11 @@
-import { Menu, User, X } from "lucide-react";
-import { useState } from "react";
 import { AppDropdown } from "@/components/app-dropdown";
 import { AppLogo } from "@/components/app-logo";
 import { AppNotifications } from "@/components/app-notifications";
-import { Link } from "react-router";
-import { PUBLIC_ROUTES } from "@/constants/routes";
 import { ModeToggle } from "@/components/mode-toggle";
-import { useSession } from "@/contexts/session-context";
+import { PUBLIC_ROUTES } from "@/constants/routes";
+import { Menu, User, X } from "lucide-react";
+import { useState } from "react";
+import { Link } from "react-router";
 
 export const AppHeader = ({
   navItems = [],
@@ -15,8 +14,6 @@ export const AppHeader = ({
   navItems?: { href: string; label: string }[];
   notifications?: boolean;
 }) => {
-  const { session } = useSession();
-
   const [menuState, setMenuState] = useState(false);
 
   const userDropdownItems = [
@@ -97,10 +94,7 @@ export const AppHeader = ({
               <div className="flex w-full justify-end gap-4 md:w-fit">
                 {notifications && <AppNotifications />}
                 <ModeToggle />
-                <AppDropdown
-                  user={session?.user}
-                  dropdownItems={userDropdownItems}
-                />
+                <AppDropdown dropdownItems={userDropdownItems} />
               </div>
             </div>
           </div>

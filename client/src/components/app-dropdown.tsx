@@ -9,6 +9,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { PUBLIC_ROUTES } from "@/constants/routes";
+import { useSession } from "@/contexts/session-context";
 import { createServerApi } from "@/lib/api";
 import { $auth, clearAuth } from "@/stores/(auth)/auth";
 import { LogOut } from "lucide-react";
@@ -17,11 +18,10 @@ import { Link, useNavigate } from "react-router";
 
 export const AppDropdown = ({
   dropdownItems = [],
-  user,
 }: {
   dropdownItems?: { label: string; href: string; icon?: ReactNode }[];
-  user?: { name: string; email: string; image: string };
 }) => {
+  const { session } = useSession();
   const navigate = useNavigate();
 
   const handleSignOut = async () => {
@@ -51,11 +51,13 @@ export const AppDropdown = ({
         <Button variant="ghost" size="icon" className="rounded-full">
           <Avatar>
             <AvatarImage
-              src={user?.image || ""}
-              alt={user?.name || "User"}
+              src={session?.user?.image || ""}
+              alt={session?.user?.name || "User"}
               className="grayscale"
             />
-            <AvatarFallback>{user?.name?.charAt(0) || "U"}</AvatarFallback>
+            <AvatarFallback>
+              {session?.user?.name?.charAt(0) || "U"}
+            </AvatarFallback>
           </Avatar>
         </Button>
       </DropdownMenuTrigger>
