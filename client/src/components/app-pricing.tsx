@@ -5,9 +5,12 @@ import { Badge } from "@/components/ui/badge";
 import { BadgeCheck, Check } from "lucide-react";
 import { PLANS } from "@/constants/plans";
 import { Button } from "./ui/button";
+import { useSession } from "@/contexts/session-context";
 
 export const AppPricing = () => {
   const isPricingYearly = useStore($pricing);
+  const { session } = useSession();
+  console.log(session);
   return (
     <div className="flex flex-col gap-8">
       <section className="flex justify-center items-center">

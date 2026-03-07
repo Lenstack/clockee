@@ -51,7 +51,7 @@ export const AppDropdown = ({
         <Button variant="ghost" size="icon" className="rounded-full">
           <Avatar>
             <AvatarImage
-              src={user?.image || "https://github.com/shadcn.png"}
+              src={user?.image || ""}
               alt={user?.name || "User"}
               className="grayscale"
             />

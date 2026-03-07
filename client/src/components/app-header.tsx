@@ -6,16 +6,17 @@ import { AppNotifications } from "@/components/app-notifications";
 import { Link } from "react-router";
 import { PUBLIC_ROUTES } from "@/constants/routes";
 import { ModeToggle } from "@/components/mode-toggle";
+import { useSession } from "@/contexts/session-context";
 
 export const AppHeader = ({
   navItems = [],
-  user,
   notifications,
 }: {
   navItems?: { href: string; label: string }[];
-  user?: { name: string; email: string; image: string };
   notifications?: boolean;
 }) => {
+  const { session } = useSession();
+
   const [menuState, setMenuState] = useState(false);
 
   const userDropdownItems = [
@@ -96,7 +97,10 @@ export const AppHeader = ({
               <div className="flex w-full justify-end gap-4 md:w-fit">
                 {notifications && <AppNotifications />}
                 <ModeToggle />
-                <AppDropdown user={user} dropdownItems={userDropdownItems} />
+                <AppDropdown
+                  user={session?.user}
+                  dropdownItems={userDropdownItems}
+                />
               </div>
             </div>
           </div>
