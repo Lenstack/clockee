@@ -73,16 +73,17 @@ export const AppPricing = ({ plans }: { plans: entities.Plan[] }) => {
 
                 <div className="space-y-3">
                   <ul className="space-y-2.5">
-                    {plan.Features?.toLocaleString()
-                      .split(",")
-                      .map((feature, index) => (
-                        <li key={index} className="flex items-start gap-2.5">
-                          <BadgeCheck className="h-4 w-4 text-emerald-500 mt-0.5 shrink-0" />
-                          <span className="text-sm text-muted-foreground">
-                            {feature.trim()}
-                          </span>
-                        </li>
-                      ))}
+                    {plan.Features &&
+                      Object.entries(plan.Features).map(
+                        ([key, value], index) => (
+                          <li key={index} className="flex items-start gap-2.5">
+                            <BadgeCheck className="h-4 w-4 text-emerald-500 mt-0.5 shrink-0" />
+                            <span className="text-sm text-muted-foreground">
+                              {key} {value}
+                            </span>
+                          </li>
+                        ),
+                      )}
                   </ul>
                 </div>
               </div>
