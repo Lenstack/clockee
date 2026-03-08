@@ -2,15 +2,13 @@ import { $pricing } from "@/stores/(pricing)/pricing.store";
 import { useStore } from "@nanostores/react";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Badge } from "@/components/ui/badge";
-import { BadgeCheck, Check } from "lucide-react";
-import { PLANS } from "@/constants/plans";
+import { BadgeCheck } from "lucide-react";
 import { Button } from "./ui/button";
-import { useSession } from "@/contexts/session-context";
+import type { entities } from "@/generated/client";
 
-export const AppPricing = () => {
+export const AppPricing = ({ plans }: { plans: entities.Plan[] }) => {
   const isPricingYearly = useStore($pricing);
-  const { session } = useSession();
-  console.log(session);
+
   return (
     <div className="flex flex-col gap-8">
       <section className="flex justify-center items-center">
@@ -37,17 +35,17 @@ export const AppPricing = () => {
       </section>
       <section className="rounded-xl border border-border bg-card overflow-hidden">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 divide-y md:divide-y-0 md:divide-x divide-border">
-          {PLANS.map((plan) => (
+          {plans.map((plan) => (
             <div
-              className={`relative flex flex-col p-4 ${plan.popular ? "bg-cyan-400/2" : ""}`}
-              key={plan.id}
+              className={`relative flex flex-col p-4 ${plan.IsPopular ? "bg-cyan-400/2" : ""}`}
+              key={plan.Id}
             >
               <div className="flex flex-col gap-2">
                 <div className="flex items-center gap-2">
                   <h3 className="text-xl font-semibold text-foreground">
-                    {plan.name}
+                    {plan.Name}
                   </h3>
-                  {plan.popular && (
+                  {plan.IsPopular && (
                     <Badge
                       variant="outline"
                       className="text-cyan-400 border-cyan-400/50"
@@ -57,14 +55,14 @@ export const AppPricing = () => {
                   )}
                 </div>
                 <p className="text-muted-foreground text-sm min-h-10">
-                  {plan.description}
+                  {plan.Description}
                 </p>
               </div>
               <div className="flex flex-col gap-6 flex-1">
                 <div>
                   <div className="flex items-baseline gap-2">
                     <span className="text-4xl font-bold text-foreground">
-                      {plan.price}
+                      {plan.Price}
                     </span>
                   </div>
                 </div>
@@ -75,14 +73,16 @@ export const AppPricing = () => {
 
                 <div className="space-y-3">
                   <ul className="space-y-2.5">
-                    {plan.features.map((feature, index) => (
-                      <li key={index} className="flex items-start gap-2.5">
-                        <Check className="h-4 w-4 text-emerald-500 mt-0.5 shrink-0" />
-                        <span className="text-sm text-muted-foreground">
-                          {feature}
-                        </span>
-                      </li>
-                    ))}
+                    {plan.Features?.toLocaleString()
+                      .split(",")
+                      .map((feature, index) => (
+                        <li key={index} className="flex items-start gap-2.5">
+                          <BadgeCheck className="h-4 w-4 text-emerald-500 mt-0.5 shrink-0" />
+                          <span className="text-sm text-muted-foreground">
+                            {feature.trim()}
+                          </span>
+                        </li>
+                      ))}
                   </ul>
                 </div>
               </div>
