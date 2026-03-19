@@ -65,9 +65,8 @@ export const useCreateOrganization = () => {
     },
 
     onSuccess: () => {
-      queryClient.invalidateQueries({
-        queryKey: ["organizations"],
-      });
+      queryClient.invalidateQueries({ queryKey: ["organizations"] });
+      queryClient.invalidateQueries({ queryKey: ["me"] });
     },
   });
 };
@@ -126,6 +125,8 @@ export const useUpdateOrganization = () => {
 };
 
 export const useSwitchOrganization = () => {
+  const queryClient = useQueryClient();
+
   return useMutation({
     mutationFn: async (organizationId: string) => {
       const api = await createServerApi("private");
@@ -133,6 +134,9 @@ export const useSwitchOrganization = () => {
       return api.authentication.SwitchOrganization({
         organization_id: organizationId,
       });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["me"] });
     },
   });
 };

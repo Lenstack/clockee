@@ -5,9 +5,11 @@ import { Badge } from "@/components/ui/badge";
 import { BadgeCheck } from "lucide-react";
 import { Button } from "./ui/button";
 import type { entities } from "@/generated/client";
+import { useCreateSubscription } from "@/hooks/use-subscribe";
 
 export const AppPricing = ({ plans }: { plans: entities.Plan[] }) => {
   const isPricingYearly = useStore($pricing);
+  const createSubscription = useCreateSubscription();
 
   return (
     <div className="flex flex-col gap-8">
@@ -67,7 +69,19 @@ export const AppPricing = ({ plans }: { plans: entities.Plan[] }) => {
                   </div>
                 </div>
 
-                <Button variant="outline" className="w-full">
+                <Button
+                  variant="outline"
+                  className="w-full"
+                  onClick={() =>
+                    createSubscription.mutate({
+                      planId: plan.Id,
+                      organizationId: "organizationId",
+                      seats: 1,
+                      successUrl: "/",
+                      cancelUrl: "/",
+                    })
+                  }
+                >
                   Get Started
                 </Button>
 
