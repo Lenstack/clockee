@@ -7,7 +7,18 @@ import { Button } from "./ui/button";
 import type { entities } from "@/generated/client";
 import { useCreateSubscription } from "@/hooks/use-subscribe";
 
-export const AppPricing = ({ plans }: { plans: entities.Plan[] }) => {
+export const AppPricing = ({
+  plans,
+  subscription,
+}: {
+  plans: entities.Plan[];
+  subscription: {
+    organizationId: string;
+    seats: number;
+    successUrl: string;
+    cancelUrl: string;
+  };
+}) => {
   const isPricingYearly = useStore($pricing);
   const createSubscription = useCreateSubscription();
 
@@ -75,10 +86,10 @@ export const AppPricing = ({ plans }: { plans: entities.Plan[] }) => {
                   onClick={() =>
                     createSubscription.mutate({
                       planId: plan.Id,
-                      organizationId: "organizationId",
-                      seats: 1,
-                      successUrl: "/",
-                      cancelUrl: "/",
+                      organizationId: subscription.organizationId,
+                      seats: subscription.seats,
+                      successUrl: subscription.successUrl,
+                      cancelUrl: subscription.cancelUrl,
                     })
                   }
                 >
