@@ -38,24 +38,6 @@ export const OrganizationsPage = () => {
   const { mutateAsync: mutateAsyncSwitchOrganization } =
     useSwitchOrganization();
 
-  const renderCreateOrganizationItem = () => (
-    <Item variant="outline" className="border-none">
-      <ItemContent className="flex justify-center items-center">
-        <CustomSheet
-          title="Create an organization"
-          description="Create an organization to manage business operations and team collaboration."
-          trigger={
-            <Button variant="secondary" size="icon-sm">
-              <Plus className="h-4 w-4" />
-            </Button>
-          }
-        >
-          <CreateOrganizationForm />
-        </CustomSheet>
-      </ItemContent>
-    </Item>
-  );
-
   const renderOrganizationItem = (organization: entities.Organization) => (
     <Item variant="outline" className="border-none" key={organization.Id}>
       <ItemContent>
@@ -97,15 +79,18 @@ export const OrganizationsPage = () => {
 
   const renderEmpty = () => (
     <Item variant="outline" className="border-none">
-      <ItemMedia variant="icon">
-        <CircleAlert className="w-4 h-4" />
-      </ItemMedia>
-      <ItemContent>
-        <ItemTitle>No Organizations Yet</ItemTitle>
-        <ItemDescription>
-          You haven’t created or joined any organizations yet. Get started by
-          creating a new organization or accepting an invitation.
-        </ItemDescription>
+      <ItemContent className="flex justify-center items-center">
+        <CustomSheet
+          title="Create an organization"
+          description="Create an organization to manage business operations and team collaboration."
+          trigger={
+            <Button variant="secondary" size="icon-sm">
+              <Plus className="h-4 w-4" />
+            </Button>
+          }
+        >
+          <CreateOrganizationForm />
+        </CustomSheet>
       </ItemContent>
     </Item>
   );
@@ -127,10 +112,6 @@ export const OrganizationsPage = () => {
       <AppHeader />
       <div className="pt-24 flex flex-col gap-4 p-4">
         <div className="grid border *:p-6 sm:grid-cols-2 lg:grid-cols-4">
-          {!isLoadingOrganizations &&
-            !isErrorOrganizations &&
-            renderCreateOrganizationItem()}
-
           {isLoadingOrganizations
             ? renderSkeleton()
             : isErrorOrganizations
