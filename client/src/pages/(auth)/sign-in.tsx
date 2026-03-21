@@ -3,6 +3,7 @@ import { PUBLIC_ROUTES } from "@/constants/routes";
 import { CredentialsForm } from "@/forms/(auth)/credentials";
 import { SocialForm } from "@/forms/(auth)/social";
 import { Link } from "react-router";
+import Logo from "@/assets/logo.svg";
 
 export const SignInPage = () => {
   return (
@@ -15,10 +16,7 @@ export const SignInPage = () => {
               aria-label="home"
               className="flex items-center space-x-2"
             >
-              <AppLogo
-                src="https://html.tailus.io/blocks/customers/column.svg"
-                alt="column"
-              />
+              <AppLogo src={Logo} alt="logo" />
             </Link>
           </div>
 

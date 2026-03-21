@@ -6,6 +6,7 @@ import { PUBLIC_ROUTES } from "@/constants/routes";
 import { Menu, User, X } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router";
+import Logo from "@/assets/logo.svg";
 
 export const AppHeader = ({
   navItems = [],
@@ -39,10 +40,7 @@ export const AppHeader = ({
                 aria-label="home"
                 className="flex items-center space-x-2"
               >
-                <AppLogo
-                  src="https://html.tailus.io/blocks/customers/column.svg"
-                  alt="column"
-                />
+                <AppLogo src={Logo} alt="logo" />
               </Link>
 
               <button
