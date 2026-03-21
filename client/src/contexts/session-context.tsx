@@ -4,11 +4,13 @@ import type { dto } from "@/generated/client";
 
 type SessionContextType = {
   session: dto.MeSession | null;
+  currentOrganizationId: string | null;
   isLoading: boolean;
 };
 
 const SessionContext = createContext<SessionContextType>({
   session: null,
+  currentOrganizationId: null,
   isLoading: true,
 });
 
@@ -19,6 +21,9 @@ export const SessionProvider = ({ children }: { children: ReactNode }) => {
     <SessionContext.Provider
       value={{
         session: data?.session ?? null,
+        currentOrganizationId:
+          data?.session?.organizations.find((org) => org.is_current)?.id ??
+          null,
         isLoading,
       }}
     >
