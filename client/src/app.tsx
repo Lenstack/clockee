@@ -64,8 +64,14 @@ export const App = () => {
 
               <Route path="subscribe" element={<SubscribeLayout />}>
                 <Route index element={<SubscribePage />} />
-                <Route path="success" element={<SubscribeSuccessPage />} />
-                <Route path="cancel" element={<SubscribeCancelPage />} />
+                <Route
+                  path="subscribe-success"
+                  element={<SubscribeSuccessPage />}
+                />
+                <Route
+                  path="subscribe-cancel"
+                  element={<SubscribeCancelPage />}
+                />
               </Route>
 
               <Route path="dashboard" element={<DashboardLayout />}>
