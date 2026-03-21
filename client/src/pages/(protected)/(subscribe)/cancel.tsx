@@ -18,7 +18,7 @@ export const SubscribeCancelPage = () => {
           </CardDescription>
         </CardHeader>
         <CardFooter>
-          <Button>Go to Dashboard</Button>
+          <Button>Back to subscribe</Button>
         </CardFooter>
       </Card>
     </div>
