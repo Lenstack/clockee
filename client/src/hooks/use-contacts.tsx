@@ -7,6 +7,7 @@ import {
 } from "@tanstack/react-query";
 
 export const useInfiniteGetContacts = (
+  organizationId: string,
   limit: number = 20,
   search: string = "",
 ) => {
@@ -17,6 +18,7 @@ export const useInfiniteGetContacts = (
       const api = await createServerApi("private");
 
       const response = await api.scheduling.GetCustomers({
+        organizationId,
         page: pageParam,
         limit, // agregar search
       });
@@ -32,9 +34,11 @@ export const useInfiniteGetContacts = (
 };
 
 export const useGetContacts = ({
+  organizationId,
   page,
   limit,
 }: {
+  organizationId: string;
   page: number;
   limit: number;
 }) => {
@@ -43,6 +47,7 @@ export const useGetContacts = ({
     queryFn: async () => {
       const api = await createServerApi("private");
       return api.scheduling.GetCustomers({
+        organizationId,
         page,
         limit,
       });
@@ -50,7 +55,7 @@ export const useGetContacts = ({
   });
 };
 
-export const useCreateContact = () => {
+export const useCreateContact = (organizationId: string) => {
   const queryClient = useQueryClient();
 
   return useMutation({
@@ -70,6 +75,7 @@ export const useCreateContact = () => {
       const api = await createServerApi("private");
 
       return api.scheduling.CreateCustomer({
+        organizationId,
         name,
         email,
         phone,
