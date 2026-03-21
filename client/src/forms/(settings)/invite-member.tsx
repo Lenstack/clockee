@@ -15,6 +15,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { useSession } from "@/contexts/session-context";
 import { useInviteMember } from "@/hooks/use-invitations";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Controller, useForm } from "react-hook-form";
@@ -31,7 +32,10 @@ const inviteMemberFormSchema = z.object({
 type InviteMemberFormValues = z.infer<typeof inviteMemberFormSchema>;
 
 export const InviteMemberForm = () => {
-  const { mutateAsync, isPending } = useInviteMember();
+  const { currentOrganizationId } = useSession();
+  if (!currentOrganizationId) return null;
+
+  const { mutateAsync, isPending } = useInviteMember(currentOrganizationId);
 
   const form = useForm<InviteMemberFormValues>({
     resolver: zodResolver(inviteMemberFormSchema),
