@@ -1,33 +1,6 @@
 <svg width="420" height="420" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
-
-  <!-- rounded square background -->
-  <rect x="10" y="10" width="180" height="180" rx="40" fill="#E6E6E6"/>
-
-  <!-- droplet shapes -->
-  <g fill="#111111">
-
-    <!-- vertical droplet -->
-    <path d="
-      M80 60
-      C80 45,100 45,100 60
-      L100 120
-      C100 135,80 135,80 120
-      Z"/>
-
-    <!-- top droplet -->
-    <path d="
-      M60 60
-      C60 45,80 45,80 60
-      C80 75,60 75,60 60
-      Z"/>
-
-    <!-- bottom droplet -->
-    <path d="
-      M110 120
-      C110 105,130 105,130 120
-      C130 135,110 135,110 120
-      Z"/>
-
-  </g>
-
+  <rect x="10" y="10" width="180" height="180" rx="40" fill="#e3e3e3"/>
+  <rect x="40" y="40" width="30" height="120" rx="15" fill="#1A1A1A"/>
+  <rect x="85" y="40" width="30" height="60" rx="15" fill="#2E2E2E"/>
+  <rect x="130" y="40" width="30" height="30" rx="15" fill="#424242"/>
 </svg>
