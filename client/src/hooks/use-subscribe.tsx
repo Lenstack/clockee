@@ -1,10 +1,9 @@
 import { createServerApi } from "@/lib/api";
 import { useMutation } from "@tanstack/react-query";
 
-export const useCreateSubscription = () => {
+export const useCreateSubscription = (organizationId: string) => {
   return useMutation({
     mutationFn: async ({
-      organizationId,
       planId,
       seats,
       successUrl,
