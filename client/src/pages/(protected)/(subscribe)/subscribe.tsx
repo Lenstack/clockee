@@ -18,7 +18,11 @@ export const SubscribePage = () => {
   };
   return (
     <div className="flex flex-col gap-4">
-      <AppPricing plans={data?.plans ?? []} subscription={subscription} />
+      <AppPricing
+        organizationId={organizationId}
+        plans={data?.plans ?? []}
+        subscription={subscription}
+      />
     </div>
   );
 };
