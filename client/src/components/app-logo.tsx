@@ -3,7 +3,7 @@ export const AppLogo = ({ src, alt }: { src: string; alt: string }) => {
     <img
       src={src}
       alt={alt}
-      className="h-8 w-fit dark:invert"
+      className="h-10 w-fit dark:invert"
       width={100}
       height={100}
     />
