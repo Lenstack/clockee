@@ -66,7 +66,7 @@ export const SettingsLayout = () => {
 
   return (
     <div className="min-h-screen">
-      <AppHeader notifications />
+      <AppHeader notifications credits />
       <div className="relative flex min-h-screen">
         <AppSidebar sidebarItems={sidebarItems} />
         <main className="flex-1 pt-16 transition-all duration-300 pl-16 md:pl-16 lg:pl-16">
