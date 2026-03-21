@@ -23,6 +23,15 @@ export const AppPricing = ({
   const isPricingYearly = useStore($pricing);
   const createSubscription = useCreateSubscription(organizationId);
 
+  const handleSubscribe = async ({ planId }: { planId: string }) => {
+    createSubscription.mutate({
+      planId,
+      seats: subscription.seats,
+      successUrl: subscription.successUrl,
+      cancelUrl: subscription.cancelUrl,
+    });
+  };
+
   return (
     <div className="flex flex-col gap-8">
       <section className="flex justify-center items-center">
@@ -84,14 +93,7 @@ export const AppPricing = ({
                 <Button
                   variant="outline"
                   className="w-full"
-                  onClick={() => {
-                    createSubscription.mutate({
-                      planId: plan.Id,
-                      seats: subscription.seats,
-                      successUrl: subscription.successUrl,
-                      cancelUrl: subscription.cancelUrl,
-                    });
-                  }}
+                  onClick={() => handleSubscribe({ planId: plan.Id })}
                 >
                   Get Started
                 </Button>
