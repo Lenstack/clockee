@@ -14,6 +14,7 @@ export const useNotificationStream = () => {
 };
 
 export const useInfiniteGetNotifications = (
+  organizationId: string,
   limit: number = 20,
   search: string = "",
 ) => {
@@ -24,7 +25,7 @@ export const useInfiniteGetNotifications = (
       const api = await createServerApi("private");
 
       const response = await api.notifications.GetNotifications({
-        organization_id: "",
+        organization_id: organizationId,
         page: pageParam,
         limit, // agregar search
       });

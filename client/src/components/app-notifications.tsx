@@ -17,6 +17,7 @@ import {
   ItemTitle,
 } from "@/components/ui/item";
 import { SheetClose } from "@/components/ui/sheet";
+import { useSession } from "@/contexts/session-context";
 import type { entities } from "@/generated/client";
 import {
   useInfiniteGetNotifications,
@@ -25,6 +26,9 @@ import {
 import { Bell, BellDot, Loader2, RefreshCcw } from "lucide-react";
 
 export const AppNotifications = () => {
+  const { currentOrganizationId } = useSession();
+  if (!currentOrganizationId) return null;
+
   const {
     data: resNotifications,
     fetchNextPage: fetchNextPageNotifications,
@@ -32,7 +36,7 @@ export const AppNotifications = () => {
     isFetchingNextPage: isFetchingNextPageNotifications,
     isLoading: isLoadingNotifications,
     isError: isErrorNotifications,
-  } = useInfiniteGetNotifications(20);
+  } = useInfiniteGetNotifications(currentOrganizationId, 20);
   //useNotificationStream();
 
   const notifications =
