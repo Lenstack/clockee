@@ -87,7 +87,6 @@ export const AppPricing = ({
                   onClick={() => {
                     createSubscription.mutate({
                       planId: plan.Id,
-                      organizationId: subscription.organizationId,
                       seats: subscription.seats,
                       successUrl: subscription.successUrl,
                       cancelUrl: subscription.cancelUrl,

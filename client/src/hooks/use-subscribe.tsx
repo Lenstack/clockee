@@ -9,7 +9,6 @@ export const useCreateSubscription = (organizationId: string) => {
       successUrl,
       cancelUrl,
     }: {
-      organizationId: string;
       planId: string;
       seats: number;
       successUrl: string;
