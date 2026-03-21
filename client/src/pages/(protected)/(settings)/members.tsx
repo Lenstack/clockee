@@ -52,7 +52,11 @@ export const MembersPage = () => {
     data: resMembers,
     isLoading: isLoadingMembers,
     error: errorMembers,
-  } = useGetMembers({ limit: 20, page: 1 });
+  } = useGetMembers({
+    organizationId: currentOrganizationId,
+    limit: 20,
+    page: 1,
+  });
 
   const {
     data: resInvitations,
