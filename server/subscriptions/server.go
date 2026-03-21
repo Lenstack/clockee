@@ -5,7 +5,6 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"io"
 	"net/http"
 	"time"
@@ -311,17 +310,17 @@ func CreateCheckoutSession(ctx context.Context, organizationId string, req *dto.
 		}
 		return nil, errors.New("failed to fetch plan: " + err.Error())
 	}
-
-	// Enforce plan limit: staff_members (seats)
-	staffLimit, err := GetPlanFeatureLimit(ctx, plan.Id, "staff_members")
-	if err != nil {
-		rlog.Error("failed to fetch staff_members limit", "error", err, "plan_id", plan.Id)
-		return nil, errors.New("internal error checking plan limits")
-	}
-	if staffLimit > 0 && int64(req.Seats) > staffLimit {
-		return nil, fmt.Errorf("requested seats (%d) exceed plan limit (%d)", req.Seats, staffLimit)
-	}
-
+	/*
+		// Enforce plan limit: staff_members (seats)
+		staffLimit, err := GetPlanFeatureLimit(ctx, plan.Id, "staff_members")
+		if err != nil {
+			rlog.Error("failed to fetch staff_members limit", "error", err, "plan_id", plan.Id)
+			return nil, errors.New("internal error checking plan limits")
+		}
+		if staffLimit > 0 && int64(req.Seats) > staffLimit {
+			return nil, fmt.Errorf("requested seats (%d) exceed plan limit (%d)", req.Seats, staffLimit)
+		}
+	*/
 	var memberCount int
 	err = tx.QueryRow(ctx, `
 		SELECT COUNT(*) FROM members WHERE organization_id = $1 AND deleted_at IS NULL`, organizationId).Scan(&memberCount)
@@ -594,16 +593,17 @@ func UpdateSubscription(ctx context.Context, organizationId string, req *dto.Upd
 			return nil, errors.New("failed to fetch plan: " + err.Error())
 		}
 		newPlanID = req.PlanId
-
-		// Enforce new plan limit: staff_members (seats)
-		staffLimit, err := GetPlanFeatureLimit(ctx, newPlanID, "staff_members")
-		if err != nil {
-			rlog.Error("failed to fetch staff_members limit", "error", err, "plan_id", newPlanID)
-			return nil, errors.New("internal error checking plan limits")
-		}
-		if staffLimit > 0 && int64(req.Seats) > staffLimit {
-			return nil, fmt.Errorf("requested seats (%d) exceed new plan limit (%d)", req.Seats, staffLimit)
-		}
+		/*
+			// Enforce new plan limit: staff_members (seats)
+			staffLimit, err := GetPlanFeatureLimit(ctx, newPlanID, "staff_members")
+			if err != nil {
+				rlog.Error("failed to fetch staff_members limit", "error", err, "plan_id", newPlanID)
+				return nil, errors.New("internal error checking plan limits")
+			}
+			if staffLimit > 0 && int64(req.Seats) > staffLimit {
+				return nil, fmt.Errorf("requested seats (%d) exceed new plan limit (%d)", req.Seats, staffLimit)
+			}
+		*/
 	}
 
 	var memberCount int

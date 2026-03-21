@@ -2,9 +2,11 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createServerApi } from "@/lib/api";
 
 export const useGetInvitations = ({
+  organizationId,
   page,
   limit,
 }: {
+  organizationId: string;
   page: number;
   limit: number;
 }) => {
@@ -12,30 +14,24 @@ export const useGetInvitations = ({
     queryKey: ["invitations", page, limit],
     queryFn: async () => {
       const api = await createServerApi("private");
-      return api.authentication.GetInvitations(
-        "095285f6-a7b5-4486-a817-c4078ed331fe",
-        {
-          page,
-          limit,
-        },
-      );
+      return api.authentication.GetInvitations(organizationId, {
+        page,
+        limit,
+      });
     },
   });
 };
 
-export const useInviteMember = () => {
+export const useInviteMember = (organizationId: string) => {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async ({ email, role }: { email: string; role: string }) => {
       const api = await createServerApi("private");
 
-      return api.authentication.CreateInvitation(
-        "095285f6-a7b5-4486-a817-c4078ed331fe",
-        {
-          email,
-          role,
-        },
-      );
+      return api.authentication.CreateInvitation(organizationId, {
+        email,
+        role,
+      });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({
@@ -45,16 +41,13 @@ export const useInviteMember = () => {
   });
 };
 
-export const useCancelInvitation = () => {
+export const useCancelInvitation = (organizationId: string) => {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async ({ invitationId }: { invitationId: string }) => {
       const api = await createServerApi("private");
 
-      return api.authentication.CancelInvitation(
-        "095285f6-a7b5-4486-a817-c4078ed331fe",
-        invitationId,
-      );
+      return api.authentication.CancelInvitation(organizationId, invitationId);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({
@@ -64,16 +57,13 @@ export const useCancelInvitation = () => {
   });
 };
 
-export const useResendInvitation = () => {
+export const useResendInvitation = (organizationId: string) => {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async ({ invitationId }: { invitationId: string }) => {
       const api = await createServerApi("private");
 
-      return api.authentication.ResendInvitation(
-        "095285f6-a7b5-4486-a817-c4078ed331fe",
-        invitationId,
-      );
+      return api.authentication.ResendInvitation(organizationId, invitationId);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({

@@ -83,15 +83,15 @@ export const AppPricing = ({
                 <Button
                   variant="outline"
                   className="w-full"
-                  onClick={() =>
+                  onClick={() => {
                     createSubscription.mutate({
                       planId: plan.Id,
                       organizationId: subscription.organizationId,
                       seats: subscription.seats,
                       successUrl: subscription.successUrl,
                       cancelUrl: subscription.cancelUrl,
-                    })
-                  }
+                    });
+                  }}
                 >
                   Get Started
                 </Button>
