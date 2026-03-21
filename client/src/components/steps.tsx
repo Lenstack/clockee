@@ -48,6 +48,7 @@ interface StepsProps
     VariantProps<typeof stepsVariants> {
   currentStep?: number;
   variant?: "default" | "outline" | "ghost";
+  orientation?: "horizontal" | "vertical";
   size?: "sm" | "default" | "lg";
   children: React.ReactNode;
 }
