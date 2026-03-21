@@ -18,12 +18,14 @@ export const SessionProvider = ({ children }: { children: ReactNode }) => {
   const { data, isLoading } = useGetMe();
 
   const session = data?.session ?? null;
+  const currentOrganizationId =
+    session?.organizations?.find((org) => org.is_current)?.id ?? null;
 
   return (
     <SessionContext.Provider
       value={{
         session,
-        currentOrganizationId: null,
+        currentOrganizationId: currentOrganizationId,
         isLoading,
       }}
     >
