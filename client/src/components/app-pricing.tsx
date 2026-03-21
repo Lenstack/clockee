@@ -8,19 +8,20 @@ import type { entities } from "@/generated/client";
 import { useCreateSubscription } from "@/hooks/use-subscribe";
 
 export const AppPricing = ({
+  organizationId,
   plans,
   subscription,
 }: {
+  organizationId: string;
   plans: entities.Plan[];
   subscription: {
-    organizationId: string;
     seats: number;
     successUrl: string;
     cancelUrl: string;
   };
 }) => {
   const isPricingYearly = useStore($pricing);
-  const createSubscription = useCreateSubscription();
+  const createSubscription = useCreateSubscription(organizationId);
 
   return (
     <div className="flex flex-col gap-8">

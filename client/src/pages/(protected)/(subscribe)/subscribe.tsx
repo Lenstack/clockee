@@ -12,7 +12,6 @@ export const SubscribePage = () => {
       ?.id ?? "";
 
   const subscription = {
-    organizationId: organizationId,
     seats: 1,
     successUrl: "http://localhost:5173/acme/sucess",
     cancelUrl: "http://localhost:5173/acme/cancel",
