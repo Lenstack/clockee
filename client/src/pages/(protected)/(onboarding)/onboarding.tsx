@@ -90,10 +90,10 @@ export const OnboardingPage = () => {
             </Button>
             <Button
               size="sm"
-              onClick={() => setCurrentStep(Math.min(4, currentStep + 1))}
+              onClick={() => setCurrentStep(Math.min(3, currentStep + 1))}
               disabled={currentStep === 4}
             >
-              Next
+              {currentStep === 3 ? "Finish" : "Next"}
             </Button>
           </CardFooter>
         </Card>
