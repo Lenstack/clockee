@@ -1,12 +1,5 @@
 import { Step, Steps } from "@/components/steps";
-import {
-  Briefcase,
-  Building2,
-  CalendarClock,
-  CheckCircle2,
-} from "lucide-react";
-import { useNavigate } from "react-router";
-import { useState } from "react";
+import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
@@ -14,18 +7,24 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
+import {
+  Briefcase,
+  Building2,
+  CalendarClock,
+  CheckCircle2,
+} from "lucide-react";
+import { useState } from "react";
 
 export const OnboardingPage = () => {
   const [currentStep, setCurrentStep] = useState(1);
-  const navigate = useNavigate();
 
-  const onboardingSteps = [
+  const steps = [
     {
       id: "business",
       icon: <Building2 className={"w-4 h-4"} />,
       value: "business",
       label: "Business",
+      description: "Add your business details",
       content: <div>business</div>,
       isOptional: false,
     },
@@ -34,6 +33,7 @@ export const OnboardingPage = () => {
       icon: <Briefcase className={"w-4 h-4"} />,
       value: "services",
       label: "Services",
+      description: "Add your services",
       content: <div>services</div>,
       isOptional: false,
     },
@@ -42,6 +42,7 @@ export const OnboardingPage = () => {
       icon: <CalendarClock className={"w-4 h-4"} />,
       value: "availability",
       label: "Availability",
+      description: "Set your availability",
       content: <div>availability</div>,
       isOptional: false,
     },
@@ -50,6 +51,7 @@ export const OnboardingPage = () => {
       icon: <CheckCircle2 className={"w-4 h-4"} />,
       value: "complete",
       label: "Complete",
+      description: "Review and submit",
       content: <div>complete</div>,
       isOptional: false,
     },
@@ -60,16 +62,22 @@ export const OnboardingPage = () => {
       <div className="flex flex-col gap-4 p-4">
         <Card>
           <CardHeader>
-            <CardTitle className="text-lg">Default Horizontal</CardTitle>
+            <CardTitle className="text-lg">
+              Configure your organization
+            </CardTitle>
           </CardHeader>
           <CardContent>
             <Steps currentStep={currentStep}>
-              <Step title="Account" description="Create your account" />
-              <Step title="Profile" description="Setup your profile" />
-              <Step title="Billing" description="Add payment method" />
-              <Step title="Complete" description="Review and submit" />
+              {steps.map((step, index) => (
+                <Step
+                  key={index}
+                  title={step.label}
+                  description={step.description}
+                  icon={step.icon}
+                />
+              ))}
             </Steps>
-            <div className="mt-6"></div>
+            <div className="mt-6">Current step content</div>
           </CardContent>
           <CardFooter className="flex justify-end gap-2">
             <Button
