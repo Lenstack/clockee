@@ -63,7 +63,7 @@ export const OnboardingPage = () => {
         <Card>
           <CardHeader>
             <CardTitle className="text-lg">
-              Configure your organization
+              {steps[currentStep]?.label}
             </CardTitle>
           </CardHeader>
           <CardContent className="grid grid-cols-6 gap-4">
