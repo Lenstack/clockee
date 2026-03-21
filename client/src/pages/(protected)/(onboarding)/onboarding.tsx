@@ -66,8 +66,8 @@ export const OnboardingPage = () => {
               Configure your organization
             </CardTitle>
           </CardHeader>
-          <CardContent>
-            <Steps currentStep={currentStep}>
+          <CardContent className="grid grid-cols-6 gap-4">
+            <Steps currentStep={currentStep} orientation="vertical">
               {steps.map((step, index) => (
                 <Step
                   key={index}
@@ -77,7 +77,7 @@ export const OnboardingPage = () => {
                 />
               ))}
             </Steps>
-            <div className="mt-6">Current step content</div>
+            <div className="col-span-4">{steps[currentStep]?.content}</div>
           </CardContent>
           <CardFooter className="flex justify-end gap-2">
             <Button
