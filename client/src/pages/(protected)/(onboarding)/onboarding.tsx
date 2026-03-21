@@ -16,7 +16,7 @@ import {
 import { useState } from "react";
 
 export const OnboardingPage = () => {
-  const [currentStep, setCurrentStep] = useState(1);
+  const [currentStep, setCurrentStep] = useState(0);
 
   const steps = [
     {
