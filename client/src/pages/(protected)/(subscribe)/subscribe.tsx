@@ -13,8 +13,8 @@ export const SubscribePage = () => {
 
   const subscription = {
     seats: 1,
-    successUrl: "http://localhost:5173/acme/sucess",
-    cancelUrl: "http://localhost:5173/acme/cancel",
+    successUrl: "http://localhost:5173/acme/subscribe-success",
+    cancelUrl: "http://localhost:5173/acme/subscribe-cancel",
   };
   return (
     <div className="flex flex-col gap-4">
