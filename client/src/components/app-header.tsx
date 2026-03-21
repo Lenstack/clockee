@@ -1,3 +1,4 @@
+import Logo from "@/assets/logo.svg";
 import { AppDropdown } from "@/components/app-dropdown";
 import { AppLogo } from "@/components/app-logo";
 import { AppNotifications } from "@/components/app-notifications";
@@ -6,14 +7,16 @@ import { PUBLIC_ROUTES } from "@/constants/routes";
 import { Menu, User, X } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router";
-import Logo from "@/assets/logo.svg";
+import { AppCredits } from "./app-credits";
 
 export const AppHeader = ({
   navItems = [],
   notifications,
+  credits,
 }: {
   navItems?: { href: string; label: string }[];
   notifications?: boolean;
+  credits?: boolean;
 }) => {
   const [menuState, setMenuState] = useState(false);
 
@@ -90,6 +93,7 @@ export const AppHeader = ({
 
               {/* User Dropdown */}
               <div className="flex w-full justify-end gap-4 md:w-fit">
+                {credits && <AppCredits />}
                 {notifications && <AppNotifications />}
                 <ModeToggle />
                 <AppDropdown dropdownItems={userDropdownItems} />
