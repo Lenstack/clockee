@@ -24,6 +24,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { MemberDropdown } from "@/containers/members/member-dropdown";
+import { useSession } from "@/contexts/session-context";
 import type { entities } from "@/generated/client";
 import {
   useCancelInvitation,
@@ -44,6 +45,8 @@ import {
 
 export const MembersPage = () => {
   const { tabValue, onTabValueChange } = useTabParam({ defaultTab: "members" });
+  const { currentOrganizationId } = useSession();
+  if (!currentOrganizationId) return null;
 
   const {
     data: resMembers,
@@ -55,10 +58,18 @@ export const MembersPage = () => {
     data: resInvitations,
     isLoading: isLoadingInvitations,
     error: errorInvitations,
-  } = useGetInvitations({ limit: 20, page: 1 });
+  } = useGetInvitations({
+    organizationId: currentOrganizationId,
+    limit: 20,
+    page: 1,
+  });
 
-  const { mutateAsync: mutateAsyncCancelInvitation } = useCancelInvitation();
-  const { mutateAsync: mutateAsyncResendInvitation } = useResendInvitation();
+  const { mutateAsync: mutateAsyncCancelInvitation } = useCancelInvitation(
+    currentOrganizationId,
+  );
+  const { mutateAsync: mutateAsyncResendInvitation } = useResendInvitation(
+    currentOrganizationId,
+  );
 
   const renderMemberItem = (member: entities.Member) => (
     <Item variant="outline" className="bg-card">
