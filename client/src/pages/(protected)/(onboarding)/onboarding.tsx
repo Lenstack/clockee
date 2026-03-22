@@ -59,45 +59,41 @@ export const OnboardingPage = () => {
 
   return (
     <div className="flex flex-col gap-4 p-4">
-      <div className="flex flex-col gap-4 p-4">
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-lg">
-              {steps[currentStep]?.label}
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="grid grid-cols-6 gap-4">
-            <Steps currentStep={currentStep} orientation="vertical">
-              {steps.map((step, index) => (
-                <Step
-                  key={index}
-                  title={step.label}
-                  description={step.description}
-                  icon={step.icon}
-                />
-              ))}
-            </Steps>
-            <div className="col-span-4">{steps[currentStep]?.content}</div>
-          </CardContent>
-          <CardFooter className="flex justify-end gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setCurrentStep(Math.max(0, currentStep - 1))}
-              disabled={currentStep === 0}
-            >
-              Previous
-            </Button>
-            <Button
-              size="sm"
-              onClick={() => setCurrentStep(Math.min(3, currentStep + 1))}
-              disabled={currentStep === 4}
-            >
-              {currentStep === 3 ? "Finish" : "Next"}
-            </Button>
-          </CardFooter>
-        </Card>
-      </div>
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-lg">{steps[currentStep]?.label}</CardTitle>
+        </CardHeader>
+        <CardContent className="grid grid-cols-1 md:grid-cols-6 gap-16">
+          <Steps currentStep={currentStep} orientation="vertical">
+            {steps.map((step, index) => (
+              <Step
+                key={index}
+                title={step.label}
+                description={step.description}
+                icon={step.icon}
+              />
+            ))}
+          </Steps>
+          <div className="col-span-4">{steps[currentStep]?.content}</div>
+        </CardContent>
+        <CardFooter className="flex justify-end gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setCurrentStep(Math.max(0, currentStep - 1))}
+            disabled={currentStep === 0}
+          >
+            Previous
+          </Button>
+          <Button
+            size="sm"
+            onClick={() => setCurrentStep(Math.min(3, currentStep + 1))}
+            disabled={currentStep === 4}
+          >
+            {currentStep === 3 ? "Finish" : "Next"}
+          </Button>
+        </CardFooter>
+      </Card>
     </div>
   );
 };
