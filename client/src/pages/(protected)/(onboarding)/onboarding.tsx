@@ -7,6 +7,9 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { CreateAvailabilityForm } from "@/forms/(onboarding)/availability";
+import { CreateBusinessForm } from "@/forms/(onboarding)/business";
+import { CreateServiceForm } from "@/forms/(onboarding)/services";
 import {
   Briefcase,
   Building2,
@@ -25,7 +28,7 @@ export const OnboardingPage = () => {
       value: "business",
       label: "Business",
       description: "Add your business details",
-      content: <div>business</div>,
+      content: <CreateBusinessForm />,
       isOptional: false,
     },
     {
@@ -34,7 +37,7 @@ export const OnboardingPage = () => {
       value: "services",
       label: "Services",
       description: "Add your services",
-      content: <div>services</div>,
+      content: <CreateServiceForm />,
       isOptional: false,
     },
     {
@@ -43,7 +46,7 @@ export const OnboardingPage = () => {
       value: "availability",
       label: "Availability",
       description: "Set your availability",
-      content: <div>availability</div>,
+      content: <CreateAvailabilityForm />,
       isOptional: false,
     },
     {
