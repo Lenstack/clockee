@@ -1,121 +1,196 @@
-import { $pricing } from "@/stores/(pricing)/pricing.store";
-import { useStore } from "@nanostores/react";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { BadgeCheck } from "lucide-react";
-import { Button } from "./ui/button";
-import type { entities } from "@/generated/client";
-import { useCreateSubscription } from "@/hooks/use-subscribe";
+import { useState } from "react";
+
+interface PricingFeature {
+  text: string;
+}
+
+interface PricingPlan {
+  id: string;
+  name: string;
+  price: {
+    monthly: number;
+    yearly: number;
+  };
+  description: string;
+  features: PricingFeature[];
+  buttonText?: string;
+  isPopular?: boolean;
+  isHighlighted?: boolean;
+  discount?: {
+    monthly?: number;
+    yearly?: number;
+  };
+}
+
+interface PricingProps {
+  title?: string;
+  subtitle?: string;
+  plans?: PricingPlan[];
+  onSubscribe?: (planId: string) => void;
+}
+
+const defaultPlans: PricingPlan[] = [
+  {
+    id: "free",
+    name: "FREE",
+    price: { monthly: 9.99, yearly: 99.99 },
+    description:
+      "Access all products and participate in community repositories.",
+    features: [
+      { text: "1 year access" },
+      { text: "Access all products" },
+      { text: "New repositories added bi-weekly" },
+      { text: "Propose & Vote on new products added" },
+    ],
+    buttonText: "Free Plan",
+  },
+  {
+    id: "professional",
+    name: "PROFESSIONAL",
+    price: { monthly: 49.99, yearly: 399.99 },
+    description: "Get your own theme and support product development.",
+    features: [
+      { text: "1 year access" },
+      { text: "Access all products" },
+      { text: "New repositories added bi-weekly" },
+      { text: "Propose & Vote on new products added" },
+    ],
+    buttonText: "Get Started",
+    isHighlighted: true,
+    discount: { monthly: 20, yearly: 20 },
+  },
+  {
+    id: "enterprise",
+    name: "ENTERPRISE",
+    price: { monthly: 99.99, yearly: 799.99 },
+    description:
+      "We all love to cooperate, make sure to gift this to your team.",
+    features: [
+      { text: "1 year access" },
+      { text: "Access all products" },
+      { text: "New repositories added bi-weekly" },
+      { text: "Propose & Vote on new products added" },
+    ],
+    buttonText: "Get Started",
+    isHighlighted: true,
+    discount: { yearly: 30 },
+  },
+];
 
 export const AppPricing = ({
-  organizationId,
-  plans,
-  subscription,
-}: {
-  organizationId: string;
-  plans: entities.Plan[];
-  subscription: {
-    seats: number;
-    successUrl: string;
-    cancelUrl: string;
-  };
-}) => {
-  const isPricingYearly = useStore($pricing);
-  const createSubscription = useCreateSubscription(organizationId);
+  title = "Pricing Plans",
+  subtitle = "Start with any plan for 14 days free, no credit card required.",
+  plans = defaultPlans,
+  onSubscribe,
+}: PricingProps) => {
+  const [billingPeriod, setBillingPeriod] = useState<"monthly" | "yearly">(
+    "monthly",
+  );
 
-  const handleSubscribe = async ({ planId }: { planId: string }) => {
-    createSubscription.mutate({
-      planId,
-      seats: subscription.seats,
-      successUrl: subscription.successUrl,
-      cancelUrl: subscription.cancelUrl,
-    });
+  const handleToggle = (value: string) => {
+    if (value) {
+      setBillingPeriod(value as "monthly" | "yearly");
+    }
   };
 
   return (
-    <div className="flex flex-col gap-8">
-      <section className="flex justify-center items-center">
-        <ToggleGroup variant="outline" type="single" defaultValue="monthly">
-          <ToggleGroupItem
-            value="monthly"
-            aria-label="Toggle monthly"
-            onClick={() => $pricing.set(!isPricingYearly)}
-          >
-            Monthly
-          </ToggleGroupItem>
-          <ToggleGroupItem
-            value="yearly"
-            aria-label="Toggle yearly"
-            onClick={() => $pricing.set(isPricingYearly)}
-          >
-            Yearly
-            <Badge className="bg-cyan-50 text-cyan-700 dark:bg-cyan-950 dark:text-cyan-300">
-              <BadgeCheck data-icon="inline-start" />
-              Save 10%
-            </Badge>
-          </ToggleGroupItem>
+    <div className="flex flex-col gap-10">
+      <section className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+        <div>
+          <h2 className="text-3xl font-bold tracking-tight md:text-4xl">
+            {title}
+          </h2>
+          <p className="text-muted-foreground mt-2">{subtitle}</p>
+        </div>
+
+        <ToggleGroup
+          variant="outline"
+          type="single"
+          value={billingPeriod}
+          onValueChange={handleToggle}
+        >
+          <ToggleGroupItem value="monthly">Monthly</ToggleGroupItem>
+          <ToggleGroupItem value="yearly">Yearly</ToggleGroupItem>
         </ToggleGroup>
       </section>
+
       <section className="rounded-xl border border-border bg-card overflow-hidden">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 divide-y md:divide-y-0 md:divide-x divide-border">
-          {plans.map((plan) => (
-            <div
-              className={`relative flex flex-col p-4 ${plan.IsPopular ? "bg-cyan-400/2" : ""}`}
-              key={plan.Id}
-            >
-              <div className="flex flex-col gap-2">
-                <div className="flex items-center gap-2">
-                  <h3 className="text-xl font-semibold text-foreground">
-                    {plan.Name}
-                  </h3>
-                  {plan.IsPopular && (
-                    <Badge
-                      variant="outline"
-                      className="text-cyan-400 border-cyan-400/50"
-                    >
-                      Most Popular
-                    </Badge>
-                  )}
-                </div>
-                <p className="text-muted-foreground text-sm min-h-10">
-                  {plan.Description}
-                </p>
-              </div>
-              <div className="flex flex-col gap-6 flex-1">
-                <div>
-                  <div className="flex items-baseline gap-2">
-                    <span className="text-4xl font-bold text-foreground">
-                      {plan.Price}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-border items-stretch">
+          {plans.map((plan) => {
+            const price = plan.price[billingPeriod];
+            const discount = plan.discount?.[billingPeriod] ?? 0;
+
+            return (
+              <div
+                key={plan.id}
+                className={`relative flex flex-col p-4 ${
+                  plan.isPopular ? "bg-primary/5" : ""
+                }`}
+              >
+                <div className="flex flex-col gap-2">
+                  <div className="flex items-center gap-2 min-h-6">
+                    <span className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                      {plan.name}
+                    </span>
+
+                    {discount > 0 && (
+                      <Badge>
+                        <BadgeCheck className="mr-1 h-3 w-3" />
+                        {discount}% Off
+                      </Badge>
+                    )}
+
+                    {plan.isPopular && (
+                      <Badge
+                        variant="outline"
+                        className="text-primary border-primary/50"
+                      >
+                        Most Popular
+                      </Badge>
+                    )}
+                  </div>
+
+                  <div className="flex items-baseline gap-1 min-h-10">
+                    <span className="text-3xl font-bold">
+                      ${price.toFixed(2)}
                     </span>
                   </div>
+
+                  <span className="text-sm text-muted-foreground">
+                    per {billingPeriod === "monthly" ? "month" : "year"}
+                  </span>
+
+                  <p className="text-sm text-muted-foreground mt-2 min-h-12">
+                    {plan.description}
+                  </p>
                 </div>
 
-                <Button
-                  variant="outline"
-                  className="w-full"
-                  onClick={() => handleSubscribe({ planId: plan.Id })}
-                >
-                  Get Started
-                </Button>
+                <div className="flex flex-col flex-1 gap-6 mt-6">
+                  <Button
+                    variant={plan.isHighlighted ? "default" : "secondary"}
+                    onClick={() => onSubscribe?.(plan.id)}
+                  >
+                    {plan.buttonText || "Get Started"}
+                  </Button>
 
-                <div className="space-y-3">
-                  <ul className="space-y-2.5">
-                    {plan.Features &&
-                      Object.entries(plan.Features).map(
-                        ([key, value], index) => (
-                          <li key={index} className="flex items-start gap-2.5">
-                            <BadgeCheck className="h-4 w-4 text-emerald-500 mt-0.5 shrink-0" />
-                            <span className="text-sm text-muted-foreground">
-                              {key} {value}
-                            </span>
-                          </li>
-                        ),
-                      )}
+                  <ul className="space-y-3 pt-2">
+                    {plan.features.map((feature, index) => (
+                      <li key={index} className="flex items-start gap-2.5">
+                        <BadgeCheck className="h-4 w-4 text-muted-foreground mt-0.5 shrink-0" />
+                        <span className="text-sm text-muted-foreground underline underline-offset-2">
+                          {feature.text}
+                        </span>
+                      </li>
+                    ))}
                   </ul>
                 </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </section>
     </div>

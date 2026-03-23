@@ -16,13 +16,11 @@ export const SubscribePage = () => {
     successUrl: "http://localhost:5173/acme/subscribe-success",
     cancelUrl: "http://localhost:5173/acme/subscribe-cancel",
   };
+
+  const handleSubscribe = () => {};
   return (
     <div className="flex flex-col gap-4">
-      <AppPricing
-        organizationId={organizationId}
-        plans={data?.plans ?? []}
-        subscription={subscription}
-      />
+      <AppPricing title="" subtitle="" onSubscribe={handleSubscribe} />
     </div>
   );
 };
