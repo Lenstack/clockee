@@ -1614,6 +1614,17 @@ SELECT role FROM members WHERE user_id = $1 AND organization_id = $2 AND deleted
 	return &dto.DeleteOrganizationResponse{Code: 200, Message: "organization deleted successfully"}, nil
 }
 
+// encore:api auth method=PUT path=/auth/organizations/:organizationId/onboarding
+func UpdateOnboarding(ctx context.Context, organizationId string, req *dto.UpdateOnboardingRequest) (*dto.UpdateOnboardingResponse, error) {
+	_, err := databaseManager.Exec(ctx, `
+UPDATE organizations SET onboarding_completed = $1, onboarding_step = $2 WHERE id = $3
+`, req.OnboardingCompleted, req.OnboardingStep, organizationId)
+	if err != nil {
+		return nil, errors.New("failed to update onboarding: " + err.Error())
+	}
+	return &dto.UpdateOnboardingResponse{Code: 200, Message: "onboarding updated successfully"}, nil
+}
+
 // encore:api auth method=GET path=/auth/organizations/:organizationId/invitations
 func GetInvitations(ctx context.Context, organizationId string, req *dto.GetInvitationsRequest) (*dto.GetInvitationsResponse, error) {
 	userID, _ := auth.UserID()

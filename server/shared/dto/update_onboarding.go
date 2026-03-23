@@ -1,8 +1,8 @@
 package dto
 
 type UpdateOnboardingRequest struct {
-	CurrentStep string `json:"current_step"`
-	IsComplete  bool   `json:"is_complete"`
+	OnboardingCompleted bool `json:"onboarding_completed"`
+	OnboardingStep      int  `json:"onboarding_step"`
 }
 
 type UpdateOnboardingResponse struct {

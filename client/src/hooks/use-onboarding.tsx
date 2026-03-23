@@ -4,16 +4,25 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 export const useNextOnboardingStep = () => {
   const queryClient = useQueryClient();
 
+  /*
+  onboarding_completed                BOOLEAN DEFAULT FALSE,
+  onboarding_step                     INT DEFAULT 0, */
+
   return useMutation({
     mutationFn: async ({
-      currentStep,
-      isComplete,
+      organizationId,
+      onboardingCompleted,
+      onboardingStep,
     }: {
-      currentStep: string;
-      isComplete: boolean;
+      organizationId: string;
+      onboardingCompleted: boolean;
+      onboardingStep: number;
     }) => {
       const api = await createServerApi("private");
-      // Complete onboarding step for organization
+      return api.authentication.UpdateOnboarding(organizationId, {
+        onboarding_completed: onboardingCompleted,
+        onboarding_step: onboardingStep,
+      });
     },
 
     onSuccess: () => {

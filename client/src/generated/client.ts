@@ -276,6 +276,7 @@ export namespace authentication {
             this.SignUp = this.SignUp.bind(this)
             this.SwitchOrganization = this.SwitchOrganization.bind(this)
             this.UpdateMemberRole = this.UpdateMemberRole.bind(this)
+            this.UpdateOnboarding = this.UpdateOnboarding.bind(this)
             this.UpdateOrganization = this.UpdateOrganization.bind(this)
             this.VerifyEmail = this.VerifyEmail.bind(this)
             this.VerifyTwoFactor = this.VerifyTwoFactor.bind(this)
@@ -496,6 +497,12 @@ export namespace authentication {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PATCH", `/auth/organizations/${encodeURIComponent(organizationId)}/members/${encodeURIComponent(memberId)}/role`, JSON.stringify(params))
             return await resp.json() as dto.UpdateMemberRoleResponse
+        }
+
+        public async UpdateOnboarding(organizationId: string, params: dto.UpdateOnboardingRequest): Promise<dto.UpdateOnboardingResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/auth/organizations/${encodeURIComponent(organizationId)}/onboarding`, JSON.stringify(params))
+            return await resp.json() as dto.UpdateOnboardingResponse
         }
 
         public async UpdateOrganization(organizationId: string, params: dto.UpdateOrganizationRequest): Promise<dto.UpdateOrganizationResponse> {
@@ -3557,6 +3564,16 @@ export namespace dto {
     }
 
     export interface UpdateMemberRoleResponse {
+        code: number
+        message: string
+    }
+
+    export interface UpdateOnboardingRequest {
+        "onboarding_completed": boolean
+        "onboarding_step": number
+    }
+
+    export interface UpdateOnboardingResponse {
         code: number
         message: string
     }
