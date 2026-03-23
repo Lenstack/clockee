@@ -1,16 +1,14 @@
 import { createServerApi } from "@/lib/api";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
-export const useUpdateOnboarding = () => {
+export const useUpdateOnboarding = (organizationId: string) => {
   const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: async ({
-      organizationId,
       onboardingCompleted,
       onboardingStep,
     }: {
-      organizationId: string;
       onboardingCompleted: boolean;
       onboardingStep: number;
     }) => {

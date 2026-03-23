@@ -1,7 +1,9 @@
 import { Step, Steps } from "@/components/steps";
+import { useSession } from "@/contexts/session-context";
 import { CreateAvailabilityForm } from "@/forms/(onboarding)/availability";
 import { CreateBusinessForm } from "@/forms/(onboarding)/business";
 import { CreateServiceForm } from "@/forms/(onboarding)/services";
+import { useUpdateOnboarding } from "@/hooks/use-onboarding";
 import {
   Briefcase,
   Building2,
@@ -11,6 +13,12 @@ import {
 import { useState } from "react";
 
 export const OnboardingPage = () => {
+  const { currentOrganizationId } = useSession();
+  if (!currentOrganizationId) return null;
+
+  const { mutate: updateOnboarding } = useUpdateOnboarding(
+    currentOrganizationId,
+  );
   const [currentStep] = useState(0);
 
   const steps = [
