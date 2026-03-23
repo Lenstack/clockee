@@ -225,9 +225,9 @@ export const AppPricing = ({
           })}
         </div>
       </section>
-      <div>
+      <div className="flex justify-center items-center gap-4">
         <Link to="#" className="text-sm text-muted-foreground underline">
-          Try for free plan
+          Try free plan, no credit card required
         </Link>
       </div>
     </div>
