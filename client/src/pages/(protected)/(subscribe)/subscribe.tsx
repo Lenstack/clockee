@@ -3,7 +3,7 @@ import { useSession } from "@/contexts/session-context";
 
 export const SubscribePage = () => {
   const { currentOrganizationId } = useSession();
-  if (currentOrganizationId) return null;
+  if (!currentOrganizationId) return null;
 
   const handleSubscribe = () => {};
 
