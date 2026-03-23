@@ -2,7 +2,8 @@ import { AppPricing } from "@/components/app-pricing";
 import { useSession } from "@/contexts/session-context";
 
 export const SubscribePage = () => {
-  const { session } = useSession();
+  const { currentOrganizationId } = useSession();
+  if (currentOrganizationId) return null;
 
   const handleSubscribe = () => {};
 
