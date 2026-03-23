@@ -127,8 +127,11 @@ export const AppPricing = ({
       <section className="rounded-xl border border-border bg-card overflow-hidden">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-border items-stretch">
           {plans.map((plan) => {
-            const price = plan.price[billingPeriod];
+            const basePrice = plan.price[billingPeriod];
             const discount = plan.discount?.[billingPeriod] ?? 0;
+
+            const finalPrice =
+              discount > 0 ? basePrice * (1 - discount / 100) : basePrice;
 
             return (
               <div
@@ -160,10 +163,16 @@ export const AppPricing = ({
                     )}
                   </div>
 
-                  <div className="flex items-baseline gap-1 min-h-10">
+                  <div className="flex items-baseline gap-2 min-h-10">
                     <span className="text-3xl font-bold">
-                      ${price.toFixed(2)}
+                      ${finalPrice.toFixed(2)}
                     </span>
+
+                    {discount > 0 && (
+                      <span className="text-sm line-through text-muted-foreground">
+                        ${basePrice.toFixed(2)}
+                      </span>
+                    )}
                   </div>
 
                   <span className="text-sm text-muted-foreground">
