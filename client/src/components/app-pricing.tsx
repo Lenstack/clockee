@@ -120,7 +120,13 @@ export const AppPricing = ({
           onValueChange={handleToggle}
         >
           <ToggleGroupItem value="monthly">Monthly</ToggleGroupItem>
-          <ToggleGroupItem value="yearly">Yearly</ToggleGroupItem>
+
+          <ToggleGroupItem value="yearly">
+            Yearly
+            <span className="ml-2 text-xs text-emerald-600">
+              Save up to 30%
+            </span>
+          </ToggleGroupItem>
         </ToggleGroup>
       </section>
 
@@ -133,11 +139,13 @@ export const AppPricing = ({
             const finalPrice =
               discount > 0 ? basePrice * (1 - discount / 100) : basePrice;
 
+            const saved = basePrice - finalPrice;
+
             return (
               <div
                 key={plan.id}
                 className={`relative flex flex-col p-4 ${
-                  plan.isPopular ? "bg-primary/5" : ""
+                  plan.isHighlighted ? "bg-primary/5" : ""
                 }`}
               >
                 <div className="flex flex-col gap-2">
@@ -163,14 +171,22 @@ export const AppPricing = ({
                     )}
                   </div>
 
-                  <div className="flex items-baseline gap-2 min-h-10">
-                    <span className="text-3xl font-bold">
-                      ${finalPrice.toFixed(2)}
-                    </span>
+                  <div className="flex flex-col gap-1 min-h-12">
+                    <div className="flex items-baseline gap-2">
+                      <span className="text-3xl font-bold">
+                        ${finalPrice.toFixed(2)}
+                      </span>
+
+                      {discount > 0 && (
+                        <span className="text-sm line-through text-muted-foreground">
+                          ${basePrice.toFixed(2)}
+                        </span>
+                      )}
+                    </div>
 
                     {discount > 0 && (
-                      <span className="text-sm line-through text-muted-foreground">
-                        ${basePrice.toFixed(2)}
+                      <span className="text-xs text-emerald-600 font-medium">
+                        Save ${saved.toFixed(2)}
                       </span>
                     )}
                   </div>
