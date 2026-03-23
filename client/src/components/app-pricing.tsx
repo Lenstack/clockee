@@ -37,7 +37,7 @@ const defaultPlans: PricingPlan[] = [
   {
     id: "free",
     name: "FREE",
-    price: { monthly: 9.99, yearly: 99.99 },
+    price: { monthly: 0, yearly: 0 },
     description:
       "Access all products and participate in community repositories.",
     features: [
