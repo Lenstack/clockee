@@ -1,4 +1,5 @@
 import { Step, Steps } from "@/components/steps";
+import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
@@ -10,6 +11,7 @@ import { useSession } from "@/contexts/session-context";
 import { CreateAvailabilityForm } from "@/forms/(onboarding)/availability";
 import { CreateBusinessForm } from "@/forms/(onboarding)/business";
 import { CreateServiceForm } from "@/forms/(onboarding)/services";
+import { useUpdateOnboarding } from "@/hooks/use-onboarding";
 import { useOnboardingStep } from "@/hooks/use-onboarding-step";
 import {
   Briefcase,
@@ -19,9 +21,6 @@ import {
 } from "lucide-react";
 
 export const OnboardingPage = () => {
-  const { currentOrganizationId } = useSession();
-  if (!currentOrganizationId) return null;
-
   const { step, setStep } = useOnboardingStep({
     defaultStep: "business",
   });
@@ -94,5 +93,24 @@ export const OnboardingPage = () => {
 };
 
 const CompleteStep = () => {
-  return <div></div>;
+  const { currentOrganizationId } = useSession();
+  if (!currentOrganizationId) return null;
+
+  const { mutate: updateOnboarding } = useUpdateOnboarding(
+    currentOrganizationId,
+  );
+
+  return (
+    <div>
+      <div>
+        <Button
+          onClick={() =>
+            updateOnboarding({ onboardingStep: 0, onboardingCompleted: true })
+          }
+        >
+          Go to Dashboard
+        </Button>
+      </div>
+    </div>
+  );
 };
