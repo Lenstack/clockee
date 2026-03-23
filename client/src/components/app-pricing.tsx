@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { BadgeCheck } from "lucide-react";
 import { useState } from "react";
+import { Link } from "react-router";
 
 interface PricingFeature {
   text: string;
@@ -35,9 +36,9 @@ interface PricingProps {
 
 const defaultPlans: PricingPlan[] = [
   {
-    id: "free",
-    name: "FREE",
-    price: { monthly: 0, yearly: 0 },
+    id: "basic",
+    name: "BASIC",
+    price: { monthly: 19.99, yearly: 149.99 },
     description:
       "Access all products and participate in community repositories.",
     features: [
@@ -46,7 +47,7 @@ const defaultPlans: PricingPlan[] = [
       { text: "New repositories added bi-weekly" },
       { text: "Propose & Vote on new products added" },
     ],
-    buttonText: "Free Plan",
+    buttonText: "Get Started",
   },
   {
     id: "professional",
@@ -224,6 +225,11 @@ export const AppPricing = ({
           })}
         </div>
       </section>
+      <div>
+        <Link to="#" className="text-sm text-muted-foreground underline">
+          Try for free plan
+        </Link>
+      </div>
     </div>
   );
 };
