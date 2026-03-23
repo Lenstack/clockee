@@ -1,4 +1,5 @@
 import { Step, Steps } from "@/components/steps";
+import { Button } from "@/components/ui/button";
 import { useSession } from "@/contexts/session-context";
 import { CreateAvailabilityForm } from "@/forms/(onboarding)/availability";
 import { CreateBusinessForm } from "@/forms/(onboarding)/business";
@@ -75,6 +76,18 @@ export const OnboardingPage = () => {
         </Steps>
       </div>
       <div>{steps[currentStep]?.content}</div>
+      <div>
+        <Button
+          onClick={() =>
+            updateOnboarding({
+              onboardingCompleted: true,
+              onboardingStep: currentStep,
+            })
+          }
+        >
+          Complete
+        </Button>
+      </div>
     </div>
   );
 };
