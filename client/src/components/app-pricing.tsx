@@ -62,7 +62,7 @@ const defaultPlans: PricingPlan[] = [
     ],
     buttonText: "Get Started",
     isHighlighted: true,
-    discount: { monthly: 10, yearly: 30 },
+    discount: { monthly: 5, yearly: 15 },
   },
   {
     id: "enterprise",
@@ -81,7 +81,7 @@ const defaultPlans: PricingPlan[] = [
     ],
     buttonText: "Get Started",
     isHighlighted: true,
-    discount: { monthly: 15, yearly: 30 },
+    discount: { monthly: 10, yearly: 30 },
   },
 ];
 
