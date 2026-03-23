@@ -20,7 +20,7 @@ export const SubscribePage = () => {
   const handleSubscribe = () => {};
   return (
     <div className="flex flex-col gap-4">
-      <AppPricing title="" subtitle="" onSubscribe={handleSubscribe} />
+      <AppPricing onSubscribe={handleSubscribe} />
     </div>
   );
 };

@@ -86,8 +86,8 @@ const defaultPlans: PricingPlan[] = [
 ];
 
 export const AppPricing = ({
-  title = "Pricing Plans",
-  subtitle = "Start with any plan for 14 days free, no credit card required.",
+  title,
+  subtitle,
   plans = defaultPlans,
   onSubscribe,
 }: PricingProps) => {
@@ -104,12 +104,14 @@ export const AppPricing = ({
   return (
     <div className="flex flex-col gap-4">
       <section className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-        <div>
-          <h2 className="text-3xl font-bold tracking-tight md:text-4xl">
-            {title}
-          </h2>
-          <p className="text-muted-foreground mt-2">{subtitle}</p>
-        </div>
+        {title && subtitle && (
+          <div>
+            <h2 className="text-3xl font-bold tracking-tight md:text-4xl">
+              {title}
+            </h2>
+            <p className="text-muted-foreground mt-2">{subtitle}</p>
+          </div>
+        )}
 
         <ToggleGroup
           variant="outline"
