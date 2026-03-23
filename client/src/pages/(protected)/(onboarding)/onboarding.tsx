@@ -52,8 +52,8 @@ export const OnboardingPage = () => {
       id: "complete",
       icon: <CheckCircle2 className="w-4 h-4" />,
       title: "Complete",
-      description: "Review and submit",
-      content: <div>complete</div>,
+      description: "We're all set! You can now start using Clockee.",
+      content: <CompleteStep />,
     },
   ];
 
@@ -91,4 +91,8 @@ export const OnboardingPage = () => {
       </div>
     </div>
   );
+};
+
+const CompleteStep = () => {
+  return <div></div>;
 };
