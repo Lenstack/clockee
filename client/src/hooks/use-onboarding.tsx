@@ -4,10 +4,6 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 export const useNextOnboardingStep = () => {
   const queryClient = useQueryClient();
 
-  /*
-  onboarding_completed                BOOLEAN DEFAULT FALSE,
-  onboarding_step                     INT DEFAULT 0, */
-
   return useMutation({
     mutationFn: async ({
       organizationId,
