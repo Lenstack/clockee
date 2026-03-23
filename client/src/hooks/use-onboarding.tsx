@@ -1,7 +1,7 @@
 import { createServerApi } from "@/lib/api";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
-export const useNextOnboardingStep = () => {
+export const useUpdateOnboarding = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
