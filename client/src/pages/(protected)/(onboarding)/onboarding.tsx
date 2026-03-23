@@ -10,24 +10,21 @@ import { useSession } from "@/contexts/session-context";
 import { CreateAvailabilityForm } from "@/forms/(onboarding)/availability";
 import { CreateBusinessForm } from "@/forms/(onboarding)/business";
 import { CreateServiceForm } from "@/forms/(onboarding)/services";
-import { useUpdateOnboarding } from "@/hooks/use-onboarding";
+import { useOnboardingStep } from "@/hooks/use-onboarding-step";
 import {
   Briefcase,
   Building2,
   CalendarClock,
   CheckCircle2,
 } from "lucide-react";
-import { useState } from "react";
 
 export const OnboardingPage = () => {
   const { currentOrganizationId } = useSession();
   if (!currentOrganizationId) return null;
 
-  const { mutate: updateOnboarding } = useUpdateOnboarding(
-    currentOrganizationId,
-  );
-
-  const [currentStep] = useState(0);
+  const { step, setStep } = useOnboardingStep({
+    defaultStep: "business",
+  });
 
   const steps = [
     {
@@ -60,6 +57,8 @@ export const OnboardingPage = () => {
     },
   ];
 
+  const currentStep = steps.findIndex((s) => s.id === step);
+
   return (
     <div className="flex flex-col lg:flex-row gap-8 p-4 lg:p-8">
       <div className="lg:w-64 shrink-0">
@@ -68,12 +67,13 @@ export const OnboardingPage = () => {
           orientation="vertical"
           className="lg:sticky lg:top-8"
         >
-          {steps.map((step, index) => (
+          {steps.map((s) => (
             <Step
-              key={index}
-              title={step.title}
-              description={step.description}
-              icon={step.icon}
+              key={s.id}
+              title={s.title}
+              description={s.description}
+              icon={s.icon}
+              onClick={() => setStep(s.id)}
             />
           ))}
         </Steps>
@@ -85,6 +85,7 @@ export const OnboardingPage = () => {
             <CardTitle>{steps[currentStep]?.title}</CardTitle>
             <CardDescription>{steps[currentStep]?.description}</CardDescription>
           </CardHeader>
+
           <CardContent>{steps[currentStep]?.content}</CardContent>
         </Card>
       </div>
