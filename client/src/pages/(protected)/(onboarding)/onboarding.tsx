@@ -1,5 +1,11 @@
 import { Step, Steps } from "@/components/steps";
-import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { useSession } from "@/contexts/session-context";
 import { CreateAvailabilityForm } from "@/forms/(onboarding)/availability";
 import { CreateBusinessForm } from "@/forms/(onboarding)/business";
@@ -20,73 +26,67 @@ export const OnboardingPage = () => {
   const { mutate: updateOnboarding } = useUpdateOnboarding(
     currentOrganizationId,
   );
+
   const [currentStep] = useState(0);
 
   const steps = [
     {
       id: "business",
-      icon: <Building2 className={"w-4 h-4"} />,
-      value: "business",
-      label: "Business",
+      icon: <Building2 className="w-4 h-4" />,
+      title: "Business",
       description: "Add your business details",
       content: <CreateBusinessForm />,
-      isOptional: false,
     },
     {
       id: "services",
-      icon: <Briefcase className={"w-4 h-4"} />,
-      value: "services",
-      label: "Services",
+      icon: <Briefcase className="w-4 h-4" />,
+      title: "Services",
       description: "Add your services",
       content: <CreateServiceForm />,
-      isOptional: false,
     },
     {
       id: "availability",
-      icon: <CalendarClock className={"w-4 h-4"} />,
-      value: "availability",
-      label: "Availability",
+      icon: <CalendarClock className="w-4 h-4" />,
+      title: "Availability",
       description: "Set your availability",
       content: <CreateAvailabilityForm />,
-      isOptional: false,
     },
     {
       id: "complete",
-      icon: <CheckCircle2 className={"w-4 h-4"} />,
-      value: "complete",
-      label: "Complete",
+      icon: <CheckCircle2 className="w-4 h-4" />,
+      title: "Complete",
       description: "Review and submit",
       content: <div>complete</div>,
-      isOptional: false,
     },
   ];
 
   return (
-    <div>
-      <div>
-        <Steps currentStep={currentStep} orientation="vertical">
+    <div className="flex flex-col lg:flex-row gap-8 p-4 lg:p-8">
+      <div className="lg:w-64 shrink-0">
+        <Steps
+          currentStep={currentStep}
+          orientation="vertical"
+          className="lg:sticky lg:top-8"
+        >
           {steps.map((step, index) => (
             <Step
               key={index}
-              title={step.label}
+              title={step.title}
               description={step.description}
               icon={step.icon}
             />
           ))}
         </Steps>
       </div>
-      <div>{steps[currentStep]?.content}</div>
-      <div>
-        <Button
-          onClick={() =>
-            updateOnboarding({
-              onboardingCompleted: true,
-              onboardingStep: currentStep,
-            })
-          }
-        >
-          Complete
-        </Button>
+
+      <div className="flex-1">
+        <Card>
+          <CardHeader>
+            <CardTitle>{steps[currentStep]?.title}</CardTitle>
+            <CardDescription>{steps[currentStep]?.description}</CardDescription>
+          </CardHeader>
+          <CardContent>{steps[currentStep]?.content}</CardContent>
+        </Card>
       </div>
     </div>
   );
