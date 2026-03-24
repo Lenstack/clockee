@@ -1,6 +1,7 @@
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { PRIVATE_ROUTES } from "@/constants/routes";
 import { BadgeCheck } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router";
@@ -226,6 +227,12 @@ export const AppPricing = ({
         </div>
       </section>
       <div className="flex justify-center items-center gap-4">
+        <Link
+          to={PRIVATE_ROUTES.ORGS}
+          className="text-sm text-muted-foreground underline cursor-pointer"
+        >
+          Go back
+        </Link>
         <Link to="#" className="text-sm text-muted-foreground underline">
           Continue with free plan, features are been limited.
         </Link>
