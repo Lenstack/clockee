@@ -1,6 +1,5 @@
 import { AppHeader } from "@/components/app-header";
 import { CustomSheet } from "@/components/custom-sheet";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Item,
@@ -45,11 +44,6 @@ export const OrganizationsPage = () => {
         <ItemDescription>{organization.Slug}</ItemDescription>
       </ItemContent>
       <ItemActions>
-        <Badge
-          variant={organization.OnboardingCompleted ? "default" : "secondary"}
-        >
-          {organization.OnboardingCompleted ? "Completed" : "Incomplete"}
-        </Badge>
         <Link to={`/${organization.Slug}/dashboard`}>
           <Button
             variant="secondary"
