@@ -82,7 +82,7 @@ const defaultPlans: PricingPlan[] = [
       { text: "SLA 99.9% uptime" },
     ],
     buttonText: "Get Started",
-    isHighlighted: true,
+    isHighlighted: false,
     discount: { monthly: 10, yearly: 30 },
   },
 ];
