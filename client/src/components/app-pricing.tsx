@@ -26,13 +26,17 @@ interface PricingPlan {
     monthly?: number;
     yearly?: number;
   };
+  trial?: {
+    enabled: boolean;
+    days: number;
+  };
 }
 
 interface PricingProps {
   title?: string;
   subtitle?: string;
   plans?: PricingPlan[];
-  onSubscribe?: (planId: string) => void;
+  onSubscribe?: (planId: string, trialDays?: number) => void;
 }
 
 const defaultPlans: PricingPlan[] = [
@@ -48,7 +52,11 @@ const defaultPlans: PricingPlan[] = [
       { text: "New repositories added bi-weekly" },
       { text: "Propose & Vote on new products added" },
     ],
-    buttonText: "Get Started",
+    trial: {
+      enabled: true,
+      days: 7,
+    },
+    buttonText: "Start Free Trial",
   },
   {
     id: "professional",
@@ -62,9 +70,13 @@ const defaultPlans: PricingPlan[] = [
       { text: "Propose & Vote on new products added" },
       { text: "AI support" },
     ],
-    buttonText: "Get Started",
+    buttonText: "Start Free Trial",
     isHighlighted: true,
     discount: { monthly: 5, yearly: 15 },
+    trial: {
+      enabled: true,
+      days: 7,
+    },
   },
   {
     id: "enterprise",
@@ -81,9 +93,12 @@ const defaultPlans: PricingPlan[] = [
       { text: "Priority support" },
       { text: "SLA 99.9% uptime" },
     ],
-    buttonText: "Get Started",
-    isHighlighted: false,
+    buttonText: "Start Free Trial",
     discount: { monthly: 10, yearly: 30 },
+    trial: {
+      enabled: true,
+      days: 14,
+    },
   },
 ];
 
@@ -151,7 +166,7 @@ export const AppPricing = ({
                 }`}
               >
                 <div className="flex flex-col gap-2">
-                  <div className="flex items-center gap-2 min-h-6">
+                  <div className="flex items-center gap-2 min-h-6 flex-wrap">
                     <span className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
                       {plan.name}
                     </span>
@@ -160,6 +175,15 @@ export const AppPricing = ({
                       <Badge>
                         <BadgeCheck className="mr-1 h-3 w-3" />
                         {discount}% Off
+                      </Badge>
+                    )}
+
+                    {plan.trial?.enabled && (
+                      <Badge
+                        variant="outline"
+                        className="border-emerald-500 text-emerald-600"
+                      >
+                        {plan.trial.days}-day Free Trial
                       </Badge>
                     )}
 
@@ -205,9 +229,16 @@ export const AppPricing = ({
                 <div className="flex flex-col flex-1 gap-6 mt-6">
                   <Button
                     variant={plan.isHighlighted ? "default" : "secondary"}
-                    onClick={() => onSubscribe?.(plan.id)}
+                    onClick={() =>
+                      onSubscribe?.(
+                        plan.id,
+                        plan.trial?.enabled ? plan.trial.days : undefined,
+                      )
+                    }
                   >
-                    {plan.buttonText || "Get Started"}
+                    {plan.trial?.enabled
+                      ? `Start ${plan.trial.days}-day Free Trial`
+                      : plan.buttonText || "Get Started"}
                   </Button>
 
                   <ul className="space-y-3 pt-2">
@@ -226,6 +257,7 @@ export const AppPricing = ({
           })}
         </div>
       </section>
+
       <div className="flex justify-center items-center gap-4">
         <Link
           to={PRIVATE_ROUTES.ORGS}
@@ -233,8 +265,9 @@ export const AppPricing = ({
         >
           Go back
         </Link>
+
         <Link to="#" className="text-sm text-muted-foreground underline">
-          Continue with free plan, features are been limited.
+          Continue with free plan, features are limited.
         </Link>
       </div>
     </div>
