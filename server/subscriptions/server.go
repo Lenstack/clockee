@@ -117,25 +117,70 @@ func GetPlans(ctx context.Context) (*dto.GetPlansResponse, error) {
 	}
 
 	rows, err := tx.Query(ctx, `
-		SELECT id, product_id, price_id, name, description, price, currency, interval, interval_count,
-		       features, free_trial_days, is_active, is_popular, sort_order, created_at, updated_at
-		FROM plans WHERE deleted_at IS NULL ORDER BY sort_order`)
+			SELECT
+	    p.id,
+	    p.product_id,
+	    p.price_id,
+	    p.name,
+	    p.description,
+	    p.price,
+	    p.currency,
+	    p.interval,
+	    p.interval_count,
+	    p.free_trial_days,
+	    p.is_active,
+	    p.is_popular,
+	    p.sort_order,
+	    p.created_at,
+	    p.updated_at,
+	    COALESCE(
+	        jsonb_agg(
+	            jsonb_build_object(
+	                'feature_key', pf.feature_key,
+	                'value_type', pf.value_type,
+	                'int_value', pf.int_value,
+	                'bool_value', pf.bool_value,
+	                'is_hard_limit', pf.is_hard_limit
+	            )
+	        ) FILTER (WHERE pf.feature_key IS NOT NULL),
+	        '[]'
+	    ) AS features
+	FROM plans p
+	LEFT JOIN plan_features pf ON pf.plan_id = p.id
+	WHERE p.deleted_at IS NULL
+	GROUP BY p.id
+	ORDER BY p.sort_order`)
 	if err != nil {
 		return nil, errors.New("failed to fetch plans: " + err.Error())
 	}
 	defer rows.Close()
 
 	var plans []*entities.Plan
+	var features []byte
 	for rows.Next() {
 		var plan entities.Plan
 		err = rows.Scan(
-			&plan.Id, &plan.ProductId, &plan.PriceId, &plan.Name, &plan.Description, &plan.Price, &plan.Currency,
-			&plan.Interval, &plan.IntervalCount, &plan.Features, &plan.FreeTrialDays, &plan.IsActive, &plan.IsPopular,
-			&plan.SortOrder, &plan.CreatedAt, &plan.UpdatedAt,
+			&plan.Id,
+			&plan.ProductId,
+			&plan.PriceId,
+			&plan.Name,
+			&plan.Description,
+			&plan.Price,
+			&plan.Currency,
+			&plan.Interval,
+			&plan.IntervalCount,
+			&plan.FreeTrialDays,
+			&plan.IsActive,
+			&plan.IsPopular,
+			&plan.SortOrder,
+			&plan.CreatedAt,
+			&plan.UpdatedAt,
+			&features,
 		)
 		if err != nil {
 			return nil, errors.New("failed to scan plan: " + err.Error())
 		}
+		plan.Features = features
 		plans = append(plans, &plan)
 	}
 
