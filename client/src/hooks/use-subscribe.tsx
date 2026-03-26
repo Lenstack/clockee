@@ -1,27 +1,28 @@
+import type { dto } from "@/generated/client";
 import { createServerApi } from "@/lib/api";
 import { useMutation } from "@tanstack/react-query";
 
 export const useCreateSubscription = (organizationId: string) => {
   return useMutation({
     mutationFn: async ({
-      planId,
+      plan_id,
       seats,
-      successUrl,
-      cancelUrl,
-    }: {
-      planId: string;
-      seats: number;
-      successUrl: string;
-      cancelUrl: string;
-    }) => {
+      success_url,
+      cancel_url,
+    }: dto.CreateCheckoutSessionRequest) => {
       const api = await createServerApi("private");
 
       return api.subscriptions.CreateCheckoutSession(organizationId, {
-        plan_id: planId,
+        plan_id: plan_id,
         seats: seats,
-        success_url: successUrl,
-        cancel_url: cancelUrl,
+        success_url: success_url,
+        cancel_url: cancel_url,
       });
+    },
+    onSuccess: (data) => {
+      if (data.redirect_url) {
+        window.location.href = data.redirect_url;
+      }
     },
   });
 };

@@ -7,8 +7,10 @@ import { DashboardLayout } from "@/layouts/dashboard";
 import { OnboardingLayout } from "@/layouts/onboarding";
 import { SettingsLayout } from "@/layouts/settings";
 import { SubscribeLayout } from "@/layouts/subscribe";
+import { EmailVerificationPage } from "@/pages/(auth)/email-verification";
 import { SignInPage } from "@/pages/(auth)/sign-in";
 import { SignInCallbackPage } from "@/pages/(auth)/sign-in-callback";
+import { SignUpPage } from "@/pages/(auth)/sign-up";
 import { CustomNotFound } from "@/pages/(not-found)/not-found";
 import { AccountPage } from "@/pages/(protected)/(account)/account";
 import { AccountNotificationsPage } from "@/pages/(protected)/(account)/notifications";
@@ -55,6 +57,12 @@ export const App = () => {
             <Route index element={<SignInPage />} />
             <Route path="callback/:provider" element={<SignInCallbackPage />} />
           </Route>
+
+          <Route path="sign-up" element={<SignUpPage />} />
+          <Route
+            path="email-verification"
+            element={<EmailVerificationPage />}
+          />
 
           <Route element={<ProtectedRouteGuard />}>
             <Route path=":org" element={<OrganizationGuard />}>

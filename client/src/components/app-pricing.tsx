@@ -10,7 +10,7 @@ interface PricingFeature {
   text: string;
 }
 
-interface PricingPlan {
+export interface PricingPlan {
   id: string;
   name: string;
   price: {
