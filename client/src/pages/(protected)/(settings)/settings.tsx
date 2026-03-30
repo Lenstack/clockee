@@ -12,8 +12,19 @@ import {
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
+import { useSession } from "@/contexts/session-context";
+import { useGetOrganization } from "@/hooks/use-organizations";
 
 export const SettingsPage = () => {
+  const { currentOrganizationId } = useSession();
+  if (!currentOrganizationId) return null;
+
+  const {
+    data: resOrganization,
+    isLoading: isLoadingOrganization,
+    error: errorOrganization,
+  } = useGetOrganization(currentOrganizationId);
+
   return (
     <div className="p-4 grid grid-cols-1 gap-2">
       <Card className="shadow-none">
@@ -33,7 +44,11 @@ export const SettingsPage = () => {
                   </FieldDescription>
                 </FieldContent>
                 <div className="flex items-center justify-between gap-2">
-                  <Input id="name" placeholder="acme's org" />
+                  <Input
+                    id="name"
+                    placeholder="acme's org"
+                    defaultValue={resOrganization?.Name}
+                  />
                   <Button variant="outline">Save</Button>
                 </div>
               </Field>
@@ -45,7 +60,11 @@ export const SettingsPage = () => {
                   </FieldDescription>
                 </FieldContent>
                 <div className="flex items-center justify-between gap-2">
-                  <Input id="slug" placeholder="acme-org" />
+                  <Input
+                    id="slug"
+                    placeholder="acme-org"
+                    defaultValue={resOrganization?.Slug}
+                  />
                   <Button variant="outline">Save</Button>
                 </div>
               </Field>
@@ -59,7 +78,10 @@ export const SettingsPage = () => {
                 <div className="flex items-center justify-between gap-2">
                   <Avatar size="lg">
                     <AvatarImage
-                      src="https://github.com/shadcn.png"
+                      src={
+                        resOrganization?.Image ??
+                        "https://github.com/shadcn.png"
+                      }
                       alt="@shadcn"
                     />
                     <AvatarFallback>CN</AvatarFallback>
@@ -75,7 +97,7 @@ export const SettingsPage = () => {
                   </FieldDescription>
                 </FieldContent>
                 <div className="flex items-center justify-between gap-2">
-                  <Input id="name" placeholder="#000000" />
+                  <Input id="color" placeholder="#000000" />
                   <Button variant="outline">Save</Button>
                 </div>
               </Field>
