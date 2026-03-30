@@ -51,6 +51,18 @@ export const useGetOrganizations = ({
   });
 };
 
+export const useGetOrganization = (organizationId: string) => {
+  return useQuery({
+    queryKey: ["organization", organizationId],
+    queryFn: async () => {
+      const api = await createServerApi("private");
+      const response = await api.authentication.GetOrganization(organizationId);
+      return response.organization;
+    },
+    enabled: !!organizationId,
+  });
+};
+
 export const useCreateOrganization = () => {
   const queryClient = useQueryClient();
 
