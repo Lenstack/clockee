@@ -57,8 +57,8 @@ export const SubscribePage = () => {
     createSubscription.mutate({
       plan_id: planId,
       seats: 1,
-      success_url: `/${org}/${PRIVATE_ROUTES.DASHBOARD}`,
-      cancel_url: `/${org}/${PRIVATE_ROUTES.SUBSCRIBE}`,
+      success_url: `${window.location.origin}/${org}${PRIVATE_ROUTES.DASHBOARD}`,
+      cancel_url: `${window.location.origin}/${org}${PRIVATE_ROUTES.SUBSCRIBE}`,
     });
   };
 
