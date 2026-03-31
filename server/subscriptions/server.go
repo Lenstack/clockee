@@ -147,7 +147,7 @@ func GetPlans(ctx context.Context) (*dto.GetPlansResponse, error) {
 	    ) AS features
 	FROM plans p
 	LEFT JOIN plan_features pf ON pf.plan_id = p.id
-	WHERE p.deleted_at IS NULL
+	WHERE p.deleted_at IS NULL AND p.is_active = true
 	GROUP BY p.id
 	ORDER BY p.sort_order`)
 	if err != nil {
