@@ -1,9 +1,9 @@
 import { AppPricing, type PricingPlan } from "@/components/app-pricing";
-import { useSession } from "@/contexts/session-context";
-import { useCreateSubscription } from "@/hooks/use-subscribe";
-import { useGetPlans } from "@/hooks/use-plans";
 import { PRIVATE_ROUTES } from "@/constants/routes";
+import { useSession } from "@/contexts/session-context";
 import type { entities } from "@/generated/client";
+import { useGetPlans } from "@/hooks/use-plans";
+import { useCreateSubscription } from "@/hooks/use-subscribe";
 import { useParams } from "react-router";
 
 const mapBackendPlanToPricingPlan = (plan: entities.Plan) => {
