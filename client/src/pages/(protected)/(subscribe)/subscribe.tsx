@@ -1,10 +1,11 @@
 import { AppPricing, type PricingPlan } from "@/components/app-pricing";
+import { Button } from "@/components/ui/button";
 import { PRIVATE_ROUTES } from "@/constants/routes";
 import { useSession } from "@/contexts/session-context";
 import type { entities } from "@/generated/client";
 import { useGetPlans } from "@/hooks/use-plans";
 import { useCreateSubscription } from "@/hooks/use-subscribe";
-import { useParams } from "react-router";
+import { Link, useParams } from "react-router";
 
 const formatFeature = (f: any): string | null => {
   if (!f?.feature_key) return null;
@@ -92,12 +93,31 @@ export const SubscribePage = () => {
     ? groupPlansByProduct(data.plans)
     : [];
 
+  const freePlan = pricingPlans.find((p) => p.price.monthly === 0);
+  const paidPlans = pricingPlans.filter((p) => p.price.monthly > 0);
+
   return (
     <div className="flex flex-col gap-4">
       <AppPricing
-        plans={isLoading ? undefined : pricingPlans}
+        plans={isLoading ? undefined : paidPlans}
         onSubscribe={handleSubscribe}
       />
+      <div className="flex justify-center items-center gap-4">
+        <Link
+          to={PRIVATE_ROUTES.ORGS}
+          className="text-sm text-muted-foreground underline cursor-pointer"
+        >
+          Go back
+        </Link>
+        <Button
+          variant="link"
+          disabled={!freePlan}
+          onClick={() => freePlan && handleSubscribe(freePlan.id)}
+          className="text-sm text-muted-foreground underline cursor-pointer"
+        >
+          Continue with Free plan
+        </Button>
+      </div>
     </div>
   );
 };
