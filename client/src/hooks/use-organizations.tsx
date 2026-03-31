@@ -152,3 +152,20 @@ export const useSwitchOrganization = () => {
     },
   });
 };
+
+export const useDeleteOrganization = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (organizationId: string) => {
+      const api = await createServerApi("private");
+
+      return api.authentication.DeleteOrganization(organizationId);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: ["organizations"],
+      });
+    },
+  });
+};
