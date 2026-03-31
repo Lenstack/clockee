@@ -95,24 +95,6 @@ export const SettingsPage = () => {
                 <Button variant="outline">Upload</Button>
               </div>
             </Field>
-
-            <Field>
-              <FieldContent>
-                <FieldLabel htmlFor="color">Color</FieldLabel>
-                <FieldDescription>
-                  Provide your organization's color.
-                </FieldDescription>
-              </FieldContent>
-
-              <div className="flex gap-2">
-                <Input
-                  id="color"
-                  placeholder="#000000"
-                  defaultValue={org.Color ?? ""}
-                />
-                <Button variant="outline">Save</Button>
-              </div>
-            </Field>
           </FieldGroup>
         </FieldSet>
       </CardContent>
