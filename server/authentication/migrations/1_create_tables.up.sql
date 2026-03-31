@@ -640,7 +640,7 @@ COMMENT ON TABLE locations IS 'Physical or virtual locations per organization (m
 -- ============================================================================
 CREATE TABLE plans (
     id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    product_id      TEXT NOT NULL UNIQUE,
+    product_id      TEXT NOT NULL,
     price_id        TEXT NOT NULL UNIQUE,
     name            TEXT NOT NULL,
     description     TEXT,
