@@ -16,7 +16,10 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { CircleAlert } from "lucide-react";
 import { useSession } from "@/contexts/session-context";
 import type { entities } from "@/generated/client";
-import { useGetOrganization } from "@/hooks/use-organizations";
+import {
+  useDeleteOrganization,
+  useGetOrganization,
+} from "@/hooks/use-organizations";
 
 export const SettingsPage = () => {
   const { currentOrganizationId } = useSession();
@@ -27,6 +30,8 @@ export const SettingsPage = () => {
     isLoading,
     error,
   } = useGetOrganization(currentOrganizationId);
+
+  const { mutate: deleteOrganization } = useDeleteOrganization();
 
   const renderOrganizationForm = (org: entities.Organization) => (
     <Card className="shadow-none">
@@ -144,7 +149,12 @@ export const SettingsPage = () => {
                   </FieldDescription>
                 </FieldContent>
 
-                <Button variant="destructive">Delete</Button>
+                <Button
+                  variant="destructive"
+                  onClick={() => deleteOrganization(currentOrganizationId)}
+                >
+                  Delete
+                </Button>
               </Field>
             </FieldGroup>
           </FieldSet>
