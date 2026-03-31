@@ -86,9 +86,7 @@ export const SettingsPage = () => {
 
               <div className="flex items-center gap-4">
                 <Avatar className="h-12 w-12">
-                  <AvatarImage
-                    src={org.Image ?? "https://github.com/shadcn.png"}
-                  />
+                  <AvatarImage src={org.Image ?? "#"} />
                   <AvatarFallback>ORG</AvatarFallback>
                 </Avatar>
 
