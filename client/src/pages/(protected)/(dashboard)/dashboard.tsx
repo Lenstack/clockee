@@ -25,7 +25,7 @@ export const DashboardPage = () => {
     <div className="p-4 space-y-4">
       <div className="flex flex-col md:flex-row justify-between gap-4">
         <div className="py-2">
-          <h1 className="text-xl font-bold">
+          <h1 className="text-xl font-bold capitalize">
             Welcome {session.session?.user.name} to Dashboard.
           </h1>
           <p className="text-sm text-muted-foreground">
