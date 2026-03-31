@@ -23,6 +23,4 @@ export const PRIVATE_ROUTES = {
   WAITLIST: "/waitlist",
 
   SUBSCRIBE: "/subscribe",
-  SUBSCRIBE_SUCCESS: "/subscribe/success",
-  SUBSCRIBE_CANCEL: "/subscribe/cancel",
 };

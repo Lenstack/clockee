@@ -40,9 +40,7 @@ import { MembersPage } from "@/pages/(protected)/(settings)/members";
 import { NotificationsPage } from "@/pages/(protected)/(settings)/notifications";
 import { SettingsPage } from "@/pages/(protected)/(settings)/settings";
 import { WebhooksPage } from "@/pages/(protected)/(settings)/webhooks";
-import { SubscribeCancelPage } from "@/pages/(protected)/(subscribe)/cancel";
 import { SubscribePage } from "@/pages/(protected)/(subscribe)/subscribe";
-import { SubscribeSuccessPage } from "@/pages/(protected)/(subscribe)/sucess";
 import { HomePage } from "@/pages/(public)/home";
 import { Route, Routes } from "react-router";
 
@@ -72,14 +70,6 @@ export const App = () => {
 
               <Route path="subscribe" element={<SubscribeLayout />}>
                 <Route index element={<SubscribePage />} />
-                <Route
-                  path="subscribe-success"
-                  element={<SubscribeSuccessPage />}
-                />
-                <Route
-                  path="subscribe-cancel"
-                  element={<SubscribeCancelPage />}
-                />
               </Route>
 
               <Route path="dashboard" element={<DashboardLayout />}>
