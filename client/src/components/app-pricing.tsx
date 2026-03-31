@@ -265,10 +265,6 @@ export const AppPricing = ({
         >
           Go back
         </Link>
-
-        <Link to="#" className="text-sm text-muted-foreground underline">
-          Continue with free plan, features are limited.
-        </Link>
       </div>
     </div>
   );
