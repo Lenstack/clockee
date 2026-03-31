@@ -4,6 +4,7 @@ import { useCreateSubscription } from "@/hooks/use-subscribe";
 import { useGetPlans } from "@/hooks/use-plans";
 import { PRIVATE_ROUTES } from "@/constants/routes";
 import type { entities } from "@/generated/client";
+import { useParams } from "react-router";
 
 const mapBackendPlanToPricingPlan = (plan: entities.Plan) => {
   const features = Array.isArray(plan.Features) ? plan.Features : [];
@@ -47,18 +48,17 @@ const mapBackendPlanToPricingPlan = (plan: entities.Plan) => {
 export const SubscribePage = () => {
   const { currentOrganizationId } = useSession();
   const { data, isLoading } = useGetPlans();
-
+  const { org } = useParams();
   const createSubscription = useCreateSubscription(currentOrganizationId || "");
 
   const handleSubscribe = (planId: string) => {
     if (!currentOrganizationId) return;
 
-    const origin = window.location.origin;
     createSubscription.mutate({
       plan_id: planId,
       seats: 1,
-      success_url: `${origin}${PRIVATE_ROUTES.DASHBOARD}`,
-      cancel_url: `${origin}${PRIVATE_ROUTES.SUBSCRIBE}`,
+      success_url: `/${org}/${PRIVATE_ROUTES.DASHBOARD}`,
+      cancel_url: `/${org}/${PRIVATE_ROUTES.SUBSCRIBE}`,
     });
   };
 
