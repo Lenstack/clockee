@@ -14,6 +14,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { useSession } from "@/contexts/session-context";
+import { useUpdateOnboarding } from "@/hooks/use-onboarding";
+import { useOnboardingStep } from "@/hooks/use-onboarding-step";
+import { createServerApi } from "@/lib/api";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
@@ -31,6 +35,13 @@ const createBusinessFormSchema = z.object({
 type CreateBusinessFormValues = z.infer<typeof createBusinessFormSchema>;
 
 export const CreateBusinessForm = () => {
+  const { currentOrganizationId } = useSession();
+  const { setStep } = useOnboardingStep({ defaultStep: "business" });
+
+  const { mutate: updateOnboarding, isPending } = useUpdateOnboarding(
+    currentOrganizationId || "",
+  );
+
   const form = useForm<CreateBusinessFormValues>({
     resolver: zodResolver(createBusinessFormSchema),
     defaultValues: {
@@ -42,14 +53,32 @@ export const CreateBusinessForm = () => {
   });
 
   async function onSubmit(data: CreateBusinessFormValues) {
+    if (!currentOrganizationId) {
+      toast.error("No organization found");
+      return;
+    }
+
     try {
-      // TODO: Add API call to create business
-      console.log("Business data:", data);
-      toast.success("Business created successfully");
-      form.reset();
+      const api = await createServerApi("private");
+
+      // Store business type and country in metadata
+      const metadata = {
+        business_type: data.type,
+        country: data.country,
+      };
+
+      await api.authentication.UpdateOrganization(currentOrganizationId, {
+        name: data.name,
+        metadata: metadata as unknown as Record<string, unknown>,
+      });
+
+      // Update onboarding step to 1 (Services)
+      updateOnboarding({ onboardingStep: 1, onboardingCompleted: false });
+      toast.success("Business details saved");
+      setStep("services");
     } catch (error) {
       toast.error(
-        error instanceof Error ? error.message : "Failed to create business",
+        error instanceof Error ? error.message : "Failed to save business details",
       );
     }
   }
@@ -135,8 +164,8 @@ export const CreateBusinessForm = () => {
           />
 
           <Field>
-            <Button type="submit" disabled={!form.formState.isValid}>
-              Continue to Services
+            <Button type="submit" disabled={!form.formState.isValid || isPending}>
+              {isPending ? "Saving..." : "Continue to Services"}
             </Button>
           </Field>
         </FieldGroup>

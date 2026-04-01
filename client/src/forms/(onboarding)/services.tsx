@@ -7,6 +7,10 @@ import {
   FieldSet,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { useSession } from "@/contexts/session-context";
+import { useUpdateOnboarding } from "@/hooks/use-onboarding";
+import { useOnboardingStep } from "@/hooks/use-onboarding-step";
+import { createServerApi } from "@/lib/api";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Controller, useForm } from "react-hook-form";
 import type { SubmitHandler } from "react-hook-form";
@@ -42,6 +46,13 @@ const createServiceFormSchema = z.object({
 type CreateServiceFormValues = z.infer<typeof createServiceFormSchema>;
 
 export const CreateServiceForm = () => {
+  const { currentOrganizationId } = useSession();
+  const { setStep } = useOnboardingStep({ defaultStep: "business" });
+
+  const { mutate: updateOnboarding, isPending } = useUpdateOnboarding(
+    currentOrganizationId || "",
+  );
+
   const form = useForm<CreateServiceFormValues>({
     resolver: zodResolver(createServiceFormSchema),
     defaultValues: {
@@ -53,16 +64,36 @@ export const CreateServiceForm = () => {
   });
 
   const onSubmit: SubmitHandler<CreateServiceFormValues> = async (data) => {
+    if (!currentOrganizationId) {
+      toast.error("No organization found");
+      return;
+    }
+
     try {
-      // TODO: Add API call to create service
-      const serviceData = {
+      const api = await createServerApi("private");
+
+      // Create the service
+      await api.scheduling.CreateService({
         name: data.name,
-        duration: parseInt(data.duration, 10),
+        duration_minutes: parseInt(data.duration, 10),
         price: parseFloat(data.price),
-      };
-      console.log("Service data:", serviceData);
+        currency: "USD",
+        is_active: true,
+        requires_approval: false,
+        category: "General",
+        buffer_before: 0,
+        buffer_after: 0,
+        max_capacity: 1,
+        color: "#6366F1",
+        visibility: "public",
+        booking_notice: 60,
+        cancellation_policy: "free",
+      });
+
+      // Update onboarding step to 2 (Availability)
+      updateOnboarding({ onboardingStep: 2, onboardingCompleted: false });
       toast.success("Service created successfully");
-      form.reset();
+      setStep("availability");
     } catch (error) {
       toast.error(
         error instanceof Error ? error.message : "Failed to create service",
@@ -138,8 +169,8 @@ export const CreateServiceForm = () => {
           />
 
           <Field>
-            <Button type="submit" disabled={!form.formState.isValid}>
-              Continue to Availability
+            <Button type="submit" disabled={!form.formState.isValid || isPending}>
+              {isPending ? "Creating..." : "Continue to Availability"}
             </Button>
           </Field>
         </FieldGroup>

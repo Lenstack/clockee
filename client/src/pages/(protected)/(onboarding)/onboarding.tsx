@@ -13,6 +13,7 @@ import { CreateBusinessForm } from "@/forms/(onboarding)/business";
 import { CreateServiceForm } from "@/forms/(onboarding)/services";
 import { useUpdateOnboarding } from "@/hooks/use-onboarding";
 import { useOnboardingStep } from "@/hooks/use-onboarding-step";
+import { useNavigate } from "react-router";
 import {
   Briefcase,
   Building2,
@@ -94,23 +95,45 @@ export const OnboardingPage = () => {
 
 const CompleteStep = () => {
   const { currentOrganizationId } = useSession();
+  const navigate = useNavigate();
+  
   if (!currentOrganizationId) return null;
 
-  const { mutate: updateOnboarding } = useUpdateOnboarding(
+  const { mutate: updateOnboarding, isPending } = useUpdateOnboarding(
     currentOrganizationId,
   );
 
+  const handleComplete = () => {
+    updateOnboarding(
+      { onboardingStep: 0, onboardingCompleted: true },
+      {
+        onSuccess: () => {
+          navigate("/");
+        },
+        onError: (error) => {
+          console.error("Failed to complete onboarding:", error);
+        },
+      },
+    );
+  };
+
   return (
-    <div>
-      <div>
-        <Button
-          onClick={() =>
-            updateOnboarding({ onboardingStep: 0, onboardingCompleted: true })
-          }
-        >
-          Go to Dashboard
-        </Button>
+    <div className="flex flex-col items-center justify-center py-8 text-center">
+      <div className="mb-6">
+        <CheckCircle2 className="w-16 h-16 text-green-500 mx-auto" />
       </div>
+      <h3 className="text-xl font-semibold mb-2">You're All Set!</h3>
+      <p className="text-muted-foreground mb-6 max-w-md">
+        Your business has been configured with your details, services, and availability.
+        You can now start accepting bookings and manage your schedule.
+      </p>
+      <Button 
+        onClick={handleComplete} 
+        disabled={isPending}
+        size="lg"
+      >
+        {isPending ? "Completing..." : "Go to Dashboard"}
+      </Button>
     </div>
   );
 };
