@@ -9,6 +9,7 @@ import { SettingsLayout } from "@/layouts/settings";
 import { SubscribeLayout } from "@/layouts/subscribe";
 import { EmailVerificationPage } from "@/pages/(auth)/email-verification";
 import { ForgotPasswordPage } from "@/pages/(auth)/forgot-password";
+import { MagicLinkPage } from "@/pages/(auth)/magic-link";
 import { ResetPasswordPage } from "@/pages/(auth)/reset-password";
 import { SignInPage } from "@/pages/(auth)/sign-in";
 import { SignInCallbackPage } from "@/pages/(auth)/sign-in-callback";
@@ -66,6 +67,7 @@ export const App = () => {
 
           <Route path="forgot-password" element={<ForgotPasswordPage />} />
           <Route path="reset-password" element={<ResetPasswordPage />} />
+          <Route path="magic-link" element={<MagicLinkPage />} />
 
           <Route element={<ProtectedRouteGuard />}>
             <Route path=":org" element={<OrganizationGuard />}>

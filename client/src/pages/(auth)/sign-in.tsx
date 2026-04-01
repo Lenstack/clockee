@@ -32,12 +32,18 @@ export const SignInPage = () => {
 
           <div className="space-y-6">
             <CredentialsForm />
-            <div className="text-center">
+            <div className="text-center flex justify-between gap-2">
               <Link
                 to={PUBLIC_ROUTES.FORGOT_PASSWORD}
                 className="text-sm text-muted-foreground font-medium hover:underline"
               >
                 Forgot password?
+              </Link>
+              <Link
+                to={PUBLIC_ROUTES.MAGIC_LINK}
+                className="text-sm text-muted-foreground font-medium hover:underline"
+              >
+                Magic Link
               </Link>
             </div>
           </div>
