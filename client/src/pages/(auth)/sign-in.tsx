@@ -21,16 +21,13 @@ export const SignInPage = () => {
           </div>
 
           <div>
-            <h1 className="mb-1 mt-4 text-xl font-semibold">Sign In</h1>
-            <p className="text-sm">
-              Welcome back!
-              <Link
-                to={PUBLIC_ROUTES.SIGN_UP}
-                className="ml-1 text-primary hover:underline"
-              >
-                Don't have an account?
-              </Link>
-            </p>
+            <p className="mb-1 mt-4 text-xl font-semibold">Welcome back!</p>
+            <Link
+              to={PUBLIC_ROUTES.SIGN_UP}
+              className="text-sm text-muted-foreground font-medium hover:underline"
+            >
+              Don't have an account?
+            </Link>
           </div>
 
           <div className="space-y-6">
