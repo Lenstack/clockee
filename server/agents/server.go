@@ -87,7 +87,7 @@ var (
 )
 
 var (
-	databaseManager  = sqldb.Named("clockee")
+	databaseManager  = sqldb.NewDatabase("agents", sqldb.DatabaseConfig{Migrations: "./migrations"})
 	storageKnowledge = objects.NewBucket("storage-knowledge", objects.BucketConfig{Versioned: false, Public: false})
 	cacheManager     = cache.NewCluster("cache-knowledge", cache.ClusterConfig{EvictionPolicy: cache.AllKeysLRU})
 )

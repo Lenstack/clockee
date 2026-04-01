@@ -31,7 +31,7 @@ var secrets struct {
 }
 
 var (
-	databaseManager = sqldb.Named("clockee")
+	databaseManager = sqldb.NewDatabase("subscriptions", sqldb.DatabaseConfig{Migrations: "./migrations"})
 	cacheManager    = cache.NewCluster("cache-subscriptions", cache.ClusterConfig{EvictionPolicy: cache.AllKeysLRU})
 	stripeClient    = stripe.NewClient(secrets.StripeSecretKey)
 )

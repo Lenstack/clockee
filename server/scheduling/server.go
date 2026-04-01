@@ -11,7 +11,7 @@ import (
 )
 
 var (
-	databaseManager = sqldb.Named("clockee")
+	databaseManager = sqldb.NewDatabase("scheduling", sqldb.DatabaseConfig{Migrations: "./migrations"})
 	sseHub          = shared.NewSSEHub(shared.SSEDefaultConfig)
 )
 

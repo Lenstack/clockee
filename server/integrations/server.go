@@ -7,6 +7,11 @@ import (
 	"encore.app/server/shared/dto"
 	"encore.app/server/shared/entities"
 	"encore.dev/beta/auth"
+	"encore.dev/storage/sqldb"
+)
+
+var (
+	databaseManager = sqldb.NewDatabase("integrations", sqldb.DatabaseConfig{Migrations: "./migrations"})
 )
 
 //encore:api auth method=GET path=/integrations

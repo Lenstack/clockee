@@ -21,7 +21,7 @@ import (
 )
 
 var (
-	databaseManager = sqldb.Named("clockee")
+	databaseManager = sqldb.NewDatabase("notifications", sqldb.DatabaseConfig{Migrations: "./migrations"})
 	sseHub          = shared.NewSSEHub(shared.SSEDefaultConfig)
 	cacheManager    = cache.NewCluster("cache-notifications", cache.ClusterConfig{EvictionPolicy: cache.AllKeysLRU})
 )
