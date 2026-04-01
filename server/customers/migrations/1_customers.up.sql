@@ -7,6 +7,8 @@
 -- EXTENSIONS
 -- ============================================================================
 CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
+CREATE EXTENSION IF NOT EXISTS pgcrypto;
+CREATE EXTENSION IF NOT EXISTS pg_trgm;
 
 -- ============================================================================
 -- ENUMS
@@ -72,7 +74,7 @@ CREATE INDEX idx_customers_stripe   ON customers(stripe_customer_id) WHERE strip
 CREATE INDEX idx_customers_segment  ON customers(organization_id, segment) WHERE deleted_at IS NULL;
 CREATE INDEX idx_customers_tags     ON customers USING GIN(tags);
 CREATE INDEX idx_customers_custom   ON customers USING GIN(custom_fields);
-CREATE INDEX idx_customers_fts      ON customers USING GIN(name);
+CREATE INDEX idx_customers_fts      ON customers USING GIN(name gin_trgm_ops);
 
 -- Customer notes
 CREATE TABLE customer_notes (
@@ -319,14 +321,6 @@ BEGIN
         EXECUTE format('DROP TRIGGER IF EXISTS update_%I_updated_at ON %I; CREATE TRIGGER update_%I_updated_at BEFORE UPDATE ON %I FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();', t, t, t, t);
     END LOOP;
 END $$;
-
-CREATE TRIGGER trg_appt_customer_stats
-    AFTER INSERT OR UPDATE OF status ON appointments
-    FOR EACH ROW EXECUTE FUNCTION update_customer_stats();
-
-CREATE TRIGGER trg_appt_total_spent
-    AFTER INSERT OR UPDATE OF status ON payments
-    FOR EACH ROW EXECUTE FUNCTION update_customer_total_spent();
 
 CREATE TRIGGER trg_review_marketplace
     AFTER INSERT OR UPDATE OF status ON reviews FOR EACH ROW EXECUTE FUNCTION refresh_marketplace_rating();

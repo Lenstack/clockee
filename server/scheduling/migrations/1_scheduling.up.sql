@@ -1150,37 +1150,55 @@ WHERE s.is_active AND s.accepts_bookings AND s.deleted_at IS NULL
       WHERE ae.staff_id = s.id AND ae.date = CURRENT_DATE AND ae.is_available = FALSE AND ae.deleted_at IS NULL
   );
 
-CREATE OR REPLACE VIEW v_upcoming_appointments AS
-SELECT a.id, a.organization_id, a.title, a.start_time, a.end_time, a.status, a.source,
-    a.total_amount, a.payment_status, a.confirmation_code, a.location_type, a.meeting_url,
-    c.name AS customer_name, c.email AS customer_email, c.phone AS customer_phone,
-    s.display_name AS staff_name, s.avatar AS staff_avatar,
-    svc.name AS service_name, svc.duration AS service_duration,
-    sc.name AS category_name,
-    l.name AS location_name, l.type
-FROM appointments a
-INNER JOIN customers c ON a.customer_id = c.id
-LEFT JOIN staff s ON a.staff_id = s.id
-INNER JOIN services svc ON a.service_id = svc.id
-LEFT JOIN service_categories sc ON sc.id = svc.category_id
-LEFT JOIN locations l ON a.location_id = l.id
-WHERE a.start_time > NOW() AND a.status IN ('scheduled', 'confirmed') AND a.deleted_at IS NULL
-ORDER BY a.start_time;
+  CREATE OR REPLACE VIEW v_upcoming_appointments AS
+  SELECT
+      a.id,
+      a.organization_id,
+      a.title,
+      a.start_time,
+      a.end_time,
+      a.status,
+      a.source,
+      a.total_amount,
+      a.payment_status,
+      a.confirmation_code,
+      a.location_type,
+      a.meeting_url,
+      a.customer_id,
+      s.display_name AS staff_name,
+      s.avatar AS staff_avatar,
+      svc.name AS service_name,
+      svc.duration AS service_duration,
+      sc.name AS category_name,
+      l.name AS location_name,
+      l.type
+  FROM appointments a
+  LEFT JOIN staff s ON a.staff_id = s.id
+  INNER JOIN services svc ON a.service_id = svc.id
+  LEFT JOIN service_categories sc ON sc.id = svc.category_id
+  LEFT JOIN locations l ON a.location_id = l.id
+  WHERE
+      a.start_time > NOW()
+      AND a.status IN ('scheduled', 'confirmed')
+      AND a.deleted_at IS NULL
+  ORDER BY a.start_time;
 
-CREATE OR REPLACE VIEW v_staff_performance AS
-SELECT s.id AS staff_id, s.display_name, s.organization_id,
-    COUNT(DISTINCT a.id) AS total_appointments,
-    COUNT(DISTINCT a.id) FILTER (WHERE a.status = 'completed') AS completed,
-    COUNT(DISTINCT a.id) FILTER (WHERE a.status = 'no_show') AS no_show_count,
-    COUNT(DISTINCT a.id) FILTER (WHERE a.status = 'cancelled') AS cancelled_count,
-    COALESCE(AVG(r.rating), 0)::NUMERIC(3,2) AS avg_rating,
-    COUNT(DISTINCT r.id) AS total_reviews,
-    COALESCE(SUM(p.amount) FILTER (WHERE p.status IN ('succeeded','captured')), 0) AS total_revenue,
-    ARRAY_AGG(DISTINCT sl.location_id) FILTER (WHERE sl.location_id IS NOT NULL) AS location_ids
-FROM staff s
-LEFT JOIN appointments a ON s.id = a.staff_id AND a.deleted_at IS NULL
-LEFT JOIN reviews r ON s.id = r.staff_id AND r.deleted_at IS NULL
-LEFT JOIN payments p ON a.id = p.appointment_id AND p.deleted_at IS NULL
-LEFT JOIN staff_locations sl ON sl.staff_id = s.id
-WHERE s.deleted_at IS NULL
-GROUP BY s.id, s.display_name, s.organization_id;
+  CREATE OR REPLACE VIEW v_staff_performance AS
+  SELECT
+      s.id AS staff_id,
+      s.display_name,
+      s.organization_id,
+      COUNT(DISTINCT a.id) AS total_appointments,
+      COUNT(DISTINCT a.id) FILTER (WHERE a.status = 'completed') AS completed,
+      COUNT(DISTINCT a.id) FILTER (WHERE a.status = 'no_show') AS no_show_count,
+      COUNT(DISTINCT a.id) FILTER (WHERE a.status = 'cancelled') AS cancelled_count,
+      ARRAY_AGG(DISTINCT sl.location_id)
+          FILTER (WHERE sl.location_id IS NOT NULL) AS location_ids
+  FROM staff s
+  LEFT JOIN appointments a
+      ON s.id = a.staff_id
+      AND a.deleted_at IS NULL
+  LEFT JOIN staff_locations sl
+      ON sl.staff_id = s.id
+  WHERE s.deleted_at IS NULL
+  GROUP BY s.id, s.display_name, s.organization_id;

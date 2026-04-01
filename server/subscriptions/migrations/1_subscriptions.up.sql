@@ -109,9 +109,9 @@ CREATE INDEX idx_subscriptions_active ON subscriptions(organization_id, status)
     WHERE status IN ('active', 'trialing') AND deleted_at IS NULL;
 CREATE INDEX idx_subscriptions_period ON subscriptions(period_end DESC) WHERE status IN ('active', 'trialing');
 
--- Add FK: subscriptions → payment_methods
-ALTER TABLE subscriptions ADD CONSTRAINT fk_sub_payment_method
-    FOREIGN KEY (payment_method_id) REFERENCES payment_methods(id);
+-- Note: payment_methods is in payments service database
+-- Relationship handled via application logic/events, not direct FK
+-- Cross-service references are handled through Pub/Sub events
 
 -- ============================================================================
 -- SUBSCRIPTION EVENTS
@@ -245,12 +245,6 @@ BEGIN
         EXECUTE format('DROP TRIGGER IF EXISTS update_%I_updated_at ON %I; CREATE TRIGGER update_%I_updated_at BEFORE UPDATE ON %I FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();', t, t, t, t);
     END LOOP;
 END $$;
-
-CREATE TRIGGER trg_appt_usage_metrics
-    AFTER INSERT ON appointments FOR EACH ROW EXECUTE FUNCTION update_usage_metrics();
-
-CREATE TRIGGER trg_appt_plan_limits
-    BEFORE INSERT ON appointments FOR EACH ROW EXECUTE FUNCTION check_plan_limits();
 
 CREATE TRIGGER trg_subscription_validate
     BEFORE UPDATE ON subscriptions FOR EACH ROW EXECUTE FUNCTION validate_subscription_transition();

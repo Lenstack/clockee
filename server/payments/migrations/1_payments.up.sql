@@ -235,6 +235,7 @@ CREATE TABLE gift_cards (
     expires_at                  TIMESTAMPTZ,
     purchased_by_customer_id    UUID,
     redeemed_by_customer_id     UUID,
+    deleted_at                  TIMESTAMPTZ,
     created_at                  TIMESTAMPTZ DEFAULT NOW(),
     updated_at                  TIMESTAMPTZ DEFAULT NOW(),
     UNIQUE(organization_id, code)

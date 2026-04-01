@@ -7,17 +7,24 @@
 -- EXTENSIONS
 -- ============================================================================
 CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
+CREATE EXTENSION IF NOT EXISTS pgcrypto;
 
 -- ============================================================================
 -- ENUMS
 -- ============================================================================
+
+CREATE TYPE currency_code AS ENUM (
+    'USD','EUR','GBP','COP','MXN','BRL','ARS','CLP','PEN','CAD','AUD'
+);
+
 CREATE TYPE webhook_event AS ENUM (
-    'appointment.created', 'appointment.updated', 'appointment.cancelled', 'appointment.completed', 'appointment.no_show',
-    'payment.captured', 'payment.failed', 'payment.refunded',
-    'customer.created', 'customer.updated',
-    'review.submitted', 'waitlist.notified',
-    'staff.created', 'staff.updated',
-    'booking_page.viewed', 'booking_page.converted'
+    'appointment.created','appointment.updated','appointment.cancelled',
+    'appointment.completed','appointment.no_show',
+    'payment.captured','payment.failed','payment.refunded',
+    'customer.created','customer.updated',
+    'review.submitted','waitlist.notified',
+    'staff.created','staff.updated',
+    'booking_page.viewed','booking_page.converted'
 );
 
 -- ============================================================================
