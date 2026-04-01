@@ -412,10 +412,10 @@ func CreateCheckoutSession(ctx context.Context, organizationId string, req *dto.
 	}
 
 	checkoutParams := &stripe.CheckoutSessionCreateParams{
-		Customer:            stripe.String(*stripeCustomerID),
-		Mode:                stripe.String(string(stripe.CheckoutSessionModeSubscription)),
-		PaymentMethodTypes:  stripe.StringSlice([]string{"card"}),
-		AllowPromotionCodes: stripe.Bool(true),
+		Customer:                stripe.String(*stripeCustomerID),
+		Mode:                    stripe.String(string(stripe.CheckoutSessionModeSubscription)),
+		PaymentMethodCollection: stripe.String("if_required"),
+		AllowPromotionCodes:     stripe.Bool(true),
 		LineItems: []*stripe.CheckoutSessionCreateLineItemParams{
 			{
 				Price:    stripe.String(plan.PriceId),
@@ -428,6 +428,11 @@ func CreateCheckoutSession(ctx context.Context, organizationId string, req *dto.
 			Metadata: map[string]string{
 				"organization_id": organizationId,
 				"plan_id":         plan.Id,
+			},
+			TrialSettings: &stripe.CheckoutSessionCreateSubscriptionDataTrialSettingsParams{
+				EndBehavior: &stripe.CheckoutSessionCreateSubscriptionDataTrialSettingsEndBehaviorParams{
+					MissingPaymentMethod: stripe.String("cancel"),
+				},
 			},
 		},
 	}
