@@ -42,13 +42,6 @@ export const SignInPage = () => {
             </div>
           </div>
         </div>
-        <div className="my-6 grid grid-cols-[1fr_auto_1fr] items-center gap-3">
-          <hr className="border-dashed" />
-          <span className="text-muted-foreground text-xs">
-            Or continue With
-          </span>
-          <hr className="border-dashed" />
-        </div>
         <div className="bg-muted rounded-(--radius) border p-3">
           <SocialForm />
         </div>
