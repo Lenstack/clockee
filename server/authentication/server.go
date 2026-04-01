@@ -536,60 +536,10 @@ ORDER BY o.name ASC
 		return nil, fmt.Errorf("failed to iterate membership rows: %w", err)
 	}
 
-	// Collect org IDs for subscription batch fetch.
-	orgIDs := make([]string, 0, len(memberships))
-	for _, mr := range memberships {
-		orgIDs = append(orgIDs, mr.org.Id)
-	}
-
-	// Fetch the latest active subscription per org in one query.
-	type subRow struct {
-		orgID        string
-		subscription entities.Subscription
-		planName     string
-	}
-	subscriptionsByOrg := make(map[string]*subRow)
-
-	if len(orgIDs) > 0 {
-		subRows, err := tx.Query(ctx, `
-SELECT DISTINCT ON (s.organization_id)
-    s.organization_id,
-    s.id, s.plan_id, p.name,
-    s.stripe_customer_id, s.stripe_subscription_id,
-    s.status, s.period_start, s.period_end,
-    s.cancel_at_period_end, s.seats, s.trial_end,
-    s.created_at, s.updated_at
-FROM subscriptions s
-JOIN plans p ON p.id = s.plan_id
-WHERE s.organization_id = ANY($1::UUID[])
-  AND s.deleted_at IS NULL
-ORDER BY s.organization_id, s.created_at DESC
-`, orgIDs)
-		if err != nil {
-			return nil, fmt.Errorf("failed to fetch subscriptions: %w", err)
-		}
-		defer subRows.Close()
-
-		for subRows.Next() {
-			var sr subRow
-			err := subRows.Scan(
-				&sr.orgID,
-				&sr.subscription.Id, &sr.subscription.PlanId, &sr.planName,
-				&sr.subscription.StripeCustomerId, &sr.subscription.StripeSubscriptionId,
-				&sr.subscription.Status, &sr.subscription.PeriodStart, &sr.subscription.PeriodEnd,
-				&sr.subscription.CancelAtPeriodEnd, &sr.subscription.Seats, &sr.subscription.TrialEnd,
-				&sr.subscription.CreatedAt, &sr.subscription.UpdatedAt,
-			)
-			if err != nil {
-				return nil, fmt.Errorf("failed to scan subscription row: %w", err)
-			}
-			srCopy := sr
-			subscriptionsByOrg[sr.orgID] = &srCopy
-		}
-		if err := subRows.Err(); err != nil {
-			return nil, fmt.Errorf("failed to iterate subscription rows: %w", err)
-		}
-	}
+	// Note: Subscription data is handled by the subscriptions service
+	// Authentication service does not access subscriptions table directly
+	// Subscription information should be fetched separately from subscriptions service
+	// or obtained via event-driven updates
 
 	if session.Id != "" {
 		if err := sessionsCache.Set(ctx, session.Id, userIDStr); err != nil {
@@ -619,17 +569,9 @@ ORDER BY s.organization_id, s.created_at DESC
 			IsCurrent:           isCurrent,
 		}
 
-		if sr, ok := subscriptionsByOrg[mr.org.Id]; ok {
-			orgDTO.Subscription = &dto.MeSubscription{
-				PlanName:           sr.planName,
-				Status:             sr.subscription.Status,
-				CurrentPeriodStart: sr.subscription.PeriodStart,
-				CurrentPeriodEnd:   sr.subscription.PeriodEnd,
-				Seats:              sr.subscription.Seats,
-				TrialEnd:           sr.subscription.TrialEnd,
-				CancelAtPeriodEnd:  sr.subscription.CancelAtPeriodEnd,
-			}
-		}
+		// Note: Subscription information is handled by subscriptions service
+		// Authentication service does not access subscriptions table directly
+		// Subscription data should be obtained via separate service call or events
 
 		orgsDTO = append(orgsDTO, orgDTO)
 	}
