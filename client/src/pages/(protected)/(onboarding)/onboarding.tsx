@@ -96,7 +96,7 @@ export const OnboardingPage = () => {
 const CompleteStep = () => {
   const { currentOrganizationId } = useSession();
   const navigate = useNavigate();
-  
+
   if (!currentOrganizationId) return null;
 
   const { mutate: updateOnboarding, isPending } = useUpdateOnboarding(
@@ -108,7 +108,7 @@ const CompleteStep = () => {
       { onboardingStep: 0, onboardingCompleted: true },
       {
         onSuccess: () => {
-          navigate("/");
+          navigate("/dashboard");
         },
         onError: (error) => {
           console.error("Failed to complete onboarding:", error);
@@ -124,14 +124,11 @@ const CompleteStep = () => {
       </div>
       <h3 className="text-xl font-semibold mb-2">You're All Set!</h3>
       <p className="text-muted-foreground mb-6 max-w-md">
-        Your business has been configured with your details, services, and availability.
-        You can now start accepting bookings and manage your schedule.
+        Your business has been configured with your details, services, and
+        availability. You can now start accepting bookings and manage your
+        schedule.
       </p>
-      <Button 
-        onClick={handleComplete} 
-        disabled={isPending}
-        size="lg"
-      >
+      <Button onClick={handleComplete} disabled={isPending} size="lg">
         {isPending ? "Completing..." : "Go to Dashboard"}
       </Button>
     </div>
