@@ -28,6 +28,7 @@ import {
 } from "@/components/ui/item";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ContactDropdown } from "@/containers/contacts/contact-dropdown";
+import { useSession } from "@/contexts/session-context";
 import type { entities } from "@/generated/client";
 import { useInfiniteGetContacts } from "@/hooks/use-contacts";
 import { useSearchParam } from "@/hooks/use-search-param";
@@ -40,6 +41,9 @@ import {
 } from "lucide-react";
 
 export const ContactsPage = () => {
+  const { currentOrganizationId } = useSession();
+  if (!currentOrganizationId) return null;
+
   const { searchValue, onSearchValueChange, debouncedValue } = useSearchParam({
     paramKey: "search",
   });
@@ -51,7 +55,7 @@ export const ContactsPage = () => {
     isFetchingNextPage: isFetchingNextPageContacts,
     isLoading: isLoadingContacts,
     isError: isErrorContacts,
-  } = useInfiniteGetContacts(20, debouncedValue);
+  } = useInfiniteGetContacts(currentOrganizationId, 10, debouncedValue);
 
   const contacts =
     resContacts?.pages.flatMap((resContact) => resContact.items) ?? [];
@@ -59,8 +63,8 @@ export const ContactsPage = () => {
   const renderContactItem = (contact: entities.Customer) => (
     <Item variant="outline" className="bg-card">
       <ItemContent>
-        <ItemTitle>{contact.Name}</ItemTitle>
-        <ItemDescription>{contact.Email}</ItemDescription>
+        <ItemTitle>{contact.name}</ItemTitle>
+        <ItemDescription>{contact.email}</ItemDescription>
       </ItemContent>
       <ItemActions>
         <DropdownMenu>
@@ -78,7 +82,7 @@ export const ContactsPage = () => {
         </DropdownMenu>
       </ItemActions>
       <ItemFooter>
-        <ItemDescription>{contact.Phone}</ItemDescription>
+        <ItemDescription>{contact.phone}</ItemDescription>
       </ItemFooter>
     </Item>
   );
@@ -160,7 +164,7 @@ export const ContactsPage = () => {
           <CardHeader>
             <CardTitle className="text-sm">With Email</CardTitle>
             <CardDescription className="text-2xl font-semibold">
-              {contacts.filter((c) => c.Email).length}
+              {contacts.filter((c) => c.email).length}
             </CardDescription>
           </CardHeader>
         </Card>
@@ -169,7 +173,7 @@ export const ContactsPage = () => {
           <CardHeader>
             <CardTitle className="text-sm">With Phone</CardTitle>
             <CardDescription className="text-2xl font-semibold">
-              {contacts.filter((c) => c.Phone).length}
+              {contacts.filter((c) => c.phone).length}
             </CardDescription>
           </CardHeader>
         </Card>
