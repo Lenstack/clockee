@@ -8,6 +8,8 @@ import { OnboardingLayout } from "@/layouts/onboarding";
 import { SettingsLayout } from "@/layouts/settings";
 import { SubscribeLayout } from "@/layouts/subscribe";
 import { EmailVerificationPage } from "@/pages/(auth)/email-verification";
+import { ForgotPasswordPage } from "@/pages/(auth)/forgot-password";
+import { ResetPasswordPage } from "@/pages/(auth)/reset-password";
 import { SignInPage } from "@/pages/(auth)/sign-in";
 import { SignInCallbackPage } from "@/pages/(auth)/sign-in-callback";
 import { SignUpPage } from "@/pages/(auth)/sign-up";
@@ -61,6 +63,9 @@ export const App = () => {
             path="email-verification"
             element={<EmailVerificationPage />}
           />
+
+          <Route path="forgot-password" element={<ForgotPasswordPage />} />
+          <Route path="reset-password" element={<ResetPasswordPage />} />
 
           <Route element={<ProtectedRouteGuard />}>
             <Route path=":org" element={<OrganizationGuard />}>

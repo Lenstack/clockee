@@ -22,11 +22,27 @@ export const SignInPage = () => {
 
           <div>
             <h1 className="mb-1 mt-4 text-xl font-semibold">Sign In</h1>
-            <p className="text-sm">Welcome back! Sign in to continue</p>
+            <p className="text-sm">
+              Welcome back!
+              <Link
+                to={PUBLIC_ROUTES.SIGN_UP}
+                className="ml-1 text-primary hover:underline"
+              >
+                Don't have an account?
+              </Link>
+            </p>
           </div>
 
           <div className="space-y-6">
             <CredentialsForm />
+            <div className="text-center">
+              <Link
+                to={PUBLIC_ROUTES.FORGOT_PASSWORD}
+                className="text-sm text-muted-foreground font-medium hover:underline"
+              >
+                Forgot password?
+              </Link>
+            </div>
           </div>
         </div>
         <div className="my-6 grid grid-cols-[1fr_auto_1fr] items-center gap-3">
