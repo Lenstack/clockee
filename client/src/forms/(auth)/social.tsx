@@ -100,10 +100,6 @@ export const SocialForm = () => {
           <span>Discord</span>
         </Button>
       </div>
-
-      <div className="text-center text-xs text-muted-foreground py-2">
-        By continuing, you agree to our Terms of Service and Privacy Policy.
-      </div>
     </div>
   );
 };
