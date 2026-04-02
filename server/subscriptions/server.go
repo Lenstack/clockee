@@ -1932,24 +1932,16 @@ func GetSubscriptionHistory(ctx context.Context, organizationId string, req *sha
 }
 
 //encore:api public method=GET path=/health
-func HealthCheck(ctx context.Context) (*struct {
-	Status string `json:"status"`
-}, error) {
-	return &struct {
-		Status string `json:"status"`
-	}{Status: "ok"}, nil
+func HealthCheck(ctx context.Context) (*dto.HealthResponse, error) {
+	return &dto.HealthResponse{Status: "ok"}, nil
 }
 
 //encore:api public method=GET path=/health/ready
-func ReadinessCheck(ctx context.Context) (*struct {
-	Status string `json:"status"`
-}, error) {
+func ReadinessCheck(ctx context.Context) (*dto.HealthResponse, error) {
 	// Check database connectivity
 	if err := databaseManager.QueryRow(ctx, `SELECT 1`).Err(); err != nil {
 		rlog.Error("database not ready", "error", err)
 		return nil, &errs.Error{Code: errs.Internal, Message: "database not ready"}
 	}
-	return &struct {
-		Status string `json:"status"`
-	}{Status: "ready"}, nil
+	return &dto.HealthResponse{Status: "ready"}, nil
 }
