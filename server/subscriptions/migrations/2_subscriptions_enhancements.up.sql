@@ -3,8 +3,6 @@
 -- PostgreSQL 14+ | Multi-tenant | Production-Ready
 -- ============================================================================
 
--- Index for role checks
-CREATE INDEX idx_members_lookup ON members(user_id, organization_id, role) WHERE deleted_at IS NULL;
 
 -- Index for plan feature lookups
 CREATE INDEX idx_plan_features_lookup ON plan_features(plan_id, feature_key);
@@ -13,7 +11,7 @@ CREATE INDEX idx_plan_features_lookup ON plan_features(plan_id, feature_key);
 -- ENUMS
 -- ============================================================================
 CREATE TYPE subscription_change_type AS ENUM (
-    'created', 'updated', 'paused', 'resumed', 'canceled', 
+    'created', 'updated', 'paused', 'resumed', 'canceled',
     'upgraded', 'downgraded', 'renewed', 'seats_changed'
 );
 
@@ -135,26 +133,26 @@ BEGIN
         VALUES (NEW.id, NEW.organization_id, 'created', jsonb_build_object('status', NEW.status)::text, NOW());
         RETURN NEW;
     END IF;
-    
+
     IF TG_OP = 'UPDATE' THEN
         -- Record status change
         IF OLD.status <> NEW.status THEN
             INSERT INTO subscription_changes (subscription_id, organization_id, change_type, field_changed, old_value, new_value, created_at)
             VALUES (NEW.id, NEW.organization_id, 'updated', 'status', OLD.status, NEW.status, NOW());
         END IF;
-        
+
         -- Record plan change
         IF OLD.plan_id <> NEW.plan_id THEN
             INSERT INTO subscription_changes (subscription_id, organization_id, change_type, field_changed, old_value, new_value, created_at)
             VALUES (NEW.id, NEW.organization_id, 'updated', 'plan_id', OLD.plan_id::text, NEW.plan_id::text, NOW());
         END IF;
-        
+
         -- Record seats change
         IF OLD.seats <> NEW.seats THEN
             INSERT INTO subscription_changes (subscription_id, organization_id, change_type, field_changed, old_value, new_value, created_at)
             VALUES (NEW.id, NEW.organization_id, 'updated', 'seats', OLD.seats::text, NEW.seats::text, NOW());
         END IF;
-        
+
         -- Record pause state
         IF OLD.is_paused <> NEW.is_paused THEN
             IF NEW.is_paused THEN
@@ -166,7 +164,7 @@ BEGIN
             END IF;
         END IF;
     END IF;
-    
+
     RETURN NEW;
 END; $$;
 
@@ -185,10 +183,10 @@ DECLARE v_period_start DATE; v_period_end DATE;
 BEGIN
     v_period_start := DATE_TRUNC('month', NOW())::DATE;
     v_period_end := (DATE_TRUNC('month', NOW()) + INTERVAL '1 month' - INTERVAL '1 day')::DATE;
-    
-    UPDATE usage_metrics 
+
+    UPDATE usage_metrics
     SET value = 0, last_reset_at = NOW(), updated_at = NOW()
-    WHERE organization_id = p_organization_id 
+    WHERE organization_id = p_organization_id
       AND metric_key = 'bookings_per_month'
       AND period_start = v_period_start;
 END; $$;
@@ -202,29 +200,29 @@ DECLARE v_count INT;
 BEGIN
     CASE p_feature_key
         WHEN 'bookings_per_month' THEN
-            SELECT COALESCE(value, 0) INTO v_count 
-            FROM usage_metrics 
-            WHERE organization_id = p_organization_id 
+            SELECT COALESCE(value, 0) INTO v_count
+            FROM usage_metrics
+            WHERE organization_id = p_organization_id
               AND metric_key = p_feature_key
               AND period_start = DATE_TRUNC('month', NOW())::DATE;
         WHEN 'staff_members' THEN
-            SELECT COUNT(*) INTO v_count 
-            FROM members 
-            WHERE organization_id = p_organization_id 
+            SELECT COUNT(*) INTO v_count
+            FROM members
+            WHERE organization_id = p_organization_id
               AND deleted_at IS NULL;
         WHEN 'services' THEN
-            SELECT COUNT(*) INTO v_count 
-            FROM services 
-            WHERE organization_id = p_organization_id 
+            SELECT COUNT(*) INTO v_count
+            FROM services
+            WHERE organization_id = p_organization_id
               AND deleted_at IS NULL;
         WHEN 'locations' THEN
-            SELECT COUNT(*) INTO v_count 
-            FROM locations 
-            WHERE organization_id = p_organization_id 
+            SELECT COUNT(*) INTO v_count
+            FROM locations
+            WHERE organization_id = p_organization_id
               AND deleted_at IS NULL;
         ELSE
             v_count := 0;
     END CASE;
-    
+
     RETURN COALESCE(v_count, 0);
 END; $$;
