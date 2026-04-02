@@ -171,3 +171,47 @@ func NewKnowledgeSourceFailed(orgID, correlationID string, causedBy *string, p K
 		SourceFailed: &p,
 	}
 }
+
+// ── Subscription constructors ─────────────────────────────────────────────────
+
+func NewSubscriptionCreated(orgID, correlationID string, p SubscriptionCreatedPayload) *SubscriptionEvent {
+	return &SubscriptionEvent{
+		BaseEvent:           NewBase(EventSubscriptionCreated, orgID, correlationID, nil),
+		SubscriptionCreated: &p,
+	}
+}
+
+func NewSubscriptionUpdated(orgID, correlationID string, p SubscriptionUpdatedPayload) *SubscriptionEvent {
+	return &SubscriptionEvent{
+		BaseEvent:           NewBase(EventSubscriptionUpdated, orgID, correlationID, nil),
+		SubscriptionUpdated: &p,
+	}
+}
+
+func NewSubscriptionPaused(orgID, correlationID string, p SubscriptionPausedPayload) *SubscriptionEvent {
+	return &SubscriptionEvent{
+		BaseEvent:          NewBase(EventSubscriptionPaused, orgID, correlationID, nil),
+		SubscriptionPaused: &p,
+	}
+}
+
+func NewSubscriptionResumed(orgID, correlationID string, p SubscriptionResumedPayload) *SubscriptionEvent {
+	return &SubscriptionEvent{
+		BaseEvent:           NewBase(EventSubscriptionResumed, orgID, correlationID, nil),
+		SubscriptionResumed: &p,
+	}
+}
+
+func NewSubscriptionCancelled(orgID, correlationID string, p SubscriptionCancelledPayload) *SubscriptionEvent {
+	return &SubscriptionEvent{
+		BaseEvent:             NewBase(EventSubscriptionCancelled, orgID, correlationID, nil),
+		SubscriptionCancelled: &p,
+	}
+}
+
+func NewSubscriptionRenewed(orgID, correlationID string, p SubscriptionRenewedPayload) *SubscriptionEvent {
+	return &SubscriptionEvent{
+		BaseEvent:           NewBase(EventSubscriptionRenewed, orgID, correlationID, nil),
+		SubscriptionRenewed: &p,
+	}
+}

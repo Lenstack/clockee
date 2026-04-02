@@ -119,5 +119,13 @@ CREATE INDEX idx_products_created_at ON products(created_at DESC);
 ```
 
 ## Learned in Production
-(Auto-updated by Reflector and Dreamer agents)
+
+- 2026-04-02: Always use `context.Background()` with `context.WithTimeout` when spawning goroutines for async operations to prevent goroutine leaks. This was discovered when fixing the subscriptions service event consumer context issue.
+
+- 2026-04-02: Encore secrets pattern `var secrets struct { StripeKey string }` is correct and consistent across services (same pattern used in auth service).
+
+- 2026-04-02: Event-driven inter-service communication via pub/sub is the correct pattern for subscriptions -> payments and scheduling -> subscriptions. Publish lifecycle events to PaymentEventTopic, consume from SchedulingEventTopic for usage tracking.
+
+- 2026-04-02: Always add nil pointer checks for all Stripe webhook handlers before dereferencing webhook events. Webhook payloads can be malformed or nil.
+
 

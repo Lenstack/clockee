@@ -49,3 +49,8 @@ var InvoiceEventTopic = pubsub.NewTopic[*events.InvoiceEvent](
 	"invoice-events",
 	pubsub.TopicConfig{DeliveryGuarantee: pubsub.AtLeastOnce},
 )
+
+var SubscriptionEventTopic = pubsub.NewTopic[*events.SubscriptionEvent](
+	"subscription-events",
+	pubsub.TopicConfig{DeliveryGuarantee: pubsub.AtLeastOnce},
+)

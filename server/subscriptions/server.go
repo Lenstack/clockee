@@ -687,6 +687,11 @@ func UpdateSubscription(ctx context.Context, organizationId string, req *dto.Upd
 		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to fetch subscription from Stripe: %v", err)}
 	}
 
+	// Ensure subscription has items before accessing
+	if len(stripeSub.Items.Data) == 0 {
+		return nil, &errs.Error{Code: errs.Internal, Message: "subscription has no items"}
+	}
+
 	updateParams := &stripe.SubscriptionUpdateParams{
 		CancelAtPeriodEnd: stripe.Bool(false),
 		Items: []*stripe.SubscriptionUpdateItemParams{
@@ -818,12 +823,15 @@ func CancelSubscription(ctx context.Context, organizationId string) (*dto.Cancel
 }
 
 //encore:api auth method=GET path=/organizations/:organizationId/invoices
-func GetInvoices(ctx context.Context, organizationId string) (*dto.GetInvoicesResponse, error) {
+func GetInvoices(ctx context.Context, organizationId string, req *dto.GetInvoicesRequest) (*dto.GetInvoicesResponse, error) {
 
 	userID, _ := auth.UserID()
 	if userID == "" {
 		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
 	}
+
+	// Normalize pagination
+	req.Normalize()
 
 	tx, err := databaseManager.Begin(ctx)
 	if err != nil {
@@ -844,9 +852,19 @@ func GetInvoices(ctx context.Context, organizationId string) (*dto.GetInvoicesRe
 		return nil, &errs.Error{Code: errs.PermissionDenied, Message: "only admins or owners can view invoices"}
 	}
 
+	// Get total count for pagination
+	var totalCount int
+	err = tx.QueryRow(ctx, `
+		SELECT COUNT(*) FROM invoices WHERE organization_id = $1 AND deleted_at IS NULL`, organizationId).Scan(&totalCount)
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to count invoices: %v", err)}
+	}
+
 	rows, err := tx.Query(ctx, `
 		SELECT id, organization_id, subscription_id, stripe_invoice_id, amount_due, amount_paid, amount_remaining, currency, status, invoice_pdf, hosted_invoice_url, due_date, paid_at, created_at, updated_at
-		FROM invoices WHERE organization_id = $1 AND deleted_at IS NULL ORDER BY created_at DESC`, organizationId)
+		FROM invoices WHERE organization_id = $1 AND deleted_at IS NULL 
+		ORDER BY created_at DESC 
+		LIMIT $2 OFFSET $3`, organizationId, req.Limit, req.Offset())
 	if err != nil {
 		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to fetch invoices: %v", err)}
 	}
@@ -868,10 +886,13 @@ func GetInvoices(ctx context.Context, organizationId string) (*dto.GetInvoicesRe
 		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to commit transaction: %v", err)}
 	}
 
+	pagination := req.BuildResponse(totalCount)
+
 	return &dto.GetInvoicesResponse{
-		Code:     200,
-		Message:  "invoices retrieved successfully",
-		Invoices: invoices,
+		Code:         200,
+		Message:      "invoices retrieved successfully",
+		Invoices:     invoices,
+		PageResponse: pagination,
 	}, nil
 }
 
@@ -1141,6 +1162,12 @@ func handleCheckoutSessionCompleted(ctx context.Context, checkoutSession *stripe
 // handleSubscriptionCreated handles customer.subscription.created event
 func handleSubscriptionCreated(ctx context.Context, sub *stripe.Subscription) error {
 
+	// Add nil check before accessing subscription items
+	if len(sub.Items.Data) == 0 {
+		rlog.Warn("subscription has no items, skipping creation")
+		return fmt.Errorf("subscription has no items")
+	}
+
 	tx, err := databaseManager.Begin(ctx)
 	if err != nil {
 		return fmt.Errorf("failed to begin transaction: %w", err)
@@ -1163,6 +1190,13 @@ func handleSubscriptionCreated(ctx context.Context, sub *stripe.Subscription) er
 
 // handleSubscriptionUpdated handles customer.subscription.updated event
 func handleSubscriptionUpdated(ctx context.Context, sub *stripe.Subscription) error {
+
+	// Add nil check before accessing subscription items
+	if len(sub.Items.Data) == 0 {
+		rlog.Warn("subscription has no items, skipping update", "subscription_id", sub.ID)
+		// Handle gracefully - maybe subscription was cancelled
+		return nil
+	}
 
 	tx, err := databaseManager.Begin(ctx)
 	if err != nil {
@@ -1220,6 +1254,12 @@ func handleSubscriptionDeleted(ctx context.Context, sub *stripe.Subscription) er
 
 // handleInvoiceCreated handles invoice.created event
 func handleInvoiceCreated(ctx context.Context, inv *stripe.Invoice) error {
+
+	// Add nil check for subscription details
+	if inv.Parent == nil || inv.Parent.SubscriptionDetails == nil || inv.Parent.SubscriptionDetails.Subscription == nil {
+		rlog.Warn("invoice has no subscription details, skipping", "invoice_id", inv.ID)
+		return nil
+	}
 
 	tx, err := databaseManager.Begin(ctx)
 	if err != nil {
@@ -1376,4 +1416,540 @@ func handleChargeRefunded(ctx context.Context, charge *stripe.Charge) error {
 
 	rlog.Info("payment marked as refunded", "payment_intent", charge.PaymentIntent, "amount", charge.AmountRefunded)
 	return nil
+}
+
+//encore:api auth method=POST path=/organizations/:organizationId/subscriptions/pause
+func PauseSubscription(ctx context.Context, organizationId string, req *dto.PauseSubscriptionRequest) (*dto.PauseSubscriptionResponse, error) {
+
+	if err := shared.ValidateStruct(req); err != nil {
+		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
+	}
+
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
+	}
+
+	tx, err := databaseManager.Begin(ctx)
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: "failed to begin transaction"}
+	}
+	defer tx.Rollback()
+
+	var role string
+	err = tx.QueryRow(ctx, `
+		SELECT role FROM members WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL`, userID, organizationId).Scan(&role)
+	if err != nil {
+		if err == sqldb.ErrNoRows {
+			return nil, &errs.Error{Code: errs.NotFound, Message: "user is not a member of the organization"}
+		}
+		return nil, &errs.Error{Code: errs.Internal, Message: "failed to verify membership"}
+	}
+	if role != "admin" && role != "owner" {
+		return nil, &errs.Error{Code: errs.PermissionDenied, Message: "only admins or owners can pause subscriptions"}
+	}
+
+	var sub entities.Subscription
+	var subscriptionStatus string
+	err = tx.QueryRow(ctx, `
+		SELECT id, stripe_subscription_id, status, is_paused FROM subscriptions 
+		WHERE organization_id = $1 AND deleted_at IS NULL`, organizationId).Scan(
+		&sub.Id, &sub.StripeSubscriptionId, &subscriptionStatus, &sub.IsPaused)
+	if err != nil {
+		if err == sqldb.ErrNoRows {
+			return nil, &errs.Error{Code: errs.NotFound, Message: "subscription not found"}
+		}
+		return nil, &errs.Error{Code: errs.Internal, Message: "failed to fetch subscription"}
+	}
+
+	if subscriptionStatus == "canceled" {
+		return nil, &errs.Error{Code: errs.FailedPrecondition, Message: "cannot pause a canceled subscription"}
+	}
+
+	if sub.IsPaused {
+		return nil, &errs.Error{Code: errs.FailedPrecondition, Message: "subscription is already paused"}
+	}
+
+	now := time.Now()
+	_, err = tx.Exec(ctx, `
+		UPDATE subscriptions SET is_paused = true, paused_at = $1, pause_reason = $2, updated_at = $3 
+		WHERE id = $4`, now, req.Reason, now, sub.Id)
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: "failed to pause subscription"}
+	}
+
+	sub.IsPaused = true
+	sub.PausedAt = &now
+
+	if err = tx.Commit(); err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: "failed to commit transaction"}
+	}
+
+	// Publish paused event with independent context to prevent cancellation
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+		defer cancel()
+		if err := publishSubscriptionPaused(ctx, &sub, req.Reason); err != nil {
+			rlog.Error("failed to publish subscription paused event", "error", err)
+		}
+	}()
+
+	return &dto.PauseSubscriptionResponse{
+		Code:    200,
+		Message: "subscription paused successfully",
+	}, nil
+}
+
+//encore:api auth method=POST path=/organizations/:organizationId/subscriptions/resume
+func ResumeSubscription(ctx context.Context, organizationId string, req *dto.ResumeSubscriptionRequest) (*dto.ResumeSubscriptionResponse, error) {
+
+	if err := shared.ValidateStruct(req); err != nil {
+		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
+	}
+
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
+	}
+
+	tx, err := databaseManager.Begin(ctx)
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: "failed to begin transaction"}
+	}
+	defer tx.Rollback()
+
+	var role string
+	err = tx.QueryRow(ctx, `
+		SELECT role FROM members WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL`, userID, organizationId).Scan(&role)
+	if err != nil {
+		if err == sqldb.ErrNoRows {
+			return nil, &errs.Error{Code: errs.NotFound, Message: "user is not a member of the organization"}
+		}
+		return nil, &errs.Error{Code: errs.Internal, Message: "failed to verify membership"}
+	}
+	if role != "admin" && role != "owner" {
+		return nil, &errs.Error{Code: errs.PermissionDenied, Message: "only admins or owners can resume subscriptions"}
+	}
+
+	var sub entities.Subscription
+	var subscriptionStatus string
+	err = tx.QueryRow(ctx, `
+		SELECT id, stripe_subscription_id, status, is_paused FROM subscriptions 
+		WHERE organization_id = $1 AND deleted_at IS NULL`, organizationId).Scan(
+		&sub.Id, &sub.StripeSubscriptionId, &subscriptionStatus, &sub.IsPaused)
+	if err != nil {
+		if err == sqldb.ErrNoRows {
+			return nil, &errs.Error{Code: errs.NotFound, Message: "subscription not found"}
+		}
+		return nil, &errs.Error{Code: errs.Internal, Message: "failed to fetch subscription"}
+	}
+
+	if subscriptionStatus == "canceled" {
+		return nil, &errs.Error{Code: errs.FailedPrecondition, Message: "cannot resume a canceled subscription"}
+	}
+
+	if !sub.IsPaused {
+		return nil, &errs.Error{Code: errs.FailedPrecondition, Message: "subscription is not paused"}
+	}
+
+	now := time.Now()
+	_, err = tx.Exec(ctx, `
+		UPDATE subscriptions SET is_paused = false, resumed_at = $1, updated_at = $2 
+		WHERE id = $3`, now, now, sub.Id)
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: "failed to resume subscription"}
+	}
+
+	sub.IsPaused = false
+	sub.ResumedAt = &now
+
+	if err = tx.Commit(); err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: "failed to commit transaction"}
+	}
+
+	// Publish resumed event with independent context to prevent cancellation
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+		defer cancel()
+		if err := publishSubscriptionResumed(ctx, &sub); err != nil {
+			rlog.Error("failed to publish subscription resumed event", "error", err)
+		}
+	}()
+
+	return &dto.ResumeSubscriptionResponse{
+		Code:    200,
+		Message: "subscription resumed successfully",
+	}, nil
+}
+
+//encore:api auth method=GET path=/organizations/:organizationId/subscriptions/usage
+func GetUsage(ctx context.Context, organizationId string) (*dto.GetUsageResponse, error) {
+
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
+	}
+
+	tx, err := databaseManager.Begin(ctx)
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: "failed to begin transaction"}
+	}
+	defer tx.Rollback()
+
+	var role string
+	err = tx.QueryRow(ctx, `
+		SELECT role FROM members WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL`, userID, organizationId).Scan(&role)
+	if err != nil {
+		if err == sqldb.ErrNoRows {
+			return nil, &errs.Error{Code: errs.NotFound, Message: "user is not a member of the organization"}
+		}
+		return nil, &errs.Error{Code: errs.Internal, Message: "failed to verify membership"}
+	}
+	if role != "admin" && role != "owner" {
+		return nil, &errs.Error{Code: errs.PermissionDenied, Message: "only admins or owners can view usage"}
+	}
+
+	// Get subscription with plan details
+	var sub entities.Subscription
+	var planName string
+	var planID string
+	err = tx.QueryRow(ctx, `
+		SELECT s.id, s.organization_id, s.plan_id, s.seats, s.status, s.period_start, s.period_end, s.is_paused, p.name
+		FROM subscriptions s
+		JOIN plans p ON p.id = s.plan_id
+		WHERE s.organization_id = $1 AND s.deleted_at IS NULL
+		ORDER BY s.created_at DESC LIMIT 1`, organizationId).Scan(
+		&sub.Id, &sub.OrganizationId, &planID, &sub.Seats, &sub.Status, &sub.PeriodStart, &sub.PeriodEnd, &sub.IsPaused, &planName)
+	if err != nil {
+		if err == sqldb.ErrNoRows {
+			return nil, &errs.Error{Code: errs.NotFound, Message: "subscription not found"}
+		}
+		return nil, &errs.Error{Code: errs.Internal, Message: "failed to fetch subscription"}
+	}
+
+	// Calculate current billing period
+	now := time.Now()
+	periodStart := time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, time.UTC)
+	periodEnd := periodStart.AddDate(0, 1, -1)
+
+	// Get feature limits from plan
+	featureRows, err := tx.Query(ctx, `
+		SELECT feature_key, value_type, int_value, is_hard_limit
+		FROM plan_features 
+		WHERE plan_id = $1`, planID)
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: "failed to fetch plan features"}
+	}
+	defer featureRows.Close()
+
+	// Get usage metrics
+	usageRows, err := tx.Query(ctx, `
+		SELECT metric_key, value 
+		FROM usage_metrics 
+		WHERE organization_id = $1 AND period_start = $2`, organizationId, periodStart)
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: "failed to fetch usage metrics"}
+	}
+	defer usageRows.Close()
+
+	usageMap := make(map[string]int)
+	for usageRows.Next() {
+		var metricKey string
+		var value int
+		if err := usageRows.Scan(&metricKey, &value); err != nil {
+			return nil, &errs.Error{Code: errs.Internal, Message: "failed to scan usage metric"}
+		}
+		usageMap[metricKey] = value
+	}
+
+	var usageMetrics []dto.UsageMetric
+	for featureRows.Next() {
+		var featureKey string
+		var valueType string
+		var intValue sql.NullInt64
+		var isHardLimit bool
+		if err := featureRows.Scan(&featureKey, &valueType, &intValue, &isHardLimit); err != nil {
+			return nil, &errs.Error{Code: errs.Internal, Message: "failed to scan feature"}
+		}
+
+		metric := dto.UsageMetric{
+			MetricKey:   featureKey,
+			Value:       usageMap[featureKey],
+			PeriodStart: periodStart.Format(time.RFC3339),
+			PeriodEnd:   periodEnd.Format(time.RFC3339),
+		}
+
+		if valueType == "int" && intValue.Valid {
+			if intValue.Int64 == 0 {
+				metric.IsUnlimited = true
+			} else {
+				limit := int(intValue.Int64)
+				metric.LimitValue = &limit
+			}
+		} else {
+			metric.IsUnlimited = true
+		}
+
+		usageMetrics = append(usageMetrics, metric)
+	}
+
+	if err = tx.Commit(); err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: "failed to commit transaction"}
+	}
+
+	return &dto.GetUsageResponse{
+		Code:        200,
+		Message:     "usage retrieved successfully",
+		Usage:       usageMetrics,
+		Seats:       sub.Seats,
+		PlanName:    planName,
+		PeriodStart: periodStart.Format(time.RFC3339),
+		PeriodEnd:   periodEnd.Format(time.RFC3339),
+	}, nil
+}
+
+//encore:api auth method=GET path=/organizations/:organizationId/subscriptions/features/:featureKey
+func GetFeature(ctx context.Context, organizationId, featureKey string) (*dto.GetFeatureResponse, error) {
+
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
+	}
+
+	tx, err := databaseManager.Begin(ctx)
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: "failed to begin transaction"}
+	}
+	defer tx.Rollback()
+
+	var role string
+	err = tx.QueryRow(ctx, `
+		SELECT role FROM members WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL`, userID, organizationId).Scan(&role)
+	if err != nil {
+		if err == sqldb.ErrNoRows {
+			return nil, &errs.Error{Code: errs.NotFound, Message: "user is not a member of the organization"}
+		}
+		return nil, &errs.Error{Code: errs.Internal, Message: "failed to verify membership"}
+	}
+	if role != "admin" && role != "owner" {
+		return nil, &errs.Error{Code: errs.PermissionDenied, Message: "only admins or owners can view feature limits"}
+	}
+
+	// Get subscription plan ID
+	var planID string
+	err = tx.QueryRow(ctx, `
+		SELECT plan_id FROM subscriptions 
+		WHERE organization_id = $1 AND status IN ('active', 'trialing') AND deleted_at IS NULL
+		ORDER BY created_at DESC LIMIT 1`, organizationId).Scan(&planID)
+	if err != nil {
+		if err == sqldb.ErrNoRows {
+			return nil, &errs.Error{Code: errs.NotFound, Message: "no active subscription found"}
+		}
+		return nil, &errs.Error{Code: errs.Internal, Message: "failed to fetch subscription"}
+	}
+
+	// Get feature limit
+	var feature dto.PlanFeatureInfo
+	err = tx.QueryRow(ctx, `
+		SELECT feature_key, value_type, int_value, bool_value, is_hard_limit
+		FROM plan_features 
+		WHERE plan_id = $1 AND feature_key = $2`, planID, featureKey).Scan(
+		&feature.FeatureKey, &feature.ValueType, &feature.IntValue, &feature.BoolValue, &feature.IsHardLimit)
+	if err != nil {
+		if err == sqldb.ErrNoRows {
+			// Feature not found means unlimited
+			return &dto.GetFeatureResponse{
+				Code:    200,
+				Message: "feature limit retrieved (unlimited)",
+				Feature: &dto.FeatureLimit{
+					FeatureKey:   featureKey,
+					IsUnlimited:  true,
+					IsHardLimit:  false,
+					ValueType:    "int",
+					CurrentUsage: 0,
+				},
+			}, nil
+		}
+		return nil, &errs.Error{Code: errs.Internal, Message: "failed to fetch feature"}
+	}
+
+	// Get current usage
+	currentUsage := getFeatureUsage(ctx, tx, organizationId, featureKey)
+
+	// Build result
+	result := &dto.FeatureLimit{
+		FeatureKey:  featureKey,
+		IsHardLimit: feature.IsHardLimit,
+		ValueType:   feature.ValueType,
+	}
+
+	if feature.ValueType == "int" && feature.IntValue != nil {
+		if *feature.IntValue == 0 {
+			result.IsUnlimited = true
+		} else {
+			result.LimitValue = feature.IntValue
+		}
+	}
+
+	result.CurrentUsage = currentUsage
+
+	if err = tx.Commit(); err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: "failed to commit transaction"}
+	}
+
+	return &dto.GetFeatureResponse{
+		Code:    200,
+		Message: "feature limit retrieved successfully",
+		Feature: result,
+	}, nil
+}
+
+// getFeatureUsage returns the current usage for a feature key
+func getFeatureUsage(ctx context.Context, tx *sqldb.Tx, organizationId, featureKey string) int {
+	var count int
+
+	switch featureKey {
+	case "bookings_per_month":
+		periodStart := time.Date(time.Now().Year(), time.Now().Month(), 1, 0, 0, 0, 0, time.UTC)
+		err := tx.QueryRow(ctx, `
+			SELECT COALESCE(value, 0) FROM usage_metrics 
+			WHERE organization_id = $1 AND metric_key = 'bookings_per_month' AND period_start = $2`,
+			organizationId, periodStart).Scan(&count)
+		if err != nil && err != sqldb.ErrNoRows {
+			rlog.Error("failed to get bookings usage", "error", err)
+		}
+	case "staff_members":
+		err := tx.QueryRow(ctx, `
+			SELECT COUNT(*) FROM members WHERE organization_id = $1 AND deleted_at IS NULL`,
+			organizationId).Scan(&count)
+		if err != nil {
+			rlog.Error("failed to get staff count", "error", err)
+		}
+	case "services":
+		err := tx.QueryRow(ctx, `
+			SELECT COUNT(*) FROM services WHERE organization_id = $1 AND deleted_at IS NULL`,
+			organizationId).Scan(&count)
+		if err != nil {
+			rlog.Error("failed to get services count", "error", err)
+		}
+	case "locations":
+		err := tx.QueryRow(ctx, `
+			SELECT COUNT(*) FROM locations WHERE organization_id = $1 AND deleted_at IS NULL`,
+			organizationId).Scan(&count)
+		if err != nil {
+			rlog.Error("failed to get locations count", "error", err)
+		}
+	}
+
+	return count
+}
+
+//encore:api auth method=GET path=/organizations/:organizationId/subscriptions/history
+func GetSubscriptionHistory(ctx context.Context, organizationId string, req *shared.PageRequest) (*dto.GetSubscriptionHistoryResponse, error) {
+
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
+	}
+
+	req.Normalize()
+	pageSize := req.Limit
+	offset := req.Offset()
+
+	tx, err := databaseManager.Begin(ctx)
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: "failed to begin transaction"}
+	}
+	defer tx.Rollback()
+
+	var role string
+	err = tx.QueryRow(ctx, `
+		SELECT role FROM members WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL`, userID, organizationId).Scan(&role)
+	if err != nil {
+		if err == sqldb.ErrNoRows {
+			return nil, &errs.Error{Code: errs.NotFound, Message: "user is not a member of the organization"}
+		}
+		return nil, &errs.Error{Code: errs.Internal, Message: "failed to verify membership"}
+	}
+	if role != "admin" && role != "owner" {
+		return nil, &errs.Error{Code: errs.PermissionDenied, Message: "only admins or owners can view history"}
+	}
+
+	// Get subscription ID
+	var subscriptionID string
+	err = tx.QueryRow(ctx, `
+		SELECT id FROM subscriptions 
+		WHERE organization_id = $1 AND deleted_at IS NULL
+		ORDER BY created_at DESC LIMIT 1`, organizationId).Scan(&subscriptionID)
+	if err != nil {
+		if err == sqldb.ErrNoRows {
+			return nil, &errs.Error{Code: errs.NotFound, Message: "subscription not found"}
+		}
+		return nil, &errs.Error{Code: errs.Internal, Message: "failed to fetch subscription"}
+	}
+
+	// Get change history
+	rows, err := tx.Query(ctx, `
+		SELECT id, change_type, field_changed, old_value, new_value, reason, changed_by, created_at
+		FROM subscription_changes
+		WHERE subscription_id = $1
+		ORDER BY created_at DESC
+		LIMIT $2 OFFSET $3`, subscriptionID, pageSize, offset)
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: "failed to fetch history"}
+	}
+	defer rows.Close()
+
+	var changes []dto.SubscriptionChange
+	for rows.Next() {
+		var change dto.SubscriptionChange
+		var changedBy sql.NullString
+		if err := rows.Scan(&change.ID, &change.ChangeType, &change.FieldChanged, &change.OldValue, &change.NewValue, &change.Reason, &changedBy, &change.CreatedAt); err != nil {
+			return nil, &errs.Error{Code: errs.Internal, Message: "failed to scan change"}
+		}
+		change.ChangedBy = changedBy.String
+		changes = append(changes, change)
+	}
+
+	// Get total count
+	var total int
+	err = tx.QueryRow(ctx, `
+		SELECT COUNT(*) FROM subscription_changes WHERE subscription_id = $1`, subscriptionID).Scan(&total)
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: "failed to count changes"}
+	}
+
+	if err = tx.Commit(); err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: "failed to commit transaction"}
+	}
+
+	return &dto.GetSubscriptionHistoryResponse{
+		Code:         200,
+		Message:      "history retrieved successfully",
+		Changes:      changes,
+		PageResponse: req.BuildResponse(total),
+	}, nil
+}
+
+//encore:api public method=GET path=/health
+func HealthCheck(ctx context.Context) (*struct {
+	Status string `json:"status"`
+}, error) {
+	return &struct {
+		Status string `json:"status"`
+	}{Status: "ok"}, nil
+}
+
+//encore:api public method=GET path=/health/ready
+func ReadinessCheck(ctx context.Context) (*struct {
+	Status string `json:"status"`
+}, error) {
+	// Check database connectivity
+	if err := databaseManager.QueryRow(ctx, `SELECT 1`).Err(); err != nil {
+		rlog.Error("database not ready", "error", err)
+		return nil, &errs.Error{Code: errs.Internal, Message: "database not ready"}
+	}
+	return &struct {
+		Status string `json:"status"`
+	}{Status: "ready"}, nil
 }

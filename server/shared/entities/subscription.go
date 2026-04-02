@@ -20,6 +20,11 @@ type Subscription struct {
 	TrialStart           *time.Time
 	TrialEnd             *time.Time
 	Seats                int
+	IsPaused             bool
+	PausedAt             *time.Time
+	PauseExpiresAt       *time.Time
+	ResumedAt            *time.Time
+	PauseReason          *string
 	Metadata             json.RawMessage
 	CreatedAt            *time.Time
 	UpdatedAt            *time.Time
