@@ -1,4 +1,4 @@
-name: OpenCode Production CI (v2)
+name: OpenCode Production CI (v3)
 on:
   pull_request:
     branches: [ main ]
@@ -69,6 +69,22 @@ jobs:
             && echo "✅ Contract in sync" \
             || (echo "❌ Contract drift: run 'encore gen client typescript --output=lib/api/client.ts --env=local' and commit" && exit 1)
 
+  # ── Auto-Discovery PKG freshness check (v3 ⓐ) ───────────────────────────────
+  discovery:
+    name: "PKG Freshness Check"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run discovery and check for uncommitted PKG drift
+        run: |
+          bash .opencode/discovery.sh
+          if ! git diff --quiet .opencode/cache/project-map.json; then
+            echo "❌ project-map.json is stale. Run 'bash .opencode/discovery.sh' and commit the result."
+            git diff .opencode/cache/project-map.json
+            exit 1
+          fi
+          echo "✅ project-map.json is fresh"
+
   # ── E2E (PRs only) ───────────────────────────────────────────────────────────
   e2e:
     name: "Playwright E2E"
@@ -92,6 +108,6 @@ jobs:
   quality-gate:
     name: "Quality Gate"
     runs-on: ubuntu-latest
-    needs: [backend, frontend, contract]
+    needs: [backend, frontend, contract, discovery]
     steps:
       - run: echo "✅ All checks passed. Safe to merge."

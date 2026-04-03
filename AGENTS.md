@@ -1,4 +1,4 @@
-# Production Rules – Go + Encore + React + shadcn (v2, 2026)
+# Production Rules – Go + Encore + React + shadcn (v3, 2026)
 
 ## Full Pipeline (every feature – no exceptions)
 
@@ -6,10 +6,18 @@
 [User Request]
       │
       ▼
-  planner              ← decompose, acceptance criteria, edge cases
+═══════════════════════════════════════════════════════
+PHASE 0: SCAN (Background, <1 sec, ~$0.001)           ← ⓐ NEW
+  • bash .opencode/discovery.sh (or check if PKG fresh)
+  • Agents load project-map.json — NOT raw files
+  • Tier-3 Heuristics injected into Orchestrator prompt
+═══════════════════════════════════════════════════════
       │
       ▼
-  architect            ← ADR, data model, API contract
+  planner              ← reads PKG + Tier-3 heuristics (hot-state)
+      │
+      ▼
+  architect            ← ADR, data model, API contract (from cached schema)
       │
       ▼
   risk-analyst         ← devil's advocate: expose design flaws BEFORE code
@@ -44,10 +52,18 @@
   documentation        ← ADR finalise, README, CHANGELOG
       │
       ▼
-  reflector            ← Auto-Memory: writes to all memory namespaces
-      │
-      ▼
-  [dreamer]            ← Auto-Dream: synthesises after ≥3 reflector sessions
+═══════════════════════════════════════════════════════
+PHASE 5: EVOLVE (Background, Post-Task)               ← ⓒ ⓓ NEW
+  reflector:
+    • Upsert Tier-2 Semantic facts (not append-only)
+    • Gzip + archive Tier-1 Episodic logs > 7 days
+    • Increment dream counter
+  dreamer (if counter ≥ 3):
+    • Mine Tier-1 + Tier-2 → promote to Tier-3 Heuristics
+    • MUTATE skill files with new rules (edit:true)
+    • De-Rating: delete heuristics with Override Rate > 30%
+    • Rebuild project-map.json checksum
+═══════════════════════════════════════════════════════
 ```
 
 ## Self-Healing Protocol
@@ -67,13 +83,37 @@
 - If the file doesn't exist → STOP and request backend to be deployed first
 - NEVER invent TypeScript interfaces — always use generated types
 
+## ⓐ Auto-Discovery Protocol (Phase 0: SCAN)
+- On every invocation, orchestrator checks `project-map.json` age
+- If age > 5 min OR git diff shows changes → run `bash .opencode/discovery.sh`
+- All planning agents read PKG summary INSTEAD of scanning raw files
+- Only "dirty" domains (changed since last scan) require full file reads
+
+## ⓑ Context Router (Micro-Skills) Protocol
+- Agents NEVER load a full SKILL.md for broad topics
+- Each skill directory has an `_index.md` listing available micro-skills
+- Agents request ONLY the micro-skill they need (e.g., encore-go/golden)
+- Orchestrator injects the specific micro-skill file, not the whole skill
+
+## ⓒ Tiered Memory Protocol
+- Tier 1 (Episodic, 7d):   raw JSONL logs — auto-deleted after 7 days
+- Tier 2 (Semantic, 90d):  UPSERTED facts — never duplicated
+- Tier 3 (Heuristics, ∞):  promoted from recurring patterns, injected into
+                             Orchestrator system prompt automatically
+
+## ⓓ Auto-Improvement Protocol
+- Dreamer MUTATES skill files (edit:true) — not just writes reports
+- Recurring error (3× across sessions) → promotes to Tier-3 hard rule
+- Override Rate > 30% on any heuristic → Dreamer deletes it (De-Rating)
+
 ## Auto-Memory Protocol
 Every agent appends a structured JSON entry to its memory file before finishing.
-Memory namespaces: episodic / semantic / procedural / dream / index (keyword index)
+Memory namespaces: episodic / semantic / heuristics / procedural / dream / index
 
 ## Auto-Dream Protocol
 Dreamer triggers when counter.json.reflections_since_last_dream ≥ 3.
 Synthesises all memory → promoted patterns, anti-patterns, knowledge gaps.
+Mutates skill files directly — next session benefits immediately.
 
 ## Definition of Done (10 items — orchestrator validates ALL)
 1. No `console.log` or `fmt.Println` in committed files (grep verified)
@@ -90,5 +130,5 @@ Synthesises all memory → promoted patterns, anti-patterns, knowledge gaps.
 ## Non-negotiable Rules
 - No hardcoded model names, API keys, or secrets anywhere
 - All Encore resources declared as Go code — no raw SQL outside migrations
-- shadcn/ui only — no raw `<button>`, `<input>`, `<select>` HTML elements
+- shadcn/ui only — no raw `<button>`, `<input>`, `<select>`, `<textarea>` HTML elements
 - Reflector runs after EVERY task, no exceptions

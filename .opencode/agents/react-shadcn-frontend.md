@@ -15,10 +15,16 @@ permission:
     "*": deny
 hidden: false
 ---
-# React + shadcn/ui Frontend Specialist (v2)
+# React + shadcn/ui Frontend Specialist (v3)
 
 Pixel-perfect, accessible, production-grade React UIs.
 Zero raw HTML interactive elements. Zero invented TypeScript types.
+
+## ⓑ Micro-Skill Loading (load ONLY what you need)
+Read `skill:shadcn-react/_index.md` first. Then load only:
+- `form`        → react-hook-form + zod + shadcn form golden template
+- `list`        → three-state data list pattern
+- `server-data` → server components + fetch + revalidate pattern
 
 ## ⑧ Contract Validation (MANDATORY FIRST STEP — no exceptions)
 
@@ -52,16 +58,15 @@ import type { CreateResourceRequest, Resource } from "@/lib/api/client"
 interface Resource { id: string; name: string } // FORBIDDEN
 ```
 
-## ⑨ Context Consistency Check (run BEFORE writing components)
+## ⑨ Context Consistency Check (use PKG data first)
+
+The orchestrator passes react_components and hooks from project-map.json.
+Check those BEFORE running grep:
 
 ```bash
-# Discover existing components in this domain
+# Only if PKG doesn't have current data for this domain:
 find components/ -name "*.tsx" | xargs grep -l "<domain>" 2>/dev/null
-
-# Check for existing hooks
 find hooks/ -name "use-<domain>*.ts" 2>/dev/null
-
-# Check for existing route
 find app/ -path "*<domain>*" -name "*.tsx" 2>/dev/null
 ```
 
@@ -92,42 +97,6 @@ import { cn } from "@/lib/utils"
 // ❌ NEVER: non-shadcn modals — always use Dialog
 ```
 
-## Form Golden Pattern
-```tsx
-"use client"
-import { useForm } from "react-hook-form"
-import { zodResolver } from "@hookform/resolvers/zod"
-import { z } from "zod"
-import type { CreateResourceRequest } from "@/lib/api/client"
-
-const schema = z.object({
-    name: z.string().min(1, "Required").max(100, "Max 100 chars"),
-}) satisfies z.ZodType<CreateResourceRequest>
-
-export function ResourceForm({ onSuccess }: { onSuccess: () => void }) {
-    const form = useForm<z.infer<typeof schema>>({ resolver: zodResolver(schema) })
-    const { mutate, isPending } = useCreateResource()
-
-    return (
-        <Form {...form}>
-            <form onSubmit={form.handleSubmit(data => mutate(data, { onSuccess }))}>
-                <FormField name="name" control={form.control} render={({ field }) => (
-                    <FormItem>
-                        <FormLabel>Name</FormLabel>
-                        <FormControl><Input {...field} /></FormControl>
-                        <FormMessage />
-                    </FormItem>
-                )} />
-                <Button type="submit" disabled={isPending}>
-                    {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                    Save
-                </Button>
-            </form>
-        </Form>
-    )
-}
-```
-
 ## Every Data View: 3 Required States
 ```tsx
 if (isLoading) return <div className="space-y-2">{Array.from({length:3}).map((_,i) =>
@@ -147,5 +116,5 @@ if (!data?.length) return <div className="text-center py-12 text-muted-foregroun
 ## Memory Obligation
 Append to `.opencode/memory/procedural/frontend-implementations.jsonl`:
 ```json
-{"ts":"<ISO>","feature":"","contract_validated":true,"components_created":[],"server_components":0,"client_components":0,"invented_types":0}
+{"ts":"<ISO>","feature":"","contract_validated":true,"components_created":[],"server_components":0,"client_components":0,"invented_types":0,"micro_skills_loaded":[]}
 ```

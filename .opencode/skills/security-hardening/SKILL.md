@@ -8,11 +8,10 @@ metadata:
   tags: [security, owasp, auth, injection, xss, idor]
 ---
 
-# Security Hardening Skill (v2 – Red Team Patterns)
+# Security Hardening Skill (v3 – Red Team Patterns)
 
 ## IDOR Prevention (golden)
 ```go
-// Always fetch + check ownership in one step
 func (s *Service) GetResource(ctx context.Context, id string) (*Resource, error) {
     uid := string(auth.UserID())
     var r Resource

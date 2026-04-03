@@ -8,14 +8,7 @@ metadata:
   tags: [postgres, sql, migrations, performance, n+1]
 ---
 
-# Database Patterns Skill (v2 – Golden Patterns)
-
-## Migration Rules (non-negotiable)
-1. NEVER DROP a column — add new, migrate data, mark old as deprecated
-2. NEVER RENAME a column — add new name, migrate, deprecate old
-3. ALWAYS add index for FK column in same migration
-4. ALWAYS use `gen_random_uuid()` for UUID PKs
-5. ALWAYS add `created_at` / `updated_at` with `DEFAULT NOW()`
+# Database Patterns Skill (v3 – Golden Patterns)
 
 ## Standard Table (golden)
 ```sql
@@ -42,15 +35,13 @@ for _, order := range orders {
 
 // ✅ Batch — O(2) DB calls
 ids := lo.Map(orders, func(o *Order, _ int) string { return o.ID })
-itemsByOrder, _ := getItemsByOrderIDs(ctx, ids)  // single IN ($1, $2, ...) query
+itemsByOrder, _ := getItemsByOrderIDs(ctx, ids)
 for _, order := range orders { order.Items = itemsByOrder[order.ID] }
 ```
 
 ## Keyset Pagination (golden)
 ```sql
 -- ❌ OFFSET — O(N) scan, slow at page 100
--- SELECT * FROM resources ORDER BY created_at DESC LIMIT 20 OFFSET 2000;
-
 -- ✅ Keyset — O(log N) always
 SELECT * FROM resources
 WHERE owner_id = $1 AND ($2::timestamptz IS NULL OR created_at < $2)
@@ -62,10 +53,8 @@ ORDER BY created_at DESC LIMIT $3;
 // Keep transactions SHORT. Never call external services inside a transaction.
 tx, _ := db.Begin(ctx)
 defer tx.Rollback()
-// ✅ Only DB writes inside
 insertOrder(ctx, tx, order)
 reserveStock(ctx, tx, items)
 tx.Commit()
-// ✅ External calls AFTER commit
 sendEmail(ctx, order)  // outside tx — non-blocking
 ```

@@ -8,7 +8,7 @@ metadata:
   tags: [performance, go, react, bundle, db]
 ---
 
-# Performance Skill (v2)
+# Performance Skill (v3)
 
 ## Go – Pre-allocate
 ```go

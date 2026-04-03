@@ -8,7 +8,7 @@ metadata:
   tags: [documentation, adr, openapi, readme, changelog]
 ---
 
-# Documentation Skill (v2)
+# Documentation Skill (v3)
 
 ## ADR Numbering
 Scan `docs/adr/` for highest NNNN, add 1.

@@ -8,7 +8,7 @@ metadata:
   tags: [testing, tdd, go, react, playwright, vitest]
 ---
 
-# Testing Strategy Skill (v2 – TDD)
+# Testing Strategy Skill (v3 – TDD)
 
 ## TDD Flow in This System
 1. Tester Phase 1: write skeleton tests BEFORE implementation (will not compile)

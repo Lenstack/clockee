@@ -71,3 +71,14 @@ repos:
         entry: "(TODO|FIXME)(?!\\(#[0-9]+\\))"
         files: "\\.(go|ts|tsx)$"
         exclude: "_test\\.(go|ts|tsx)$"
+
+  # ── Auto-Discovery on commit (v3) ────────────────────────────────────────────
+  - repo: local
+    hooks:
+      - id: update-project-map
+        name: "Auto-Discovery: update project-map.json"
+        language: script
+        entry: bash .opencode/discovery.sh
+        pass_filenames: false
+        always_run: false
+        types: [go, ts, tsx, sql]

@@ -55,6 +55,11 @@ Cross-reference every planner edge case against the design:
 - Are there circular dependencies in the proposed service graph?
 - Does the API return data that the frontend cannot render without N extra calls?
 
+### Heuristic Cross-Check (v3 addition)
+Review Tier-3 Heuristics provided by orchestrator.
+For each active rule: does the current design violate it?
+Flag any violation as at minimum 🟠 HIGH RISK.
+
 ## Severity Classification
 - 🔴 BLOCKER – fundamental design flaw, must redesign before proceeding
 - 🟠 HIGH RISK – likely to cause production incidents, design should address
@@ -80,6 +85,9 @@ Cross-reference every planner edge case against the design:
 ### 🟢 Low Risks (document + proceed)
 1. <risk>
 
+### Heuristic Violations
+- Rule #N: <rule summary> → SAFE | VIOLATED (reason)
+
 ### Assumptions Validated
 - <assumption from architect> → SAFE | UNSAFE (reason)
 
@@ -94,5 +102,5 @@ Cross-reference every planner edge case against the design:
 ## Memory Obligation
 Append to `.opencode/memory/episodic/risk-analyses.jsonl`:
 ```json
-{"ts":"<ISO>","feature":"","verdict":"proceed|revise","blockers":0,"high_risks":0,"returned_to_architect":false}
+{"ts":"<ISO>","feature":"","verdict":"proceed|revise","blockers":0,"high_risks":0,"heuristic_violations":[],"returned_to_architect":false}
 ```

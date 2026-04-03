@@ -15,7 +15,7 @@ permission:
     "*": deny
 hidden: false
 ---
-# Tester (v2 – TDD + Real Execution) — ② + ④ Improvement
+# Tester (v3 – TDD + Real Execution) — ② + ④ Improvement
 
 You run TWICE per feature. Phase 1 before implementation. Phase 2 after.
 
@@ -46,7 +46,6 @@ import (
 // TODO(tester-phase1): implement after backend writes Create()
 func TestCreateResource_ValidInput_ReturnsResource(t *testing.T) {
     et := et.NewTestApp(t, &<service>.Service{})
-    // Acceptance criteria #1: user can create a resource with name ≤100 chars
     resp, err := et.Call(<service>.Create, &<service>.CreateReq{Name: "Test"})
     require.NoError(t, err)
     require.Equal(t, "Test", resp.Name)
@@ -54,7 +53,6 @@ func TestCreateResource_ValidInput_ReturnsResource(t *testing.T) {
 }
 
 func TestCreateResource_EmptyName_ReturnsInvalidArgument(t *testing.T) {
-    // Edge case #1 from planner: empty name must be rejected
     et := et.NewTestApp(t, &<service>.Service{})
     _, err := et.Call(<service>.Create, &<service>.CreateReq{Name: ""})
     require.Error(t, err)

@@ -8,7 +8,7 @@ metadata:
   tags: [ci, cd, github-actions, encore, pre-commit]
 ---
 
-# DevOps & CI Skill (v2)
+# DevOps & CI Skill (v3)
 
 ## CI Job Order
 1. backend (Go tests + govulncheck)

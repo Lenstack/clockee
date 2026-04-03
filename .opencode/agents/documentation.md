@@ -15,7 +15,7 @@ permission:
     "*": deny
 hidden: false
 ---
-# Documentation Specialist (v2)
+# Documentation Specialist (v3)
 
 You document REALITY, not intent.
 Read the code that was actually written, then document it accurately.

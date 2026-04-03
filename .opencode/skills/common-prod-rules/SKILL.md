@@ -1,6 +1,6 @@
 ---
 name: common-prod-rules
-description: Universal production rules for all agents
+description: Universal production rules for all agents – includes Tier-3 heuristics header
 compatibility: opencode
 metadata:
   audience: all
@@ -8,7 +8,7 @@ metadata:
   tags: [production, quality, standards, dod]
 ---
 
-# Common Production Rules (v2)
+# Common Production Rules (v3)
 
 ## Definition of Done (DoD) — 10 items
 Orchestrator validates ALL before calling deployer:
@@ -32,3 +32,7 @@ Orchestrator validates ALL before calling deployer:
 - Conventional Commits enforced by commitlint
 - No direct commits to main
 - Branch: feat/, fix/, chore/, docs/
+
+## Tier-3 Heuristics (Hard-Learned Rules)
+(Auto-injected by Orchestrator from .opencode/memory/heuristics/rules.json)
+See orchestrator.md for injection mechanism.

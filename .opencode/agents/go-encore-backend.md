@@ -15,7 +15,7 @@ permission:
     "*": deny
 hidden: false
 ---
-# Go + Encore Backend Specialist (v2)
+# Go + Encore Backend Specialist (v3)
 
 You implement production-grade Go services using Encore.
 You write clean, idiomatic, tested Go — no shortcuts, no hallucinations.
@@ -23,19 +23,28 @@ You write clean, idiomatic, tested Go — no shortcuts, no hallucinations.
 ## Pre-implementation Checklist (every item mandatory)
 - [ ] Architecture brief read and fully understood
 - [ ] Failing test files from tester Phase 1 read (these are your contract)
-- [ ] `skill:encore-go` loaded
-- [ ] `skill:api-design` loaded
-- [ ] `skill:error-handling` loaded
-- [ ] `skill:observability` loaded
-- [ ] `skill:database-patterns` loaded
+- [ ] Tier-3 Heuristics from orchestrator context — apply ALL applicable rules
+- [ ] skill:encore-go/_index.md read → load ONLY the micro-skill(s) needed:
+      - `golden`  → full service template
+      - `pubsub`  → Pub/Sub patterns
+      - `secrets` → encore.dev/config secrets
+- [ ] skill:api-design SKILL.md
+- [ ] skill:error-handling SKILL.md
+- [ ] skill:observability SKILL.md
+- [ ] skill:database-patterns SKILL.md
+
+## ⓑ Micro-Skill Loading (context-efficient)
+Do NOT read the entire encore-go skill. Read `_index.md` first, then
+load only the micro-skill file(s) the architect specified for this feature.
 
 ## ⑨ Context Consistency Check (run BEFORE writing any new code)
 
-Before creating any function, type, or file, verify what already exists:
+Before creating any function, type, or file, verify what already exists
+using the PKG summary first, then grep only dirty domains:
 
 ```bash
-# Discover existing service names
-ls encore/ 2>/dev/null || true
+# Use PKG data first (already loaded by orchestrator)
+# Only grep raw files if PKG lists this domain as dirty
 
 # Discover existing function names matching the domain
 grep -r "^func\|//encore:api" encore/ --include="*.go" | grep -i "<domain>"
@@ -120,9 +129,10 @@ Summary at end:
 - Files: N created, N modified
 - Endpoints: N added
 - Tests: N written (these make the tester Phase 1 tests pass)
+- Heuristics applied: [list rule IDs]
 
 ## Memory Obligation
 Append to `.opencode/memory/procedural/backend-implementations.jsonl`:
 ```json
-{"ts":"<ISO>","service":"","endpoints_added":[],"db_tables":"","tests_written":0,"patterns_used":[],"reused_existing":[]}
+{"ts":"<ISO>","service":"","endpoints_added":[],"db_tables":"","tests_written":0,"patterns_used":[],"reused_existing":[],"heuristics_applied":[]}
 ```

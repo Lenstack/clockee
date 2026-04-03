@@ -1,6 +1,6 @@
 ---
 name: design-patterns
-description: Established architecture patterns – auto-updated by Reflector + Dreamer
+description: Established architecture patterns – auto-mutated by Dreamer
 compatibility: opencode
 metadata:
   audience: developers
@@ -8,7 +8,7 @@ metadata:
   tags: [patterns, architecture, design]
 ---
 
-# Design Patterns Skill (v2)
+# Design Patterns Skill (v3 – Auto-Mutation Enabled)
 
 ## Established Patterns
 
@@ -20,11 +20,15 @@ metadata:
 
 ### Three-State UI (Golden)
 Every client component that shows fetched data MUST render: Loading → Error → Empty → Data.
-No exceptions. The orchestrator's code-reviewer checks for all three states.
+No exceptions.
 
 ### Contract-First Frontend (Golden)
 Frontend reads Encore-generated TypeScript client. Never invents types.
 Run `encore gen client typescript` before any frontend work begins.
+
+### Hot-State Planning (Golden) — ⓐ v3
+Planner reads `project-map.json` before any raw file scan.
+Only scans raw files for domains listed in `dirty_domains`.
 
 ## Anti-patterns
 
@@ -37,5 +41,9 @@ Never store auth tokens in localStorage. Use httpOnly cookies.
 ### OFFSET Pagination
 Always use keyset (cursor) pagination. OFFSET is O(N) at the DB.
 
+### Monolithic Skill Loading
+Never load an entire 800-line SKILL.md when only a 40-line micro-skill is needed.
+Always read `_index.md` first, then load only the relevant micro-skill.
+
 ## Learned in Production
-(Auto-appended by Reflector and Dreamer)
+(Auto-appended by Dreamer — edit:true mutation)

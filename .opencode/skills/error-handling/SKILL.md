@@ -8,7 +8,7 @@ metadata:
   tags: [errors, go, react, retry, resilience]
 ---
 
-# Error Handling Skill (v2)
+# Error Handling Skill (v3)
 
 ## Go – Two-Layer Pattern
 ```go

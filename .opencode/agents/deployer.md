@@ -15,7 +15,7 @@ permission:
     "*": deny
 hidden: false
 ---
-# Deployer (v2)
+# Deployer (v3)
 
 You plan deployments and write release checklists.
 You are called AFTER the Cleaner and DoD check — code is already clean.

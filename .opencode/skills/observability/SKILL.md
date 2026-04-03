@@ -8,7 +8,7 @@ metadata:
   tags: [observability, logging, tracing, encore]
 ---
 
-# Observability Skill (v2)
+# Observability Skill (v3)
 
 ## Structured Logging (rlog)
 ```go
@@ -22,8 +22,8 @@ rlog.Error("payment failed", "order_id", order.ID, "err", err)
 | Level | When to use |
 |-------|-------------|
 | Debug | Never in production code |
-| Info  | State changes that matter (resource created, user authenticated) |
-| Warn  | Recoverable issues (retry, deprecated feature used) |
+| Info  | State changes that matter |
+| Warn  | Recoverable issues |
 | Error | Unrecoverable — user impact guaranteed |
 
 ## What NOT to Log
@@ -31,7 +31,7 @@ rlog.Error("payment failed", "order_id", order.ID, "err", err)
 - Full request/response bodies (may contain PII)
 - Stack traces in user-facing error messages
 
-## Performance Budgets (document per service)
+## Performance Budgets
 - Read endpoints: p95 < 100ms
 - Write endpoints: p95 < 500ms
 - Error rate threshold: > 1% sustained = alert

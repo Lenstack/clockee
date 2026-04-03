@@ -8,7 +8,7 @@ metadata:
   tags: [api, rest, design, http, pagination]
 ---
 
-# API Design Skill (v2)
+# API Design Skill (v3)
 
 ## URL Conventions
 ```
@@ -36,7 +36,6 @@ type ListResp[T any] struct {
 Never use OFFSET pagination — it is O(N) at the DB level for large offsets.
 
 ## Error Contract
-Encore generates this automatically from errs package:
 ```json
 {"code": "not_found", "message": "resource not found"}
 ```
@@ -46,7 +45,6 @@ Use these codes: `not_found`, `invalid_argument`, `already_exists`, `permission_
 ```go
 type CreateReq struct {
     IdempotencyKey string `json:"idempotency_key,omitempty"`
-    // ... fields
 }
 ```
-Store the key in DB with a UNIQUE constraint. If the same key comes in twice → return the original result.
+Store the key in DB with a UNIQUE constraint. Same key twice → return original result.
