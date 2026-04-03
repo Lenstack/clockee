@@ -862,8 +862,8 @@ func GetInvoices(ctx context.Context, organizationId string, req *dto.GetInvoice
 
 	rows, err := tx.Query(ctx, `
 		SELECT id, organization_id, subscription_id, stripe_invoice_id, amount_due, amount_paid, amount_remaining, currency, status, invoice_pdf, hosted_invoice_url, due_date, paid_at, created_at, updated_at
-		FROM invoices WHERE organization_id = $1 AND deleted_at IS NULL 
-		ORDER BY created_at DESC 
+		FROM invoices WHERE organization_id = $1 AND deleted_at IS NULL
+		ORDER BY created_at DESC
 		LIMIT $2 OFFSET $3`, organizationId, req.Limit, req.Offset())
 	if err != nil {
 		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to fetch invoices: %v", err)}
@@ -1452,7 +1452,7 @@ func PauseSubscription(ctx context.Context, organizationId string, req *dto.Paus
 	var sub entities.Subscription
 	var subscriptionStatus string
 	err = tx.QueryRow(ctx, `
-		SELECT id, stripe_subscription_id, status, is_paused FROM subscriptions 
+		SELECT id, stripe_subscription_id, status, is_paused FROM subscriptions
 		WHERE organization_id = $1 AND deleted_at IS NULL`, organizationId).Scan(
 		&sub.Id, &sub.StripeSubscriptionId, &subscriptionStatus, &sub.IsPaused)
 	if err != nil {
@@ -1472,7 +1472,7 @@ func PauseSubscription(ctx context.Context, organizationId string, req *dto.Paus
 
 	now := time.Now()
 	_, err = tx.Exec(ctx, `
-		UPDATE subscriptions SET is_paused = true, paused_at = $1, pause_reason = $2, updated_at = $3 
+		UPDATE subscriptions SET is_paused = true, paused_at = $1, pause_reason = $2, updated_at = $3
 		WHERE id = $4`, now, req.Reason, now, sub.Id)
 	if err != nil {
 		return nil, &errs.Error{Code: errs.Internal, Message: "failed to pause subscription"}
@@ -1484,15 +1484,6 @@ func PauseSubscription(ctx context.Context, organizationId string, req *dto.Paus
 	if err = tx.Commit(); err != nil {
 		return nil, &errs.Error{Code: errs.Internal, Message: "failed to commit transaction"}
 	}
-
-	// Publish paused event with independent context to prevent cancellation
-	go func() {
-		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-		defer cancel()
-		if err := publishSubscriptionPaused(ctx, &sub, req.Reason); err != nil {
-			rlog.Error("failed to publish subscription paused event", "error", err)
-		}
-	}()
 
 	return &dto.PauseSubscriptionResponse{
 		Code:    200,
@@ -1534,7 +1525,7 @@ func ResumeSubscription(ctx context.Context, organizationId string, req *dto.Res
 	var sub entities.Subscription
 	var subscriptionStatus string
 	err = tx.QueryRow(ctx, `
-		SELECT id, stripe_subscription_id, status, is_paused FROM subscriptions 
+		SELECT id, stripe_subscription_id, status, is_paused FROM subscriptions
 		WHERE organization_id = $1 AND deleted_at IS NULL`, organizationId).Scan(
 		&sub.Id, &sub.StripeSubscriptionId, &subscriptionStatus, &sub.IsPaused)
 	if err != nil {
@@ -1554,7 +1545,7 @@ func ResumeSubscription(ctx context.Context, organizationId string, req *dto.Res
 
 	now := time.Now()
 	_, err = tx.Exec(ctx, `
-		UPDATE subscriptions SET is_paused = false, resumed_at = $1, updated_at = $2 
+		UPDATE subscriptions SET is_paused = false, resumed_at = $1, updated_at = $2
 		WHERE id = $3`, now, now, sub.Id)
 	if err != nil {
 		return nil, &errs.Error{Code: errs.Internal, Message: "failed to resume subscription"}
@@ -1566,15 +1557,6 @@ func ResumeSubscription(ctx context.Context, organizationId string, req *dto.Res
 	if err = tx.Commit(); err != nil {
 		return nil, &errs.Error{Code: errs.Internal, Message: "failed to commit transaction"}
 	}
-
-	// Publish resumed event with independent context to prevent cancellation
-	go func() {
-		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-		defer cancel()
-		if err := publishSubscriptionResumed(ctx, &sub); err != nil {
-			rlog.Error("failed to publish subscription resumed event", "error", err)
-		}
-	}()
 
 	return &dto.ResumeSubscriptionResponse{
 		Code:    200,
@@ -1635,7 +1617,7 @@ func GetUsage(ctx context.Context, organizationId string) (*dto.GetUsageResponse
 	// Get feature limits from plan
 	featureRows, err := tx.Query(ctx, `
 		SELECT feature_key, value_type, int_value, is_hard_limit
-		FROM plan_features 
+		FROM plan_features
 		WHERE plan_id = $1`, planID)
 	if err != nil {
 		return nil, &errs.Error{Code: errs.Internal, Message: "failed to fetch plan features"}
@@ -1644,8 +1626,8 @@ func GetUsage(ctx context.Context, organizationId string) (*dto.GetUsageResponse
 
 	// Get usage metrics
 	usageRows, err := tx.Query(ctx, `
-		SELECT metric_key, value 
-		FROM usage_metrics 
+		SELECT metric_key, value
+		FROM usage_metrics
 		WHERE organization_id = $1 AND period_start = $2`, organizationId, periodStart)
 	if err != nil {
 		return nil, &errs.Error{Code: errs.Internal, Message: "failed to fetch usage metrics"}
@@ -1738,7 +1720,7 @@ func GetFeature(ctx context.Context, organizationId, featureKey string) (*dto.Ge
 	// Get subscription plan ID
 	var planID string
 	err = tx.QueryRow(ctx, `
-		SELECT plan_id FROM subscriptions 
+		SELECT plan_id FROM subscriptions
 		WHERE organization_id = $1 AND status IN ('active', 'trialing') AND deleted_at IS NULL
 		ORDER BY created_at DESC LIMIT 1`, organizationId).Scan(&planID)
 	if err != nil {
@@ -1752,7 +1734,7 @@ func GetFeature(ctx context.Context, organizationId, featureKey string) (*dto.Ge
 	var feature dto.PlanFeatureInfo
 	err = tx.QueryRow(ctx, `
 		SELECT feature_key, value_type, int_value, bool_value, is_hard_limit
-		FROM plan_features 
+		FROM plan_features
 		WHERE plan_id = $1 AND feature_key = $2`, planID, featureKey).Scan(
 		&feature.FeatureKey, &feature.ValueType, &feature.IntValue, &feature.BoolValue, &feature.IsHardLimit)
 	if err != nil {
@@ -1812,7 +1794,7 @@ func getFeatureUsage(ctx context.Context, tx *sqldb.Tx, organizationId, featureK
 	case "bookings_per_month":
 		periodStart := time.Date(time.Now().Year(), time.Now().Month(), 1, 0, 0, 0, 0, time.UTC)
 		err := tx.QueryRow(ctx, `
-			SELECT COALESCE(value, 0) FROM usage_metrics 
+			SELECT COALESCE(value, 0) FROM usage_metrics
 			WHERE organization_id = $1 AND metric_key = 'bookings_per_month' AND period_start = $2`,
 			organizationId, periodStart).Scan(&count)
 		if err != nil && err != sqldb.ErrNoRows {
@@ -1878,7 +1860,7 @@ func GetSubscriptionHistory(ctx context.Context, organizationId string, req *sha
 	// Get subscription ID
 	var subscriptionID string
 	err = tx.QueryRow(ctx, `
-		SELECT id FROM subscriptions 
+		SELECT id FROM subscriptions
 		WHERE organization_id = $1 AND deleted_at IS NULL
 		ORDER BY created_at DESC LIMIT 1`, organizationId).Scan(&subscriptionID)
 	if err != nil {
@@ -1934,14 +1916,4 @@ func GetSubscriptionHistory(ctx context.Context, organizationId string, req *sha
 //encore:api public method=GET path=/health
 func HealthCheck(ctx context.Context) (*dto.HealthResponse, error) {
 	return &dto.HealthResponse{Status: "ok"}, nil
-}
-
-//encore:api public method=GET path=/health/ready
-func ReadinessCheck(ctx context.Context) (*dto.HealthResponse, error) {
-	// Check database connectivity
-	if err := databaseManager.QueryRow(ctx, `SELECT 1`).Err(); err != nil {
-		rlog.Error("database not ready", "error", err)
-		return nil, &errs.Error{Code: errs.Internal, Message: "database not ready"}
-	}
-	return &dto.HealthResponse{Status: "ready"}, nil
 }

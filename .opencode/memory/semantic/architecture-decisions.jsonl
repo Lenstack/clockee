@@ -1,2 +1,0 @@
-{"ts":"2026-04-02T00:00:00Z","adr":"0001","feature":"subscriptions-production-hardening","pattern_used":"event-sourcing,pub-sub,audit-logging","db_changes":true,"api_changes":true}
-{"ts":"2026-04-02T00:00:00Z","adr":"0024","feature":"subscriptions-production-ready","pattern_used":"pub-sub,event-consuming,usage-tracking","db_changes":true,"api_changes":true}
