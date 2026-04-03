@@ -1,0 +1,73 @@
+# Pre-commit hooks – final safety net before git commit
+# Install: pip install pre-commit && pre-commit install
+# Run manually: pre-commit run --all-files
+
+repos:
+  # ── Go ──────────────────────────────────────────────────────────────────────
+  - repo: https://github.com/dnephin/pre-commit-golang
+    rev: v0.5.1
+    hooks:
+      - id: go-fmt
+        name: "Go: gofmt"
+      - id: go-vet-mod
+        name: "Go: go vet"
+      - id: go-build-mod
+        name: "Go: go build"
+
+  # ── JavaScript / TypeScript ──────────────────────────────────────────────────
+  - repo: https://github.com/pre-commit/mirrors-eslint
+    rev: v8.57.0
+    hooks:
+      - id: eslint
+        name: "JS/TS: eslint"
+        files: \.(ts|tsx|js|jsx)$
+        args: [--max-warnings=0]
+        additional_dependencies:
+          - eslint
+          - "@typescript-eslint/parser"
+          - "@typescript-eslint/eslint-plugin"
+
+  # ── Secret Detection ─────────────────────────────────────────────────────────
+  - repo: https://github.com/Yelp/detect-secrets
+    rev: v1.4.0
+    hooks:
+      - id: detect-secrets
+        name: "Security: detect-secrets"
+        args: ["--baseline", ".secrets.baseline"]
+        exclude: go\.sum|package-lock\.json|\.opencode/
+
+  # ── No Debug Logs (custom) ───────────────────────────────────────────────────
+  - repo: local
+    hooks:
+      - id: no-debug-go
+        name: "No fmt.Println in Go production code"
+        language: pygrep
+        entry: "fmt\\.Println|fmt\\.Printf"
+        files: "encore/.*\\.go$"
+        exclude: "_test\\.go$"
+
+      - id: no-debug-js
+        name: "No console.log in production JS/TS"
+        language: pygrep
+        entry: "console\\.(log|debug)"
+        files: "frontend/.*\\.(ts|tsx)$"
+        exclude: "\\.test\\.(ts|tsx)$"
+
+  # ── Conventional Commits ─────────────────────────────────────────────────────
+  - repo: https://github.com/compilerla/conventional-pre-commit
+    rev: v3.2.0
+    hooks:
+      - id: conventional-pre-commit
+        name: "Commit: conventional commit format"
+        stages: [commit-msg]
+        args: [feat, fix, docs, test, perf, refactor, chore, ci, build, revert]
+
+  # ── No TODO Without Ticket ───────────────────────────────────────────────────
+  - repo: local
+    hooks:
+      - id: no-naked-todo
+        name: "No TODO without ticket number"
+        language: pygrep
+        entry: "(TODO|FIXME)(?!\\(#[0-9]+\\))"
+        files: "\\.(go|ts|tsx)$"
+        exclude: "_test\\.(go|ts|tsx)$"
