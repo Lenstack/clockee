@@ -62,12 +62,6 @@ var (
 )
 
 // =============================================================================
-// USER EVENTS TOPIC (for EDA)
-// =============================================================================
-
-// Using shared UserEventTopic from encore.app/server/shared/topics
-
-// =============================================================================
 // AUTHENTICATION HANDLER & MIDDLEWARE
 // =============================================================================
 
@@ -1247,9 +1241,9 @@ func GetSessions(ctx context.Context, req *dto.GetSessionsRequest) (*dto.GetSess
 
 	rows, err := databaseManager.Query(ctx, `
 		SELECT id, user_id, ip_address, user_agent, device_fingerprint, access_token_expires_at, refresh_token_expires_at, created_at
-		FROM sessions 
+		FROM sessions
 		WHERE user_id = $1 AND deleted_at IS NULL
-		ORDER BY created_at DESC 
+		ORDER BY created_at DESC
 		LIMIT $2 OFFSET $3`,
 		userID, req.Limit, offset)
 	if err != nil {
@@ -1298,7 +1292,7 @@ func GetSession(ctx context.Context, id string) (*dto.GetSessionResponse, error)
 	var session entities.Session
 	err := databaseManager.QueryRow(ctx, `
 		SELECT id, user_id, ip_address, user_agent, device_fingerprint, access_token_expires_at, refresh_token_expires_at, created_at
-		FROM sessions 
+		FROM sessions
 		WHERE id = $1 AND user_id = $2 AND deleted_at IS NULL`,
 		id, userID).Scan(
 		&session.ID, &session.UserID, &session.IpAddress, &session.UserAgent,
@@ -1325,7 +1319,7 @@ func RevokeSession(ctx context.Context, id string) (*dto.RevokeSessionResponse, 
 	}
 
 	result, err := databaseManager.Exec(ctx, `
-		UPDATE sessions SET deleted_at = $1 
+		UPDATE sessions SET deleted_at = $1
 		WHERE id = $2 AND user_id = $3 AND deleted_at IS NULL`,
 		time.Now(), id, userID)
 	if err != nil {
@@ -1357,7 +1351,7 @@ func RevokeAllSessions(ctx context.Context) (*dto.RevokeAllSessionsResponse, err
 	}
 
 	_, err := databaseManager.Exec(ctx, `
-		UPDATE sessions SET deleted_at = $1 
+		UPDATE sessions SET deleted_at = $1
 		WHERE user_id = $2 AND deleted_at IS NULL`,
 		time.Now(), userID)
 	if err != nil {
@@ -1389,7 +1383,7 @@ func GetAccounts(ctx context.Context) (*dto.GetAccountsResponse, error) {
 
 	rows, err := databaseManager.Query(ctx, `
 		SELECT id, provider, provider_account_id, created_at
-		FROM accounts 
+		FROM accounts
 		WHERE user_id = $1 AND deleted_at IS NULL`,
 		userID)
 	if err != nil {
@@ -1423,7 +1417,7 @@ func UnlinkAccount(ctx context.Context, id string) (*dto.UnlinkAccountResponse, 
 	// Check that this account belongs to the user
 	var accountUserID string
 	err := databaseManager.QueryRow(ctx, `
-		SELECT user_id FROM accounts 
+		SELECT user_id FROM accounts
 		WHERE id = $1 AND deleted_at IS NULL`,
 		id).Scan(&accountUserID)
 	if err != nil {
@@ -1440,7 +1434,7 @@ func UnlinkAccount(ctx context.Context, id string) (*dto.UnlinkAccountResponse, 
 	// Prevent unlinking the only authentication method
 	var count int
 	err = databaseManager.QueryRow(ctx, `
-		SELECT COUNT(*) FROM accounts 
+		SELECT COUNT(*) FROM accounts
 		WHERE user_id = $1 AND deleted_at IS NULL`,
 		userID).Scan(&count)
 	if err != nil {
@@ -1452,7 +1446,7 @@ func UnlinkAccount(ctx context.Context, id string) (*dto.UnlinkAccountResponse, 
 	}
 
 	_, err = databaseManager.Exec(ctx, `
-		UPDATE accounts SET deleted_at = $1 
+		UPDATE accounts SET deleted_at = $1
 		WHERE id = $2 AND user_id = $3`,
 		time.Now(), id, userID)
 	if err != nil {
@@ -1485,7 +1479,7 @@ func EnableTwoFactor(ctx context.Context, req *dto.EnableTwoFactorRequest) (*dto
 	// Verify password first
 	var passwordHash string
 	err := databaseManager.QueryRow(ctx, `
-		SELECT password_hash FROM accounts 
+		SELECT password_hash FROM accounts
 		WHERE user_id = $1 AND provider = 'credentials'`,
 		userID).Scan(&passwordHash)
 	if err != nil {
@@ -1534,7 +1528,7 @@ func EnableTwoFactor(ctx context.Context, req *dto.EnableTwoFactorRequest) (*dto
 
 	// Update user record
 	_, err = databaseManager.Exec(ctx, `
-		UPDATE users SET two_factor_enabled = true, updated_at = $1 
+		UPDATE users SET two_factor_enabled = true, updated_at = $1
 		WHERE id = $2`,
 		time.Now(), userID)
 	if err != nil {
@@ -1596,7 +1590,7 @@ func DisableTwoFactor(ctx context.Context, req *dto.DisableTwoFactorRequest) (*d
 	// Verify password
 	var passwordHash string
 	err := databaseManager.QueryRow(ctx, `
-		SELECT password_hash FROM accounts 
+		SELECT password_hash FROM accounts
 		WHERE user_id = $1 AND provider = 'credentials'`,
 		userID).Scan(&passwordHash)
 	if err != nil {
@@ -1688,7 +1682,7 @@ func GenerateBackupCodes(ctx context.Context, req *dto.GenerateBackupCodesReques
 	// Verify password
 	var passwordHash string
 	err := databaseManager.QueryRow(ctx, `
-		SELECT password_hash FROM accounts 
+		SELECT password_hash FROM accounts
 		WHERE user_id = $1 AND provider = 'credentials'`,
 		userID).Scan(&passwordHash)
 	if err != nil {
@@ -1821,7 +1815,7 @@ func GetDevices(ctx context.Context) (*dto.GetDevicesResponse, error) {
 
 	rows, err := databaseManager.Query(ctx, `
 		SELECT id, device_name, device_type, is_trusted, first_seen_at, last_seen_at
-		FROM trusted_devices 
+		FROM trusted_devices
 		WHERE user_id = $1
 		ORDER BY last_seen_at DESC`,
 		userID)
@@ -1854,7 +1848,7 @@ func RemoveDevice(ctx context.Context, id string) (*dto.RemoveDeviceResponse, er
 	}
 
 	result, err := databaseManager.Exec(ctx, `
-		DELETE FROM trusted_devices 
+		DELETE FROM trusted_devices
 		WHERE id = $1 AND user_id = $2`,
 		id, userID)
 	if err != nil {
@@ -1896,7 +1890,7 @@ func TrustDevice(ctx context.Context, req *dto.TrustDeviceRequest) (*dto.TrustDe
 	// Check if device exists
 	var existingID string
 	err = tx.QueryRow(ctx, `
-		SELECT id FROM trusted_devices 
+		SELECT id FROM trusted_devices
 		WHERE user_id = $1 AND device_fingerprint = $2`,
 		userID, req.DeviceFingerprint).Scan(&existingID)
 	if err == sqldb.ErrNoRows {
@@ -1913,7 +1907,7 @@ func TrustDevice(ctx context.Context, req *dto.TrustDeviceRequest) (*dto.TrustDe
 	} else if err == nil {
 		// Update existing device to trusted
 		_, err = tx.Exec(ctx, `
-			UPDATE trusted_devices SET is_trusted = TRUE, last_seen_at = $1, updated_at = $2 
+			UPDATE trusted_devices SET is_trusted = TRUE, last_seen_at = $1, updated_at = $2
 			WHERE id = $3`,
 			time.Now(), time.Now(), existingID)
 		if err != nil {
@@ -1952,7 +1946,7 @@ func GetAPIKeys(ctx context.Context) (*dto.GetAPIKeysResponse, error) {
 
 	rows, err := databaseManager.Query(ctx, `
 		SELECT id, name, prefix, permissions, last_used_at, expires_at, created_at
-		FROM api_keys 
+		FROM api_keys
 		WHERE owner_type = 'user' AND owner_id = $1 AND is_active = TRUE AND deleted_at IS NULL
 		ORDER BY created_at DESC`,
 		userID)
@@ -2035,7 +2029,7 @@ func RevokeAPIKey(ctx context.Context, id string) (*dto.RevokeAPIKeyResponse, er
 	}
 
 	result, err := databaseManager.Exec(ctx, `
-		UPDATE api_keys SET is_active = FALSE, updated_at = $1 
+		UPDATE api_keys SET is_active = FALSE, updated_at = $1
 		WHERE id = $2 AND owner_type = 'user' AND owner_id = $3 AND is_active = TRUE`,
 		time.Now(), id, userID)
 	if err != nil {
@@ -2076,9 +2070,9 @@ func GetSecurityEvents(ctx context.Context, req *dto.GetSecurityEventsRequest) (
 
 	rows, err := databaseManager.Query(ctx, `
 		SELECT id, event_type, ip_address, device_fingerprint, created_at
-		FROM security_events 
+		FROM security_events
 		WHERE user_id = $1 AND ($2 IS NULL OR created_at < $2)
-		ORDER BY created_at DESC 
+		ORDER BY created_at DESC
 		LIMIT $3`,
 		userID, req.Cursor, limit)
 	if err != nil {
