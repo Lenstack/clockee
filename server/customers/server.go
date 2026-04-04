@@ -22,7 +22,7 @@ var (
 )
 
 // ============================================================================
-// CUSTOMER ENDPOINTS
+// CUSTOMER CRUD
 // ============================================================================
 
 //encore:api auth method=POST path=/customers
@@ -110,17 +110,13 @@ func CreateCustomer(ctx context.Context, req *dto.CreateCustomerRequest) (*dto.C
 
 //encore:api auth method=GET path=/customers/:customerId
 func GetCustomer(ctx context.Context, customerId string) (*dto.GetCustomerResponse, error) {
-	userID, ok := auth.UserID()
+	_, ok := auth.UserID()
 	if !ok {
 		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
 	}
 
 	customer, err := getCustomerByID(ctx, customerId)
 	if err != nil {
-		return nil, err
-	}
-
-	if err := verifyOrgAccess(ctx, string(userID), customer.OrganizationId); err != nil {
 		return nil, err
 	}
 
@@ -133,17 +129,13 @@ func GetCustomer(ctx context.Context, customerId string) (*dto.GetCustomerRespon
 
 //encore:api auth method=GET path=/customers
 func GetCustomers(ctx context.Context, req *dto.GetCustomersRequest) (*dto.GetCustomersResponse, error) {
-	userID, ok := auth.UserID()
+	_, ok := auth.UserID()
 	if !ok {
 		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
 	}
 
 	if req.OrganizationId == "" {
 		return nil, &errs.Error{Code: errs.InvalidArgument, Message: "organization_id is required"}
-	}
-
-	if err := verifyOrgAccess(ctx, string(userID), req.OrganizationId); err != nil {
-		return nil, err
 	}
 
 	pageReq := shared.PageRequest{Page: req.Page, Limit: req.Limit}
@@ -256,7 +248,7 @@ func GetCustomers(ctx context.Context, req *dto.GetCustomersRequest) (*dto.GetCu
 
 //encore:api auth method=PUT path=/customers/:customerId
 func UpdateCustomer(ctx context.Context, customerId string, req *dto.UpdateCustomerRequest) (*dto.UpdateCustomerResponse, error) {
-	userID, ok := auth.UserID()
+	_, ok := auth.UserID()
 	if !ok {
 		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
 	}
@@ -265,12 +257,9 @@ func UpdateCustomer(ctx context.Context, customerId string, req *dto.UpdateCusto
 		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
 	}
 
-	// Verify customer exists and caller has access
+	// Verify customer exists
 	existing, err := getCustomerByID(ctx, customerId)
 	if err != nil {
-		return nil, err
-	}
-	if err := verifyOrgAccess(ctx, string(userID), existing.OrganizationId); err != nil {
 		return nil, err
 	}
 
@@ -413,17 +402,14 @@ func UpdateCustomer(ctx context.Context, customerId string, req *dto.UpdateCusto
 
 //encore:api auth method=DELETE path=/customers/:customerId
 func DeleteCustomer(ctx context.Context, customerId string) (*dto.DeleteCustomerResponse, error) {
-	userID, ok := auth.UserID()
+	_, ok := auth.UserID()
 	if !ok {
 		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
 	}
 
-	// Verify customer exists and caller has access
-	customer, err := getCustomerByID(ctx, customerId)
+	// Verify customer exists
+	_, err := getCustomerByID(ctx, customerId)
 	if err != nil {
-		return nil, err
-	}
-	if err := verifyOrgAccess(ctx, string(userID), customer.OrganizationId); err != nil {
 		return nil, err
 	}
 
@@ -450,7 +436,7 @@ func DeleteCustomer(ctx context.Context, customerId string) (*dto.DeleteCustomer
 
 //encore:api auth method=POST path=/customers/:customerId/memberships
 func CreateCustomerMembership(ctx context.Context, customerId string, req *dto.CreateCustomerMembershipRequest) (*dto.CreateCustomerMembershipResponse, error) {
-	userID, ok := auth.UserID()
+	_, ok := auth.UserID()
 	if !ok {
 		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
 	}
@@ -459,12 +445,9 @@ func CreateCustomerMembership(ctx context.Context, customerId string, req *dto.C
 		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
 	}
 
-	// Verify customer exists and caller has access
+	// Verify customer exists
 	customer, err := getCustomerByID(ctx, customerId)
 	if err != nil {
-		return nil, err
-	}
-	if err := verifyOrgAccess(ctx, string(userID), customer.OrganizationId); err != nil {
 		return nil, err
 	}
 
@@ -491,17 +474,14 @@ func CreateCustomerMembership(ctx context.Context, customerId string, req *dto.C
 
 //encore:api auth method=GET path=/customers/:customerId/memberships/:membershipId
 func GetCustomerMembership(ctx context.Context, customerId string, membershipId string) (*dto.GetCustomerMembershipResponse, error) {
-	userID, ok := auth.UserID()
+	_, ok := auth.UserID()
 	if !ok {
 		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
 	}
 
-	// Verify customer exists and caller has access
+	// Verify customer exists
 	customer, err := getCustomerByID(ctx, customerId)
 	if err != nil {
-		return nil, err
-	}
-	if err := verifyOrgAccess(ctx, string(userID), customer.OrganizationId); err != nil {
 		return nil, err
 	}
 
@@ -541,17 +521,14 @@ func GetCustomerMembership(ctx context.Context, customerId string, membershipId 
 
 //encore:api auth method=GET path=/customers/:customerId/memberships
 func GetCustomerMemberships(ctx context.Context, customerId string, req *dto.GetCustomerMembershipsRequest) (*dto.GetCustomerMembershipsResponse, error) {
-	userID, ok := auth.UserID()
+	_, ok := auth.UserID()
 	if !ok {
 		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
 	}
 
-	// Verify customer exists and caller has access
+	// Verify customer exists
 	customer, err := getCustomerByID(ctx, customerId)
 	if err != nil {
-		return nil, err
-	}
-	if err := verifyOrgAccess(ctx, string(userID), customer.OrganizationId); err != nil {
 		return nil, err
 	}
 
@@ -630,7 +607,7 @@ func GetCustomerMemberships(ctx context.Context, customerId string, req *dto.Get
 
 //encore:api auth method=PUT path=/customers/:customerId/memberships/:membershipId
 func UpdateCustomerMembership(ctx context.Context, customerId string, membershipId string, req *dto.UpdateCustomerMembershipRequest) (*dto.UpdateCustomerMembershipResponse, error) {
-	userID, ok := auth.UserID()
+	_, ok := auth.UserID()
 	if !ok {
 		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
 	}
@@ -639,12 +616,9 @@ func UpdateCustomerMembership(ctx context.Context, customerId string, membership
 		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
 	}
 
-	// Verify customer exists and caller has access
+	// Verify customer exists
 	customer, err := getCustomerByID(ctx, customerId)
 	if err != nil {
-		return nil, err
-	}
-	if err := verifyOrgAccess(ctx, string(userID), customer.OrganizationId); err != nil {
 		return nil, err
 	}
 
@@ -694,17 +668,14 @@ func UpdateCustomerMembership(ctx context.Context, customerId string, membership
 
 //encore:api auth method=DELETE path=/customers/:customerId/memberships/:membershipId
 func DeleteCustomerMembership(ctx context.Context, customerId string, membershipId string) (*dto.DeleteCustomerMembershipResponse, error) {
-	userID, ok := auth.UserID()
+	_, ok := auth.UserID()
 	if !ok {
 		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
 	}
 
-	// Verify customer exists and caller has access
+	// Verify customer exists
 	customer, err := getCustomerByID(ctx, customerId)
 	if err != nil {
-		return nil, err
-	}
-	if err := verifyOrgAccess(ctx, string(userID), customer.OrganizationId); err != nil {
 		return nil, err
 	}
 
@@ -731,7 +702,7 @@ func DeleteCustomerMembership(ctx context.Context, customerId string, membership
 
 //encore:api auth method=POST path=/customers/:customerId/packages
 func CreateCustomerPackage(ctx context.Context, customerId string, req *dto.CreateCustomerPackageRequest) (*dto.CreateCustomerPackageResponse, error) {
-	userID, ok := auth.UserID()
+	_, ok := auth.UserID()
 	if !ok {
 		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
 	}
@@ -740,12 +711,9 @@ func CreateCustomerPackage(ctx context.Context, customerId string, req *dto.Crea
 		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
 	}
 
-	// Verify customer exists and caller has access
+	// Verify customer exists
 	customer, err := getCustomerByID(ctx, customerId)
 	if err != nil {
-		return nil, err
-	}
-	if err := verifyOrgAccess(ctx, string(userID), customer.OrganizationId); err != nil {
 		return nil, err
 	}
 
@@ -785,17 +753,14 @@ func CreateCustomerPackage(ctx context.Context, customerId string, req *dto.Crea
 
 //encore:api auth method=GET path=/customers/:customerId/packages/:packageId
 func GetCustomerPackage(ctx context.Context, customerId string, packageId string) (*dto.GetCustomerPackageResponse, error) {
-	userID, ok := auth.UserID()
+	_, ok := auth.UserID()
 	if !ok {
 		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
 	}
 
-	// Verify customer exists and caller has access
+	// Verify customer exists
 	customer, err := getCustomerByID(ctx, customerId)
 	if err != nil {
-		return nil, err
-	}
-	if err := verifyOrgAccess(ctx, string(userID), customer.OrganizationId); err != nil {
 		return nil, err
 	}
 
@@ -836,17 +801,14 @@ func GetCustomerPackage(ctx context.Context, customerId string, packageId string
 
 //encore:api auth method=GET path=/customers/:customerId/packages
 func GetCustomerPackages(ctx context.Context, customerId string, req *dto.GetCustomerPackagesRequest) (*dto.GetCustomerPackagesResponse, error) {
-	userID, ok := auth.UserID()
+	_, ok := auth.UserID()
 	if !ok {
 		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
 	}
 
-	// Verify customer exists and caller has access
+	// Verify customer exists
 	customer, err := getCustomerByID(ctx, customerId)
 	if err != nil {
-		return nil, err
-	}
-	if err := verifyOrgAccess(ctx, string(userID), customer.OrganizationId); err != nil {
 		return nil, err
 	}
 
@@ -926,7 +888,7 @@ func GetCustomerPackages(ctx context.Context, customerId string, req *dto.GetCus
 
 //encore:api auth method=PUT path=/customers/:customerId/packages/:packageId
 func UpdateCustomerPackage(ctx context.Context, customerId string, packageId string, req *dto.UpdateCustomerPackageRequest) (*dto.UpdateCustomerPackageResponse, error) {
-	userID, ok := auth.UserID()
+	_, ok := auth.UserID()
 	if !ok {
 		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
 	}
@@ -935,12 +897,9 @@ func UpdateCustomerPackage(ctx context.Context, customerId string, packageId str
 		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
 	}
 
-	// Verify customer exists and caller has access
+	// Verify customer exists
 	customer, err := getCustomerByID(ctx, customerId)
 	if err != nil {
-		return nil, err
-	}
-	if err := verifyOrgAccess(ctx, string(userID), customer.OrganizationId); err != nil {
 		return nil, err
 	}
 
@@ -990,17 +949,14 @@ func UpdateCustomerPackage(ctx context.Context, customerId string, packageId str
 
 //encore:api auth method=DELETE path=/customers/:customerId/packages/:packageId
 func DeleteCustomerPackage(ctx context.Context, customerId string, packageId string) (*dto.DeleteCustomerPackageResponse, error) {
-	userID, ok := auth.UserID()
+	_, ok := auth.UserID()
 	if !ok {
 		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
 	}
 
-	// Verify customer exists and caller has access
+	// Verify customer exists
 	customer, err := getCustomerByID(ctx, customerId)
 	if err != nil {
-		return nil, err
-	}
-	if err := verifyOrgAccess(ctx, string(userID), customer.OrganizationId); err != nil {
 		return nil, err
 	}
 
@@ -1027,7 +983,7 @@ func DeleteCustomerPackage(ctx context.Context, customerId string, packageId str
 
 //encore:api auth method=POST path=/customers/:customerId/portal-session
 func CreateCustomerPortalSession(ctx context.Context, customerId string, req *dto.CreateCustomerPortalSessionRequest) (*dto.CreateCustomerPortalSessionResponse, error) {
-	userID, ok := auth.UserID()
+	_, ok := auth.UserID()
 	if !ok {
 		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
 	}
@@ -1036,12 +992,9 @@ func CreateCustomerPortalSession(ctx context.Context, customerId string, req *dt
 		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
 	}
 
-	// Verify customer exists and caller has access
+	// Verify customer exists
 	customer, err := getCustomerByID(ctx, customerId)
 	if err != nil {
-		return nil, err
-	}
-	if err := verifyOrgAccess(ctx, string(userID), customer.OrganizationId); err != nil {
 		return nil, err
 	}
 
@@ -1087,21 +1040,6 @@ func CreateCustomerPortalSession(ctx context.Context, customerId string, req *dt
 // ============================================================================
 // INTERNAL HELPERS
 // ============================================================================
-
-// verifyOrgAccess checks that the calling user is a member of the given organization.
-func verifyOrgAccess(ctx context.Context, userID, organizationId string) error {
-	var exists bool
-	err := databaseManager.QueryRow(ctx, `
-		SELECT EXISTS(SELECT 1 FROM members WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL)`,
-		userID, organizationId).Scan(&exists)
-	if err != nil {
-		return &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to verify org access: %v", err)}
-	}
-	if !exists {
-		return &errs.Error{Code: errs.PermissionDenied, Message: "access denied to this organization's resources"}
-	}
-	return nil
-}
 
 func getCustomerByID(ctx context.Context, id string) (*entities.Customer, error) {
 	c := &entities.Customer{}
