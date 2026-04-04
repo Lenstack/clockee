@@ -2,55 +2,432 @@
   "generated_at": "2026-04-04T00:00:00Z",
   "project": "clockee",
   "skills": [
-    { "file": "common-prod-rules/SKILL.md", "hash": "auto", "size": "auto", "exists": true },
-    { "file": "security-hardening/SKILL.md", "hash": "auto", "size": "auto", "exists": true },
-    { "file": "auth-flow/SKILL.md", "hash": "auto", "size": "auto", "exists": true },
-    { "file": "multi-tenancy/SKILL.md", "hash": "auto", "size": "auto", "exists": true },
-    { "file": "api-design/SKILL.md", "hash": "auto", "size": "auto", "exists": true },
-    { "file": "database-patterns/SKILL.md", "hash": "auto", "size": "auto", "exists": true },
-    { "file": "error-handling/SKILL.md", "hash": "auto", "size": "auto", "exists": true },
-    { "file": "testing-strategy/SKILL.md", "hash": "auto", "size": "auto", "exists": true },
-    { "file": "contract-validation/SKILL.md", "hash": "auto", "size": "auto", "exists": true },
-    { "file": "encore-go/golden/service.md", "hash": "auto", "size": "auto", "exists": true },
-    { "file": "encore-go/golden/endpoints.md", "hash": "auto", "size": "auto", "exists": true },
-    { "file": "encore-go/golden/models.md", "hash": "auto", "size": "auto", "exists": true },
-    { "file": "encore-go/golden/store.md", "hash": "auto", "size": "auto", "exists": true },
-    { "file": "encore-go/golden/migration.md", "hash": "auto", "size": "auto", "exists": true },
-    { "file": "encore-go/golden/logic.md", "hash": "auto", "size": "auto", "exists": true },
-    { "file": "encore-go/golden/tests.md", "hash": "auto", "size": "auto", "exists": true },
-    { "file": "encore-go/pubsub/patterns.md", "hash": "auto", "size": "auto", "exists": true },
-    { "file": "encore-go/secrets/patterns.md", "hash": "auto", "size": "auto", "exists": true },
-    { "file": "shadcn-react/form/golden.md", "hash": "auto", "size": "auto", "exists": true },
-    { "file": "shadcn-react/list/golden.md", "hash": "auto", "size": "auto", "exists": true },
-    { "file": "shadcn-react/server-data/golden.md", "hash": "auto", "size": "auto", "exists": true },
-    { "file": "stripe-integration/SKILL.md", "hash": "auto", "size": "auto", "exists": true },
-    { "file": "messaging-platforms/SKILL.md", "hash": "auto", "size": "auto", "exists": true },
-    { "file": "ai-agents/SKILL.md", "hash": "auto", "size": "auto", "exists": true },
-    { "file": "design-patterns/SKILL.md", "hash": "auto", "size": "auto", "exists": true },
-    { "file": "performance/SKILL.md", "hash": "auto", "size": "auto", "exists": true },
-    { "file": "observability/SKILL.md", "hash": "auto", "size": "auto", "exists": true },
-    { "file": "devops-ci/SKILL.md", "hash": "auto", "size": "auto", "exists": true },
-    { "file": "documentation/SKILL.md", "hash": "auto", "size": "auto", "exists": true },
-    { "file": "debugging/SKILL.md", "hash": "auto", "size": "auto", "exists": true },
-    { "file": "refactoring/SKILL.md", "hash": "auto", "size": "auto", "exists": true },
-    { "file": "learnings/SKILL.md", "hash": "auto", "size": "auto", "exists": true },
-    { "file": "encore-official/go-getting-started/SKILL.md", "hash": "auto", "size": "auto", "exists": true, "source": "encoredev/skills" },
-    { "file": "encore-official/go-api/SKILL.md", "hash": "auto", "size": "auto", "exists": true, "source": "encoredev/skills" },
-    { "file": "encore-official/go-auth/SKILL.md", "hash": "auto", "size": "auto", "exists": true, "source": "encoredev/skills" },
-    { "file": "encore-official/go-infrastructure/SKILL.md", "hash": "auto", "size": "auto", "exists": true, "source": "encoredev/skills" },
-    { "file": "encore-official/go-service/SKILL.md", "hash": "auto", "size": "auto", "exists": true, "source": "encoredev/skills" },
-    { "file": "encore-official/go-database/SKILL.md", "hash": "auto", "size": "auto", "exists": true, "source": "encoredev/skills" },
-    { "file": "encore-official/go-testing/SKILL.md", "hash": "auto", "size": "auto", "exists": true, "source": "encoredev/skills" },
-    { "file": "encore-official/go-code-review/SKILL.md", "hash": "auto", "size": "auto", "exists": true, "source": "encoredev/skills" },
-    { "file": "encore-official/ts-getting-started/SKILL.md", "hash": "auto", "size": "auto", "exists": true, "source": "encoredev/skills" },
-    { "file": "encore-official/ts-api/SKILL.md", "hash": "auto", "size": "auto", "exists": true, "source": "encoredev/skills" },
-    { "file": "encore-official/ts-auth/SKILL.md", "hash": "auto", "size": "auto", "exists": true, "source": "encoredev/skills" },
-    { "file": "encore-official/ts-infrastructure/SKILL.md", "hash": "auto", "size": "auto", "exists": true, "source": "encoredev/skills" },
-    { "file": "encore-official/ts-service/SKILL.md", "hash": "auto", "size": "auto", "exists": true, "source": "encoredev/skills" },
-    { "file": "encore-official/ts-database/SKILL.md", "hash": "auto", "size": "auto", "exists": true, "source": "encoredev/skills" },
-    { "file": "encore-official/ts-testing/SKILL.md", "hash": "auto", "size": "auto", "exists": true, "source": "encoredev/skills" },
-    { "file": "encore-official/ts-frontend/SKILL.md", "hash": "auto", "size": "auto", "exists": true, "source": "encoredev/skills" },
-    { "file": "encore-official/ts-code-review/SKILL.md", "hash": "auto", "size": "auto", "exists": true, "source": "encoredev/skills" },
-    { "file": "encore-official/migrate/SKILL.md", "hash": "auto", "size": "auto", "exists": true, "source": "encoredev/skills" }
+    {
+      "file": "common-prod-rules/SKILL.md",
+      "hash": "auto",
+      "size": "auto",
+      "exists": true
+    },
+    {
+      "file": "security-hardening/SKILL.md",
+      "hash": "auto",
+      "size": "auto",
+      "exists": true
+    },
+    {
+      "file": "auth-flow/SKILL.md",
+      "hash": "auto",
+      "size": "auto",
+      "exists": true
+    },
+    {
+      "file": "multi-tenancy/SKILL.md",
+      "hash": "auto",
+      "size": "auto",
+      "exists": true
+    },
+    {
+      "file": "api-design/SKILL.md",
+      "hash": "auto",
+      "size": "auto",
+      "exists": true
+    },
+    {
+      "file": "database-patterns/SKILL.md",
+      "hash": "auto",
+      "size": "auto",
+      "exists": true
+    },
+    {
+      "file": "error-handling/SKILL.md",
+      "hash": "auto",
+      "size": "auto",
+      "exists": true
+    },
+    {
+      "file": "testing-strategy/SKILL.md",
+      "hash": "auto",
+      "size": "auto",
+      "exists": true
+    },
+    {
+      "file": "contract-validation/SKILL.md",
+      "hash": "auto",
+      "size": "auto",
+      "exists": true
+    },
+    {
+      "file": "stripe-integration/SKILL.md",
+      "hash": "auto",
+      "size": "auto",
+      "exists": true
+    },
+    {
+      "file": "stripe-official/best-practices/SKILL.md",
+      "hash": "auto",
+      "size": "auto",
+      "exists": true,
+      "source": "stripe/ai"
+    },
+    {
+      "file": "stripe-official/payments/SKILL.md",
+      "hash": "auto",
+      "size": "auto",
+      "exists": true,
+      "source": "stripe/ai"
+    },
+    {
+      "file": "stripe-official/connect/SKILL.md",
+      "hash": "auto",
+      "size": "auto",
+      "exists": true,
+      "source": "stripe/ai"
+    },
+    {
+      "file": "stripe-official/billing/SKILL.md",
+      "hash": "auto",
+      "size": "auto",
+      "exists": true,
+      "source": "stripe/ai"
+    },
+    {
+      "file": "stripe-official/upgrade/SKILL.md",
+      "hash": "auto",
+      "size": "auto",
+      "exists": true,
+      "source": "stripe/ai"
+    },
+    {
+      "file": "stripe-official/treasury/SKILL.md",
+      "hash": "auto",
+      "size": "auto",
+      "exists": true,
+      "source": "stripe/ai"
+    },
+    {
+      "file": "stripe-official/projects/SKILL.md",
+      "hash": "auto",
+      "size": "auto",
+      "exists": true,
+      "source": "stripe/ai"
+    },
+    {
+      "file": "messaging-platforms/SKILL.md",
+      "hash": "auto",
+      "size": "auto",
+      "exists": true
+    },
+    {
+      "file": "ai-agents/SKILL.md",
+      "hash": "auto",
+      "size": "auto",
+      "exists": true
+    },
+    {
+      "file": "design-patterns/SKILL.md",
+      "hash": "auto",
+      "size": "auto",
+      "exists": true
+    },
+    {
+      "file": "performance/SKILL.md",
+      "hash": "auto",
+      "size": "auto",
+      "exists": true
+    },
+    {
+      "file": "observability/SKILL.md",
+      "hash": "auto",
+      "size": "auto",
+      "exists": true
+    },
+    {
+      "file": "devops-ci/SKILL.md",
+      "hash": "auto",
+      "size": "auto",
+      "exists": true
+    },
+    {
+      "file": "documentation/SKILL.md",
+      "hash": "auto",
+      "size": "auto",
+      "exists": true
+    },
+    {
+      "file": "debugging/SKILL.md",
+      "hash": "auto",
+      "size": "auto",
+      "exists": true
+    },
+    {
+      "file": "refactoring/SKILL.md",
+      "hash": "auto",
+      "size": "auto",
+      "exists": true
+    },
+    {
+      "file": "learnings/SKILL.md",
+      "hash": "auto",
+      "size": "auto",
+      "exists": true
+    },
+    {
+      "file": "encore-go/golden/service.md",
+      "hash": "auto",
+      "size": "auto",
+      "exists": true
+    },
+    {
+      "file": "encore-go/golden/endpoints.md",
+      "hash": "auto",
+      "size": "auto",
+      "exists": true
+    },
+    {
+      "file": "encore-go/golden/models.md",
+      "hash": "auto",
+      "size": "auto",
+      "exists": true
+    },
+    {
+      "file": "encore-go/golden/store.md",
+      "hash": "auto",
+      "size": "auto",
+      "exists": true
+    },
+    {
+      "file": "encore-go/golden/migration.md",
+      "hash": "auto",
+      "size": "auto",
+      "exists": true
+    },
+    {
+      "file": "encore-go/golden/logic.md",
+      "hash": "auto",
+      "size": "auto",
+      "exists": true
+    },
+    {
+      "file": "encore-go/golden/tests.md",
+      "hash": "auto",
+      "size": "auto",
+      "exists": true
+    },
+    {
+      "file": "encore-go/pubsub/patterns.md",
+      "hash": "auto",
+      "size": "auto",
+      "exists": true
+    },
+    {
+      "file": "encore-go/secrets/patterns.md",
+      "hash": "auto",
+      "size": "auto",
+      "exists": true
+    },
+    {
+      "file": "shadcn-react/form/golden.md",
+      "hash": "auto",
+      "size": "auto",
+      "exists": true
+    },
+    {
+      "file": "shadcn-react/list/golden.md",
+      "hash": "auto",
+      "size": "auto",
+      "exists": true
+    },
+    {
+      "file": "shadcn-react/server-data/golden.md",
+      "hash": "auto",
+      "size": "auto",
+      "exists": true
+    },
+    {
+      "file": "encore-official/go-getting-started/SKILL.md",
+      "hash": "auto",
+      "size": "auto",
+      "exists": true,
+      "source": "encoredev/skills"
+    },
+    {
+      "file": "encore-official/go-api/SKILL.md",
+      "hash": "auto",
+      "size": "auto",
+      "exists": true,
+      "source": "encoredev/skills"
+    },
+    {
+      "file": "encore-official/go-auth/SKILL.md",
+      "hash": "auto",
+      "size": "auto",
+      "exists": true,
+      "source": "encoredev/skills"
+    },
+    {
+      "file": "encore-official/go-infrastructure/SKILL.md",
+      "hash": "auto",
+      "size": "auto",
+      "exists": true,
+      "source": "encoredev/skills"
+    },
+    {
+      "file": "encore-official/go-service/SKILL.md",
+      "hash": "auto",
+      "size": "auto",
+      "exists": true,
+      "source": "encoredev/skills"
+    },
+    {
+      "file": "encore-official/go-database/SKILL.md",
+      "hash": "auto",
+      "size": "auto",
+      "exists": true,
+      "source": "encoredev/skills"
+    },
+    {
+      "file": "encore-official/go-testing/SKILL.md",
+      "hash": "auto",
+      "size": "auto",
+      "exists": true,
+      "source": "encoredev/skills"
+    },
+    {
+      "file": "encore-official/go-code-review/SKILL.md",
+      "hash": "auto",
+      "size": "auto",
+      "exists": true,
+      "source": "encoredev/skills"
+    },
+    {
+      "file": "encore-official/ts-getting-started/SKILL.md",
+      "hash": "auto",
+      "size": "auto",
+      "exists": true,
+      "source": "encoredev/skills"
+    },
+    {
+      "file": "encore-official/ts-api/SKILL.md",
+      "hash": "auto",
+      "size": "auto",
+      "exists": true,
+      "source": "encoredev/skills"
+    },
+    {
+      "file": "encore-official/ts-auth/SKILL.md",
+      "hash": "auto",
+      "size": "auto",
+      "exists": true,
+      "source": "encoredev/skills"
+    },
+    {
+      "file": "encore-official/ts-infrastructure/SKILL.md",
+      "hash": "auto",
+      "size": "auto",
+      "exists": true,
+      "source": "encoredev/skills"
+    },
+    {
+      "file": "encore-official/ts-service/SKILL.md",
+      "hash": "auto",
+      "size": "auto",
+      "exists": true,
+      "source": "encoredev/skills"
+    },
+    {
+      "file": "encore-official/ts-database/SKILL.md",
+      "hash": "auto",
+      "size": "auto",
+      "exists": true,
+      "source": "encoredev/skills"
+    },
+    {
+      "file": "encore-official/ts-testing/SKILL.md",
+      "hash": "auto",
+      "size": "auto",
+      "exists": true,
+      "source": "encoredev/skills"
+    },
+    {
+      "file": "encore-official/ts-frontend/SKILL.md",
+      "hash": "auto",
+      "size": "auto",
+      "exists": true,
+      "source": "encoredev/skills"
+    },
+    {
+      "file": "encore-official/ts-code-review/SKILL.md",
+      "hash": "auto",
+      "size": "auto",
+      "exists": true,
+      "source": "encoredev/skills"
+    },
+    {
+      "file": "encore-official/migrate/SKILL.md",
+      "hash": "auto",
+      "size": "auto",
+      "exists": true,
+      "source": "encoredev/skills"
+    },
+    {
+      "file": "sse-websocket/SKILL.md",
+      "hash": "auto",
+      "size": "auto",
+      "exists": true
+    },
+    {
+      "file": "webhook-patterns/SKILL.md",
+      "hash": "auto",
+      "size": "auto",
+      "exists": true
+    },
+    {
+      "file": "pubsub-events/SKILL.md",
+      "hash": "auto",
+      "size": "auto",
+      "exists": true
+    },
+    {
+      "file": "google-adk/SKILL.md",
+      "hash": "auto",
+      "size": "auto",
+      "exists": true
+    },
+    {
+      "file": "frontend-guards/SKILL.md",
+      "hash": "auto",
+      "size": "auto",
+      "exists": true
+    },
+    {
+      "file": "oauth-social-auth/SKILL.md",
+      "hash": "auto",
+      "size": "auto",
+      "exists": true
+    },
+    {
+      "file": "encryption-secrets/SKILL.md",
+      "hash": "auto",
+      "size": "auto",
+      "exists": true
+    },
+    {
+      "file": "rate-limiting/SKILL.md",
+      "hash": "auto",
+      "size": "auto",
+      "exists": true
+    },
+    {
+      "file": "state-management/SKILL.md",
+      "hash": "auto",
+      "size": "auto",
+      "exists": true
+    },
+    {
+      "file": "email-sms/SKILL.md",
+      "hash": "auto",
+      "size": "auto",
+      "exists": true
+    }
   ]
 }
