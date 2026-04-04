@@ -20,20 +20,6 @@ CREATE EXTENSION IF NOT EXISTS "pg_trgm";
 CREATE EXTENSION IF NOT EXISTS "btree_gin";
 
 -- ============================================================================
--- SCHEMA VERSION TRACKING
--- ============================================================================
-CREATE TABLE IF NOT EXISTS schema_migrations (
-    version     TEXT        PRIMARY KEY,
-    service     TEXT        NOT NULL,
-    applied_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    checksum    TEXT
-);
-
-INSERT INTO schema_migrations (version, service, checksum)
-VALUES ('001', 'authentication', md5('authentication-001'))
-ON CONFLICT (version) DO NOTHING;
-
--- ============================================================================
 -- ENUMS
 -- ============================================================================
 

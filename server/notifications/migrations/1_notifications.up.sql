@@ -11,14 +11,6 @@
 
 BEGIN;
 
-CREATE TABLE IF NOT EXISTS schema_migrations (
-    version TEXT PRIMARY KEY, service TEXT NOT NULL,
-    applied_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), checksum TEXT
-);
-INSERT INTO schema_migrations (version, service, checksum)
-VALUES ('001', 'notifications', md5('notifications-001'))
-ON CONFLICT (version) DO NOTHING;
-
 -- ============================================================================
 -- EXTENSIONS
 -- ============================================================================

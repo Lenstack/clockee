@@ -12,14 +12,6 @@
 
 BEGIN;
 
-CREATE TABLE IF NOT EXISTS schema_migrations (
-    version TEXT PRIMARY KEY, service TEXT NOT NULL,
-    applied_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), checksum TEXT
-);
-INSERT INTO schema_migrations (version, service, checksum)
-VALUES ('001', 'subscriptions', md5('subscriptions-001'))
-ON CONFLICT (version) DO NOTHING;
-
 -- ============================================================================
 -- EXTENSIONS
 -- ============================================================================
@@ -623,7 +615,7 @@ ORDER BY utilization_pct DESC NULLS LAST;
 CREATE OR REPLACE VIEW v_expiring_packages AS
 SELECT
     cp.id, cp.organization_id, cp.customer_id,
-    p.name AS package_name, cp.package_type,
+    p.name AS package_name, p.package_type,
     cp.sessions_remaining, cp.expires_at,
     EXTRACT(DAY FROM cp.expires_at - NOW())::INT AS days_until_expiry
 FROM customer_packages cp
