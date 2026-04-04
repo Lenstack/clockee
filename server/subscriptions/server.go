@@ -782,9 +782,9 @@ func CreateCustomerPortalSession(ctx context.Context, organizationId string, req
 	}
 
 	return &dto.CreateCustomerPortalSessionResponse{
-		Code:        200,
-		Message:     "customer portal session created successfully",
-		RedirectURL: portalSession.URL,
+		Code:      200,
+		Message:   "customer portal session created successfully",
+		PortalURL: portalSession.URL,
 	}, nil
 }
 
