@@ -158,7 +158,7 @@ func SignUp(ctx context.Context, req *dto.SignUpRequest) (*dto.SignUpResponse, e
 	_, err = tx.Exec(ctx, `
 	INSERT INTO accounts (id, user_id, provider, provider_account_id, password_hash, created_at, updated_at)
 	VALUES ($1, $2, 'credentials', $3, $4, $5, $6)`,
-		accountID, userID, uuid.NewString(), hashedPassword, time.Now(), time.Now())
+		accountID, userID, userID, hashedPassword, time.Now(), time.Now())
 	if err != nil {
 		return nil, errors.New("failed to create account: " + err.Error())
 	}
@@ -224,12 +224,13 @@ func SignIn(ctx context.Context, req *dto.SignInRequest) (*dto.SignInResponse, e
 	var isLocked bool
 	var lockoutUntil *time.Time
 	var attempts int
-	err := databaseManager.QueryRow(ctx, "SELECT * FROM check_account_lockout($1)", req.Email).Scan(&isLocked, &lockoutUntil, &attempts)
+	// auth_record_failed_login checks lockout AND records the failed attempt
+	err := databaseManager.QueryRow(ctx, "SELECT * FROM auth_record_failed_login($1, $2::inet, $3, $4)", req.Email, ip, ua, deviceFingerprint).Scan(&isLocked, &lockoutUntil, &attempts)
 	if err != nil {
-		rlog.Error("failed to check account lockout", "error", err)
+		rlog.Error("failed to record failed login", "error", err)
 	}
 	if isLocked {
-		_, _ = databaseManager.Exec(ctx, "SELECT record_failed_login($1, $2::inet, $3, $4)", req.Email, ip, ua, deviceFingerprint)
+		// Already handled by auth_record_failed_login - no need to call again
 		return nil, &errs.Error{
 			Code:    errs.Unauthenticated,
 			Message: "too many failed attempts, please try again later",
@@ -246,14 +247,14 @@ func SignIn(ctx context.Context, req *dto.SignInRequest) (*dto.SignInResponse, e
 		req.Email).Scan(&user.ID, &user.Name, &user.Email, &user.EmailVerified, &account.PasswordHash, &user.TwoFactorEnabled, &user.Banned)
 	if err != nil {
 		if err == sqldb.ErrNoRows {
-			_, _ = databaseManager.Exec(context.Background(), "SELECT record_failed_login($1, $2::inet, $3, $4)", req.Email, ip, ua, deviceFingerprint)
+			_, _ = databaseManager.Exec(context.Background(), "SELECT auth_record_failed_login($1, $2::inet, $3, $4)", req.Email, ip, ua, deviceFingerprint)
 			return nil, errors.New("invalid email or password")
 		}
 		return nil, errors.New("failed to find user: " + err.Error())
 	}
 
 	if err = shared.ComparePassword(*account.PasswordHash, req.Password); err != nil {
-		_, _ = databaseManager.Exec(context.Background(), "SELECT record_failed_login($1, $2::inet, $3, $4)", req.Email, ip, ua, deviceFingerprint)
+		_, _ = databaseManager.Exec(context.Background(), "SELECT auth_record_failed_login($1, $2::inet, $3, $4)", req.Email, ip, ua, deviceFingerprint)
 		return nil, errors.New("invalid email or password")
 	}
 
@@ -297,7 +298,7 @@ func SignIn(ctx context.Context, req *dto.SignInRequest) (*dto.SignInResponse, e
 		}
 	}
 
-	_, err = databaseManager.Exec(ctx, "SELECT reset_failed_login_count($1)", user.ID)
+	_, err = databaseManager.Exec(ctx, "SELECT auth_reset_failed_login($1)", user.ID)
 	if err != nil {
 		return nil, errors.New("failed to reset failed attempts: " + err.Error())
 	}
@@ -318,8 +319,8 @@ func SignIn(ctx context.Context, req *dto.SignInRequest) (*dto.SignInResponse, e
 	hashedRefreshToken := shared.HashToken(refreshToken)
 	familyId := uuid.NewString()
 	_, err = databaseManager.Exec(ctx, `
-	INSERT INTO refresh_token_families (family_id, user_id, device_fingerprint)
-	VALUES ($1, $2, $3)`, familyId, user.ID, deviceFingerprint)
+	INSERT INTO refresh_token_families (id, family_id, user_id, device_fingerprint)
+	VALUES ($1, $2, $3, $4)`, uuid.NewString(), familyId, user.ID, deviceFingerprint)
 	if err != nil {
 		return nil, errors.New("failed to create token family: " + err.Error())
 	}
@@ -574,7 +575,7 @@ func RefreshToken(ctx context.Context, req *dto.RefreshTokenRequest) (*dto.Refre
 	var isReused bool
 	var familyUserId string
 	var shouldInvalidate bool
-	err = databaseManager.QueryRow(ctx, `SELECT * FROM detect_token_reuse($1, $2)`, hashedRefreshToken, session.TokenFamily).Scan(&isReused, &familyUserId, &shouldInvalidate)
+	err = databaseManager.QueryRow(ctx, `SELECT * FROM auth_detect_token_reuse($1, $2)`, hashedRefreshToken, session.TokenFamily).Scan(&isReused, &familyUserId, &shouldInvalidate)
 	if err != nil {
 		return nil, errors.New("failed to check token reuse: " + err.Error())
 	}
@@ -1510,8 +1511,8 @@ func MagicLinkVerify(ctx context.Context, req *dto.MagicLinkVerifyRequest) (*dto
 	hashedRefreshToken := shared.HashToken(refreshToken)
 	familyId := uuid.NewString()
 	_, err = tx.Exec(ctx, `
-	INSERT INTO refresh_token_families (family_id, user_id, device_fingerprint)
-	VALUES ($1, $2, $3)`, familyId, user.ID, deviceFingerprint)
+	INSERT INTO refresh_token_families (id, family_id, user_id, device_fingerprint)
+	VALUES ($1, $2, $3, $4)`, uuid.NewString(), familyId, user.ID, deviceFingerprint)
 	if err != nil {
 		return nil, errors.New("failed to create token family: " + err.Error())
 	}
@@ -1698,8 +1699,8 @@ func SignInSocialCallback(ctx context.Context, provider string, req *dto.SignInS
 	hashedRefreshToken := shared.HashToken(refreshToken)
 	familyId := uuid.NewString()
 	_, err = tx.Exec(ctx, `
-	INSERT INTO refresh_token_families (family_id, user_id, device_fingerprint)
-	VALUES ($1, $2, $3)`, familyId, user.ID, deviceFingerprint)
+	INSERT INTO refresh_token_families (id, family_id, user_id, device_fingerprint)
+	VALUES ($1, $2, $3, $4)`, uuid.NewString(), familyId, user.ID, deviceFingerprint)
 	if err != nil {
 		return nil, errors.New("failed to create token family: " + err.Error())
 	}
@@ -1855,7 +1856,7 @@ func RevokeSession(ctx context.Context, id string) (*dto.RevokeSessionResponse, 
 	// Log security event
 	_, _ = databaseManager.Exec(ctx, `
 		INSERT INTO security_events (id, user_id, event_type, risk_score, metadata)
-		VALUES ($1, $2, 'session_terminated', $0, $3)`,
+		VALUES ($1, $2, 'session_terminated', $3, $4::jsonb)`,
 		uuid.NewString(), userID, 0, `{"session_id": "`+id+`"}`)
 
 	return &dto.RevokeSessionResponse{
@@ -2184,7 +2185,7 @@ func DisableTwoFactor(ctx context.Context, req *dto.DisableTwoFactorRequest) (*d
 	// Log security event
 	_, _ = databaseManager.Exec(ctx, `
 		INSERT INTO security_events (id, user_id, event_type, risk_score)
-		VALUES ($1, $2, '2fa_disabled', $50)`,
+		VALUES ($1, $2, '2fa_disabled', $3)`,
 		uuid.NewString(), userID, 50)
 
 	return &dto.DisableTwoFactorResponse{
