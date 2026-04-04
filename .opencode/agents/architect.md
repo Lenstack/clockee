@@ -1,6 +1,7 @@
 ---
 description: Designs data models, API contracts, ADRs before any code is written
 mode: subagent
+model: anthropic/claude-sonnet-4-20250514
 temperature: 0.1
 steps: 10
 permission:
@@ -39,7 +40,7 @@ Write to docs/adr/NNNN-feature-slug.md:
 1. <Option> — rejected because…
 ```
 
-## Architecture Brief (≤1K tokens — L1 agents have small budgets)
+## Architecture Brief (<=1K tokens — L1 agents have small budgets)
 
 Provide to implementing agents:
 - Go/Python/Rust structs or TypeScript types (types only, no implementation)

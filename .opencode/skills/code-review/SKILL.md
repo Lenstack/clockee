@@ -27,7 +27,7 @@ Do NOT read the entire codebase. Ignore unchanged files.
 - Language-specific patterns respected?
 
 **Maintainability (20%)**
-- Function length: Go ≤50 lines, TS/Py ≤80 lines
+- Function length: Go <=50 lines, TS/Py <=80 lines
 - Cyclomatic complexity: warn if > 10
 - No magic numbers/strings — typed constants
 - No unnecessary comments (code should be self-explanatory)

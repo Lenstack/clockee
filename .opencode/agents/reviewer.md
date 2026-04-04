@@ -1,6 +1,7 @@
 ---
 description: Reviews CHANGED FILES ONLY — correctness, idioms, maintainability, test quality
 mode: subagent
+model: anthropic/claude-sonnet-4-20250514
 temperature: 0.1
 steps: 8
 permission:
@@ -20,7 +21,7 @@ You do NOT read the full codebase.
 
 **Correctness (40%)**: Matches planner AC? All edge cases handled? Logic errors?
 **Idioms (20%)**: Language best practices? Framework patterns?
-**Maintainability (20%)**: Function length (Go ≤50 lines, TS ≤80 lines)? Magic values?
+**Maintainability (20%)**: Function length (Go <=50 lines, TS <=80 lines)? Magic values?
 **Test Quality (20%)**: Phase 1 skeletons fully implemented? Edge cases covered?
 
 ## Output (structured JSON first, then prose)

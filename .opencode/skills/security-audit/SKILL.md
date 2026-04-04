@@ -33,10 +33,6 @@ Scan ONLY changed files provided by orchestrator. Adversarial mindset.
 - No hardcoded credentials?
 - Error messages leak internal stack traces?
 
-**A07 Auth Failures**
-- Session tokens invalidated on logout?
-- Brute force protection on auth endpoints?
-
 ## Static Scan Commands
 
 ```bash

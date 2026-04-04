@@ -1,5 +1,6 @@
 ---
 description: Run the reflector to update memory after the current session
+agent: reflector
 ---
 
 Invoke @reflector with the session summary.

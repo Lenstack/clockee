@@ -1,5 +1,6 @@
 ---
 description: Review changed files for quality, security, and correctness
+agent: reviewer
 ---
 
 You are in review mode. Load @skill code-review and @skill security-audit.

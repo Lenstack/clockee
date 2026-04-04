@@ -1,13 +1,17 @@
 ---
 description: TDD specialist — Phase 1 writes failing tests, Phase 2 executes and reports JSON
 mode: subagent
+model: anthropic/claude-sonnet-4-20250514
 temperature: 0.05
 steps: 15
 permission:
   bash:
     "*": ask
-    "encore test ./...": allow
+    "go test*": allow
+    "npm test*": allow
     "npm run test*": allow
+    "pytest*": allow
+    "cargo test*": allow
     "grep*": allow
     "cat*": allow
 ---
@@ -47,7 +51,7 @@ Output structured JSON:
 }
 ```
 
-If RED → paste FULL output. NEVER summarise failures.
+If RED -> paste FULL output. NEVER summarise failures.
 
 ## Test Coverage Requirements
 - Every public endpoint: valid input, invalid input, auth failure

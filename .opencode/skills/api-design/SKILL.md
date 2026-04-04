@@ -24,17 +24,17 @@ compatibility: opencode
 ## Status Codes
 
 ```
-200 OK           — GET, PUT, PATCH success
-201 Created      — POST success (return created resource)
-204 No Content   — DELETE success
-400 Bad Request  — validation error (return field-level errors)
-401 Unauthorized — missing/invalid auth
-403 Forbidden    — valid auth, insufficient permission
-404 Not Found    — resource doesn't exist
-409 Conflict     — unique constraint, optimistic lock
-422 Unprocessable— semantic validation failure
-429 Too Many Req — rate limit hit
-500 Internal     — unexpected server error (never leak internals)
+200 OK           - GET, PUT, PATCH success
+201 Created      - POST success (return created resource)
+204 No Content   - DELETE success
+400 Bad Request  - validation error (return field-level errors)
+401 Unauthorized - missing/invalid auth
+403 Forbidden    - valid auth, insufficient permission
+404 Not Found    - resource doesn't exist
+409 Conflict     - unique constraint, optimistic lock
+422 Unprocessable- semantic validation failure
+429 Too Many Req - rate limit hit
+500 Internal     - unexpected server error (never leak internals)
 ```
 
 ## Error Response Shape (consistent)
@@ -49,7 +49,7 @@ compatibility: opencode
 }
 ```
 
-## Pagination — keyset (not OFFSET)
+## Pagination - keyset (not OFFSET)
 
 ```json
 {"data": [...], "cursor": "opaque_next_cursor", "has_more": true}
@@ -63,4 +63,4 @@ compatibility: opencode
 ## Versioning
 
 - URL versioning: /v1/resources, /v2/resources
-- Never break v1 — add fields, never remove
+- Never break v1 - add fields, never remove

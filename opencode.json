@@ -1,9 +1,27 @@
 {
   "$schema": "https://opencode.ai/config.json",
+  "model": "anthropic/claude-sonnet-4-20250514",
+  "small_model": "anthropic/claude-haiku-4-20250514",
+  "autoupdate": true,
+  "snapshot": true,
+  "instructions": [
+    "AGENTS.md"
+  ],
+  "permission": {
+    "bash": "ask",
+    "edit": "ask",
+    "skill": {
+      "*": "allow"
+    }
+  },
+  "compaction": {
+    "enabled": true
+  },
   "agent": {
     "architect": {
       "mode": "subagent",
-      "description": "Designs data models, API contracts, ADRs. Writes no code.",
+      "model": "anthropic/claude-sonnet-4-20250514",
+      "description": "architect agent",
       "steps": 10,
       "temperature": 0.1,
       "permission": {
@@ -12,20 +30,10 @@
         }
       }
     },
-    "dreamer": {
-      "mode": "subagent",
-      "description": "Auto-improvement: promotes heuristics, mutates skills, de-rates stale rules",
-      "steps": 20,
-      "temperature": 0.5,
-      "permission": {
-        "bash": {
-          "*": "deny"
-        }
-      }
-    },
     "orchestrator": {
       "mode": "primary",
-      "description": "Master pipeline: plan→architect→tdd→implement→review→deploy",
+      "model": "anthropic/claude-sonnet-4-20250514",
+      "description": "orchestrator agent",
       "steps": 40,
       "temperature": 0.1,
       "permission": {
@@ -39,7 +47,8 @@
     },
     "planner": {
       "mode": "subagent",
-      "description": "Decomposes requests into tasks with acceptance criteria and edge cases",
+      "model": "anthropic/claude-sonnet-4-20250514",
+      "description": "planner agent",
       "steps": 10,
       "temperature": 0.15,
       "permission": {
@@ -49,20 +58,10 @@
         "edit": "deny"
       }
     },
-    "reflector": {
-      "mode": "subagent",
-      "description": "Post-task: updates memory tiers, confidence-scores facts, increments dream counter",
-      "steps": 12,
-      "temperature": 0.3,
-      "permission": {
-        "bash": {
-          "*": "deny"
-        }
-      }
-    },
     "reviewer": {
       "mode": "subagent",
-      "description": "Reviews changed files only: correctness, idioms, maintainability, test quality",
+      "model": "anthropic/claude-sonnet-4-20250514",
+      "description": "reviewer agent",
       "steps": 8,
       "temperature": 0.1,
       "permission": {
@@ -76,7 +75,8 @@
     },
     "security": {
       "mode": "subagent",
-      "description": "Red-team security auditor: OWASP, IDOR, injection, secrets scanning",
+      "model": "anthropic/claude-sonnet-4-20250514",
+      "description": "security agent",
       "steps": 10,
       "temperature": 0.05,
       "permission": {
@@ -90,8 +90,10 @@
     },
     "tester": {
       "mode": "subagent",
-      "description": "TDD: writes failing tests before impl, executes tests after, reports JSON",
+      "model": "anthropic/claude-sonnet-4-20250514",
+      "description": "tester agent",
       "steps": 15,
+      "temperature": 0.05,
       "permission": {
         "bash": {
           "*": "ask",
@@ -104,17 +106,5 @@
       }
     }
   },
-  "autoupdate": true,
-  "compaction": {
-    "auto": true
-  },
-  "instructions": ["AGENTS.md"],
-  "permission": {
-    "bash": "ask",
-    "edit": "ask",
-    "skill": {
-      "*": "allow"
-    }
-  },
-  "snapshot": true
+  "default_agent": "orchestrator"
 }

@@ -1,6 +1,6 @@
 ---
 name: tdd-workflow
-description: TDD protocol for go-encore — write failing tests first, execute after implementation, report JSON
+description: TDD protocol for Go + Encore — write failing tests first, execute after implementation, report JSON
 license: MIT
 compatibility: opencode
 ---
@@ -28,6 +28,7 @@ func TestCreateResource_EmptyName(t *testing.T) {
 
 ## Phase 2 — Execution
 
+Run the test suite and capture output:
 ```bash
 encore test ./... 2>&1 | tee /tmp/test-output.txt
 echo "Exit: $?"

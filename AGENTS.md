@@ -1,5 +1,5 @@
 # Project Production Rules
-# Stack: go-encore | Framework: encore | Generated: 2026-04-04
+# Stack: Go + Encore | Framework: encore | Generated: 2026-04-04
 #
 # This file is loaded by OpenCode via "instructions" in opencode.json.
 # All agents read these rules. Edit freely — commit to Git.
@@ -8,41 +8,38 @@
 - Backend: go
 - Frontend: N/A
 - Framework: encore
-- Database: true
-- Module/Package: encore.app
+- Database: false
 
 ## Agent Pipeline (execute in order, no exceptions)
 
 ```
 [User Request]
-      │
-      ▼
+      |
+      v
   orchestrator (primary agent)
-      │
-      ├─ Phase 0: @explore   → read project-map, load heuristics
-      │
-      ├─ Phase 1: @planner   → acceptance criteria, edge cases, task breakdown
-      │
-      ├─ Phase 2: @architect → ADR, data model, API contract
-      │
-      ├─ Phase 3: @tester    → Phase 1: write FAILING tests (TDD contract)
-      │
-      ├─ Phase 4: @backend + @frontend (parallel via Task())
-      │           Each reads task-routing, implements against failing tests
-      │
-      ├─ Phase 5: @tester    → Phase 2: execute tests (must be GREEN)
-      │           RED → self-heal → retry Phase 4 (max 2 attempts)
-      │
-      ├─ Phase 6: @reviewer + @security (parallel via Task())
-      │           Each scans CHANGED FILES ONLY
-      │           FAIL → unified fix → retry once
-      │
-      ├─ Phase 7: cleaner (bash: gofmt/eslint/debug-removal)
-      │
-      ├─ Phase 8: Definition of Done (10 checks via bash)
-      │
-      └─ Phase 9: @reflector → update memory, increment dream counter
-                  If dream_needed → @dreamer (background)
+      |
+      +- Phase 0: @explore   -> read project-map, load heuristics
+      |
+      +- Phase 1: @planner   -> acceptance criteria, edge cases, task breakdown
+      |
+      +- Phase 2: @architect -> ADR, data model, API contract
+      |
+      +- Phase 3: @tester    -> Phase 1: write FAILING tests (TDD contract)
+      |
+      +- Phase 4: implement  -> against failing tests
+      |
+      +- Phase 5: @tester    -> Phase 2: execute tests (must be GREEN)
+      |           RED -> self-heal -> retry Phase 4 (max 2 attempts)
+      |
+      +- Phase 6: @reviewer + @security (parallel)
+      |           Each scans CHANGED FILES ONLY
+      |           FAIL -> unified fix -> retry once
+      |
+      +- Phase 7: cleaner (bash: gofmt/eslint/debug-removal)
+      |
+      +- Phase 8: Definition of Done (10 checks via bash)
+      |
+      +- Phase 9: @reflector -> update memory, increment dream counter
 ```
 
 ## Non-Negotiable Rules (ALL agents must respect)
@@ -84,6 +81,3 @@ Reflector must:
 - Move facts with confidence < 0.60 to quarantine
 - Increment .opencode/memory/heuristics/candidates.json session_count
 - Check if dream_needed (candidates with session_count >= 3)
-
-## Tier-3 Hard-Learned Rules (auto-promoted by @dreamer)
-<!-- Dreamer appends below this line -->

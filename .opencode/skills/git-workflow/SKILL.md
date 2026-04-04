@@ -27,10 +27,10 @@ Examples:
 ## Branch Strategy
 
 ```
-main          ← production (protected, never direct push)
-  └─ feat/feature-slug      ← feature branches
-  └─ fix/bug-slug           ← bug fixes
-  └─ chore/task-slug        ← maintenance
+main          <- production (protected, never direct push)
+  +- feat/feature-slug      <- feature branches
+  +- fix/bug-slug           <- bug fixes
+  +- chore/task-slug        <- maintenance
 ```
 
 ## PR Checklist
@@ -47,7 +47,7 @@ main          ← production (protected, never direct push)
 1. Update CHANGELOG (Keep a Changelog format)
 2. Bump version in go.mod/package.json/Cargo.toml
 3. git tag vX.Y.Z
-4. Push tag → CI creates release
+4. Push tag -> CI creates release
 
 ## Do Not
 

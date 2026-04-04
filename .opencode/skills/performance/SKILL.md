@@ -11,21 +11,21 @@ compatibility: opencode
 
 **N+1 Anti-pattern** (the most common perf killer):
 ```go
-// ❌ BAD: N+1
+// BAD: N+1
 for _, order := range orders {
     items, _ := db.QueryRow(ctx, "SELECT * FROM items WHERE order_id = $1", order.ID)
 }
 
-// ✅ GOOD: batch
+// GOOD: batch
 items, _ := db.Query(ctx, "SELECT * FROM items WHERE order_id = ANY($1)", orderIDs)
 ```
 
 **Pagination**: Always keyset, never OFFSET for large tables:
 ```sql
--- ❌ OFFSET becomes slow at scale
+-- OFFSET becomes slow at scale
 SELECT * FROM resources ORDER BY id LIMIT 20 OFFSET 10000;
 
--- ✅ Keyset cursor stays fast
+-- Keyset cursor stays fast
 SELECT * FROM resources WHERE id > $1 ORDER BY id LIMIT 20;
 ```
 
@@ -34,9 +34,9 @@ SELECT * FROM resources WHERE id > $1 ORDER BY id LIMIT 20;
 ## Go Backend
 
 - Goroutines must have guaranteed termination (context cancellation)
-- No mutex held during I/O → use channels
-- Large structs in hot paths → pass by pointer
-- JSON marshalling heavy → consider protobuf or sonic
+- No mutex held during I/O -> use channels
+- Large structs in hot paths -> pass by pointer
+- JSON marshalling heavy -> consider protobuf or sonic
 
 ## React / Next.js
 
@@ -45,7 +45,7 @@ Bundle budgets:
 - Per-route JS: < 100 KB gzip
 
 ```tsx
-// Heavy component → dynamic import
+// Heavy component -> dynamic import
 const HeavyChart = dynamic(() => import('./HeavyChart'), { ssr: false })
 
 // Always next/image, never raw <img>

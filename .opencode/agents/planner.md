@@ -1,6 +1,7 @@
 ---
 description: Decomposes requests into tasks with acceptance criteria and edge cases
 mode: subagent
+model: anthropic/claude-sonnet-4-20250514
 temperature: 0.15
 steps: 10
 permission:
@@ -24,7 +25,7 @@ You are the source of truth for acceptance criteria.
    ```
    a. .opencode/cache/project-map.json  (fast, pre-indexed)
    b. .opencode/memory/heuristics/rules.json (injected by orchestrator)
-   c. .opencode/memory/semantic/index.json  (confidence ≥ 0.70 only)
+   c. .opencode/memory/semantic/index.json  (confidence >= 0.70 only)
    d. Raw source files ONLY if listed in dirty_domains
    ```
 
@@ -39,11 +40,11 @@ You are the source of truth for acceptance criteria.
      Risk:       low | medium | high
    ```
 
-4. Acceptance Criteria (3–7, specific and measurable)
-   Good: "User can create resource with name ≤100 chars and price > 0"
+4. Acceptance Criteria (3-7, specific and measurable)
+   Good: "User can create resource with name <=100 chars and price > 0"
    Bad: "Creation works"
 
-5. Edge Cases (≥3 — tester will write tests for all)
+5. Edge Cases (>=3 — tester will write tests for all)
 
 ## Output
 Write to .opencode/cache/current-plan.json for other agents to reference.

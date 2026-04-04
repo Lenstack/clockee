@@ -14,10 +14,10 @@ Never mix refactoring with feature work — separate commits.
 
 ## Triggers for Extraction
 
-- Go function > 50 lines → extract to named functions
-- TypeScript component > 80 lines → extract subcomponents or custom hooks
-- Repeated code in 3+ places → extract shared utility
-- Magic values → typed constants
+- Go function > 50 lines -> extract to named functions
+- TypeScript component > 80 lines -> extract subcomponents or custom hooks
+- Repeated code in 3+ places -> extract shared utility
+- Magic values -> typed constants
 
 ## Go Patterns
 
@@ -51,5 +51,5 @@ function useResourceData(id: string) {
 - [ ] Tests green before starting
 - [ ] Make ONE semantic change
 - [ ] Tests still green after
-- [ ] No functional change (refactoring ≠ bug fixing)
+- [ ] No functional change (refactoring != bug fixing)
 - [ ] Commit with type: refactor(scope): description

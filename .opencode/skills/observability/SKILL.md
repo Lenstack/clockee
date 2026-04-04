@@ -12,11 +12,11 @@ compatibility: opencode
 Log WHAT happened, not debug chatter.
 
 ```go
-// Go — structured key-value pairs
+// Go - structured key-value pairs
 log.Info("resource created", "resource_id", r.ID, "user_id", uid, "duration_ms", elapsed)
 
-// ❌ NEVER log: passwords, tokens, PII, full request/response bodies
-// ❌ NEVER log inside tight loops
+// NEVER log: passwords, tokens, PII, full request/response bodies
+// NEVER log inside tight loops
 ```
 
 ## Log Levels
@@ -41,14 +41,14 @@ log.Info("resource created", "resource_id", r.ID, "user_id", uid, "duration_ms",
 
 ## Alerting Thresholds
 
-- Error rate > 1% for 5 minutes → page on-call
-- p95 latency > 2x baseline → warning
-- p99 latency > 5x baseline → page
-- Panic/crash → immediate alert
+- Error rate > 1% for 5 minutes -> page on-call
+- p95 latency > 2x baseline -> warning
+- p99 latency > 5x baseline -> page
+- Panic/crash -> immediate alert
 
 ## Health Checks
 
 ```
-GET /health/live   → 200 if process is alive
-GET /health/ready  → 200 if can serve traffic (DB connected, etc.)
+GET /health/live   -> 200 if process is alive
+GET /health/ready  -> 200 if can serve traffic (DB connected, etc.)
 ```
