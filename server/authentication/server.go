@@ -925,7 +925,7 @@ func VerifyEmail(ctx context.Context, req *dto.VerifyEmailRequest) (*dto.VerifyE
 	// Find the verification by token
 	var verification entities.Verification
 	err = tx.QueryRow(ctx, `
-		SELECT id, identifier, expires_at FROM verifications 
+		SELECT id, identifier, expires_at FROM verifications
 		WHERE value = $1 AND type = 'email_verification' AND verified_at IS NULL
 		ORDER BY created_at DESC LIMIT 1`, req.Token).Scan(
 		&verification.ID, &verification.Identifier, &verification.ExpiresAt)
@@ -942,7 +942,7 @@ func VerifyEmail(ctx context.Context, req *dto.VerifyEmailRequest) (*dto.VerifyE
 
 	// Update user as verified
 	_, err = tx.Exec(ctx, `
-		UPDATE users SET email_verified = true, email_verified_at = NOW(), updated_at = NOW() 
+		UPDATE users SET email_verified = true, email_verified_at = NOW(), updated_at = NOW()
 		WHERE email = $1`, verification.Identifier)
 	if err != nil {
 		return nil, err
@@ -1030,7 +1030,7 @@ func VerifyPhone(ctx context.Context, req *dto.VerifyPhoneCodeRequest) (*dto.Ver
 	// Find the verification by phone and code
 	var verification entities.Verification
 	err = tx.QueryRow(ctx, `
-		SELECT id, identifier, expires_at FROM verifications 
+		SELECT id, identifier, expires_at FROM verifications
 		WHERE identifier = $1 AND value = $2 AND type = 'phone_verification' AND verified_at IS NULL
 		ORDER BY created_at DESC LIMIT 1`, req.Phone, req.Code).Scan(
 		&verification.ID, &verification.Identifier, &verification.ExpiresAt)
@@ -1081,7 +1081,7 @@ func ChangeEmail(ctx context.Context, req *dto.ChangeEmailRequest) (*dto.ChangeE
 	// Verify password first
 	var passwordHash string
 	err := databaseManager.QueryRow(ctx, `
-		SELECT password_hash FROM accounts 
+		SELECT password_hash FROM accounts
 		WHERE user_id = $1 AND provider = 'credentials'`, userIDStr).Scan(&passwordHash)
 	if err != nil {
 		if err == sqldb.ErrNoRows {
@@ -1177,7 +1177,7 @@ func VerifyEmailChange(ctx context.Context, req *dto.VerifyEmailChangeRequest) (
 	// Find the verification by token
 	var verification entities.Verification
 	err = tx.QueryRow(ctx, `
-		SELECT id, identifier, expires_at FROM verifications 
+		SELECT id, identifier, expires_at FROM verifications
 		WHERE value = $1 AND type = 'email_change' AND verified_at IS NULL
 		ORDER BY created_at DESC LIMIT 1`, req.Token).Scan(
 		&verification.ID, &verification.Identifier, &verification.ExpiresAt)
@@ -1194,7 +1194,7 @@ func VerifyEmailChange(ctx context.Context, req *dto.VerifyEmailChangeRequest) (
 
 	// Update user's email
 	_, err = tx.Exec(ctx, `
-		UPDATE users SET email = $1, updated_at = NOW() 
+		UPDATE users SET email = $1, updated_at = NOW()
 		WHERE id = $2`, verification.Identifier, userIDStr)
 	if err != nil {
 		return nil, err
@@ -1303,7 +1303,7 @@ func VerifyPhoneChange(ctx context.Context, req *dto.VerifyPhoneChangeRequest) (
 	// Find the verification by token
 	var verification entities.Verification
 	err = tx.QueryRow(ctx, `
-		SELECT id, identifier, expires_at FROM verifications 
+		SELECT id, identifier, expires_at FROM verifications
 		WHERE value = $1 AND type = 'phone_change' AND verified_at IS NULL
 		ORDER BY created_at DESC LIMIT 1`, req.Token).Scan(
 		&verification.ID, &verification.Identifier, &verification.ExpiresAt)
@@ -1320,7 +1320,7 @@ func VerifyPhoneChange(ctx context.Context, req *dto.VerifyPhoneChangeRequest) (
 
 	// Update user's phone
 	_, err = tx.Exec(ctx, `
-		UPDATE users SET phone = $1, updated_at = NOW() 
+		UPDATE users SET phone = $1, updated_at = NOW()
 		WHERE id = $2`, verification.Identifier, userIDStr)
 	if err != nil {
 		return nil, err
