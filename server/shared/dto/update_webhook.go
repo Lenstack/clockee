@@ -1,10 +1,11 @@
 package dto
 
 type UpdateWebhookRequest struct {
-	Url      string  `json:"url"`
-	Events   *string `json:"events"`
-	Secret   *string `json:"secret"`
-	IsActive bool    `json:"is_active"`
+	Url         *string  `json:"url,omitempty"`
+	EventTypes  []string `json:"event_types,omitempty"`
+	Description *string  `json:"description,omitempty"`
+	IsActive    *bool    `json:"is_active,omitempty"`
+	RetryCount  *int     `json:"retry_count,omitempty"`
 }
 
 type UpdateWebhookResponse struct {

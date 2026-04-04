@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"strings"
 	"time"
 
@@ -1136,6 +1137,563 @@ func GetAuditLogs(ctx context.Context, id string, req *dto.GetAuditLogsRequest) 
 		Code:       200,
 		Message:    "audit logs retrieved successfully",
 		AuditLogs:  logs,
+		Pagination: pagination,
+	}, nil
+}
+
+// =============================================================================
+// INVITATIONS - CANCEL
+// =============================================================================
+
+// encore:api auth method=DELETE path=/organizations/:id/invites/:inviteId
+func CancelInvitation(ctx context.Context, id, inviteId string) (*dto.CancelInvitationResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+	userIDStr := string(userID)
+
+	// Check permission (only inviter or admin can cancel)
+	var inviterID string
+	err := db.QueryRow(ctx, `
+		SELECT inviter_id FROM invitations
+		WHERE id = $1 AND organization_id = $2 AND deleted_at IS NULL`, inviteId, id).Scan(&inviterID)
+	if err != nil {
+		if err == sqldb.ErrNoRows {
+			return nil, errors.New("invitation not found")
+		}
+		return nil, errors.New("failed to fetch invitation: " + err.Error())
+	}
+
+	if inviterID != userIDStr {
+		// Check if user is admin
+		var count int
+		db.QueryRow(ctx, `
+			SELECT COUNT(*) FROM members
+			WHERE organization_id = $1 AND user_id = $2 AND role IN ('owner', 'admin') AND deleted_at IS NULL`,
+			id, userIDStr).Scan(&count)
+		if count == 0 {
+			return nil, errors.New("unauthorized to cancel this invitation")
+		}
+	}
+
+	_, err = db.Exec(ctx, `
+		UPDATE invitations
+		SET status = 'cancelled', updated_at = NOW(), deleted_at = NOW()
+		WHERE id = $1`, inviteId)
+	if err != nil {
+		return nil, errors.New("failed to cancel invitation: " + err.Error())
+	}
+
+	return &dto.CancelInvitationResponse{
+		Code:    200,
+		Message: "invitation cancelled successfully",
+	}, nil
+}
+
+// =============================================================================
+// ORGANIZATION FEATURE FLAGS
+// =============================================================================
+
+// encore:api auth method=POST path=/organizations/:id/feature-flags/enable
+func EnableOrgFeatureFlag(ctx context.Context, id string, req *dto.EnableOrgFeatureFlagRequest) (*dto.EnableOrgFeatureFlagResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+	userIDStr := string(userID)
+
+	if err := shared.ValidateStruct(req); err != nil {
+		return nil, errors.New("invalid request: " + err.Error())
+	}
+
+	// Check admin permission
+	var count int
+	err := db.QueryRow(ctx, `
+		SELECT COUNT(*) FROM members
+		WHERE organization_id = $1 AND user_id = $2 AND role IN ('owner', 'admin') AND deleted_at IS NULL`,
+		id, userIDStr).Scan(&count)
+	if err != nil || count == 0 {
+		return nil, errors.New("unauthorized")
+	}
+
+	// Get feature flag ID
+	var flagID string
+	err = db.QueryRow(ctx, `
+		SELECT id FROM feature_flags WHERE flag_key = $1 AND deleted_at IS NULL`, req.FlagKey).Scan(&flagID)
+	if err != nil {
+		if err == sqldb.ErrNoRows {
+			return nil, errors.New("feature flag not found")
+		}
+		return nil, errors.New("failed to fetch feature flag: " + err.Error())
+	}
+
+	// Enable for org (upsert)
+	_, err = db.Exec(ctx, `
+		INSERT INTO organization_feature_flags (id, organization_id, feature_flag_id, is_enabled)
+		VALUES ($1, $2, $3, TRUE)
+		ON CONFLICT (organization_id, feature_flag_id) DO UPDATE SET is_enabled = TRUE, deleted_at = NULL`,
+		uuid.NewString(), id, flagID)
+	if err != nil {
+		return nil, errors.New("failed to enable feature flag: " + err.Error())
+	}
+
+	return &dto.EnableOrgFeatureFlagResponse{
+		Code:    200,
+		Message: "feature flag enabled successfully",
+	}, nil
+}
+
+// encore:api auth method=DELETE path=/organizations/:id/feature-flags/:flagId
+func DisableOrgFeatureFlag(ctx context.Context, id, flagId string) (*dto.DisableOrgFeatureFlagResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+	userIDStr := string(userID)
+
+	// Check admin permission
+	var count int
+	err := db.QueryRow(ctx, `
+		SELECT COUNT(*) FROM members
+		WHERE organization_id = $1 AND user_id = $2 AND role IN ('owner', 'admin') AND deleted_at IS NULL`,
+		id, userIDStr).Scan(&count)
+	if err != nil || count == 0 {
+		return nil, errors.New("unauthorized")
+	}
+
+	_, err = db.Exec(ctx, `
+		UPDATE organization_feature_flags
+		SET is_enabled = FALSE, deleted_at = NOW()
+		WHERE organization_id = $1 AND feature_flag_id = $2`, id, flagId)
+	if err != nil {
+		return nil, errors.New("failed to disable feature flag: " + err.Error())
+	}
+
+	return &dto.DisableOrgFeatureFlagResponse{
+		Code:    200,
+		Message: "feature flag disabled successfully",
+	}, nil
+}
+
+// =============================================================================
+// API KEYS
+// =============================================================================
+
+// encore:api auth method=GET path=/organizations/:id/api-keys
+func ListOrgAPIKeys(ctx context.Context, id string) (*dto.GetAPIKeysResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+	userIDStr := string(userID)
+
+	// Check membership
+	var count int
+	err := db.QueryRow(ctx, `
+		SELECT COUNT(*) FROM members
+		WHERE organization_id = $1 AND user_id = $2 AND deleted_at IS NULL`, id, userIDStr).Scan(&count)
+	if err != nil || count == 0 {
+		return nil, errors.New("not a member of this organization")
+	}
+
+	rows, err := db.Query(ctx, `
+		SELECT id, name, prefix, permissions, last_used_at, expires_at, created_at
+		FROM api_keys
+		WHERE organization_id = $1 AND is_active = TRUE AND deleted_at IS NULL
+		ORDER BY created_at DESC`, id)
+	if err != nil {
+		return nil, errors.New("failed to fetch API keys: " + err.Error())
+	}
+	defer rows.Close()
+
+	var apiKeys []*dto.APIKeyItem
+	for rows.Next() {
+		var key dto.APIKeyItem
+		if err := rows.Scan(&key.ID, &key.Name, &key.Prefix, &key.Permissions, &key.LastUsedAt, &key.ExpiresAt, &key.CreatedAt); err != nil {
+			return nil, errors.New("failed to scan API key: " + err.Error())
+		}
+		apiKeys = append(apiKeys, &key)
+	}
+
+	return &dto.GetAPIKeysResponse{
+		Code:    200,
+		Message: "API keys retrieved successfully",
+		APIKeys: apiKeys,
+	}, nil
+}
+
+// encore:api auth method=POST path=/organizations/:id/api-keys
+func CreateOrgAPIKey(ctx context.Context, id string, req *dto.CreateAPIKeyRequest) (*dto.CreateAPIKeyResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+	userIDStr := string(userID)
+
+	if err := shared.ValidateStruct(req); err != nil {
+		return nil, errors.New("invalid request: " + err.Error())
+	}
+
+	// Check permission (manager+)
+	var count int
+	err := db.QueryRow(ctx, `
+		SELECT COUNT(*) FROM members
+		WHERE organization_id = $1 AND user_id = $2 AND role IN ('owner', 'admin', 'manager') AND deleted_at IS NULL`,
+		id, userIDStr).Scan(&count)
+	if err != nil || count == 0 {
+		return nil, errors.New("unauthorized")
+	}
+
+	// Generate key
+	rawKey := "sk_live_" + shared.HashToken(uuid.NewString() + time.Now().Format(time.RFC3339Nano))[:32]
+	keyHash := shared.HashToken(rawKey)
+	prefix := rawKey[:12]
+
+	permissions := req.Permissions
+	if len(permissions) == 0 {
+		permissions = []string{"read"}
+	}
+
+	var expiresAt *time.Time
+	if req.ExpiresAt != nil {
+		parsed, _ := time.Parse(time.RFC3339, *req.ExpiresAt)
+		expiresAt = &parsed
+	}
+
+	apiKeyID := uuid.NewString()
+	_, err = db.Exec(ctx, `
+		INSERT INTO api_keys (id, organization_id, name, key_hash, prefix, permissions, expires_at, is_active, created_by, created_at, updated_at)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, TRUE, $8, NOW(), NOW())`,
+		apiKeyID, id, req.Name, keyHash, prefix, permissions, expiresAt, userIDStr)
+	if err != nil {
+		return nil, errors.New("failed to create API key: " + err.Error())
+	}
+
+	return &dto.CreateAPIKeyResponse{
+		Code:    200,
+		Message: "API key created successfully",
+		Key:     rawKey,
+		Name:    req.Name,
+		Prefix:  prefix,
+	}, nil
+}
+
+// encore:api auth method=DELETE path=/organizations/:id/api-keys/:keyId
+func RevokeOrgAPIKey(ctx context.Context, id, keyId string) (*dto.RevokeAPIKeyResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+	userIDStr := string(userID)
+
+	// Check permission
+	var count int
+	err := db.QueryRow(ctx, `
+		SELECT COUNT(*) FROM members
+		WHERE organization_id = $1 AND user_id = $2 AND role IN ('owner', 'admin', 'manager') AND deleted_at IS NULL`,
+		id, userIDStr).Scan(&count)
+	if err != nil || count == 0 {
+		return nil, errors.New("unauthorized")
+	}
+
+	result, err := db.Exec(ctx, `
+		UPDATE api_keys SET is_active = FALSE, updated_at = NOW()
+		WHERE id = $1 AND organization_id = $2`, keyId, id)
+	if err != nil {
+		return nil, errors.New("failed to revoke API key: " + err.Error())
+	}
+
+	if result.RowsAffected() == 0 {
+		return nil, errors.New("API key not found")
+	}
+
+	return &dto.RevokeAPIKeyResponse{
+		Code:    200,
+		Message: "API key revoked successfully",
+	}, nil
+}
+
+// =============================================================================
+// WEBHOOKS
+// =============================================================================
+
+// encore:api auth method=GET path=/organizations/:id/webhooks
+func ListWebhooks(ctx context.Context, id string) (*dto.GetWebhooksResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	rows, err := db.Query(ctx, `
+		SELECT id, url, event_types, secret_hash, description, is_active, retry_count,
+		       last_triggered_at, success_count, failure_count, metadata, created_at, updated_at, deleted_at
+		FROM webhooks
+		WHERE organization_id = $1 AND deleted_at IS NULL
+		ORDER BY created_at DESC`, id)
+	if err != nil {
+		return nil, errors.New("failed to fetch webhooks: " + err.Error())
+	}
+	defer rows.Close()
+
+	var webhooks []*entities.Webhook
+	for rows.Next() {
+		var wh entities.Webhook
+		if err := rows.Scan(&wh.ID, &wh.URL, &wh.EventTypes, &wh.SecretHash, &wh.Description, &wh.IsActive,
+			&wh.RetryCount, &wh.LastTriggeredAt, &wh.SuccessCount, &wh.FailureCount, &wh.Metadata,
+			&wh.CreatedAt, &wh.UpdatedAt, &wh.DeletedAt); err != nil {
+			return nil, errors.New("failed to scan webhook: " + err.Error())
+		}
+		webhooks = append(webhooks, &wh)
+	}
+
+	return &dto.GetWebhooksResponse{
+		Code:     200,
+		Message:  "webhooks retrieved successfully",
+		Webhooks: webhooks,
+	}, nil
+}
+
+// encore:api auth method=POST path=/organizations/:id/webhooks
+func CreateWebhook(ctx context.Context, id string, req *dto.CreateWebhookRequest) (*dto.CreateWebhookResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+	userIDStr := string(userID)
+
+	if err := shared.ValidateStruct(req); err != nil {
+		return nil, errors.New("invalid request: " + err.Error())
+	}
+
+	// Check admin permission
+	var count int
+	err := db.QueryRow(ctx, `
+		SELECT COUNT(*) FROM members
+		WHERE organization_id = $1 AND user_id = $2 AND role IN ('owner', 'admin') AND deleted_at IS NULL`,
+		id, userIDStr).Scan(&count)
+	if err != nil || count == 0 {
+		return nil, errors.New("unauthorized")
+	}
+
+	// Generate secret
+	secret := uuid.NewString() + uuid.NewString()
+	secretHash := shared.HashToken(secret)
+
+	webhookID := uuid.NewString()
+	_, err = db.Exec(ctx, `
+		INSERT INTO webhooks (id, organization_id, url, event_types, secret_hash, description, is_active, created_at, updated_at)
+		VALUES ($1, $2, $3, $4, $5, $6, TRUE, NOW(), NOW())`,
+		webhookID, id, req.Url, req.EventTypes, secretHash, req.Description)
+	if err != nil {
+		return nil, errors.New("failed to create webhook: " + err.Error())
+	}
+
+	return &dto.CreateWebhookResponse{
+		Code:    200,
+		Message: "webhook created successfully",
+		Secret:  secret,
+	}, nil
+}
+
+// encore:api auth method=GET path=/organizations/:id/webhooks/:webhookId
+func GetWebhook(ctx context.Context, id, webhookId string) (*dto.OrgGetWebhookResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	var wh entities.Webhook
+	err := db.QueryRow(ctx, `
+		SELECT id, url, event_types, secret_hash, description, is_active, retry_count,
+		       last_triggered_at, success_count, failure_count, metadata, created_at, updated_at, deleted_at
+		FROM webhooks
+		WHERE id = $1 AND organization_id = $2 AND deleted_at IS NULL`, webhookId, id).Scan(
+		&wh.ID, &wh.URL, &wh.EventTypes, &wh.SecretHash, &wh.Description, &wh.IsActive, &wh.RetryCount,
+		&wh.LastTriggeredAt, &wh.SuccessCount, &wh.FailureCount, &wh.Metadata,
+		&wh.CreatedAt, &wh.UpdatedAt, &wh.DeletedAt)
+	if err != nil {
+		if err == sqldb.ErrNoRows {
+			return nil, errors.New("webhook not found")
+		}
+		return nil, errors.New("failed to fetch webhook: " + err.Error())
+	}
+
+	return &dto.OrgGetWebhookResponse{
+		Code:    200,
+		Message: "webhook retrieved successfully",
+		Webhook: &wh,
+	}, nil
+}
+
+// encore:api auth method=PATCH path=/organizations/:id/webhooks/:webhookId
+func UpdateWebhook(ctx context.Context, id, webhookId string, req *dto.UpdateWebhookRequest) (*dto.UpdateWebhookResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+	userIDStr := string(userID)
+
+	// Check admin permission
+	var count int
+	err := db.QueryRow(ctx, `
+		SELECT COUNT(*) FROM members
+		WHERE organization_id = $1 AND user_id = $2 AND role IN ('owner', 'admin') AND deleted_at IS NULL`,
+		id, userIDStr).Scan(&count)
+	if err != nil || count == 0 {
+		return nil, errors.New("unauthorized")
+	}
+
+	// Build dynamic update
+	updates := []string{}
+	args := []any{}
+	argIdx := 1
+
+	if req.Url != nil && *req.Url != "" {
+		updates = append(updates, fmt.Sprintf("url = $%d", argIdx))
+		args = append(args, *req.Url)
+		argIdx++
+	}
+	if req.EventTypes != nil {
+		updates = append(updates, fmt.Sprintf("event_types = $%d", argIdx))
+		args = append(args, req.EventTypes)
+		argIdx++
+	}
+	if req.Description != nil {
+		updates = append(updates, fmt.Sprintf("description = $%d", argIdx))
+		args = append(args, *req.Description)
+		argIdx++
+	}
+	if req.IsActive != nil {
+		updates = append(updates, fmt.Sprintf("is_active = $%d", argIdx))
+		args = append(args, *req.IsActive)
+		argIdx++
+	}
+	if req.RetryCount != nil {
+		updates = append(updates, fmt.Sprintf("retry_count = $%d", argIdx))
+		args = append(args, *req.RetryCount)
+		argIdx++
+	}
+
+	if len(updates) == 0 {
+		return nil, errors.New("no updates provided")
+	}
+
+	updates = append(updates, "updated_at = NOW()")
+	args = append(args, webhookId, id)
+
+	query := fmt.Sprintf("UPDATE webhooks SET %s WHERE id = $%d AND organization_id = $%d",
+		strings.Join(updates, ", "), argIdx, argIdx+1)
+
+	_, err = db.Exec(ctx, query, args...)
+	if err != nil {
+		return nil, errors.New("failed to update webhook: " + err.Error())
+	}
+
+	return &dto.UpdateWebhookResponse{
+		Code:    200,
+		Message: "webhook updated successfully",
+	}, nil
+}
+
+// encore:api auth method=DELETE path=/organizations/:id/webhooks/:webhookId
+func DeleteWebhook(ctx context.Context, id, webhookId string) (*dto.DeleteWebhookResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+	userIDStr := string(userID)
+
+	// Check admin permission
+	var count int
+	err := db.QueryRow(ctx, `
+		SELECT COUNT(*) FROM members
+		WHERE organization_id = $1 AND user_id = $2 AND role IN ('owner', 'admin') AND deleted_at IS NULL`,
+		id, userIDStr).Scan(&count)
+	if err != nil || count == 0 {
+		return nil, errors.New("unauthorized")
+	}
+
+	_, err = db.Exec(ctx, `
+		UPDATE webhooks SET deleted_at = NOW(), updated_at = NOW()
+		WHERE id = $1 AND organization_id = $2`, webhookId, id)
+	if err != nil {
+		return nil, errors.New("failed to delete webhook: " + err.Error())
+	}
+
+	return &dto.DeleteWebhookResponse{
+		Code:    200,
+		Message: "webhook deleted successfully",
+	}, nil
+}
+
+// =============================================================================
+// WEBHOOK DELIVERIES
+// =============================================================================
+
+// encore:api auth method=GET path=/organizations/:organizationId/webhooks/:webhookId/deliveries
+func GetWebhookDeliveries(ctx context.Context, organizationId, webhookId string, req *dto.GetWebhookDeliveriesRequest) (*dto.GetWebhookDeliveriesResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+	userIDStr := string(userID)
+
+	// Check membership
+	var count int
+	err := db.QueryRow(ctx, `
+		SELECT COUNT(*) FROM members
+		WHERE organization_id = $1 AND user_id = $2 AND deleted_at IS NULL`, organizationId, userIDStr).Scan(&count)
+	if err != nil || count == 0 {
+		return nil, errors.New("not a member of this organization")
+	}
+
+	// Check webhook exists
+	var whExists bool
+	db.QueryRow(ctx, `
+		SELECT EXISTS(SELECT 1 FROM webhooks WHERE id = $1 AND organization_id = $2 AND deleted_at IS NULL)`,
+		webhookId, organizationId).Scan(&whExists)
+	if !whExists {
+		return nil, errors.New("webhook not found")
+	}
+
+	req.Normalize()
+	offset := req.Offset()
+	limit := req.Limit
+
+	rows, err := db.Query(ctx, fmt.Sprintf(`
+		SELECT id, event_type, payload, response_code, attempts, status, delivered_at, next_retry_at, created_at
+		FROM webhook_deliveries
+		WHERE webhook_id = $1
+		ORDER BY created_at DESC
+		LIMIT %d OFFSET %d`, limit, offset), webhookId)
+	if err != nil {
+		return nil, errors.New("failed to fetch deliveries: " + err.Error())
+	}
+	defer rows.Close()
+
+	var deliveries []*dto.WebhookDeliveryItem
+	for rows.Next() {
+		var d dto.WebhookDeliveryItem
+		var payload []byte
+		if err := rows.Scan(&d.ID, &d.EventType, &payload, &d.ResponseCode, &d.Attempts, &d.Status, &d.DeliveredAt, &d.NextRetryAt, &d.CreatedAt); err != nil {
+			return nil, errors.New("failed to scan delivery: " + err.Error())
+		}
+		json.Unmarshal(payload, &d.Payload)
+		deliveries = append(deliveries, &d)
+	}
+
+	// Get total count
+	var total int
+	db.QueryRow(ctx, `SELECT COUNT(*) FROM webhook_deliveries WHERE webhook_id = $1`, webhookId).Scan(&total)
+
+	pageReq := shared.PageRequest{Page: req.Page, Limit: limit}
+	pagination := pageReq.BuildResponse(total)
+
+	return &dto.GetWebhookDeliveriesResponse{
+		Code:       200,
+		Message:    "webhook deliveries retrieved successfully",
+		Deliveries: deliveries,
 		Pagination: pagination,
 	}, nil
 }
