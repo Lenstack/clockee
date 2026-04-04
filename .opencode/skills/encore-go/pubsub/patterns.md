@@ -1,3 +1,8 @@
+---
+name: encore-go/pubsub
+summary: "Encore.go Pub/Sub: topic declaration, at-least-once idempotency, casing rules."
+token_hint: full
+---
 # Encore.go — Pub/Sub Patterns
 
 ## ⚠️ TIER-3 HARD RULE (RULE-1 — promoted from 3 production failures)

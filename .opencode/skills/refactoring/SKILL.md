@@ -1,9 +1,11 @@
 ---
 name: refactoring
-description: "v4 Refactoring skill — safe refactoring patterns for Go + React with test coverage gate"
+description: "v5 Refactoring skill — safe refactoring patterns for Go + React with test-coverage gate"
+summary: "Refactoring rules: green tests first, one semantic change per commit, extract functions >50 lines, extract hooks >80-line components."
+token_hint: full
 compatibility: opencode
 ---
-# Refactoring Skill (v4)
+# Refactoring Skill (v5)
 
 ## Rule 1: Tests Must Be Green Before Refactoring
 Never refactor code with failing tests. Get to GREEN first, then refactor.
@@ -18,38 +20,26 @@ One semantic change per commit. Never mix refactoring with feature work.
 
 ### Extract function (when a function > 50 lines)
 ```go
-// Before: 80-line function with comment blocks
-// After: 80 → 3 × 25-line functions
-
 func (s *Service) processOrder(ctx context.Context, req *OrderReq) error {
-    // 1. validate
-    if err := s.validateOrder(ctx, req); err != nil { return err }
-    // 2. reserve stock
-    if err := s.reserveStock(ctx, req.Items); err != nil { return err }
-    // 3. charge payment
+    if err := s.validateOrder(ctx, req);           err != nil { return err }
+    if err := s.reserveStock(ctx, req.Items);      err != nil { return err }
     return s.chargePayment(ctx, req.PaymentMethod, req.Total)
 }
 ```
 
 ### Replace magic values with typed constants
 ```go
-// Before
-if status == "active" { ... }
-// After
 type OrderStatus string
 const (
     OrderStatusActive   OrderStatus = "active"
     OrderStatusArchived OrderStatus = "archived"
 )
-if status == OrderStatusActive { ... }
 ```
 
 ## React Refactoring Patterns
 
-### Extract custom hook (when component > 80 lines with data logic)
+### Extract custom hook (component > 80 lines with data logic)
 ```tsx
-// Before: 100-line component with fetch + state + handlers
-// After: component delegates to hook
 function useResourceData(id: string) {
     const { data, isLoading, error } = useQuery({ queryKey: ['resource', id], ... })
     const mutate = useMutation(...)

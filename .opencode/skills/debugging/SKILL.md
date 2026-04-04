@@ -1,9 +1,11 @@
 ---
 name: debugging
-description: "v4 Debugging skill — systematic root cause analysis for Go + React + Encore"
+description: "v5 Debugging skill — systematic root-cause analysis for Go + React + Encore"
+summary: "5-step debug protocol: reproduce→isolate→hypothesise→verify→fix+guard. Go rlog, error chain, Encore CLI, React re-render checks."
+token_hint: full
 compatibility: opencode
 ---
-# Debugging Skill (v4 — Reusable Across L1/L2 Agents)
+# Debugging Skill (v5 — Reusable Across L1/L2 Agents)
 
 ## Debugging Protocol (5 steps — always in order)
 1. **Reproduce**: Write a failing test that exhibits the bug (TDD debugging)
@@ -14,7 +16,7 @@ compatibility: opencode
 
 ## Go Debugging Patterns
 ```go
-// Add structured rlog to narrow down the issue (remove after fix)
+// Add structured rlog to narrow down the issue (REMOVE after fix)
 rlog.Info("debug checkpoint", "value", x, "state", s)
 
 // Check error chain
@@ -25,28 +27,21 @@ fmt.Println(errs.Code(err))      // what Encore code was returned?
 
 ## Encore-Specific Debug
 ```bash
-# Check service logs in dev
-encore run 2>&1 | grep ERROR
-
-# Check a specific service
-encore run --debug <service>
-
-# Test a single endpoint
-encore call <service>.<Endpoint> '{"name":"test"}'
+encore run 2>&1 | grep ERROR          # service logs
+encore run --debug <service>          # verbose debug for a service
+encore call <svc>.<Endpoint> '{}'     # test a single endpoint
 ```
 
 ## React Debugging Patterns
 ```tsx
-// Add to component temporarily (REMOVE before commit)
+// Add temporarily (REMOVE before commit)
 console.log('[DEBUG <ComponentName>]', { props, state })
-
-// Check why a component re-renders
 import { useWhyDidYouUpdate } from 'ahooks'
 useWhyDidYouUpdate('ComponentName', props)
 ```
 
 ## Anti-patterns
-- Never debug by randomly changing code and hoping it works
-- Never add `time.Sleep` to "wait for the race to disappear"
-- Never console.log in a loop that runs thousands of times
+- Never debug by randomly changing code hoping it works
+- Never add `time.Sleep` to suppress a race condition
+- Never console.log inside a loop that runs thousands of times
 - Always write the regression test BEFORE the fix (TDD debugging)

@@ -1,3 +1,8 @@
+---
+name: encore-go/secrets
+summary: "Encore.go secrets: struct declaration, usage, CLI set commands. Never os.Getenv."
+token_hint: full
+---
 # Encore.go — Secrets Patterns
 
 ## Declaration

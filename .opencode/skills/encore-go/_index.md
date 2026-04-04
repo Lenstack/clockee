@@ -1,23 +1,25 @@
 ---
 name: encore-go
-description: Encore.go production patterns — micro-skill index (v4)
+description: Encore.go production patterns — micro-skill index (v5)
+summary: "Encore.go service patterns: golden templates for service/endpoints/store/models/tests/migration, pubsub, secrets."
+token_hint: summary_only
 ---
 # Encore.go Micro-Skill Index
 
-**v4 Note**: Agents do NOT read this file during implementation.
-The skill-router agent pre-selects specific files and writes task-routing.json.
-Implementing agents read task-routing.json and load ONLY the listed files.
+> **v5**: Agents load individual files listed in `task-routing.json`.
+> This _index.md is for human reference only — never read during task execution.
+> The `summary` frontmatter field is what skill-router reads when `load: summary_only`.
 
 | Micro-Skill File | When to load |
 |-----------------|-------------|
-| `golden/service.md` | Any new Encore service from scratch |
+| `golden/service.md`   | Any new Encore service |
 | `golden/endpoints.md` | Adding //encore:api handlers |
-| `golden/store.md` | DB query layer patterns |
-| `golden/logic.md` | Pure business logic patterns |
-| `golden/models.md` | Go request/response/domain types |
-| `golden/tests.md` | Table-driven test patterns |
-| `golden/migration.md` | SQL migration golden template |
-| `pubsub/patterns.md` | Pub/Sub topics + subscriptions |
+| `golden/store.md`     | DB query layer |
+| `golden/logic.md`     | Pure business logic |
+| `golden/models.md`    | Request/response/domain types |
+| `golden/tests.md`     | Table-driven test patterns |
+| `golden/migration.md` | SQL migration template |
+| `pubsub/patterns.md`  | Pub/Sub topics + subscriptions |
 | `secrets/patterns.md` | encore.dev/config secrets |
 
 ## Learned in Production
