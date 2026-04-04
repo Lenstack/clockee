@@ -1,7 +1,7 @@
 package dto
 
 type ResumeSubscriptionRequest struct {
-	Reason string `json:"reason" validate:"required,max=500"`
+	OrganizationId string `json:"organization_id" validate:"required,uuid"`
 }
 
 type ResumeSubscriptionResponse struct {

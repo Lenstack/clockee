@@ -1,7 +1,8 @@
 package dto
 
 type PauseSubscriptionRequest struct {
-	Reason string `json:"reason" validate:"required,max=500"`
+	OrganizationId string  `json:"organization_id" validate:"required,uuid"`
+	PauseReason    *string `json:"pause_reason,omitempty"`
 }
 
 type PauseSubscriptionResponse struct {

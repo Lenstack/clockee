@@ -16,6 +16,7 @@ type CreatePlanRequest struct {
 	IsActive      bool            `json:"is_active"`
 	IsPopular     bool            `json:"is_popular"`
 	SortOrder     int             `json:"sort_order" validate:"gte=0"`
+	Metadata      json.RawMessage `json:"metadata"`
 }
 
 type CreatePlanResponse struct {
