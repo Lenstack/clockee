@@ -2,9 +2,11 @@ package authentication
 
 import (
 	"context"
+	"crypto/rand"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math/big"
 	"strings"
 	"time"
 
@@ -823,6 +825,525 @@ func ChangePassword(ctx context.Context, req *dto.ChangePasswordRequest) (*dto.C
 
 	return &dto.ChangePasswordResponse{Code: 200, Message: "password changed successfully"}, nil
 }
+
+// =============================================================================
+// EMAIL VERIFICATION ENDPOINTS
+// =============================================================================
+
+// encore:api public method=POST path=/auth/verify-email/send
+func SendEmailVerification(ctx context.Context, req *dto.SendEmailVerificationRequest) (*dto.SendEmailVerificationResponse, error) {
+	if err := shared.ValidateStruct(req); err != nil {
+		return nil, err
+	}
+
+	// Check if user exists
+	var userID string
+	err := databaseManager.QueryRow(ctx, `SELECT id FROM users WHERE email = $1`, req.Email).Scan(&userID)
+	if err != nil {
+		if err == sqldb.ErrNoRows {
+			// Return success to avoid email enumeration
+			return &dto.SendEmailVerificationResponse{Code: 200, Message: "verification email sent"}, nil
+		}
+		return nil, err
+	}
+
+	// Check if already verified
+	var emailVerified bool
+	err = databaseManager.QueryRow(ctx, `SELECT email_verified FROM users WHERE id = $1`, userID).Scan(&emailVerified)
+	if err != nil {
+		return nil, err
+	}
+	if emailVerified {
+		return nil, errors.New("email already verified")
+	}
+
+	// Check for existing unexpired verification
+	var exists bool
+	err = databaseManager.QueryRow(ctx, `
+		SELECT EXISTS(
+			SELECT 1 FROM verifications
+			WHERE identifier = $1 AND type = 'email_verification' AND verified_at IS NULL AND expires_at > NOW()
+		)`, req.Email).Scan(&exists)
+	if err != nil {
+		return nil, err
+	}
+	if exists {
+		return &dto.SendEmailVerificationResponse{Code: 409, Message: "verification email already sent"}, nil
+	}
+
+	// Generate verification token
+	token, err := shared.GenerateRandomToken(32)
+	if err != nil {
+		return nil, err
+	}
+
+	verificationID := uuid.NewString()
+	expiresAt := time.Now().Add(24 * time.Hour)
+	_, err = databaseManager.Exec(ctx, `
+		INSERT INTO verifications (id, identifier, value, type, expires_at, created_at, updated_at)
+		VALUES ($1, $2, $3, 'email_verification', $4, $5, $6)`,
+		verificationID, req.Email, token, expiresAt, time.Now(), time.Now())
+	if err != nil {
+		return nil, err
+	}
+
+	// Publish notification for email verification
+	_, _ = topics.NotificationEventTopic.Publish(ctx, events.NewNotificationRequested(
+		"",
+		uuid.NewString(),
+		nil,
+		events.NotificationRequestedPayload{
+			NotificationID: uuid.NewString(),
+			UserID:         &userID,
+			Channel:        events.ChannelEmail,
+			Category:       "system",
+			TemplateKey:    "email_verification",
+			TemplateData:   json.RawMessage(`{}`),
+			Priority:       1,
+		},
+	))
+
+	return &dto.SendEmailVerificationResponse{
+		Code:    200,
+		Message: "verification email sent",
+	}, nil
+}
+
+// encore:api public method=GET path=/auth/verify-email
+func VerifyEmail(ctx context.Context, req *dto.VerifyEmailRequest) (*dto.VerifyEmailResponse, error) {
+	if err := shared.ValidateStruct(req); err != nil {
+		return nil, err
+	}
+
+	tx, err := databaseManager.Begin(ctx)
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
+
+	// Find the verification by token
+	var verification entities.Verification
+	err = tx.QueryRow(ctx, `
+		SELECT id, identifier, expires_at FROM verifications 
+		WHERE value = $1 AND type = 'email_verification' AND verified_at IS NULL
+		ORDER BY created_at DESC LIMIT 1`, req.Token).Scan(
+		&verification.ID, &verification.Identifier, &verification.ExpiresAt)
+	if err != nil {
+		if err == sqldb.ErrNoRows {
+			return nil, errors.New("invalid or expired token")
+		}
+		return nil, err
+	}
+
+	if verification.ExpiresAt.Before(time.Now()) {
+		return nil, errors.New("verification token has expired")
+	}
+
+	// Update user as verified
+	_, err = tx.Exec(ctx, `
+		UPDATE users SET email_verified = true, email_verified_at = NOW(), updated_at = NOW() 
+		WHERE email = $1`, verification.Identifier)
+	if err != nil {
+		return nil, err
+	}
+
+	// Mark verification as complete
+	_, err = tx.Exec(ctx, `UPDATE verifications SET verified_at = NOW() WHERE id = $1`, verification.ID)
+	if err != nil {
+		return nil, err
+	}
+
+	if err := tx.Commit(); err != nil {
+		return nil, err
+	}
+
+	return &dto.VerifyEmailResponse{
+		Code:    200,
+		Message: "email verified successfully",
+		Email:   verification.Identifier,
+	}, nil
+}
+
+// =============================================================================
+// PHONE VERIFICATION ENDPOINTS
+// =============================================================================
+
+// encore:api public method=POST path=/auth/phone/send-code
+func SendPhoneCode(ctx context.Context, req *dto.SendPhoneCodeRequest) (*dto.SendPhoneCodeResponse, error) {
+	if err := shared.ValidateStruct(req); err != nil {
+		return nil, err
+	}
+
+	// Check for existing unexpired verification
+	var exists bool
+	err := databaseManager.QueryRow(ctx, `
+		SELECT EXISTS(
+			SELECT 1 FROM verifications
+			WHERE identifier = $1 AND type = 'phone_verification' AND verified_at IS NULL AND expires_at > NOW()
+		)`, req.Phone).Scan(&exists)
+	if err != nil {
+		return nil, err
+	}
+	if exists {
+		return &dto.SendPhoneCodeResponse{Code: 409, Message: "verification code already sent"}, nil
+	}
+
+	// Generate 6-digit code
+	code, err := generateNumericCode(6)
+	if err != nil {
+		return nil, err
+	}
+
+	verificationID := uuid.NewString()
+	expiresAt := time.Now().Add(10 * time.Minute)
+	_, err = databaseManager.Exec(ctx, `
+		INSERT INTO verifications (id, identifier, value, type, expires_at, created_at, updated_at)
+		VALUES ($1, $2, $3, 'phone_verification', $4, $5, $6)`,
+		verificationID, req.Phone, code, expiresAt, time.Now(), time.Now())
+	if err != nil {
+		return nil, err
+	}
+
+	// In production: send SMS with code
+	// Use SMS service (Twilio, etc.) - for now just log
+	rlog.Info("phone verification code", "phone", req.Phone, "code", code)
+
+	return &dto.SendPhoneCodeResponse{
+		Code:    200,
+		Message: "verification code sent",
+	}, nil
+}
+
+// encore:api public method=POST path=/auth/phone/verify
+func VerifyPhone(ctx context.Context, req *dto.VerifyPhoneCodeRequest) (*dto.VerifyPhoneCodeResponse, error) {
+	if err := shared.ValidateStruct(req); err != nil {
+		return nil, err
+	}
+
+	tx, err := databaseManager.Begin(ctx)
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
+
+	// Find the verification by phone and code
+	var verification entities.Verification
+	err = tx.QueryRow(ctx, `
+		SELECT id, identifier, expires_at FROM verifications 
+		WHERE identifier = $1 AND value = $2 AND type = 'phone_verification' AND verified_at IS NULL
+		ORDER BY created_at DESC LIMIT 1`, req.Phone, req.Code).Scan(
+		&verification.ID, &verification.Identifier, &verification.ExpiresAt)
+	if err != nil {
+		if err == sqldb.ErrNoRows {
+			return nil, errors.New("invalid code")
+		}
+		return nil, err
+	}
+
+	if verification.ExpiresAt.Before(time.Now()) {
+		return nil, errors.New("code expired")
+	}
+
+	// Mark verification as complete
+	_, err = tx.Exec(ctx, `UPDATE verifications SET verified_at = NOW() WHERE id = $1`, verification.ID)
+	if err != nil {
+		return nil, err
+	}
+
+	if err := tx.Commit(); err != nil {
+		return nil, err
+	}
+
+	return &dto.VerifyPhoneCodeResponse{
+		Code:    200,
+		Message: "phone verified successfully",
+		Phone:   req.Phone,
+	}, nil
+}
+
+// =============================================================================
+// EMAIL CHANGE ENDPOINTS
+// =============================================================================
+
+// encore:api auth method=POST path=/auth/email/change
+func ChangeEmail(ctx context.Context, req *dto.ChangeEmailRequest) (*dto.ChangeEmailResponse, error) {
+	if err := shared.ValidateStruct(req); err != nil {
+		return nil, err
+	}
+
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+	userIDStr := string(userID)
+
+	// Verify password first
+	var passwordHash string
+	err := databaseManager.QueryRow(ctx, `
+		SELECT password_hash FROM accounts 
+		WHERE user_id = $1 AND provider = 'credentials'`, userIDStr).Scan(&passwordHash)
+	if err != nil {
+		if err == sqldb.ErrNoRows {
+			return nil, errors.New("no password-based account found")
+		}
+		return nil, err
+	}
+
+	if err := shared.ComparePassword(passwordHash, req.Password); err != nil {
+		return nil, errors.New("invalid password")
+	}
+
+	// Check if new email already exists
+	var count int
+	err = databaseManager.QueryRow(ctx, `SELECT COUNT(*) FROM users WHERE email = $1 AND deleted_at IS NULL`, req.NewEmail).Scan(&count)
+	if err != nil {
+		return nil, err
+	}
+	if count > 0 {
+		return nil, errors.New("email already in use")
+	}
+
+	// Check for existing pending email change
+	var exists bool
+	err = databaseManager.QueryRow(ctx, `
+		SELECT EXISTS(
+			SELECT 1 FROM verifications
+			WHERE identifier = $1 AND type = 'email_change' AND verified_at IS NULL AND expires_at > NOW()
+		)`, req.NewEmail).Scan(&exists)
+	if err != nil {
+		return nil, err
+	}
+	if exists {
+		return &dto.ChangeEmailResponse{Code: 409, Message: "verification email already sent to new address"}, nil
+	}
+
+	// Generate verification token
+	token, err := shared.GenerateRandomToken(32)
+	if err != nil {
+		return nil, err
+	}
+
+	verificationID := uuid.NewString()
+	expiresAt := time.Now().Add(24 * time.Hour)
+	_, err = databaseManager.Exec(ctx, `
+		INSERT INTO verifications (id, identifier, value, type, expires_at, created_at, updated_at)
+		VALUES ($1, $2, $3, 'email_change', $4, $5, $6)`,
+		verificationID, req.NewEmail, token, expiresAt, time.Now(), time.Now())
+	if err != nil {
+		return nil, err
+	}
+
+	// Publish notification for email change verification
+	_, _ = topics.NotificationEventTopic.Publish(ctx, events.NewNotificationRequested(
+		"",
+		uuid.NewString(),
+		nil,
+		events.NotificationRequestedPayload{
+			NotificationID: uuid.NewString(),
+			UserID:         &userIDStr,
+			Channel:        events.ChannelEmail,
+			Category:       "system",
+			TemplateKey:    "email_change_verification",
+			TemplateData:   json.RawMessage(`{}`),
+			Priority:       1,
+		},
+	))
+
+	return &dto.ChangeEmailResponse{
+		Code:    200,
+		Message: "verification email sent to new address",
+	}, nil
+}
+
+// encore:api auth method=GET path=/auth/email/verify
+func VerifyEmailChange(ctx context.Context, req *dto.VerifyEmailChangeRequest) (*dto.VerifyEmailChangeResponse, error) {
+	if err := shared.ValidateStruct(req); err != nil {
+		return nil, err
+	}
+
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+	userIDStr := string(userID)
+
+	tx, err := databaseManager.Begin(ctx)
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
+
+	// Find the verification by token
+	var verification entities.Verification
+	err = tx.QueryRow(ctx, `
+		SELECT id, identifier, expires_at FROM verifications 
+		WHERE value = $1 AND type = 'email_change' AND verified_at IS NULL
+		ORDER BY created_at DESC LIMIT 1`, req.Token).Scan(
+		&verification.ID, &verification.Identifier, &verification.ExpiresAt)
+	if err != nil {
+		if err == sqldb.ErrNoRows {
+			return nil, errors.New("invalid or expired token")
+		}
+		return nil, err
+	}
+
+	if verification.ExpiresAt.Before(time.Now()) {
+		return nil, errors.New("verification token has expired")
+	}
+
+	// Update user's email
+	_, err = tx.Exec(ctx, `
+		UPDATE users SET email = $1, updated_at = NOW() 
+		WHERE id = $2`, verification.Identifier, userIDStr)
+	if err != nil {
+		return nil, err
+	}
+
+	// Mark verification as complete
+	_, err = tx.Exec(ctx, `UPDATE verifications SET verified_at = NOW() WHERE id = $1`, verification.ID)
+	if err != nil {
+		return nil, err
+	}
+
+	if err := tx.Commit(); err != nil {
+		return nil, err
+	}
+
+	return &dto.VerifyEmailChangeResponse{
+		Code:    200,
+		Message: "email changed successfully",
+	}, nil
+}
+
+// =============================================================================
+// PHONE CHANGE ENDPOINTS
+// =============================================================================
+
+// encore:api auth method=POST path=/auth/phone/change
+func ChangePhone(ctx context.Context, req *dto.ChangePhoneRequest) (*dto.ChangePhoneResponse, error) {
+	if err := shared.ValidateStruct(req); err != nil {
+		return nil, err
+	}
+
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+	_ = string(userID) // Mark userID as used for auth check
+
+	// TODO: Verify the code sent to current phone first (security)
+	// For now, check if new phone already exists
+	var count int
+	err := databaseManager.QueryRow(ctx, `SELECT COUNT(*) FROM users WHERE phone = $1 AND deleted_at IS NULL`, req.NewPhone).Scan(&count)
+	if err != nil {
+		return nil, err
+	}
+	if count > 0 {
+		return nil, errors.New("phone already in use")
+	}
+
+	// Check for existing pending phone change
+	var exists bool
+	err = databaseManager.QueryRow(ctx, `
+		SELECT EXISTS(
+			SELECT 1 FROM verifications
+			WHERE identifier = $1 AND type = 'phone_change' AND verified_at IS NULL AND expires_at > NOW()
+		)`, req.NewPhone).Scan(&exists)
+	if err != nil {
+		return nil, err
+	}
+	if exists {
+		return &dto.ChangePhoneResponse{Code: 409, Message: "verification code already sent to new phone"}, nil
+	}
+
+	// Generate verification token for new phone
+	token, err := shared.GenerateRandomToken(32)
+	if err != nil {
+		return nil, err
+	}
+
+	verificationID := uuid.NewString()
+	expiresAt := time.Now().Add(10 * time.Minute)
+	_, err = databaseManager.Exec(ctx, `
+		INSERT INTO verifications (id, identifier, value, type, expires_at, created_at, updated_at)
+		VALUES ($1, $2, $3, 'phone_change', $4, $5, $6)`,
+		verificationID, req.NewPhone, token, expiresAt, time.Now(), time.Now())
+	if err != nil {
+		return nil, err
+	}
+
+	// In production: send SMS with code to new phone
+	rlog.Info("phone change verification code", "phone", req.NewPhone, "code", token)
+
+	return &dto.ChangePhoneResponse{
+		Code:    200,
+		Message: "verification code sent to new phone",
+	}, nil
+}
+
+// encore:api auth method=GET path=/auth/phone/verify
+func VerifyPhoneChange(ctx context.Context, req *dto.VerifyPhoneChangeRequest) (*dto.VerifyPhoneChangeResponse, error) {
+	if err := shared.ValidateStruct(req); err != nil {
+		return nil, err
+	}
+
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+	userIDStr := string(userID)
+
+	tx, err := databaseManager.Begin(ctx)
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
+
+	// Find the verification by token
+	var verification entities.Verification
+	err = tx.QueryRow(ctx, `
+		SELECT id, identifier, expires_at FROM verifications 
+		WHERE value = $1 AND type = 'phone_change' AND verified_at IS NULL
+		ORDER BY created_at DESC LIMIT 1`, req.Token).Scan(
+		&verification.ID, &verification.Identifier, &verification.ExpiresAt)
+	if err != nil {
+		if err == sqldb.ErrNoRows {
+			return nil, errors.New("invalid or expired token")
+		}
+		return nil, err
+	}
+
+	if verification.ExpiresAt.Before(time.Now()) {
+		return nil, errors.New("verification token has expired")
+	}
+
+	// Update user's phone
+	_, err = tx.Exec(ctx, `
+		UPDATE users SET phone = $1, updated_at = NOW() 
+		WHERE id = $2`, verification.Identifier, userIDStr)
+	if err != nil {
+		return nil, err
+	}
+
+	// Mark verification as complete
+	_, err = tx.Exec(ctx, `UPDATE verifications SET verified_at = NOW() WHERE id = $1`, verification.ID)
+	if err != nil {
+		return nil, err
+	}
+
+	if err := tx.Commit(); err != nil {
+		return nil, err
+	}
+
+	return &dto.VerifyPhoneChangeResponse{
+		Code:    200,
+		Message: "phone changed successfully",
+	}, nil
+}
+
+// =============================================================================
+// MAGIC LINK ENDPOINTS
+// =============================================================================
 
 // encore:api public method=POST path=/auth/magic-link/send
 func SignInMagicLink(ctx context.Context, req *dto.SignInMagicLinkRequest) (*dto.SignInMagicLinkResponse, error) {
@@ -2110,6 +2631,20 @@ func GetSecurityEvents(ctx context.Context, req *dto.GetSecurityEventsRequest) (
 // =============================================================================
 // INTERNAL HELPERS
 // =============================================================================
+
+// generateNumericCode generates a random numeric code of specified length
+func generateNumericCode(length int) (string, error) {
+	const digits = "0123456789"
+	result := make([]byte, length)
+	for i := range result {
+		n, err := rand.Int(rand.Reader, big.NewInt(10))
+		if err != nil {
+			return "", err
+		}
+		result[i] = digits[n.Int64()]
+	}
+	return string(result), nil
+}
 
 // backupCodesToPgArray converts a Go string slice to a PostgreSQL TEXT[] literal
 func backupCodesToPgArray(codes []string) string {
