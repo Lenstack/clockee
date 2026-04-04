@@ -1231,10 +1231,931 @@ func SignInSocialCallback(ctx context.Context, provider string, req *dto.SignInS
 // INTERNAL HELPERS
 // =============================================================================
 
+// =============================================================================
+// SESSION MANAGEMENT ENDPOINTS
+// =============================================================================
+
+// encore:api auth method=GET path=/auth/sessions
+func GetSessions(ctx context.Context, req *dto.GetSessionsRequest) (*dto.GetSessionsResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	req.Normalize()
+	offset := req.Offset()
+
+	rows, err := databaseManager.Query(ctx, `
+		SELECT id, user_id, ip_address, user_agent, device_fingerprint, access_token_expires_at, refresh_token_expires_at, created_at
+		FROM sessions 
+		WHERE user_id = $1 AND deleted_at IS NULL
+		ORDER BY created_at DESC 
+		LIMIT $2 OFFSET $3`,
+		userID, req.Limit, offset)
+	if err != nil {
+		return nil, errors.New("failed to fetch sessions: " + err.Error())
+	}
+	defer rows.Close()
+
+	var sessions []*entities.Session
+	for rows.Next() {
+		var session entities.Session
+		if err := rows.Scan(&session.ID, &session.UserID, &session.IpAddress, &session.UserAgent,
+			&session.DeviceFingerprint, &session.AccessTokenExpiresAt, &session.RefreshTokenExpiresAt, &session.CreatedAt); err != nil {
+			return nil, errors.New("failed to scan session: " + err.Error())
+		}
+		sessions = append(sessions, &session)
+	}
+
+	// Get total count for pagination
+	var total int
+	_ = databaseManager.QueryRow(ctx, `
+		SELECT COUNT(*) FROM sessions WHERE user_id = $1 AND deleted_at IS NULL`,
+		userID).Scan(&total)
+
+	return &dto.GetSessionsResponse{
+		Code:     200,
+		Message:  "sessions retrieved successfully",
+		Sessions: sessions,
+		PageResponse: shared.PageResponse{
+			Page:       req.Page,
+			Limit:      req.Limit,
+			TotalRows:  total,
+			TotalPages: (total + req.Limit - 1) / req.Limit,
+			HasNext:    req.Page*req.Limit < total,
+			HasPrev:    req.Page > 1,
+		},
+	}, nil
+}
+
+// encore:api auth method=GET path=/auth/sessions/:id
+func GetSession(ctx context.Context, id string) (*dto.GetSessionResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	var session entities.Session
+	err := databaseManager.QueryRow(ctx, `
+		SELECT id, user_id, ip_address, user_agent, device_fingerprint, access_token_expires_at, refresh_token_expires_at, created_at
+		FROM sessions 
+		WHERE id = $1 AND user_id = $2 AND deleted_at IS NULL`,
+		id, userID).Scan(
+		&session.ID, &session.UserID, &session.IpAddress, &session.UserAgent,
+		&session.DeviceFingerprint, &session.AccessTokenExpiresAt, &session.RefreshTokenExpiresAt, &session.CreatedAt)
+	if err != nil {
+		if err == sqldb.ErrNoRows {
+			return nil, errors.New("session not found")
+		}
+		return nil, errors.New("failed to fetch session: " + err.Error())
+	}
+
+	return &dto.GetSessionResponse{
+		Code:    200,
+		Message: "session retrieved successfully",
+		Session: &session,
+	}, nil
+}
+
+// encore:api auth method=DELETE path=/auth/sessions/:id
+func RevokeSession(ctx context.Context, id string) (*dto.RevokeSessionResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	result, err := databaseManager.Exec(ctx, `
+		UPDATE sessions SET deleted_at = $1 
+		WHERE id = $2 AND user_id = $3 AND deleted_at IS NULL`,
+		time.Now(), id, userID)
+	if err != nil {
+		return nil, errors.New("failed to revoke session: " + err.Error())
+	}
+
+	rowsAffected := result.RowsAffected()
+	if rowsAffected == 0 {
+		return nil, errors.New("session not found or already revoked")
+	}
+
+	// Log security event
+	_, _ = databaseManager.Exec(ctx, `
+		INSERT INTO security_events (id, user_id, event_type, risk_score, metadata)
+		VALUES ($1, $2, 'session_terminated', $0, $3)`,
+		uuid.NewString(), userID, 0, `{"session_id": "`+id+`"}`)
+
+	return &dto.RevokeSessionResponse{
+		Code:    200,
+		Message: "session revoked successfully",
+	}, nil
+}
+
+// encore:api auth method=DELETE path=/auth/sessions
+func RevokeAllSessions(ctx context.Context) (*dto.RevokeAllSessionsResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	_, err := databaseManager.Exec(ctx, `
+		UPDATE sessions SET deleted_at = $1 
+		WHERE user_id = $2 AND deleted_at IS NULL`,
+		time.Now(), userID)
+	if err != nil {
+		return nil, errors.New("failed to revoke all sessions: " + err.Error())
+	}
+
+	// Log security event
+	_, _ = databaseManager.Exec(ctx, `
+		INSERT INTO security_events (id, user_id, event_type, risk_score)
+		VALUES ($1, $2, 'all_sessions_terminated', $0)`,
+		uuid.NewString(), userID, 0)
+
+	return &dto.RevokeAllSessionsResponse{
+		Code:    200,
+		Message: "all sessions revoked successfully",
+	}, nil
+}
+
+// =============================================================================
+// ACCOUNT MANAGEMENT ENDPOINTS
+// =============================================================================
+
+// encore:api auth method=GET path=/auth/accounts
+func GetAccounts(ctx context.Context) (*dto.GetAccountsResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	rows, err := databaseManager.Query(ctx, `
+		SELECT id, provider, provider_account_id, created_at
+		FROM accounts 
+		WHERE user_id = $1 AND deleted_at IS NULL`,
+		userID)
+	if err != nil {
+		return nil, errors.New("failed to fetch accounts: " + err.Error())
+	}
+	defer rows.Close()
+
+	var accounts []*dto.AccountItem
+	for rows.Next() {
+		var account dto.AccountItem
+		if err := rows.Scan(&account.ID, &account.Provider, &account.ProviderAccountID, &account.CreatedAt); err != nil {
+			return nil, errors.New("failed to scan account: " + err.Error())
+		}
+		accounts = append(accounts, &account)
+	}
+
+	return &dto.GetAccountsResponse{
+		Code:     200,
+		Message:  "accounts retrieved successfully",
+		Accounts: accounts,
+	}, nil
+}
+
+// encore:api auth method=DELETE path=/auth/accounts/:id
+func UnlinkAccount(ctx context.Context, id string) (*dto.UnlinkAccountResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	// Check that this account belongs to the user
+	var accountUserID string
+	err := databaseManager.QueryRow(ctx, `
+		SELECT user_id FROM accounts 
+		WHERE id = $1 AND deleted_at IS NULL`,
+		id).Scan(&accountUserID)
+	if err != nil {
+		if err == sqldb.ErrNoRows {
+			return nil, errors.New("account not found")
+		}
+		return nil, errors.New("failed to fetch account: " + err.Error())
+	}
+
+	if accountUserID != string(userID) {
+		return nil, errors.New("unauthorized")
+	}
+
+	// Prevent unlinking the only authentication method
+	var count int
+	err = databaseManager.QueryRow(ctx, `
+		SELECT COUNT(*) FROM accounts 
+		WHERE user_id = $1 AND deleted_at IS NULL`,
+		userID).Scan(&count)
+	if err != nil {
+		return nil, errors.New("failed to count accounts: " + err.Error())
+	}
+
+	if count <= 1 {
+		return nil, errors.New("cannot unlink the last account")
+	}
+
+	_, err = databaseManager.Exec(ctx, `
+		UPDATE accounts SET deleted_at = $1 
+		WHERE id = $2 AND user_id = $3`,
+		time.Now(), id, userID)
+	if err != nil {
+		return nil, errors.New("failed to unlink account: " + err.Error())
+	}
+
+	// Log security event
+	_, _ = databaseManager.Exec(ctx, `
+		INSERT INTO security_events (id, user_id, event_type, risk_score)
+		VALUES ($1, $2, 'oauth_account_unlinked', $0)`,
+		uuid.NewString(), userID, 0)
+
+	return &dto.UnlinkAccountResponse{
+		Code:    200,
+		Message: "account unlinked successfully",
+	}, nil
+}
+
+// =============================================================================
+// TWO-FACTOR AUTHENTICATION ENDPOINTS
+// =============================================================================
+
+// encore:api auth method=POST path=/auth/2fa/enable
+func EnableTwoFactor(ctx context.Context, req *dto.EnableTwoFactorRequest) (*dto.EnableTwoFactorResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	// Verify password first
+	var passwordHash string
+	err := databaseManager.QueryRow(ctx, `
+		SELECT password_hash FROM accounts 
+		WHERE user_id = $1 AND provider = 'credentials'`,
+		userID).Scan(&passwordHash)
+	if err != nil {
+		return nil, errors.New("no password-based account found")
+	}
+
+	if err := shared.ComparePassword(passwordHash, req.Password); err != nil {
+		return nil, errors.New("invalid password")
+	}
+
+	// Check if 2FA is already enabled
+	var existingCount int
+	err = databaseManager.QueryRow(ctx, `
+		SELECT COUNT(*) FROM two_factor WHERE user_id = $1 AND deleted_at IS NULL`,
+		userID).Scan(&existingCount)
+	if err != nil {
+		return nil, errors.New("failed to check 2FA status: " + err.Error())
+	}
+	if existingCount > 0 {
+		return nil, errors.New("2FA is already enabled")
+	}
+
+	// Generate TOTP secret
+	key, err := totp.Generate(totp.GenerateOpts{
+		Issuer:      "Clockee",
+		AccountName: string(userID),
+	})
+	if err != nil {
+		return nil, errors.New("failed to generate TOTP secret: " + err.Error())
+	}
+	secret := key.Secret()
+	qrCodeURL := key.URL()
+
+	// Generate backup codes
+	backupCodes := generateBackupCodes(10)
+
+	// Store 2FA secret and backup codes
+	twoFactorID := uuid.NewString()
+	_, err = databaseManager.Exec(ctx, `
+		INSERT INTO two_factor (id, user_id, secret, backup_codes, backup_codes_used, created_at, updated_at)
+		VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+		twoFactorID, userID, secret, backupCodesToPgArray(backupCodes), backupCodesToPgUsedArray(len(backupCodes)), time.Now(), time.Now())
+	if err != nil {
+		return nil, errors.New("failed to enable 2FA: " + err.Error())
+	}
+
+	// Update user record
+	_, err = databaseManager.Exec(ctx, `
+		UPDATE users SET two_factor_enabled = true, updated_at = $1 
+		WHERE id = $2`,
+		time.Now(), userID)
+	if err != nil {
+		return nil, errors.New("failed to update user: " + err.Error())
+	}
+
+	// Log security event
+	_, _ = databaseManager.Exec(ctx, `
+		INSERT INTO security_events (id, user_id, event_type, risk_score)
+		VALUES ($1, $2, '2fa_enabled', $0)`,
+		uuid.NewString(), userID, 0)
+
+	return &dto.EnableTwoFactorResponse{
+		Code:        200,
+		Message:     "2FA enabled successfully",
+		Secret:      secret,
+		BackupCodes: backupCodes,
+		QRCodeURL:   qrCodeURL,
+	}, nil
+}
+
+// encore:api auth method=POST path=/auth/2fa/verify-setup
+func VerifyTwoFactorSetup(ctx context.Context, req *dto.VerifyTwoFactorSetupRequest) (*dto.VerifyTwoFactorSetupResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	// Get the secret from the pending setup (we need to store it temporarily)
+	var secret string
+	err := databaseManager.QueryRow(ctx, `
+		SELECT secret FROM two_factor WHERE user_id = $1 AND deleted_at IS NULL`,
+		userID).Scan(&secret)
+	if err != nil {
+		if err == sqldb.ErrNoRows {
+			return nil, errors.New("2FA is not enabled yet")
+		}
+		return nil, errors.New("failed to fetch 2FA secret: " + err.Error())
+	}
+
+	valid := totp.Validate(req.Code, secret)
+	if !valid {
+		return nil, errors.New("invalid verification code")
+	}
+
+	return &dto.VerifyTwoFactorSetupResponse{
+		Code:    200,
+		Message: "2FA setup verified successfully",
+	}, nil
+}
+
+// encore:api auth method=POST path=/auth/2fa/disable
+func DisableTwoFactor(ctx context.Context, req *dto.DisableTwoFactorRequest) (*dto.DisableTwoFactorResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	// Verify password
+	var passwordHash string
+	err := databaseManager.QueryRow(ctx, `
+		SELECT password_hash FROM accounts 
+		WHERE user_id = $1 AND provider = 'credentials'`,
+		userID).Scan(&passwordHash)
+	if err != nil {
+		return nil, errors.New("no password-based account found")
+	}
+
+	if err := shared.ComparePassword(passwordHash, req.Password); err != nil {
+		return nil, errors.New("invalid password")
+	}
+
+	// Get 2FA record for verification
+	var secret string
+	err = databaseManager.QueryRow(ctx, `
+		SELECT secret FROM two_factor WHERE user_id = $1 AND deleted_at IS NULL`,
+		userID).Scan(&secret)
+	if err != nil {
+		if err == sqldb.ErrNoRows {
+			return nil, errors.New("2FA is not enabled")
+		}
+		return nil, errors.New("failed to fetch 2FA: " + err.Error())
+	}
+
+	// Verify the TOTP code or backup code
+	valid := totp.Validate(req.Code, secret)
+	if !valid {
+		// Check if it's a backup code
+		var backupCodes []string
+		err = databaseManager.QueryRow(ctx, `
+			SELECT backup_codes FROM two_factor WHERE user_id = $1`, userID).Scan(&backupCodes)
+		if err == nil {
+			for i, code := range backupCodes {
+				if code == req.Code {
+					// Mark backup code as used
+					newCodes := make([]string, 0, len(backupCodes)-1)
+					newCodes = append(newCodes, backupCodes[:i]...)
+					newCodes = append(newCodes, backupCodes[i+1:]...)
+					_, err = databaseManager.Exec(ctx, `
+						UPDATE two_factor SET backup_codes = $1, updated_at = $2 WHERE user_id = $3`,
+						backupCodesToPgArray(newCodes), time.Now(), userID)
+					if err != nil {
+						return nil, errors.New("failed to update backup codes: " + err.Error())
+					}
+					valid = true
+					break
+				}
+			}
+		}
+	}
+
+	if !valid {
+		return nil, errors.New("invalid verification code")
+	}
+
+	// Disable 2FA
+	_, err = databaseManager.Exec(ctx, `
+		UPDATE two_factor SET deleted_at = $1 WHERE user_id = $2`,
+		time.Now(), userID)
+	if err != nil {
+		return nil, errors.New("failed to disable 2FA: " + err.Error())
+	}
+
+	// Update user record
+	_, err = databaseManager.Exec(ctx, `
+		UPDATE users SET two_factor_enabled = false, updated_at = $1 WHERE id = $2`,
+		time.Now(), userID)
+	if err != nil {
+		return nil, errors.New("failed to update user: " + err.Error())
+	}
+
+	// Log security event
+	_, _ = databaseManager.Exec(ctx, `
+		INSERT INTO security_events (id, user_id, event_type, risk_score)
+		VALUES ($1, $2, '2fa_disabled', $50)`,
+		uuid.NewString(), userID, 50)
+
+	return &dto.DisableTwoFactorResponse{
+		Code:    200,
+		Message: "2FA disabled successfully",
+	}, nil
+}
+
+// encore:api auth method=POST path=/auth/2fa/backup-codes/generate
+func GenerateBackupCodes(ctx context.Context, req *dto.GenerateBackupCodesRequest) (*dto.GenerateBackupCodesResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	// Verify password
+	var passwordHash string
+	err := databaseManager.QueryRow(ctx, `
+		SELECT password_hash FROM accounts 
+		WHERE user_id = $1 AND provider = 'credentials'`,
+		userID).Scan(&passwordHash)
+	if err != nil {
+		return nil, errors.New("no password-based account found")
+	}
+
+	if err := shared.ComparePassword(passwordHash, req.Password); err != nil {
+		return nil, errors.New("invalid password")
+	}
+
+	// Check if 2FA is enabled
+	var existingCount int
+	err = databaseManager.QueryRow(ctx, `
+		SELECT COUNT(*) FROM two_factor WHERE user_id = $1 AND deleted_at IS NULL`,
+		userID).Scan(&existingCount)
+	if err != nil || existingCount == 0 {
+		return nil, errors.New("2FA is not enabled")
+	}
+
+	// Generate new backup codes
+	newCodes := generateBackupCodes(10)
+
+	// Update the 2FA record
+	_, err = databaseManager.Exec(ctx, `
+		UPDATE two_factor SET backup_codes = $1, updated_at = $2 WHERE user_id = $3`,
+		backupCodesToPgArray(newCodes), time.Now(), userID)
+	if err != nil {
+		return nil, errors.New("failed to generate backup codes: " + err.Error())
+	}
+
+	return &dto.GenerateBackupCodesResponse{
+		Code:        200,
+		Message:     "backup codes generated successfully",
+		BackupCodes: newCodes,
+	}, nil
+}
+
+// encore:api auth method=GET path=/auth/2fa/backup-codes
+func GetBackupCodes(ctx context.Context) (*dto.GetBackupCodesResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	var backupCodes []string
+	err := databaseManager.QueryRow(ctx, `
+		SELECT backup_codes FROM two_factor WHERE user_id = $1 AND deleted_at IS NULL`,
+		userID).Scan(&backupCodes)
+	if err != nil {
+		if err == sqldb.ErrNoRows {
+			return nil, errors.New("2FA is not enabled")
+		}
+		return nil, errors.New("failed to fetch backup codes: " + err.Error())
+	}
+
+	return &dto.GetBackupCodesResponse{
+		Code:          200,
+		Message:       "backup codes retrieved successfully",
+		RemainingCode: len(backupCodes),
+	}, nil
+}
+
+// encore:api auth method=POST path=/auth/2fa/verify-code
+func VerifyTwoFactorCode(ctx context.Context, req *dto.VerifyTwoFactorCodeRequest) (*dto.VerifyTwoFactorCodeResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	var secret string
+	err := databaseManager.QueryRow(ctx, `
+		SELECT secret FROM two_factor WHERE user_id = $1 AND deleted_at IS NULL`,
+		userID).Scan(&secret)
+	if err != nil {
+		if err == sqldb.ErrNoRows {
+			return nil, errors.New("2FA is not enabled")
+		}
+		return nil, errors.New("failed to fetch 2FA: " + err.Error())
+	}
+
+	valid := totp.Validate(req.Code, secret)
+	if !valid {
+		// Check backup codes
+		var backupCodes []string
+		err = databaseManager.QueryRow(ctx, `
+			SELECT backup_codes FROM two_factor WHERE user_id = $1`, userID).Scan(&backupCodes)
+		if err == nil {
+			for i, code := range backupCodes {
+				if code == req.Code {
+					// Mark backup code as used
+					newCodes := make([]string, 0, len(backupCodes)-1)
+					newCodes = append(newCodes, backupCodes[:i]...)
+					newCodes = append(newCodes, backupCodes[i+1:]...)
+					_, err = databaseManager.Exec(ctx, `
+						UPDATE two_factor SET backup_codes = $1, updated_at = $2 WHERE user_id = $3`,
+						backupCodesToPgArray(newCodes), time.Now(), userID)
+					if err != nil {
+						return nil, errors.New("failed to update backup codes: " + err.Error())
+					}
+					valid = true
+
+					// Log backup code usage
+					_, _ = databaseManager.Exec(ctx, `
+						INSERT INTO security_events (id, user_id, event_type, risk_score)
+						VALUES ($1, $2, '2fa_backup_code_used', $0)`,
+						uuid.NewString(), userID, 0)
+					break
+				}
+			}
+		}
+	}
+
+	return &dto.VerifyTwoFactorCodeResponse{
+		Code:    200,
+		Message: "verification completed",
+		Valid:   valid,
+	}, nil
+}
+
+// =============================================================================
+// TRUSTED DEVICES ENDPOINTS
+// =============================================================================
+
+// encore:api auth method=GET path=/auth/devices
+func GetDevices(ctx context.Context) (*dto.GetDevicesResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	rows, err := databaseManager.Query(ctx, `
+		SELECT id, device_name, device_type, is_trusted, first_seen_at, last_seen_at
+		FROM trusted_devices 
+		WHERE user_id = $1
+		ORDER BY last_seen_at DESC`,
+		userID)
+	if err != nil {
+		return nil, errors.New("failed to fetch devices: " + err.Error())
+	}
+	defer rows.Close()
+
+	var devices []*dto.DeviceItem
+	for rows.Next() {
+		var device dto.DeviceItem
+		if err := rows.Scan(&device.ID, &device.Name, &device.Type, &device.IsTrusted, &device.FirstSeenAt, &device.LastSeenAt); err != nil {
+			return nil, errors.New("failed to scan device: " + err.Error())
+		}
+		devices = append(devices, &device)
+	}
+
+	return &dto.GetDevicesResponse{
+		Code:    200,
+		Message: "devices retrieved successfully",
+		Devices: devices,
+	}, nil
+}
+
+// encore:api auth method=DELETE path=/auth/devices/:id
+func RemoveDevice(ctx context.Context, id string) (*dto.RemoveDeviceResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	result, err := databaseManager.Exec(ctx, `
+		DELETE FROM trusted_devices 
+		WHERE id = $1 AND user_id = $2`,
+		id, userID)
+	if err != nil {
+		return nil, errors.New("failed to remove device: " + err.Error())
+	}
+
+	if result.RowsAffected() == 0 {
+		return nil, errors.New("device not found")
+	}
+
+	// Log security event
+	_, _ = databaseManager.Exec(ctx, `
+		INSERT INTO security_events (id, user_id, event_type, risk_score)
+		VALUES ($1, $2, 'device_untrusted', $0)`,
+		uuid.NewString(), userID, 0)
+
+	return &dto.RemoveDeviceResponse{
+		Code:    200,
+		Message: "device removed successfully",
+	}, nil
+}
+
+// encore:api auth method=POST path=/auth/devices/trust
+func TrustDevice(ctx context.Context, req *dto.TrustDeviceRequest) (*dto.TrustDeviceResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	ua := encore.CurrentRequest().Headers.Get("User-Agent")
+	ip := shared.RealClientIP()
+
+	tx, err := databaseManager.Begin(ctx)
+	if err != nil {
+		return nil, errors.New("failed to begin transaction: " + err.Error())
+	}
+	defer tx.Rollback()
+
+	// Check if device exists
+	var existingID string
+	err = tx.QueryRow(ctx, `
+		SELECT id FROM trusted_devices 
+		WHERE user_id = $1 AND device_fingerprint = $2`,
+		userID, req.DeviceFingerprint).Scan(&existingID)
+	if err == sqldb.ErrNoRows {
+		// Create new device record
+		deviceID := uuid.NewString()
+		deviceType := detectDeviceType(ua)
+		_, err = tx.Exec(ctx, `
+			INSERT INTO trusted_devices (id, user_id, device_fingerprint, device_name, device_type, ip_address, user_agent, is_trusted, first_seen_at, last_seen_at, created_at, updated_at)
+			VALUES ($1, $2, $3, $4, $5, $6::inet, $7, TRUE, $8, $9, $10, $11)`,
+			deviceID, userID, req.DeviceFingerprint, nil, deviceType, ip, ua, time.Now(), time.Now(), time.Now(), time.Now())
+		if err != nil {
+			return nil, errors.New("failed to create device: " + err.Error())
+		}
+	} else if err == nil {
+		// Update existing device to trusted
+		_, err = tx.Exec(ctx, `
+			UPDATE trusted_devices SET is_trusted = TRUE, last_seen_at = $1, updated_at = $2 
+			WHERE id = $3`,
+			time.Now(), time.Now(), existingID)
+		if err != nil {
+			return nil, errors.New("failed to trust device: " + err.Error())
+		}
+	} else {
+		return nil, errors.New("failed to check device: " + err.Error())
+	}
+
+	if err := tx.Commit(); err != nil {
+		return nil, errors.New("failed to commit transaction: " + err.Error())
+	}
+
+	// Log security event
+	_, _ = databaseManager.Exec(ctx, `
+		INSERT INTO security_events (id, user_id, event_type, ip_address, user_agent, device_fingerprint, risk_score)
+		VALUES ($1, $2, 'device_trusted', $3::inet, $4, $5, $0)`,
+		uuid.NewString(), userID, ip, ua, req.DeviceFingerprint, 0)
+
+	return &dto.TrustDeviceResponse{
+		Code:    200,
+		Message: "device trusted successfully",
+	}, nil
+}
+
+// =============================================================================
+// API KEY MANAGEMENT ENDPOINTS
+// =============================================================================
+
+// encore:api auth method=GET path=/auth/api-keys
+func GetAPIKeys(ctx context.Context) (*dto.GetAPIKeysResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	rows, err := databaseManager.Query(ctx, `
+		SELECT id, name, prefix, permissions, last_used_at, expires_at, created_at
+		FROM api_keys 
+		WHERE owner_type = 'user' AND owner_id = $1 AND is_active = TRUE AND deleted_at IS NULL
+		ORDER BY created_at DESC`,
+		userID)
+	if err != nil {
+		return nil, errors.New("failed to fetch API keys: " + err.Error())
+	}
+	defer rows.Close()
+
+	var apiKeys []*dto.APIKeyItem
+	for rows.Next() {
+		var key dto.APIKeyItem
+		if err := rows.Scan(&key.ID, &key.Name, &key.Prefix, &key.Permissions, &key.LastUsedAt, &key.ExpiresAt, &key.CreatedAt); err != nil {
+			return nil, errors.New("failed to scan API key: " + err.Error())
+		}
+		apiKeys = append(apiKeys, &key)
+	}
+
+	return &dto.GetAPIKeysResponse{
+		Code:    200,
+		Message: "API keys retrieved successfully",
+		APIKeys: apiKeys,
+	}, nil
+}
+
+// encore:api auth method=POST path=/auth/api-keys
+func CreateAPIKey(ctx context.Context, req *dto.CreateAPIKeyRequest) (*dto.CreateAPIKeyResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	// Generate the API key
+	rawKey := "sk_live_" + shared.HashToken(uuid.NewString() + time.Now().Format(time.RFC3339Nano))[:32]
+	keyHash := shared.HashToken(rawKey)
+	prefix := rawKey[:12]
+
+	var expiresAt *time.Time
+	if req.ExpiresAt != nil && *req.ExpiresAt != "" {
+		parsed, err := time.Parse(time.RFC3339, *req.ExpiresAt)
+		if err != nil {
+			return nil, errors.New("invalid expires_at format, use RFC3339")
+		}
+		expiresAt = &parsed
+	}
+
+	permissions := req.Permissions
+	if len(permissions) == 0 {
+		permissions = []string{"read"}
+	}
+
+	apiKeyID := uuid.NewString()
+	_, err := databaseManager.Exec(ctx, `
+		INSERT INTO api_keys (id, owner_type, owner_id, name, key_hash, prefix, permissions, expires_at, is_active, created_by, created_at, updated_at)
+		VALUES ($1, 'user', $2, $3, $4, $5, $6, $7, TRUE, $8, $9, $10)`,
+		apiKeyID, userID, req.Name, keyHash, prefix, permissions, expiresAt, userID, time.Now(), time.Now())
+	if err != nil {
+		return nil, errors.New("failed to create API key: " + err.Error())
+	}
+
+	// Log security event
+	_, _ = databaseManager.Exec(ctx, `
+		INSERT INTO security_events (id, user_id, event_type, risk_score)
+		VALUES ($1, $2, 'api_key_created', $0)`,
+		uuid.NewString(), userID, 0)
+
+	return &dto.CreateAPIKeyResponse{
+		Code:    200,
+		Message: "API key created successfully",
+		Key:     rawKey,
+		Name:    req.Name,
+		Prefix:  prefix,
+	}, nil
+}
+
+// encore:api auth method=DELETE path=/auth/api-keys/:id
+func RevokeAPIKey(ctx context.Context, id string) (*dto.RevokeAPIKeyResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	result, err := databaseManager.Exec(ctx, `
+		UPDATE api_keys SET is_active = FALSE, updated_at = $1 
+		WHERE id = $2 AND owner_type = 'user' AND owner_id = $3 AND is_active = TRUE`,
+		time.Now(), id, userID)
+	if err != nil {
+		return nil, errors.New("failed to revoke API key: " + err.Error())
+	}
+
+	if result.RowsAffected() == 0 {
+		return nil, errors.New("API key not found or already revoked")
+	}
+
+	// Log security event
+	_, _ = databaseManager.Exec(ctx, `
+		INSERT INTO security_events (id, user_id, event_type, risk_score)
+		VALUES ($1, $2, 'api_key_revoked', $0)`,
+		uuid.NewString(), userID, 0)
+
+	return &dto.RevokeAPIKeyResponse{
+		Code:    200,
+		Message: "API key revoked successfully",
+	}, nil
+}
+
+// =============================================================================
+// SECURITY EVENTS ENDPOINT
+// =============================================================================
+
+// encore:api auth method=GET path=/auth/security-events
+func GetSecurityEvents(ctx context.Context, req *dto.GetSecurityEventsRequest) (*dto.GetSecurityEventsResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	limit := req.Limit
+	if limit <= 0 || limit > 100 {
+		limit = 20
+	}
+
+	rows, err := databaseManager.Query(ctx, `
+		SELECT id, event_type, ip_address, device_fingerprint, created_at
+		FROM security_events 
+		WHERE user_id = $1 AND ($2 IS NULL OR created_at < $2)
+		ORDER BY created_at DESC 
+		LIMIT $3`,
+		userID, req.Cursor, limit)
+	if err != nil {
+		return nil, errors.New("failed to fetch security events: " + err.Error())
+	}
+	defer rows.Close()
+
+	var events []*dto.SecurityEventItem
+	var lastCreatedAt *time.Time
+	for rows.Next() {
+		var event dto.SecurityEventItem
+		if err := rows.Scan(&event.ID, &event.Type, &event.IPAddress, &event.DeviceFingerprint, &event.CreatedAt); err != nil {
+			return nil, errors.New("failed to scan security event: " + err.Error())
+		}
+		events = append(events, &event)
+		if event.CreatedAt != nil {
+			lastCreatedAt = event.CreatedAt
+		}
+	}
+
+	var nextCursor string
+	if len(events) == limit && lastCreatedAt != nil {
+		nextCursor = lastCreatedAt.Format(time.RFC3339Nano)
+	}
+
+	return &dto.GetSecurityEventsResponse{
+		Code:       200,
+		Message:    "security events retrieved successfully",
+		Events:     events,
+		NextCursor: nextCursor,
+		HasMore:    nextCursor != "",
+	}, nil
+}
+
+// =============================================================================
+// INTERNAL HELPERS
+// =============================================================================
+
 // backupCodesToPgArray converts a Go string slice to a PostgreSQL TEXT[] literal
 func backupCodesToPgArray(codes []string) string {
 	if len(codes) == 0 {
 		return "{}"
 	}
 	return "{" + strings.Join(codes, ",") + "}"
+}
+
+// backupCodesToPgUsedArray creates a boolean array for tracking used backup codes
+func backupCodesToPgUsedArray(length int) string {
+	result := make([]string, length)
+	for i := range result {
+		result[i] = "false"
+	}
+	return "{" + strings.Join(result, ",") + "}"
+}
+
+// generateBackupCodes generates a set of random backup codes
+func generateBackupCodes(count int) []string {
+	codes := make([]string, count)
+	for i := range codes {
+		token, _ := shared.GenerateRandomToken(8)
+		codes[i] = strings.ToUpper(token)
+	}
+	return codes
+}
+
+// detectDeviceType determines the device type from user agent
+func detectDeviceType(userAgent string) string {
+	userAgent = strings.ToLower(userAgent)
+	if strings.Contains(userAgent, "mobile") || strings.Contains(userAgent, "android") {
+		return "mobile"
+	}
+	if strings.Contains(userAgent, "tablet") || strings.Contains(userAgent, "ipad") {
+		return "tablet"
+	}
+	if strings.Contains(userAgent, "desktop") || strings.Contains(userAgent, "windows") ||
+		strings.Contains(userAgent, "macintosh") || strings.Contains(userAgent, "linux") {
+		return "desktop"
+	}
+	return "unknown"
 }
