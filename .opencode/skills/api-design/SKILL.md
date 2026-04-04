@@ -1,90 +1,66 @@
 ---
 name: api-design
-summary: "API contract principles: RESTful naming, versioning, error shapes, pagination standards for Encore Go services."
-token_hint: full
+description: REST API design conventions — naming, versioning, error shapes, pagination, idempotency
+license: MIT
 compatibility: opencode
 ---
 
-# API Design — Clockee Encore Go
+# API Design Skill
 
-## Encore API Declaration Rules
+## Resource Naming
 
-1. **Auth levels**: Use `//encore:api public` for webhooks/OAuth callbacks, `//encore:api auth` for user endpoints, `//encore:api private` for service-to-service only.
-2. **Naming**: Use PascalCase for function names, kebab-case for URL paths. Encore auto-maps `GetUser` → `GET /users/:id`.
-3. **HTTP methods**: Encore infers from function name prefix — `Get`/`List` → GET, `Create` → POST, `Update`/`Patch` → PUT/PATCH, `Delete` → DELETE.
-4. **Raw endpoints**: Use `//encore:api public raw` for webhooks (Stripe, WhatsApp, etc.) where you need full `http.ResponseWriter` access.
+- Plural nouns: /resources, /users, /orders
+- Nested for ownership: /users/{id}/orders
+- Actions as verbs only when no noun fits: /auth/refresh
 
-## Request/Response Patterns
+## HTTP Methods
 
-```go
-// Request DTO — always in shared/dto/
-type CreateServiceRequest struct {
-    OrganizationID string `json:"organization_id" validate:"required,uuid"`
-    Name           string `json:"name" validate:"required,min=2,max=100"`
-    Duration       int    `json:"duration" validate:"required,min=5,max=480"`
-    Price          int    `json:"price" validate:"gte=0"`
-}
+- GET: read (idempotent, cacheable)
+- POST: create or non-idempotent action
+- PUT: full replacement (idempotent)
+- PATCH: partial update (idempotent)
+- DELETE: remove (idempotent)
 
-// Response DTO — always in shared/dto/
-type ServiceResponse struct {
-    ID             string    `json:"id"`
-    Name           string    `json:"name"`
-    Duration       int       `json:"duration"`
-    Price          int       `json:"price"`
-    CreatedAt      time.Time `json:"created_at"`
+## Status Codes
+
+```
+200 OK           — GET, PUT, PATCH success
+201 Created      — POST success (return created resource)
+204 No Content   — DELETE success
+400 Bad Request  — validation error (return field-level errors)
+401 Unauthorized — missing/invalid auth
+403 Forbidden    — valid auth, insufficient permission
+404 Not Found    — resource doesn't exist
+409 Conflict     — unique constraint, optimistic lock
+422 Unprocessable— semantic validation failure
+429 Too Many Req — rate limit hit
+500 Internal     — unexpected server error (never leak internals)
+```
+
+## Error Response Shape (consistent)
+
+```json
+{
+  "error": {
+    "code": "VALIDATION_ERROR",
+    "message": "human-readable message",
+    "details": [{"field": "name", "issue": "required"}]
+  }
 }
 ```
 
-## Pagination Standard
+## Pagination — keyset (not OFFSET)
 
-All list endpoints use `shared.PageRequest` / `shared.PageResponse`:
-
-```go
-type ListServicesRequest struct {
-    Page  int    `json:"page" query:"page"`
-    Limit int    `json:"limit" query:"limit"`
-    Search string `json:"search" query:"search"`
-}
-
-// Response wraps items in PageResponse
-type ListServicesResponse struct {
-    Items      []*ServiceResponse `json:"items"`
-    Total      int64              `json:"total"`
-    Page       int                `json:"page"`
-    Limit      int                `json:"limit"`
-    HasMore    bool               `json:"has_more"`
-}
+```json
+{"data": [...], "cursor": "opaque_next_cursor", "has_more": true}
 ```
 
-## Error Shape
+## Idempotency
 
-Use Encore's `errs` package — never return raw errors:
+- Provide Idempotency-Key header for POST endpoints that create resources
+- Return cached response if key already seen (within 24h)
 
-```go
-import "encore.dev/beta/errs"
+## Versioning
 
-// Not found
-return nil, errs.B().Code(errs.NotFound).Msg("service not found").Err()
-
-// Validation
-return nil, errs.B().Code(errs.InvalidArgument).Msg("duration must be between 5 and 480").Err()
-
-// Permission denied
-return nil, errs.B().Code(errs.PermissionDenied).Msg("owner role required").Err()
-
-// Internal
-return nil, errs.B().Code(errs.Internal).Msg("failed to create service").Err()
-```
-
-## Versioning Strategy
-
-- No URL versioning (`/v1/...`) — Encore handles backward compatibility via function signatures
-- Breaking changes: create new endpoint, deprecate old, migrate clients, remove old
-- Non-breaking: add optional fields, add new endpoints
-
-## Clockee-Specific Conventions
-
-- All org-scoped endpoints include `organization_id` in request DTO
-- Auth middleware injects `UserID` from JWT — never trust client-supplied user IDs
-- Webhook endpoints are `raw` and validate signatures before processing
-- SSE endpoints use `shared.SSEHub` — see `notifications/server.go` for pattern
+- URL versioning: /v1/resources, /v2/resources
+- Never break v1 — add fields, never remove

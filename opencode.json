@@ -1,0 +1,120 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "agent": {
+    "architect": {
+      "mode": "subagent",
+      "description": "Designs data models, API contracts, ADRs. Writes no code.",
+      "steps": 10,
+      "temperature": 0.1,
+      "permission": {
+        "bash": {
+          "*": "deny"
+        }
+      }
+    },
+    "dreamer": {
+      "mode": "subagent",
+      "description": "Auto-improvement: promotes heuristics, mutates skills, de-rates stale rules",
+      "steps": 20,
+      "temperature": 0.5,
+      "permission": {
+        "bash": {
+          "*": "deny"
+        }
+      }
+    },
+    "orchestrator": {
+      "mode": "primary",
+      "description": "Master pipeline: plan→architect→tdd→implement→review→deploy",
+      "steps": 40,
+      "temperature": 0.1,
+      "permission": {
+        "bash": {
+          "*": "ask",
+          "git diff*": "allow",
+          "git log*": "allow",
+          "git status*": "allow"
+        }
+      }
+    },
+    "planner": {
+      "mode": "subagent",
+      "description": "Decomposes requests into tasks with acceptance criteria and edge cases",
+      "steps": 10,
+      "temperature": 0.15,
+      "permission": {
+        "bash": {
+          "*": "deny"
+        },
+        "edit": "deny"
+      }
+    },
+    "reflector": {
+      "mode": "subagent",
+      "description": "Post-task: updates memory tiers, confidence-scores facts, increments dream counter",
+      "steps": 12,
+      "temperature": 0.3,
+      "permission": {
+        "bash": {
+          "*": "deny"
+        }
+      }
+    },
+    "reviewer": {
+      "mode": "subagent",
+      "description": "Reviews changed files only: correctness, idioms, maintainability, test quality",
+      "steps": 8,
+      "temperature": 0.1,
+      "permission": {
+        "bash": {
+          "*": "deny",
+          "git diff*": "allow",
+          "grep*": "allow"
+        },
+        "edit": "deny"
+      }
+    },
+    "security": {
+      "mode": "subagent",
+      "description": "Red-team security auditor: OWASP, IDOR, injection, secrets scanning",
+      "steps": 10,
+      "temperature": 0.05,
+      "permission": {
+        "bash": {
+          "*": "ask",
+          "git diff*": "allow",
+          "grep*": "allow"
+        },
+        "edit": "deny"
+      }
+    },
+    "tester": {
+      "mode": "subagent",
+      "description": "TDD: writes failing tests before impl, executes tests after, reports JSON",
+      "steps": 15,
+      "permission": {
+        "bash": {
+          "*": "ask",
+          "cargo test*": "allow",
+          "go test*": "allow",
+          "npm run test*": "allow",
+          "npm test*": "allow",
+          "pytest*": "allow"
+        }
+      }
+    }
+  },
+  "autoupdate": true,
+  "compaction": {
+    "auto": true
+  },
+  "instructions": ["AGENTS.md"],
+  "permission": {
+    "bash": "ask",
+    "edit": "ask",
+    "skill": {
+      "*": "allow"
+    }
+  },
+  "snapshot": true
+}

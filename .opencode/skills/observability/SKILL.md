@@ -1,97 +1,54 @@
 ---
 name: observability
-summary: "Encore traces, structured logging, metrics, alerting setup, error rate SLOs."
-token_hint: full
+description: Structured logging, metrics, tracing, alerting conventions for production services
+license: MIT
 compatibility: opencode
 ---
 
-# Observability — Clockee Encore
+# Observability Skill
 
-## Structured Logging (rlog)
+## Structured Logging
 
-Encore provides `rlog` — structured, contextual logging. Never use `fmt.Println`.
-
-```go
-import "encore.dev/rlog"
-
-// Info — normal operational logging
-rlog.Info("service created", "service_id", id, "org_id", orgID, "name", req.Name)
-
-// Warning — something unexpected but not critical
-rlog.Warn("service price is zero", "service_id", id)
-
-// Error — something failed
-rlog.Error("failed to create service", "error", err, "org_id", orgID, "request", req)
-
-// Debug — development only
-rlog.Debug("query executed", "duration_ms", elapsed.Milliseconds(), "rows", count)
-```
-
-### Logging Rules
-1. **Include context**: Always log `org_id`, `user_id` when available
-2. **Log at the boundary**: Log at endpoint entry/exit, not in every helper
-3. **Never log secrets**: No passwords, tokens, API keys in log output
-4. **Use structured fields**: Key-value pairs, not formatted strings
-5. **Error logs include cause**: `rlog.Error("msg", "error", err)`
-
-## Encore Tracing
-
-Encore auto-instruments:
-- All API calls (request/response, latency)
-- Database queries (duration, rows affected)
-- Pub/Sub events (publish, consume, processing time)
-- External HTTP calls
-
-View traces at: `https://<app>.encoreapi.com/traces`
-
-## Metrics
+Log WHAT happened, not debug chatter.
 
 ```go
-import "encore.dev/metrics"
+// Go — structured key-value pairs
+log.Info("resource created", "resource_id", r.ID, "user_id", uid, "duration_ms", elapsed)
 
-// Counter — monotonically increasing
-var apiCalls = metrics.NewCounter("api_calls_total", metrics.CounterConfig{
-    Labels: []string{"endpoint", "status"},
-})
-
-// Gauge — current value
-var activeConnections = metrics.NewGauge("active_connections", metrics.GaugeConfig{})
-
-// Histogram — distribution of values
-var requestDuration = metrics.NewHistogram("request_duration_ms", metrics.HistogramConfig{
-    Buckets: []float64{1, 5, 10, 25, 50, 100, 250, 500, 1000},
-})
-
-// Record metrics
-apiCalls.Inc(map[string]string{"endpoint": "CreateService", "status": "200"})
-requestDuration.Observe(duration.Milliseconds(), nil)
+// ❌ NEVER log: passwords, tokens, PII, full request/response bodies
+// ❌ NEVER log inside tight loops
 ```
 
-## Clockee-Specific Metrics to Track
+## Log Levels
 
-| Metric | Type | Purpose |
-|--------|------|---------|
-| `bookings_total` | Counter | Total appointments booked |
-| `ai_booking_success_rate` | Gauge | % of AI conversations resulting in booking |
-| `messaging_latency_ms` | Histogram | Time from inbound message to AI response |
-| `stripe_webhook_errors` | Counter | Failed Stripe webhook processing |
-| `auth_login_failures` | Counter | Failed login attempts (security monitoring) |
-| `active_organizations` | Gauge | Organizations with activity in last 24h |
+- ERROR: something failed that shouldn't (with full error context)
+- WARN: degraded but operational (e.g., circuit breaker open)
+- INFO: key business events (resource created, user login, payment processed)
+- DEBUG: only in development, never in production builds
 
-## SSE Metrics (shared/sse.go)
+## Metrics to Always Include
 
-The SSE hub already tracks:
-- Active connections per channel
-- Messages sent per second
-- Reconnection rate
-- Heartbeat latency
+- Request duration (histogram, by endpoint and status)
+- Error rate (counter, by type)
+- Active connections / queue depth
+- Business metrics (orders created, users registered)
 
-## Alerting SLOs
+## Tracing
 
-| SLO | Target | Alert Threshold |
-|-----|--------|----------------|
-| API availability | 99.9% | < 99.5% over 5 min |
-| P95 latency | < 500ms | > 1000ms over 5 min |
-| Error rate | < 0.1% | > 1% over 5 min |
-| Auth lockout rate | < 5% | > 10% over 15 min |
-| Stripe webhook success | 100% | Any failure |
+- Propagate trace context across service boundaries
+- Add spans for DB queries, external HTTP calls, pub/sub
+- Tag spans with relevant IDs (user_id, resource_id)
+
+## Alerting Thresholds
+
+- Error rate > 1% for 5 minutes → page on-call
+- p95 latency > 2x baseline → warning
+- p99 latency > 5x baseline → page
+- Panic/crash → immediate alert
+
+## Health Checks
+
+```
+GET /health/live   → 200 if process is alive
+GET /health/ready  → 200 if can serve traffic (DB connected, etc.)
+```

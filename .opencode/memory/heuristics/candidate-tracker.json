@@ -1,4 +1,0 @@
-{
-  "_note": "v4: session_count >= 3 AND confidence >= 0.70 → Dreamer promotes to rules.json",
-  "candidates": []
-}
