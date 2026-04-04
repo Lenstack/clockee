@@ -1,9 +1,8 @@
-# Pre-commit hooks – final safety net before git commit
+# Pre-commit hooks – v4 (incremental discovery, diff-scoped checks)
 # Install: pip install pre-commit && pre-commit install
 # Run manually: pre-commit run --all-files
 
 repos:
-  # ── Go ──────────────────────────────────────────────────────────────────────
   - repo: https://github.com/dnephin/pre-commit-golang
     rev: v0.5.1
     hooks:
@@ -14,7 +13,6 @@ repos:
       - id: go-build-mod
         name: "Go: go build"
 
-  # ── JavaScript / TypeScript ──────────────────────────────────────────────────
   - repo: https://github.com/pre-commit/mirrors-eslint
     rev: v8.57.0
     hooks:
@@ -27,7 +25,6 @@ repos:
           - "@typescript-eslint/parser"
           - "@typescript-eslint/eslint-plugin"
 
-  # ── Secret Detection ─────────────────────────────────────────────────────────
   - repo: https://github.com/Yelp/detect-secrets
     rev: v1.4.0
     hooks:
@@ -36,7 +33,6 @@ repos:
         args: ["--baseline", ".secrets.baseline"]
         exclude: go\.sum|package-lock\.json|\.opencode/
 
-  # ── No Debug Logs (custom) ───────────────────────────────────────────────────
   - repo: local
     hooks:
       - id: no-debug-go
@@ -53,18 +49,6 @@ repos:
         files: "frontend/.*\\.(ts|tsx)$"
         exclude: "\\.test\\.(ts|tsx)$"
 
-  # ── Conventional Commits ─────────────────────────────────────────────────────
-  - repo: https://github.com/compilerla/conventional-pre-commit
-    rev: v3.2.0
-    hooks:
-      - id: conventional-pre-commit
-        name: "Commit: conventional commit format"
-        stages: [commit-msg]
-        args: [feat, fix, docs, test, perf, refactor, chore, ci, build, revert]
-
-  # ── No TODO Without Ticket ───────────────────────────────────────────────────
-  - repo: local
-    hooks:
       - id: no-naked-todo
         name: "No TODO without ticket number"
         language: pygrep
@@ -72,13 +56,19 @@ repos:
         files: "\\.(go|ts|tsx)$"
         exclude: "_test\\.(go|ts|tsx)$"
 
-  # ── Auto-Discovery on commit (v3) ────────────────────────────────────────────
-  - repo: local
-    hooks:
-      - id: update-project-map
-        name: "Auto-Discovery: update project-map.json"
+      # v4: incremental discovery (faster than --force)
+      - id: update-project-map-incremental
+        name: "v4 Auto-Discovery: incremental project-map update"
         language: script
-        entry: bash .opencode/discovery.sh
+        entry: bash .opencode/discovery.sh --incremental
         pass_filenames: false
         always_run: false
         types: [go, ts, tsx, sql]
+
+  - repo: https://github.com/compilerla/conventional-pre-commit
+    rev: v3.2.0
+    hooks:
+      - id: conventional-pre-commit
+        name: "Commit: conventional commit format"
+        stages: [commit-msg]
+        args: [feat, fix, docs, test, perf, refactor, chore, ci, build, revert]

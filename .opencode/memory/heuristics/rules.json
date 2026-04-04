@@ -1,4 +1,4 @@
 {
-  "_note": "Tier-3 Heuristics: permanent rules promoted by Dreamer from recurring failures. Injected into Orchestrator context. DO NOT EDIT MANUALLY — managed by dreamer agent.",
+  "_note": "v4 Tier-3 Heuristics — promoted by Dreamer. Includes confidence scores. DO NOT EDIT MANUALLY.",
   "rules": []
 }

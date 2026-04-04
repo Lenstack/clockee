@@ -1,38 +1,4 @@
 {
-  "_note": "Keyword index maintained by Reflector. Rebuilt by Dreamer. Do not edit manually.",
-  "go": [
-    {
-      "ts": "2026-04-03T00:00:00Z",
-      "session": "reflector-memory-consolidation",
-      "summary": "Analyzed Encore Go service architecture with modular domain organization",
-      "keywords": ["encore", "go-modules", "service-architecture", "generated-code"]
-    }
-  ],
-  "react": [
-    {
-      "ts": "2026-04-03T00:00:00Z",
-      "session": "reflector-memory-consolidation",
-      "summary": "Frontend uses React with shadcn/ui component library enforcement",
-      "keywords": ["react", "shadcn-ui", "component-library", "ui-consistency"]
-    }
-  ],
-  "security": [],
-  "db": [
-    {
-      "ts": "2026-04-03T00:00:00Z",
-      "session": "reflector-memory-consolidation",
-      "summary": "PostgreSQL migrations follow additive-only pattern with Encore system",
-      "keywords": ["postgresql", "additive-migrations", "encore-migrations", "schema-evolution"]
-    }
-  ],
-  "infra": [],
-  "patterns": [
-    {
-      "ts": "2026-04-03T00:00:00Z",
-      "session": "reflector-memory-consolidation",
-      "summary": "Three-tier memory system with TTL management and deduplication",
-      "keywords": ["tiered-memory", "episodic-semantic-heuristics", "ttl-management", "upsert-patterns"]
-    }
-  ],
-  "errors": []
+  "_note": "v4 Keyword index — maintained by Reflector, rebuilt by Dreamer. Do not edit.",
+  "go": [], "react": [], "security": [], "db": [], "infra": [], "patterns": [], "errors": []
 }

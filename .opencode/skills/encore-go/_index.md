@@ -1,16 +1,12 @@
 ---
 name: encore-go
-description: Encore.go production patterns — micro-skill index
-compatibility: opencode
-metadata:
-  audience: backend-developers
-  workflow: backend
-  tags: [go, encore, backend, api, database]
+description: Encore.go production patterns — micro-skill index (v4)
 ---
+# Encore.go Micro-Skill Index
 
-# Encore.go Skill — Micro-Skill Index (ⓑ Context Router)
-
-Agents: do NOT load this entire directory. Load ONLY the micro-skill you need.
+**v4 Note**: Agents do NOT read this file during implementation.
+The skill-router agent pre-selects specific files and writes task-routing.json.
+Implementing agents read task-routing.json and load ONLY the listed files.
 
 | Micro-Skill File | When to load |
 |-----------------|-------------|
@@ -24,9 +20,5 @@ Agents: do NOT load this entire directory. Load ONLY the micro-skill you need.
 | `pubsub/patterns.md` | Pub/Sub topics + subscriptions |
 | `secrets/patterns.md` | encore.dev/config secrets |
 
-## Philosophy
-Encore is a backend framework where infrastructure is declared as Go code.
-Every resource — databases, Pub/Sub topics, secrets — is declared in Go, not config files.
-
 ## Learned in Production
-(Auto-updated by Reflector and Dreamer agents)
+(Auto-appended by Reflector/Dreamer)
