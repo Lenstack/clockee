@@ -1196,7 +1196,7 @@ func CancelInvitation(ctx context.Context, id, inviteId string) (*dto.CancelInvi
 // =============================================================================
 
 // encore:api auth method=POST path=/organizations/:id/feature-flags/enable
-func EnableOrgFeatureFlag(ctx context.Context, id string, req *dto.EnableOrgFeatureFlagRequest) (*dto.EnableOrgFeatureFlagResponse, error) {
+func EnableFeatureFlag(ctx context.Context, id string, req *dto.EnableFeatureFlagRequest) (*dto.EnableFeatureFlagResponse, error) {
 	userID, _ := auth.UserID()
 	if userID == "" {
 		return nil, errors.New("unauthorized")
@@ -1238,14 +1238,14 @@ func EnableOrgFeatureFlag(ctx context.Context, id string, req *dto.EnableOrgFeat
 		return nil, errors.New("failed to enable feature flag: " + err.Error())
 	}
 
-	return &dto.EnableOrgFeatureFlagResponse{
+	return &dto.EnableFeatureFlagResponse{
 		Code:    200,
 		Message: "feature flag enabled successfully",
 	}, nil
 }
 
 // encore:api auth method=DELETE path=/organizations/:id/feature-flags/:flagId
-func DisableOrgFeatureFlag(ctx context.Context, id, flagId string) (*dto.DisableOrgFeatureFlagResponse, error) {
+func DisableFeatureFlag(ctx context.Context, id, flagId string) (*dto.DisableFeatureFlagResponse, error) {
 	userID, _ := auth.UserID()
 	if userID == "" {
 		return nil, errors.New("unauthorized")
@@ -1270,7 +1270,7 @@ func DisableOrgFeatureFlag(ctx context.Context, id, flagId string) (*dto.Disable
 		return nil, errors.New("failed to disable feature flag: " + err.Error())
 	}
 
-	return &dto.DisableOrgFeatureFlagResponse{
+	return &dto.DisableFeatureFlagResponse{
 		Code:    200,
 		Message: "feature flag disabled successfully",
 	}, nil
@@ -1281,7 +1281,7 @@ func DisableOrgFeatureFlag(ctx context.Context, id, flagId string) (*dto.Disable
 // =============================================================================
 
 // encore:api auth method=GET path=/organizations/:id/api-keys
-func ListOrgAPIKeys(ctx context.Context, id string) (*dto.GetAPIKeysResponse, error) {
+func GetAPIKeys(ctx context.Context, id string) (*dto.GetAPIKeysResponse, error) {
 	userID, _ := auth.UserID()
 	if userID == "" {
 		return nil, errors.New("unauthorized")
@@ -1324,7 +1324,7 @@ func ListOrgAPIKeys(ctx context.Context, id string) (*dto.GetAPIKeysResponse, er
 }
 
 // encore:api auth method=POST path=/organizations/:id/api-keys
-func CreateOrgAPIKey(ctx context.Context, id string, req *dto.CreateAPIKeyRequest) (*dto.CreateAPIKeyResponse, error) {
+func CreateAPIKey(ctx context.Context, id string, req *dto.CreateAPIKeyRequest) (*dto.CreateAPIKeyResponse, error) {
 	userID, _ := auth.UserID()
 	if userID == "" {
 		return nil, errors.New("unauthorized")
@@ -1380,7 +1380,7 @@ func CreateOrgAPIKey(ctx context.Context, id string, req *dto.CreateAPIKeyReques
 }
 
 // encore:api auth method=DELETE path=/organizations/:id/api-keys/:keyId
-func RevokeOrgAPIKey(ctx context.Context, id, keyId string) (*dto.RevokeAPIKeyResponse, error) {
+func RevokeAPIKey(ctx context.Context, id, keyId string) (*dto.RevokeAPIKeyResponse, error) {
 	userID, _ := auth.UserID()
 	if userID == "" {
 		return nil, errors.New("unauthorized")
@@ -1419,7 +1419,7 @@ func RevokeOrgAPIKey(ctx context.Context, id, keyId string) (*dto.RevokeAPIKeyRe
 // =============================================================================
 
 // encore:api auth method=GET path=/organizations/:id/webhooks
-func ListWebhooks(ctx context.Context, id string) (*dto.GetWebhooksResponse, error) {
+func GetWebhooks(ctx context.Context, id string) (*dto.GetWebhooksResponse, error) {
 	userID, _ := auth.UserID()
 	if userID == "" {
 		return nil, errors.New("unauthorized")
@@ -1497,7 +1497,7 @@ func CreateWebhook(ctx context.Context, id string, req *dto.CreateWebhookRequest
 }
 
 // encore:api auth method=GET path=/organizations/:id/webhooks/:webhookId
-func GetWebhook(ctx context.Context, id, webhookId string) (*dto.OrgGetWebhookResponse, error) {
+func GetWebhook(ctx context.Context, id, webhookId string) (*dto.GetWebhookResponse, error) {
 	userID, _ := auth.UserID()
 	if userID == "" {
 		return nil, errors.New("unauthorized")
@@ -1519,7 +1519,7 @@ func GetWebhook(ctx context.Context, id, webhookId string) (*dto.OrgGetWebhookRe
 		return nil, errors.New("failed to fetch webhook: " + err.Error())
 	}
 
-	return &dto.OrgGetWebhookResponse{
+	return &dto.GetWebhookResponse{
 		Code:    200,
 		Message: "webhook retrieved successfully",
 		Webhook: &wh,

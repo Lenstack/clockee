@@ -5,14 +5,9 @@
   "instructions": ["AGENTS.md"],
   "permission": {
     "write": "allow",
-    "edit":  "allow",
-    "bash":  "ask"
+    "edit": "allow",
+    "bash": "ask"
   },
   "autoupdate": true,
-  "snapshot": true,
-  "agent_directories": {
-    "l1": ".opencode/agents/l1",
-    "l2": ".opencode/agents/l2",
-    "l3": ".opencode/agents/l3"
-  }
+  "snapshot": true
 }
