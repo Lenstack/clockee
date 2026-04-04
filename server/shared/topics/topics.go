@@ -54,3 +54,19 @@ var SubscriptionEventTopic = pubsub.NewTopic[*events.SubscriptionEvent](
 	"subscription-events",
 	pubsub.TopicConfig{DeliveryGuarantee: pubsub.AtLeastOnce},
 )
+
+// UserEventTopic is the shared topic for user lifecycle events.
+// Published by: authentication service
+// Subscribed by: organizations service (and other services that need user events)
+var UserEventTopic = pubsub.NewTopic[*events.AuthEvent](
+	"user-events",
+	pubsub.TopicConfig{DeliveryGuarantee: pubsub.AtLeastOnce},
+)
+
+// OrganizationEventTopic is the shared topic for organization lifecycle events.
+// Published by: organizations service
+// Subscribed by: other services that need org events
+var OrganizationEventTopic = pubsub.NewTopic[*events.OrganizationEvent](
+	"organization-events",
+	pubsub.TopicConfig{DeliveryGuarantee: pubsub.AtLeastOnce},
+)

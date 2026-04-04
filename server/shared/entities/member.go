@@ -1,17 +1,16 @@
 package entities
 
-import (
-	"encoding/json"
-	"time"
-)
+import "time"
 
 type Member struct {
-	Id             string
-	OrganizationId string
-	UserId         string
-	Role           string
-	Permissions    json.RawMessage
-	CreatedAt      *time.Time
-	UpdatedAt      *time.Time
-	DeletedAt      *time.Time
+	ID             string     `db:"id"`
+	OrganizationID string     `db:"organization_id"`
+	UserID         string     `db:"user_id"`
+	Role           string     `db:"role"`
+	Permissions    []byte     `db:"permissions"`
+	InvitedBy      *string    `db:"invited_by"`
+	JoinedAt       *time.Time `db:"joined_at"`
+	CreatedAt      *time.Time `db:"created_at"`
+	UpdatedAt      *time.Time `db:"updated_at"`
+	DeletedAt      *time.Time `db:"deleted_at"`
 }

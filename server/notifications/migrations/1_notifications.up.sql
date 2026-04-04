@@ -9,8 +9,6 @@
 -- Dependencies: organizations service
 -- ============================================================================
 
-BEGIN;
-
 -- ============================================================================
 -- EXTENSIONS
 -- ============================================================================
@@ -397,5 +395,3 @@ CREATE POLICY notif_sched_isolation ON notification_schedules FOR ALL
         OR NULLIF(current_setting('app.current_user_role', TRUE), '') = 'super_admin');
 
 ANALYZE;
-
-COMMIT;

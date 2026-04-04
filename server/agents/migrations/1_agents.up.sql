@@ -13,8 +13,6 @@
 --               and reads config via API or a shared read replica.
 -- ============================================================================
 
-BEGIN;
-
 -- ============================================================================
 -- EXTENSIONS
 -- ============================================================================
@@ -638,5 +636,3 @@ CREATE STATISTICS IF NOT EXISTS stats_ks_org_status
     ON organization_id, status FROM knowledge_sources;
 
 ANALYZE;
-
-COMMIT;

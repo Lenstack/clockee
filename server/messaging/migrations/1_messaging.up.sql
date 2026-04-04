@@ -9,8 +9,6 @@
 -- Dependencies: organizations, customers, integrations services
 -- ============================================================================
 
-BEGIN;
-
 -- ============================================================================
 -- EXTENSIONS
 -- ============================================================================
@@ -642,5 +640,3 @@ CREATE STATISTICS IF NOT EXISTS stats_conv_agent_status
     ON agent_id, status FROM conversations;
 
 ANALYZE;
-
-COMMIT;

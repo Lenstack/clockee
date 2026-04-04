@@ -10,8 +10,6 @@
 --               foreign data wrapper / published schema)
 -- ============================================================================
 
-BEGIN;
-
 -- ============================================================================
 -- EXTENSIONS
 -- ============================================================================
@@ -545,5 +543,3 @@ INSERT INTO feature_flags (flag_key, name, description, is_enabled, rollout_perc
 ON CONFLICT (flag_key) DO NOTHING;
 
 ANALYZE;
-
-COMMIT;

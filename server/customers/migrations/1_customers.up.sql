@@ -10,8 +10,6 @@
 --               in that service's schema or via FDW)
 -- ============================================================================
 
-BEGIN;
-
 -- ============================================================================
 -- EXTENSIONS
 -- ============================================================================
@@ -500,5 +498,3 @@ CREATE STATISTICS IF NOT EXISTS stats_opt_outs_org_channel
     ON organization_id, channel FROM message_opt_outs;
 
 ANALYZE;
-
-COMMIT;

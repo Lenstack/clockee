@@ -10,8 +10,6 @@
 -- Dependencies: organizations, customers services
 -- ============================================================================
 
-BEGIN;
-
 -- ============================================================================
 -- EXTENSIONS
 -- ============================================================================
@@ -658,5 +656,3 @@ CREATE STATISTICS IF NOT EXISTS stats_payments_org_status
     ON organization_id, status FROM payments;
 
 ANALYZE;
-
-COMMIT;

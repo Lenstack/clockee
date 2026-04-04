@@ -9,8 +9,6 @@
 -- Dependencies: organizations, customers services
 -- ============================================================================
 
-BEGIN;
-
 -- ============================================================================
 -- EXTENSIONS
 -- ============================================================================
@@ -949,5 +947,3 @@ CREATE STATISTICS IF NOT EXISTS stats_appt_staff_status
     ON staff_id, status FROM appointments;
 
 ANALYZE;
-
-COMMIT;

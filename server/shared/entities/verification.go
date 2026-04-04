@@ -1,17 +1,15 @@
 package entities
 
-import (
-	"time"
-)
+import "time"
 
 type Verification struct {
-	Id         string
-	Identifier string
-	Value      string
-	ExpiresAt  time.Time
-	Attempts   int
-	VerifiedAt *time.Time
-	CreatedAt  *time.Time
-	UpdatedAt  *time.Time
-	DeletedAt  *time.Time
+	ID         string     `db:"id"`
+	Identifier string     `db:"identifier"`
+	Value      string     `db:"value"`
+	Type       string     `db:"type"`
+	Attempts   int        `db:"attempts"`
+	VerifiedAt *time.Time `db:"verified_at"`
+	ExpiresAt  *time.Time `db:"expires_at"`
+	CreatedAt  *time.Time `db:"created_at"`
+	UpdatedAt  *time.Time `db:"updated_at"`
 }
