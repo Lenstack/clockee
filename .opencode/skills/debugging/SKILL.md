@@ -21,8 +21,8 @@ rlog.Info("debug checkpoint", "value", x, "state", s)
 
 // Check error chain
 errors.Is(err, sql.ErrNoRows)   // is it this specific error?
-errors.As(err, &pgErr)           // is it a postgres-specific error?
-fmt.Println(errs.Code(err))      // what Encore code was returned?
+errors.As(err, &pgErr)          // is it a postgres-specific error?
+errs.Code(err)                  // what Encore code was returned? (inspect in debugger)
 ```
 
 ## Encore-Specific Debug
@@ -35,7 +35,10 @@ encore call <svc>.<Endpoint> '{}'     # test a single endpoint
 ## React Debugging Patterns
 ```tsx
 // Add temporarily (REMOVE before commit)
-console.log('[DEBUG <ComponentName>]', { props, state })
+// Use rlog-style debug via a dedicated debug flag, NOT console.log in production
+const DEBUG = import.meta.env.DEV
+if (DEBUG) console.log('[DEBUG <ComponentName>]', { props, state })
+
 import { useWhyDidYouUpdate } from 'ahooks'
 useWhyDidYouUpdate('ComponentName', props)
 ```
@@ -43,5 +46,5 @@ useWhyDidYouUpdate('ComponentName', props)
 ## Anti-patterns
 - Never debug by randomly changing code hoping it works
 - Never add `time.Sleep` to suppress a race condition
-- Never console.log inside a loop that runs thousands of times
+- Never use `fmt.Println` — use `rlog` for Go, guarded `console.log` for React (DEV only)
 - Always write the regression test BEFORE the fix (TDD debugging)
