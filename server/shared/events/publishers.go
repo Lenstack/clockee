@@ -92,6 +92,20 @@ func NewUsageRecorded(orgID, correlationID string, causedBy *string, p UsageReco
 	}
 }
 
+func NewPlanLimitApproaching(orgID, correlationID string, causedBy *string, p PlanLimitApproachingPayload) *UsageEvent {
+	return &UsageEvent{
+		BaseEvent:            NewBase(EventPlanLimitApproaching, orgID, correlationID, causedBy),
+		PlanLimitApproaching: &p,
+	}
+}
+
+func NewPlanLimitExceeded(orgID, correlationID string, causedBy *string, p PlanLimitExceededPayload) *UsageEvent {
+	return &UsageEvent{
+		BaseEvent:         NewBase(EventPlanLimitExceeded, orgID, correlationID, causedBy),
+		PlanLimitExceeded: &p,
+	}
+}
+
 // ── Messaging constructors ───────────────────────────────────────────────────
 
 func NewInboundMessageReceived(orgID, correlationID string, p InboundMessageReceivedPayload) *MessagingEvent {

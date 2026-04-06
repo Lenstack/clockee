@@ -10,6 +10,8 @@ import (
 
 	"encore.app/server/shared"
 	"encore.app/server/shared/dto"
+	"encore.app/server/shared/events"
+	"encore.app/server/shared/topics"
 
 	"encore.dev/beta/auth"
 	"encore.dev/beta/errs"
@@ -1230,15 +1232,68 @@ func IncrementUsage(ctx context.Context, req *dto.IncrementUsageRequest) (*dto.I
 		}
 	}
 
-	// Check limits
+	// Check limits and publish events
 	allowed := true
 	isHardLimit := false
+	approachingThreshold := false
+	exceededThreshold := false
+
 	if limitValue.Valid {
 		limit := int(limitValue.Int64)
-		if currentValue > limit {
-			allowed = false
-			isHardLimit = true
+		if limit > 0 {
+			percentage := float64(currentValue) / float64(limit)
+			if percentage >= 1.0 {
+				allowed = false
+				isHardLimit = true
+				exceededThreshold = true
+			} else if percentage >= 0.8 {
+				approachingThreshold = true
+			}
 		}
+	}
+
+	// Publish events for subscription usage tracking
+	correlationID := uuid.New().String()
+
+	// Publish UsageRecorded event
+	_, _ = topics.UsageEventTopic.Publish(ctx, events.NewUsageRecorded(
+		req.OrganizationId,
+		correlationID,
+		nil,
+		events.UsageRecordedPayload{
+			MetricKey:   req.MetricKey,
+			Delta:       req.Increment,
+			PeriodStart: periodStart,
+		},
+	))
+
+	// Publish PlanLimitApproaching event if usage reached 80%
+	if approachingThreshold {
+		_, _ = topics.UsageEventTopic.Publish(ctx, events.NewPlanLimitApproaching(
+			req.OrganizationId,
+			correlationID,
+			nil,
+			events.PlanLimitApproachingPayload{
+				MetricKey:    req.MetricKey,
+				CurrentUsage: currentValue,
+				Limit:        int(limitValue.Int64),
+				Percentage:   float64(currentValue) / float64(limitValue.Int64),
+			},
+		))
+	}
+
+	// Publish PlanLimitExceeded event if limit exceeded
+	if exceededThreshold {
+		_, _ = topics.UsageEventTopic.Publish(ctx, events.NewPlanLimitExceeded(
+			req.OrganizationId,
+			correlationID,
+			nil,
+			events.PlanLimitExceededPayload{
+				MetricKey:    req.MetricKey,
+				CurrentUsage: currentValue,
+				Limit:        int(limitValue.Int64),
+			},
+		))
 	}
 
 	return &dto.IncrementUsageResponse{
