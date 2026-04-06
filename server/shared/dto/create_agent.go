@@ -115,7 +115,7 @@ type GetKnowledgeSourcesRequest struct {
 	shared.PageRequest
 	Status   string `query:"status"`
 	Type     string `query:"type"`
-	IsActive *bool  `query:"is_active"`
+	IsActive string `query:"is_active"`
 }
 
 type KnowledgeSourceResponse struct {
@@ -218,7 +218,7 @@ type DeleteKnowledgeSourceResponse struct {
 type GetConversationFlowsRequest struct {
 	shared.PageRequest
 	AgentID  string `query:"agent_id"`
-	IsActive *bool  `query:"is_active"`
+	IsActive string `query:"is_active"`
 }
 
 type ConversationFlowResponse struct {
@@ -309,7 +309,7 @@ type DeleteConversationFlowResponse struct {
 type GetFallbackRulesRequest struct {
 	shared.PageRequest
 	AgentID  string `query:"agent_id"`
-	IsActive *bool  `query:"is_active"`
+	IsActive string `query:"is_active"`
 }
 
 type FallbackRuleResponse struct {
@@ -400,7 +400,7 @@ type GetResponseTemplatesRequest struct {
 	AgentID  string `query:"agent_id"`
 	Intent   string `query:"intent"`
 	Language string `query:"language"`
-	IsActive *bool  `query:"is_active"`
+	IsActive string `query:"is_active"`
 }
 
 type ResponseTemplateResponse struct {
@@ -475,7 +475,7 @@ type GetChannelRoutingRequest struct {
 	shared.PageRequest
 	AgentID  string `query:"agent_id"`
 	Channel  string `query:"channel"`
-	IsActive *bool  `query:"is_active"`
+	IsActive string `query:"is_active"`
 }
 
 type ChannelRoutingResponse struct {

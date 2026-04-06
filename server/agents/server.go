@@ -150,9 +150,9 @@ func GetAgents(ctx context.Context, req *dto.GetAgentsRequest) (*dto.GetAgentsRe
 		args = append(args, req.Status)
 		argIdx++
 	}
-	if req.IsActive != nil {
+	if req.IsActive != "" {
 		query += fmt.Sprintf(" AND is_active = $%d", argIdx)
-		args = append(args, *req.IsActive)
+		args = append(args, req.IsActive == "true")
 		argIdx++
 	}
 

@@ -14,7 +14,7 @@ type GetAgentsRequest struct {
 	shared.PageRequest
 	Platform string `query:"platform"`
 	Type     string `query:"type"`
-	IsActive *bool  `query:"is_active"`
+	IsActive string `query:"is_active"`
 	Status   string `query:"status"`
 }
 

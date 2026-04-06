@@ -106,7 +106,7 @@ func GetStrategy(platform string) (IMessagingStrategy, error) {
 // Raw API endpoints
 // ============================================================================
 
-// encore:api public raw method=GET path=/messaging/:platform/webhook/:organizationId
+// encore:api public raw method=GET path=/messaging/webhooks/:platform/:organizationId
 func VerifyWebhook(w http.ResponseWriter, r *http.Request) {
 	platform := r.PathValue("platform")
 	organizationId := r.PathValue("organizationId")
@@ -936,9 +936,9 @@ func GetConversations(ctx context.Context, req *dto.GetConversationsRequest) (*d
 		args = append(args, req.Status)
 		argIdx++
 	}
-	if req.Escalated != nil {
+	if req.Escalated != "" {
 		query += fmt.Sprintf(" AND escalated_to_human = $%d", argIdx)
-		args = append(args, *req.Escalated)
+		args = append(args, req.Escalated == "true")
 		argIdx++
 	}
 	if req.AssignedTo != "" {

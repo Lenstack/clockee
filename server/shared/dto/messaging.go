@@ -17,7 +17,7 @@ type GetConversationsRequest struct {
 	AgentID       string `query:"agent_id"`
 	Channel       string `query:"channel"`
 	Status        string `query:"status"`
-	Escalated     *bool  `query:"escalated"`
+	Escalated     string `query:"escalated"`
 	AssignedTo    string `query:"assigned_to"`
 }
 
@@ -247,7 +247,7 @@ type GetToolCallsRequest struct {
 	ConversationID string `query:"conversation_id"`
 	AgentID        string `query:"agent_id"`
 	ToolName       string `query:"tool_name"`
-	Success        *bool  `query:"success"`
+	Success        string `query:"success"`
 }
 
 type ToolCallResponse struct {
@@ -280,7 +280,7 @@ type GetToolCallsResponse struct {
 type GetMessagingFallbackRulesRequest struct {
 	shared.PageRequest
 	AgentID  string `query:"agent_id"`
-	IsActive *bool  `query:"is_active"`
+	IsActive string `query:"is_active"`
 }
 
 type MessagingFallbackRuleResponse struct {
