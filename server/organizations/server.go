@@ -1157,11 +1157,11 @@ func SwitchOrganization(ctx context.Context, organizationId string) (*dto.Switch
 		return nil, errors.New("user is not a member of the organization")
 	}
 
-	// Publish ActiveOrganizationChanged event to UserEventTopic
+	// Publish SwitchActiveOrganization event to UserEventTopic
 	// Authentication service will get current active org from its own session table,
 	// update it, and include previous value in the event for audit trail
 	correlationID := uuid.New().String()
-	event := events.NewActiveOrganizationChanged("", correlationID, events.ActiveOrganizationChangedPayload{
+	event := events.NewSwitchActiveOrganization("", correlationID, events.SwitchActiveOrganizationPayload{
 		UserID:         userIDStr,
 		OrganizationID: organizationId,
 		PreviousOrgID:  "", // Auth service will populate this from current session

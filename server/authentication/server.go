@@ -67,7 +67,7 @@ var (
 
 // Subscribe to UserEventTopic to receive organization context change events
 var _ = pubsub.NewSubscription(topics.UserEventTopic, "authentication-org-events", pubsub.SubscriptionConfig[*events.AuthEvent]{
-	Handler: ProcessActiveOrganizationChangedEvent,
+	Handler: ProcessSwitchActiveOrganizationEvent,
 	RetryPolicy: &pubsub.RetryPolicy{
 		MaxRetries: 3,
 		MinBackoff: time.Second,
@@ -75,19 +75,19 @@ var _ = pubsub.NewSubscription(topics.UserEventTopic, "authentication-org-events
 	},
 })
 
-// ProcessActiveOrganizationChangedEvent handles active_org_changed events from organizations service
+// ProcessSwitchActiveOrganizationEvent handles active_org_changed events from organizations service
 // Updates the session's active_organization_id
-func ProcessActiveOrganizationChangedEvent(ctx context.Context, event *events.AuthEvent) error {
-	if event.EventType != events.EventActiveOrganizationChanged {
+func ProcessSwitchActiveOrganizationEvent(ctx context.Context, event *events.AuthEvent) error {
+	if event.EventType != events.EventSwitchActiveOrganization {
 		return nil // Not our event type
 	}
-
-	if event.ActiveOrganizationChangedPayload == nil {
+	rlog.Debug("SwitchActiveOrganizationPayload: %v", event)
+	if event.SwitchActiveOrganizationPayload == nil {
 		rlog.Warn("received active_org_changed event with nil payload")
 		return nil
 	}
 
-	payload := event.ActiveOrganizationChangedPayload
+	payload := event.SwitchActiveOrganizationPayload
 
 	// Get current active organization BEFORE updating (for audit trail)
 	var previousOrgID *string

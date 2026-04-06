@@ -84,12 +84,12 @@ const (
 
 // ── Auth ────────────────────────────────────────────────────────────────────
 const (
-	EventUserCreated               = "auth.user.created"
-	EventUserUpdated               = "auth.user.updated"
-	EventUserDeleted               = "auth.user.deleted"
-	EventUserLoggedIn              = "auth.user.logged_in"
-	EventUserLoggedOut             = "auth.user.logged_out"
-	EventActiveOrganizationChanged = "auth.session.active_organization_changed"
+	EventUserCreated              = "auth.user.created"
+	EventUserUpdated              = "auth.user.updated"
+	EventUserDeleted              = "auth.user.deleted"
+	EventUserLoggedIn             = "auth.user.logged_in"
+	EventUserLoggedOut            = "auth.user.logged_out"
+	EventSwitchActiveOrganization = "auth.session.switch_active_organization"
 )
 
 // ── Organization ─────────────────────────────────────────────────────────────
