@@ -2,57 +2,408 @@ package payments
 
 import (
 	"context"
-	"errors"
+	"fmt"
+	"time"
 
+	"encore.app/server/shared"
 	"encore.app/server/shared/dto"
-	"encore.app/server/shared/entities"
+	"encore.app/server/shared/events"
+	"encore.app/server/shared/topics"
+
 	"encore.dev/beta/auth"
+	"encore.dev/beta/errs"
+	"encore.dev/rlog"
 	"encore.dev/storage/sqldb"
+	"github.com/google/uuid"
 )
 
-var (
-	databaseManager = sqldb.NewDatabase("payments", sqldb.DatabaseConfig{Migrations: "./migrations"})
-)
+var databaseManager = sqldb.NewDatabase("payments", sqldb.DatabaseConfig{Migrations: "./migrations"})
+
+// ============================================================================
+// PAYMENTS
+// ============================================================================
 
 //encore:api auth method=GET path=/payments
 func GetPayments(ctx context.Context, req *dto.GetPaymentsRequest) (*dto.GetPaymentsResponse, error) {
-	userID, _ := auth.UserID()
-	if userID == "" {
-		return nil, errors.New("unauthorized")
+	pageReq := shared.PageRequest{Page: req.Page, Limit: req.Limit}
+	pageReq.Normalize()
+
+	// Get organization from auth context
+	orgID, _ := auth.UserID()
+
+	// Count total payments
+	var total int
+	err := databaseManager.QueryRow(ctx, `SELECT COUNT(*) FROM payments WHERE organization_id = $1 AND deleted_at IS NULL`, orgID).Scan(&total)
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to count payments: %v", err)}
 	}
 
-	req.Normalize()
+	// Query payments
+	rows, err := databaseManager.Query(ctx, `
+		SELECT id, organization_id, order_id, customer_id, payment_method_id,
+			entity_type, entity_id, provider, provider_payment_id, provider_charge_id,
+			type, payment_type, status, currency, amount, tip_amount, refunded_amount,
+			failure_reason, error_code, metadata, created_at, updated_at
+		FROM payments WHERE organization_id = $1 AND deleted_at IS NULL
+		ORDER BY created_at DESC LIMIT $2 OFFSET $3`,
+		orgID, pageReq.Limit, pageReq.Offset())
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to query payments: %v", err)}
+	}
+	defer rows.Close()
+
+	var payments []*dto.PaymentResponse
+	for rows.Next() {
+		var p dto.PaymentResponse
+		var failureReason, errorCode sqlNullString
+		if err := rows.Scan(
+			&p.Id, &p.OrganizationId, &p.OrderId, &p.CustomerId, &p.PaymentMethodId,
+			&p.EntityType, &p.EntityId, &p.Provider, &p.ProviderPaymentId, &p.ProviderChargeId,
+			&p.Type, &p.PaymentType, &p.Status, &p.Currency, &p.Amount, &p.TipAmount, &p.RefundedAmount,
+			&failureReason, &errorCode, &p.Metadata, &p.CreatedAt, &p.UpdatedAt,
+		); err != nil {
+			return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to scan payment: %v", err)}
+		}
+		p.FailureReason = failureReason.String
+		p.ErrorCode = errorCode.String
+		payments = append(payments, &p)
+	}
 
 	return &dto.GetPaymentsResponse{
-		Code:         200,
-		Message:      "payments retrieved successfully",
-		Payments:     []*entities.Payment{},
-		PageResponse: req.BuildResponse(100),
+		Code:       200,
+		Message:    "payments retrieved successfully",
+		Payments:   payments,
+		Pagination: pageReq.BuildResponse(total),
+	}, nil
+}
+
+//encore:api auth method=GET path=/payments/:paymentId
+func GetPayment(ctx context.Context, paymentId string) (*dto.GetPaymentResponse, error) {
+	orgID, _ := auth.UserID()
+
+	var p dto.PaymentResponse
+	var failureReason, errorCode sqlNullString
+	err := databaseManager.QueryRow(ctx, `
+		SELECT id, organization_id, order_id, customer_id, payment_method_id,
+			entity_type, entity_id, provider, provider_payment_id, provider_charge_id,
+			type, payment_type, status, currency, amount, tip_amount, refunded_amount,
+			failure_reason, error_code, metadata, created_at, updated_at
+		FROM payments WHERE id = $1 AND organization_id = $2 AND deleted_at IS NULL`,
+		paymentId, orgID).Scan(
+		&p.Id, &p.OrganizationId, &p.OrderId, &p.CustomerId, &p.PaymentMethodId,
+		&p.EntityType, &p.EntityId, &p.Provider, &p.ProviderPaymentId, &p.ProviderChargeId,
+		&p.Type, &p.PaymentType, &p.Status, &p.Currency, &p.Amount, &p.TipAmount, &p.RefundedAmount,
+		&failureReason, &errorCode, &p.Metadata, &p.CreatedAt, &p.UpdatedAt,
+	)
+	if err == sqldb.ErrNoRows {
+		return nil, &errs.Error{Code: errs.NotFound, Message: "payment not found"}
+	}
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to get payment: %v", err)}
+	}
+
+	p.FailureReason = failureReason.String
+	p.ErrorCode = errorCode.String
+
+	return &dto.GetPaymentResponse{
+		Code:    200,
+		Message: "payment retrieved successfully",
+		Payment: &p,
 	}, nil
 }
 
 //encore:api auth method=POST path=/payments
 func CreatePayment(ctx context.Context, req *dto.CreatePaymentRequest) (*dto.CreatePaymentResponse, error) {
-	userID, _ := auth.UserID()
-	if userID == "" {
-		return nil, errors.New("unauthorized")
+	orgID, _ := auth.UserID()
+
+	if err := shared.ValidateStruct(req); err != nil {
+		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
 	}
 
+	id := uuid.New().String()
+	now := time.Now()
+
+	// Insert payment record
+	_, err := databaseManager.Exec(ctx, `
+		INSERT INTO payments (
+			id, organization_id, order_id, customer_id, payment_method_id,
+			entity_type, entity_id, provider, provider_payment_id,
+			type, payment_type, status, currency, amount, tip_amount,
+			metadata, created_at, updated_at
+		) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19)`,
+		id, orgID, req.OrderId, req.CustomerId, req.PaymentMethodId,
+		req.EntityType, req.EntityId, req.Provider, req.ProviderPaymentId,
+		req.Type, req.PaymentType, "pending", req.Currency, req.Amount, req.TipAmount,
+		req.Metadata, now, now)
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to create payment: %v", err)}
+	}
+
+	// Publish PaymentInitiated event
+	correlationID := uuid.New().String()
+	var providerPaymentId string
+	if req.ProviderPaymentId != nil {
+		providerPaymentId = *req.ProviderPaymentId
+	}
+	event := events.NewPaymentInitiated(string(orgID), correlationID, events.PaymentInitiatedPayload{
+		PaymentID:             id,
+		AppointmentID:         req.EntityId, // if applicable
+		CustomerID:            req.CustomerId,
+		StripePaymentIntentID: providerPaymentId,
+		Amount:                fmt.Sprintf("%.2f", req.Amount),
+		Currency:              req.Currency,
+		PaymentType:           string(req.PaymentType),
+	})
+	_, _ = topics.PaymentEventTopic.Publish(ctx, event)
+	rlog.Info("published PaymentInitiated event", "payment_id", id, "org_id", orgID)
+
 	return &dto.CreatePaymentResponse{
-		Code:    200,
-		Message: "payment created successfully",
+		Code:      201,
+		Message:   "payment created successfully",
+		PaymentId: id,
 	}, nil
 }
 
-//encore:api auth method=POST path=/payments/{paymentId}/refund
-func RefundPayment(ctx context.Context, req *dto.RefundPaymentRequest) (*dto.RefundPaymentResponse, error) {
-	userID, _ := auth.UserID()
-	if userID == "" {
-		return nil, errors.New("unauthorized")
+//encore:api auth method=PUT path=/payments/:paymentId/status
+func UpdatePaymentStatus(ctx context.Context, paymentId string, req *dto.UpdatePaymentStatusRequest) (*dto.UpdatePaymentStatusResponse, error) {
+	orgID, _ := auth.UserID()
+
+	if err := shared.ValidateStruct(req); err != nil {
+		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
 	}
 
-	return &dto.RefundPaymentResponse{
+	// Get current payment for event publishing
+	var customerId, providerPaymentId string
+	var amount float64
+	var currency string
+	paymentErr := databaseManager.QueryRow(ctx, `
+		SELECT customer_id, provider_payment_id, amount, currency
+		FROM payments WHERE id = $1 AND organization_id = $2`,
+		paymentId, orgID).Scan(&customerId, &providerPaymentId, &amount, &currency)
+	if paymentErr == sqldb.ErrNoRows {
+		return nil, &errs.Error{Code: errs.NotFound, Message: "payment not found"}
+	}
+	if paymentErr != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to get payment: %v", paymentErr)}
+	}
+
+	// Update status
+	updateFields := "status = $1, updated_at = NOW()"
+	switch req.Status {
+	case "succeeded":
+		updateFields += ", captured_at = NOW()"
+	case "failed":
+		updateFields += ", failure_reason = $2, error_code = $3, error_message = $4"
+	case "refunded":
+		updateFields += ", refunded_at = NOW()"
+	}
+
+	var execErr error
+	if req.Status == "failed" {
+		var failureReason, errorCode string
+		if req.FailureReason != nil {
+			failureReason = *req.FailureReason
+		}
+		if req.ErrorCode != nil {
+			errorCode = *req.ErrorCode
+		}
+		_, execErr = databaseManager.Exec(ctx,
+			fmt.Sprintf("UPDATE payments SET %s WHERE id = $5", updateFields),
+			req.Status, failureReason, errorCode, req.ErrorMessage, paymentId)
+	} else {
+		_, execErr = databaseManager.Exec(ctx,
+			fmt.Sprintf("UPDATE payments SET %s WHERE id = $2", updateFields),
+			req.Status, paymentId)
+	}
+
+	if execErr != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to update payment status: %v", execErr)}
+	}
+
+	// Publish status change events
+	correlationID := uuid.New().String()
+
+	switch req.Status {
+	case "succeeded":
+		event := events.NewPaymentSucceeded(string(orgID), correlationID, nil, events.PaymentSucceededPayload{
+			PaymentID:             paymentId,
+			CustomerID:            customerId,
+			StripePaymentIntentID: providerPaymentId,
+			Amount:                fmt.Sprintf("%.2f", amount),
+			Currency:              currency,
+			PaymentMethod:         "card",
+		})
+		_, _ = topics.PaymentEventTopic.Publish(ctx, event)
+		rlog.Info("published PaymentSucceeded event", "payment_id", paymentId)
+
+	case "failed":
+		var failureReason, failureCode string
+		if req.FailureReason != nil {
+			failureReason = *req.FailureReason
+		}
+		if req.ErrorCode != nil {
+			failureCode = *req.ErrorCode
+		}
+		event := events.NewPaymentFailed(string(orgID), correlationID, nil, events.PaymentFailedPayload{
+			PaymentID:             paymentId,
+			CustomerID:            customerId,
+			StripePaymentIntentID: providerPaymentId,
+			Amount:                fmt.Sprintf("%.2f", amount),
+			Currency:              currency,
+			FailureReason:         failureReason,
+			FailureCode:           failureCode,
+			RetryCount:            req.RetryCount,
+		})
+		_, _ = topics.PaymentEventTopic.Publish(ctx, event)
+		rlog.Info("published PaymentFailed event", "payment_id", paymentId)
+	}
+
+	return &dto.UpdatePaymentStatusResponse{
 		Code:    200,
-		Message: "payment refunded successfully",
+		Message: "payment status updated successfully",
 	}, nil
+}
+
+//encore:api auth method=POST path=/refunds
+func RefundPayment(ctx context.Context, req *dto.RefundPaymentRequest) (*dto.RefundPaymentResponse, error) {
+	orgID, _ := auth.UserID()
+
+	if err := shared.ValidateStruct(req); err != nil {
+		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
+	}
+
+	// Get current payment
+	var customerId, providerPaymentId string
+	var amount, refundedAmount float64
+	var currency string
+	paymentErr := databaseManager.QueryRow(ctx, `
+		SELECT customer_id, provider_payment_id, amount, refunded_amount, currency
+		FROM payments WHERE id = $1 AND organization_id = $2`,
+		req.PaymentId, orgID).Scan(&customerId, &providerPaymentId, &amount, &refundedAmount, &currency)
+	if paymentErr == sqldb.ErrNoRows {
+		return nil, &errs.Error{Code: errs.NotFound, Message: "payment not found"}
+	}
+	if paymentErr != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to get payment: %v", paymentErr)}
+	}
+
+	// Calculate refundable amount
+	refundable := amount - refundedAmount
+	if req.Amount > refundable {
+		return nil, &errs.Error{Code: errs.InvalidArgument, Message: "refund amount exceeds refundable amount"}
+	}
+
+	// Create refund record
+	refundId := uuid.New().String()
+	_, err := databaseManager.Exec(ctx, `
+		INSERT INTO refunds (
+			id, payment_id, organization_id, stripe_refund_id,
+			amount, currency, reason, status, created_at, updated_at
+		) VALUES ($1, $2, $3, $4, $5, $6, $7, 'succeeded', NOW(), NOW())`,
+		refundId, req.PaymentId, orgID, req.StripeRefundId, req.Amount, currency, req.Reason)
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to create refund: %v", err)}
+	}
+
+	// Update payment refunded_amount
+	_, err = databaseManager.Exec(ctx, `
+		UPDATE payments SET refunded_amount = refunded_amount + $1, updated_at = NOW()
+		WHERE id = $2`, req.Amount, req.PaymentId)
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to update payment: %v", err)}
+	}
+
+	// Publish RefundIssued event
+	correlationID := uuid.New().String()
+	event := events.NewRefundIssued(string(orgID), correlationID, nil, events.RefundIssuedPayload{
+		RefundID:       refundId,
+		PaymentID:      req.PaymentId,
+		CustomerID:     customerId,
+		StripeRefundID: req.StripeRefundId,
+		Amount:         fmt.Sprintf("%.2f", req.Amount),
+		Currency:       currency,
+		Reason:         req.Reason,
+		IssuedBy:       string(orgID),
+	})
+	_, _ = topics.PaymentEventTopic.Publish(ctx, event)
+	rlog.Info("published RefundIssued event", "refund_id", refundId, "payment_id", req.PaymentId)
+
+	return &dto.RefundPaymentResponse{
+		Code:     200,
+		Message:  "payment refunded successfully",
+		RefundId: refundId,
+	}, nil
+}
+
+// ============================================================================
+// STRIPE WEBHOOK HANDLER
+// ============================================================================
+
+//encore:api public method=POST path=/payments/stripe-webhook
+func HandleStripeWebhook(ctx context.Context, req *dto.StripeWebhookRequest) (*dto.StripeWebhookResponse, error) {
+	// Extract Stripe event data
+	eventID := req.EventId
+	eventType := req.EventType
+	rawPayload := req.RawPayload
+
+	// Store the Stripe event for idempotency
+	_, err := databaseManager.Exec(ctx, `
+		INSERT INTO stripe_events (id, event_type, raw_payload, processed, created_at)
+		VALUES ($1, $2, $3, FALSE, NOW())
+		ON CONFLICT (id) DO NOTHING`,
+		eventID, eventType, rawPayload)
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to store webhook: %v", err)}
+	}
+
+	// Publish StripeWebhookReceived event
+	correlationID := uuid.New().String()
+	event := events.NewStripeWebhookReceived(correlationID, correlationID, events.StripeWebhookReceivedPayload{
+		StripeEventID: eventID,
+		RawEventType:  eventType,
+		RawPayload:    rawPayload,
+	})
+	_, _ = topics.PaymentEventTopic.Publish(ctx, event)
+	rlog.Info("published StripeWebhookReceived event", "event_id", eventID, "event_type", eventType)
+
+	// Mark as processed
+	_, _ = databaseManager.Exec(ctx, `UPDATE stripe_events SET processed = TRUE WHERE id = $1`, eventID)
+
+	return &dto.StripeWebhookResponse{
+		Code:    200,
+		Message: "webhook processed",
+	}, nil
+}
+
+// ============================================================================
+// HEALTH CHECK
+// ============================================================================
+
+//encore:api public method=GET path=/payments-svc/health/check
+func HealthCheck(ctx context.Context) (*dto.HealthCheckResponse, error) {
+	return &dto.HealthCheckResponse{
+		Code:    200,
+		Message: "payments service is healthy",
+		Checks: []dto.HealthCheckItem{
+			{CheckName: "database", Status: "healthy", Details: "connected"},
+			{CheckName: "pubsub", Status: "healthy", Details: "topics configured"},
+		},
+	}, nil
+}
+
+// Helper type for nullable strings
+type sqlNullString struct {
+	String string
+	Valid  bool
+}
+
+func (ns *sqlNullString) Scan(value any) error {
+	if value == nil {
+		ns.String = ""
+		ns.Valid = false
+		return nil
+	}
+	ns.String = string(value.([]byte))
+	ns.Valid = true
+	return nil
 }

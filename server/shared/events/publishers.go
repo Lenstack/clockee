@@ -37,12 +37,40 @@ func NewStaffAssigned(orgID, correlationID string, causedBy *string, p StaffAssi
 	}
 }
 
+func NewAppointmentConfirmed(orgID, correlationID string, causedBy *string, p AppointmentConfirmedPayload) *SchedulingEvent {
+	return &SchedulingEvent{
+		BaseEvent:            NewBase(EventAppointmentConfirmed, orgID, correlationID, causedBy),
+		AppointmentConfirmed: &p,
+	}
+}
+
+func NewAppointmentNoShow(orgID, correlationID string, causedBy *string, p AppointmentNoShowPayload) *SchedulingEvent {
+	return &SchedulingEvent{
+		BaseEvent:         NewBase(EventAppointmentNoShow, orgID, correlationID, causedBy),
+		AppointmentNoShow: &p,
+	}
+}
+
 // ── Payment constructors ─────────────────────────────────────────────────────
 
 func NewPaymentSucceeded(orgID, correlationID string, causedBy *string, p PaymentSucceededPayload) *PaymentEvent {
 	return &PaymentEvent{
 		BaseEvent:        NewBase(EventPaymentSucceeded, orgID, correlationID, causedBy),
 		PaymentSucceeded: &p,
+	}
+}
+
+func NewPaymentInitiated(orgID, correlationID string, p PaymentInitiatedPayload) *PaymentEvent {
+	return &PaymentEvent{
+		BaseEvent:        NewBase(EventPaymentInitiated, orgID, correlationID, nil),
+		PaymentInitiated: &p,
+	}
+}
+
+func NewRefundIssued(orgID, correlationID string, causedBy *string, p RefundIssuedPayload) *PaymentEvent {
+	return &PaymentEvent{
+		BaseEvent:    NewBase(EventRefundIssued, orgID, correlationID, causedBy),
+		RefundIssued: &p,
 	}
 }
 

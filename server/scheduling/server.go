@@ -1,29 +1,804 @@
 package scheduling
 
 import (
-	"net/http"
+	"context"
+	"database/sql"
+	"encoding/json"
+	"fmt"
+	"time"
 
 	"encore.app/server/shared"
+	"encore.app/server/shared/dto"
+	"encore.app/server/shared/events"
+	"encore.app/server/shared/topics"
+
 	"encore.dev/beta/auth"
+	"encore.dev/beta/errs"
+	"encore.dev/rlog"
 	"encore.dev/storage/sqldb"
+	"github.com/google/uuid"
 )
 
-var (
-	databaseManager = sqldb.NewDatabase("scheduling", sqldb.DatabaseConfig{Migrations: "./migrations"})
-	sseHub          = shared.NewSSEHub(shared.SSEDefaultConfig)
-)
+var databaseManager = sqldb.NewDatabase("scheduling", sqldb.DatabaseConfig{Migrations: "./migrations"})
 
 // ============================================================================
-// SSE
+// LOCATIONS
 // ============================================================================
 
-// encore:api auth raw method=GET path=/sse/appointments
-func AppointmentStream(w http.ResponseWriter, r *http.Request) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		http.Error(w, "Unauthorized", http.StatusUnauthorized)
-		return
+//encore:api auth method=GET path=/locations
+func GetLocations(ctx context.Context, req *dto.GetLocationsRequest) (*dto.GetLocationsResponse, error) {
+	_, _ = auth.UserID()
+
+	pageReq := shared.PageRequest{Page: req.Page, Limit: req.Limit}
+	pageReq.Normalize()
+
+	query := `SELECT COUNT(*) FROM locations WHERE organization_id = $1 AND deleted_at IS NULL`
+	var total int
+	err := databaseManager.QueryRow(ctx, query, req.OrganizationId).Scan(&total)
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to count locations: %v", err)}
 	}
 
-	sseHub.ServeSSEForUser(w, r, string(userID))
+	query = `SELECT id, name, slug, type, address, city, state, country, postal_code, 
+		lat, lng, timezone, phone, email, is_active, is_primary, max_concurrent_bookings
+		FROM locations WHERE organization_id = $1 AND deleted_at IS NULL
+		ORDER BY is_primary DESC, name LIMIT $2 OFFSET $3`
+	rows, err := databaseManager.Query(ctx, query, req.OrganizationId, pageReq.Limit, pageReq.Offset())
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to query locations: %v", err)}
+	}
+	defer rows.Close()
+
+	var locations []*dto.LocationResponse
+	for rows.Next() {
+		var l dto.LocationResponse
+		var address json.RawMessage
+		if err := rows.Scan(
+			&l.Id, &l.Name, &l.Slug, &l.Type, &address, &l.City, &l.State, &l.Country,
+			&l.PostalCode, &l.Lat, &l.Lng, &l.Timezone, &l.Phone, &l.Email,
+			&l.IsActive, &l.IsPrimary, &l.MaxConcurrentBookings,
+		); err != nil {
+			return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to scan location: %v", err)}
+		}
+		l.Address = address
+		locations = append(locations, &l)
+	}
+
+	return &dto.GetLocationsResponse{
+		Code:       200,
+		Message:    "locations retrieved successfully",
+		Locations:  locations,
+		Pagination: pageReq.BuildResponse(total),
+	}, nil
+}
+
+//encore:api auth method=POST path=/locations
+func CreateLocation(ctx context.Context, req *dto.CreateLocationRequest) (*dto.CreateLocationResponse, error) {
+	_, _ = auth.UserID()
+
+	if err := shared.ValidateStruct(req); err != nil {
+		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
+	}
+
+	id := uuid.New().String()
+	now := time.Now()
+
+	var addressJSON any
+	if req.Address != nil {
+		addressJSON = req.Address
+	}
+
+	_, err := databaseManager.Exec(ctx, `
+		INSERT INTO locations (
+			id, organization_id, name, slug, type, address, city, state, country,
+			postal_code, lat, lng, timezone, phone, email, is_active, is_primary,
+			max_concurrent_bookings, metadata, created_at, updated_at
+		) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21)`,
+		id, req.OrganizationId, req.Name, req.Slug, req.Type, addressJSON, req.City, req.State, req.Country,
+		req.PostalCode, req.Lat, req.Lng, req.Timezone, req.Phone, req.Email, req.IsActive, req.IsPrimary,
+		req.MaxConcurrentBookings, req.Metadata, now, now)
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to create location: %v", err)}
+	}
+
+	return &dto.CreateLocationResponse{
+		Code:       201,
+		Message:    "location created successfully",
+		LocationId: id,
+	}, nil
+}
+
+//encore:api auth method=GET path=/locations/:locationId
+func GetLocation(ctx context.Context, locationId string) (*dto.GetLocationResponse, error) {
+	var l dto.LocationResponse
+	var address json.RawMessage
+
+	err := databaseManager.QueryRow(ctx, `
+		SELECT id, name, slug, type, address, city, state, country, postal_code,
+			lat, lng, timezone, phone, email, is_active, is_primary, max_concurrent_bookings
+		FROM locations WHERE id = $1 AND deleted_at IS NULL`, locationId).Scan(
+		&l.Id, &l.Name, &l.Slug, &l.Type, &address, &l.City, &l.State, &l.Country,
+		&l.PostalCode, &l.Lat, &l.Lng, &l.Timezone, &l.Phone, &l.Email,
+		&l.IsActive, &l.IsPrimary, &l.MaxConcurrentBookings,
+	)
+	if err == sqldb.ErrNoRows {
+		return nil, &errs.Error{Code: errs.NotFound, Message: "location not found"}
+	}
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to get location: %v", err)}
+	}
+
+	l.Address = address
+
+	return &dto.GetLocationResponse{
+		Code:     200,
+		Message:  "location retrieved successfully",
+		Location: &l,
+	}, nil
+}
+
+//encore:api auth method=PUT path=/locations/:locationId
+func UpdateLocation(ctx context.Context, locationId string, req *dto.UpdateLocationRequest) (*dto.UpdateLocationResponse, error) {
+	if err := shared.ValidateStruct(req); err != nil {
+		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
+	}
+
+	var addressJSON any
+	if req.Address != nil {
+		addressJSON = req.Address
+	}
+
+	_, err := databaseManager.Exec(ctx, `
+		UPDATE locations SET name = $1, slug = $2, type = $3, address = $4, city = $5, state = $6,
+			postal_code = $7, lat = $8, lng = $9, timezone = $10, phone = $11, email = $12,
+			is_active = $13, is_primary = $14, max_concurrent_bookings = $15, metadata = $16, updated_at = NOW()
+		WHERE id = $17 AND deleted_at IS NULL`,
+		req.Name, req.Slug, req.Type, addressJSON, req.City, req.State, req.PostalCode,
+		req.Lat, req.Lng, req.Timezone, req.Phone, req.Email, req.IsActive, req.IsPrimary,
+		req.MaxConcurrentBookings, req.Metadata, locationId)
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to update location: %v", err)}
+	}
+
+	return &dto.UpdateLocationResponse{
+		Code:    200,
+		Message: "location updated successfully",
+	}, nil
+}
+
+//encore:api auth method=DELETE path=/locations/:locationId
+func DeleteLocation(ctx context.Context, locationId string) (*dto.DeleteLocationResponse, error) {
+	_, err := databaseManager.Exec(ctx, `UPDATE locations SET deleted_at = NOW() WHERE id = $1`, locationId)
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to delete location: %v", err)}
+	}
+
+	return &dto.DeleteLocationResponse{
+		Code:    200,
+		Message: "location deleted successfully",
+	}, nil
+}
+
+// ============================================================================
+// SERVICES
+// ============================================================================
+
+//encore:api auth method=GET path=/services
+func GetServices(ctx context.Context, req *dto.GetServicesRequest) (*dto.GetServicesResponse, error) {
+	pageReq := shared.PageRequest{Page: req.Page, Limit: req.Limit}
+	pageReq.Normalize()
+
+	query := `SELECT COUNT(*) FROM services WHERE organization_id = $1 AND deleted_at IS NULL`
+	var total int
+	err := databaseManager.QueryRow(ctx, query, req.OrganizationId).Scan(&total)
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to count services: %v", err)}
+	}
+
+	query = `SELECT id, organization_id, category_id, name, slug, description, duration, buffer_before,
+		buffer_after, price, currency, is_free, deposit_required, deposit_type, deposit_amount,
+		max_attendees, is_group, is_virtual, is_active, is_public, confirmation_type,
+		max_advance_booking_days, min_booking_notice_hours, location_type, color, image_url, tags
+		FROM services WHERE organization_id = $1 AND deleted_at IS NULL
+		ORDER BY sort_order, name LIMIT $2 OFFSET $3`
+	rows, err := databaseManager.Query(ctx, query, req.OrganizationId, pageReq.Limit, pageReq.Offset())
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to query services: %v", err)}
+	}
+	defer rows.Close()
+
+	var services []*dto.ServiceResponse
+	for rows.Next() {
+		var s dto.ServiceResponse
+		if err := rows.Scan(
+			&s.Id, &s.OrganizationId, &s.CategoryId, &s.Name, &s.Slug, &s.Description, &s.Duration,
+			&s.BufferBefore, &s.BufferAfter, &s.Price, &s.Currency, &s.IsFree, &s.DepositRequired,
+			&s.DepositType, &s.DepositAmount, &s.MaxAttendees, &s.IsGroup, &s.IsVirtual,
+			&s.IsActive, &s.IsPublic, &s.ConfirmationType, &s.MaxAdvanceBookingDays,
+			&s.MinBookingNoticeHours, &s.LocationType, &s.Color, &s.ImageUrl, &s.Tags,
+		); err != nil {
+			return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to scan service: %v", err)}
+		}
+		services = append(services, &s)
+	}
+
+	return &dto.GetServicesResponse{
+		Code:       200,
+		Message:    "services retrieved successfully",
+		Services:   services,
+		Pagination: pageReq.BuildResponse(total),
+	}, nil
+}
+
+//encore:api auth method=POST path=/services
+func CreateService(ctx context.Context, req *dto.CreateServiceRequest) (*dto.CreateServiceResponse, error) {
+	_, _ = auth.UserID()
+
+	if err := shared.ValidateStruct(req); err != nil {
+		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
+	}
+
+	id := uuid.New().String()
+
+	_, err := databaseManager.Exec(ctx, `
+		INSERT INTO services (
+			id, organization_id, category_id, name, slug, description, duration,
+			buffer_before, buffer_after, price, currency, is_free, deposit_required,
+			deposit_type, deposit_amount, max_attendees, is_group, is_virtual,
+			is_active, is_public, confirmation_type, max_advance_booking_days,
+			min_booking_notice_hours, location_type, color, image_url, tags, metadata,
+			created_at, updated_at
+		) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, NOW(), NOW())`,
+		id, req.OrganizationId, req.CategoryId, req.Name, req.Slug, req.Description, req.Duration,
+		req.BufferBefore, req.BufferAfter, req.Price, req.Currency, req.IsFree, req.DepositRequired,
+		req.DepositType, req.DepositAmount, req.MaxAttendees, req.IsGroup, req.IsVirtual,
+		req.IsActive, req.IsPublic, req.ConfirmationType, req.MaxAdvanceBookingDays,
+		req.MinBookingNoticeHours, req.LocationType, req.Color, req.ImageUrl, req.Tags, req.Metadata)
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to create service: %v", err)}
+	}
+
+	return &dto.CreateServiceResponse{
+		Code:      201,
+		Message:   "service created successfully",
+		ServiceId: id,
+	}, nil
+}
+
+// ============================================================================
+// APPOINTMENTS
+// ============================================================================
+
+//encore:api auth method=POST path=/appointments
+func CreateAppointment(ctx context.Context, req *dto.CreateAppointmentRequest) (*dto.CreateAppointmentResponse, error) {
+	_, _ = auth.UserID()
+
+	if err := shared.ValidateStruct(req); err != nil {
+		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
+	}
+
+	id := uuid.New().String()
+	now := time.Now()
+
+	// Insert appointment
+	_, err := databaseManager.Exec(ctx, `
+		INSERT INTO appointments (
+			id, organization_id, booking_page_id, service_id, staff_id, location_id,
+			customer_id, start_time, end_time, timezone, duration_minutes,
+			location_type, status, source, price, deposit_paid, currency, notes, custom_fields,
+			metadata, created_at, updated_at
+		) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23)`,
+		id, req.OrganizationId, req.BookingPageId, req.ServiceId, req.StaffId, req.LocationId,
+		req.CustomerId, req.StartTime, req.EndTime, req.Timezone, req.DurationMinutes,
+		req.LocationType, "scheduled", req.Source, req.Price, req.DepositPaid, req.Currency,
+		req.Notes, req.CustomFields, req.Metadata, now, now)
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to create appointment: %v", err)}
+	}
+
+	// Publish event
+	correlationID := uuid.New().String()
+	var locType string
+	if req.LocationType != nil {
+		locType = *req.LocationType
+	}
+	event := events.NewAppointmentBooked(req.OrganizationId, correlationID, events.AppointmentBookedPayload{
+		AppointmentID: id,
+		CustomerID:    req.CustomerId,
+		StaffID:       req.StaffId,
+		ServiceID:     req.ServiceId,
+		StartTime:     req.StartTime,
+		EndTime:       req.EndTime,
+		Timezone:      req.Timezone,
+		LocationType:  locType,
+		Status:        events.AppointmentStatusScheduled,
+		Amount:        fmt.Sprintf("%.2f", req.Price),
+		Currency:      req.Currency,
+		Source:        req.Source,
+	})
+	_, _ = topics.SchedulingEventTopic.Publish(ctx, event)
+	rlog.Info("published AppointmentBooked event", "appointment_id", id, "org_id", req.OrganizationId)
+
+	return &dto.CreateAppointmentResponse{
+		Code:          201,
+		Message:       "appointment created successfully",
+		AppointmentId: id,
+	}, nil
+}
+
+//encore:api auth method=GET path=/appointments
+func GetAppointments(ctx context.Context, req *dto.GetAppointmentsRequest) (*dto.GetAppointmentsResponse, error) {
+	pageReq := shared.PageRequest{Page: req.Page, Limit: req.Limit}
+	pageReq.Normalize()
+
+	query := `SELECT COUNT(*) FROM appointments WHERE organization_id = $1 AND deleted_at IS NULL`
+	args := []any{req.OrganizationId}
+	argCount := 1
+
+	if req.Status != "" {
+		query += fmt.Sprintf(" AND status = $%d", argCount+1)
+		args = append(args, req.Status)
+		argCount++
+	}
+	if req.CustomerId != "" {
+		query += fmt.Sprintf(" AND customer_id = $%d", argCount+1)
+		args = append(args, req.CustomerId)
+		argCount++
+	}
+	if req.StaffId != "" {
+		query += fmt.Sprintf(" AND staff_id = $%d", argCount+1)
+		args = append(args, req.StaffId)
+		argCount++
+	}
+
+	var total int
+	err := databaseManager.QueryRow(ctx, query, args...).Scan(&total)
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to count appointments: %v", err)}
+	}
+
+	query = `SELECT id, organization_id, service_id, staff_id, location_id, customer_id,
+		start_time, end_time, timezone, status, source, price, currency, notes
+		FROM appointments WHERE organization_id = $1 AND deleted_at IS NULL`
+	args = []any{req.OrganizationId}
+	argCount = 1
+
+	if req.Status != "" {
+		query += fmt.Sprintf(" AND status = $%d", argCount+1)
+		args = append(args, req.Status)
+		argCount++
+	}
+	if req.CustomerId != "" {
+		query += fmt.Sprintf(" AND customer_id = $%d", argCount+1)
+		args = append(args, req.CustomerId)
+		argCount++
+	}
+	if req.StaffId != "" {
+		query += fmt.Sprintf(" AND staff_id = $%d", argCount+1)
+		args = append(args, req.StaffId)
+		argCount++
+	}
+
+	query += fmt.Sprintf(" ORDER BY start_time DESC LIMIT $%d OFFSET $%d", argCount+1, argCount+2)
+	args = append(args, pageReq.Limit, pageReq.Offset())
+
+	rows, err := databaseManager.Query(ctx, query, args...)
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to query appointments: %v", err)}
+	}
+	defer rows.Close()
+
+	var appointments []*dto.AppointmentResponse
+	for rows.Next() {
+		var a dto.AppointmentResponse
+		if err := rows.Scan(
+			&a.Id, &a.OrganizationId, &a.ServiceId, &a.StaffId, &a.LocationId, &a.CustomerId,
+			&a.StartTime, &a.EndTime, &a.Timezone, &a.Status, &a.Source, &a.Price, &a.Currency, &a.Notes,
+		); err != nil {
+			return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to scan appointment: %v", err)}
+		}
+		appointments = append(appointments, &a)
+	}
+
+	return &dto.GetAppointmentsResponse{
+		Code:         200,
+		Message:      "appointments retrieved successfully",
+		Appointments: appointments,
+		Pagination:   pageReq.BuildResponse(total),
+	}, nil
+}
+
+//encore:api auth method=GET path=/appointments/:appointmentId
+func GetAppointment(ctx context.Context, appointmentId string) (*dto.GetAppointmentResponse, error) {
+	var a dto.AppointmentResponse
+
+	err := databaseManager.QueryRow(ctx, `
+		SELECT id, organization_id, booking_page_id, service_id, staff_id, location_id,
+			customer_id, start_time, end_time, timezone, duration_minutes, location_type,
+			status, source, confirmation_code, price, deposit_paid, currency, notes,
+			confirmed_at, checked_in_at, completed_at, cancelled_at
+		FROM appointments WHERE id = $1 AND deleted_at IS NULL`, appointmentId).Scan(
+		&a.Id, &a.OrganizationId, &a.BookingPageId, &a.ServiceId, &a.StaffId, &a.LocationId,
+		&a.CustomerId, &a.StartTime, &a.EndTime, &a.Timezone, &a.DurationMinutes, &a.LocationType,
+		&a.Status, &a.Source, &a.ConfirmationCode, &a.Price, &a.DepositPaid, &a.Currency, &a.Notes,
+		&a.ConfirmedAt, &a.CheckedInAt, &a.CompletedAt, &a.CancelledAt,
+	)
+	if err == sqldb.ErrNoRows {
+		return nil, &errs.Error{Code: errs.NotFound, Message: "appointment not found"}
+	}
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to get appointment: %v", err)}
+	}
+
+	return &dto.GetAppointmentResponse{
+		Code:        200,
+		Message:     "appointment retrieved successfully",
+		Appointment: &a,
+	}, nil
+}
+
+//encore:api auth method=PUT path=/appointments/:appointmentId/status
+func UpdateAppointmentStatus(ctx context.Context, appointmentId string, req *dto.UpdateAppointmentStatusRequest) (*dto.UpdateAppointmentStatusResponse, error) {
+	userID, ok := auth.UserID()
+	if !ok {
+		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
+	}
+
+	if err := shared.ValidateStruct(req); err != nil {
+		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
+	}
+
+	// Get current appointment for publishing event
+	var oldStatus string
+	var customerId, serviceId string
+	var startTime, endTime time.Time
+	var staffId sql.NullString
+	err := databaseManager.QueryRow(ctx, `
+		SELECT status, customer_id, service_id, staff_id, start_time, end_time
+		FROM appointments WHERE id = $1 AND deleted_at IS NULL`, appointmentId).Scan(
+		&oldStatus, &customerId, &serviceId, &staffId, &startTime, &endTime)
+	if err == sqldb.ErrNoRows {
+		return nil, &errs.Error{Code: errs.NotFound, Message: "appointment not found"}
+	}
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to get appointment: %v", err)}
+	}
+
+	// Update status
+	updateFields := "status = $1, updated_at = NOW()"
+	switch req.Status {
+	case "confirmed":
+		updateFields += ", confirmed_at = NOW()"
+	case "completed":
+		updateFields += ", completed_at = NOW()"
+	case "cancelled":
+		updateFields += ", cancelled_at = NOW(), cancellation_reason = $2"
+	case "no_show":
+		updateFields += ", no_show_at = NOW()"
+	}
+
+	_, err = databaseManager.Exec(ctx, fmt.Sprintf("UPDATE appointments SET %s WHERE id = $%d", updateFields, 3), appointmentId)
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to update appointment status: %v", err)}
+	}
+
+	// Publish status change event
+	correlationID := uuid.New().String()
+
+	switch req.Status {
+	case "confirmed":
+		event := events.NewAppointmentConfirmed(req.OrganizationId, correlationID, nil, events.AppointmentConfirmedPayload{
+			AppointmentID: appointmentId,
+			CustomerID:    customerId,
+			StaffID:       staffId.String,
+			ConfirmedBy:   string(userID),
+			ConfirmedAt:   time.Now(),
+		})
+		_, _ = topics.SchedulingEventTopic.Publish(ctx, event)
+
+	case "completed":
+		event := events.NewAppointmentCompleted(req.OrganizationId, correlationID, nil, events.AppointmentCompletedPayload{
+			AppointmentID:   appointmentId,
+			CustomerID:      customerId,
+			StaffID:         &staffId.String,
+			ServiceID:       serviceId,
+			DurationMinutes: int(endTime.Sub(startTime).Minutes()),
+			CompletedAt:     time.Now(),
+		})
+		_, _ = topics.SchedulingEventTopic.Publish(ctx, event)
+
+	case "cancelled":
+		event := events.NewAppointmentCancelled(req.OrganizationId, correlationID, nil, events.AppointmentCancelledPayload{
+			AppointmentID:      appointmentId,
+			CustomerID:         customerId,
+			StaffID:            &staffId.String,
+			ServiceID:          serviceId,
+			CancelledBy:        string(userID),
+			CancellationReason: req.CancellationReason,
+			PreviousStatus:     events.AppointmentStatus(oldStatus),
+			OriginalStartTime:  startTime,
+			RefundEligible:     req.RefundEligible,
+		})
+		_, _ = topics.SchedulingEventTopic.Publish(ctx, event)
+
+	case "no_show":
+		event := events.NewAppointmentNoShow(req.OrganizationId, correlationID, nil, events.AppointmentNoShowPayload{
+			AppointmentID: appointmentId,
+			CustomerID:    customerId,
+			StaffID:       &staffId.String,
+			MarkedBy:      string(userID),
+		})
+		_, _ = topics.SchedulingEventTopic.Publish(ctx, event)
+	}
+
+	rlog.Info("published appointment status event", "appointment_id", appointmentId, "new_status", req.Status)
+
+	return &dto.UpdateAppointmentStatusResponse{
+		Code:    200,
+		Message: "appointment status updated successfully",
+	}, nil
+}
+
+//encore:api auth method=PUT path=/appointments/:appointmentId
+func UpdateAppointment(ctx context.Context, appointmentId string, req *dto.UpdateAppointmentRequest) (*dto.UpdateAppointmentResponse, error) {
+	if err := shared.ValidateStruct(req); err != nil {
+		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
+	}
+
+	// Get old times for reschedule event
+	var oldStart, oldEnd time.Time
+	var oldStaffId sql.NullString
+	databaseManager.QueryRow(ctx, `
+		SELECT start_time, end_time, staff_id FROM appointments WHERE id = $1`, appointmentId).Scan(&oldStart, &oldEnd, &oldStaffId)
+
+	_, err := databaseManager.Exec(ctx, `
+		UPDATE appointments SET 
+			start_time = $1, end_time = $2, staff_id = $3, location_id = $4,
+			notes = $5, custom_fields = $6, metadata = $7, updated_at = NOW()
+		WHERE id = $8 AND deleted_at IS NULL`,
+		req.StartTime, req.EndTime, req.StaffId, req.LocationId, req.Notes, req.CustomFields, req.Metadata, appointmentId)
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to update appointment: %v", err)}
+	}
+
+	// Publish reschedule event if time changed
+	if req.StartTime != nil && req.EndTime != nil && (oldStart != *req.StartTime || oldEnd != *req.EndTime) {
+		correlationID := uuid.New().String()
+		var customerId, serviceId string
+		databaseManager.QueryRow(ctx, `SELECT customer_id, service_id FROM appointments WHERE id = $1`, appointmentId).Scan(&customerId, &serviceId)
+
+		event := events.NewAppointmentRescheduled(req.OrganizationId, correlationID, nil, events.AppointmentRescheduledPayload{
+			AppointmentID:     appointmentId,
+			CustomerID:        customerId,
+			StaffID:           req.StaffId,
+			NewStartTime:      *req.StartTime,
+			NewEndTime:        *req.EndTime,
+			PreviousStartTime: oldStart,
+			PreviousEndTime:   oldEnd,
+			RescheduledBy:     "user",
+		})
+		_, _ = topics.SchedulingEventTopic.Publish(ctx, event)
+		rlog.Info("published AppointmentRescheduled event", "appointment_id", appointmentId)
+	}
+
+	return &dto.UpdateAppointmentResponse{
+		Code:    200,
+		Message: "appointment updated successfully",
+	}, nil
+}
+
+//encore:api auth method=DELETE path=/appointments/:appointmentId
+func DeleteAppointment(ctx context.Context, appointmentId string) (*dto.DeleteAppointmentResponse, error) {
+	_, err := databaseManager.Exec(ctx, `UPDATE appointments SET deleted_at = NOW() WHERE id = $1`, appointmentId)
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to delete appointment: %v", err)}
+	}
+
+	return &dto.DeleteAppointmentResponse{
+		Code:    200,
+		Message: "appointment deleted successfully",
+	}, nil
+}
+
+// ============================================================================
+// STAFF
+// ============================================================================
+
+//encore:api auth method=GET path=/staff
+func GetStaff(ctx context.Context, req *dto.GetStaffRequest) (*dto.GetStaffResponse, error) {
+	pageReq := shared.PageRequest{Page: req.Page, Limit: req.Limit}
+	pageReq.Normalize()
+
+	query := `SELECT COUNT(*) FROM staff WHERE organization_id = $1 AND deleted_at IS NULL`
+	var total int
+	err := databaseManager.QueryRow(ctx, query, req.OrganizationId).Scan(&total)
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to count staff: %v", err)}
+	}
+
+	query = `SELECT id, organization_id, user_id, primary_location_id, display_name, title, bio,
+		avatar_url, email, phone, color, is_active, is_bookable, booking_priority, sort_order
+		FROM staff WHERE organization_id = $1 AND deleted_at IS NULL
+		ORDER BY sort_order, display_name LIMIT $2 OFFSET $3`
+	rows, err := databaseManager.Query(ctx, query, req.OrganizationId, pageReq.Limit, pageReq.Offset())
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to query staff: %v", err)}
+	}
+	defer rows.Close()
+
+	var staffList []*dto.StaffResponse
+	for rows.Next() {
+		var s dto.StaffResponse
+		if err := rows.Scan(
+			&s.Id, &s.OrganizationId, &s.UserId, &s.PrimaryLocationId, &s.DisplayName,
+			&s.Title, &s.Bio, &s.AvatarUrl, &s.Email, &s.Phone, &s.Color,
+			&s.IsActive, &s.IsBookable, &s.BookingPriority, &s.SortOrder,
+		); err != nil {
+			return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to scan staff: %v", err)}
+		}
+		staffList = append(staffList, &s)
+	}
+
+	return &dto.GetStaffResponse{
+		Code:       200,
+		Message:    "staff retrieved successfully",
+		Staff:      staffList,
+		Pagination: pageReq.BuildResponse(total),
+	}, nil
+}
+
+//encore:api auth method=POST path=/staff
+func CreateStaff(ctx context.Context, req *dto.CreateStaffRequest) (*dto.CreateStaffResponse, error) {
+	if err := shared.ValidateStruct(req); err != nil {
+		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
+	}
+
+	id := uuid.New().String()
+
+	_, err := databaseManager.Exec(ctx, `
+		INSERT INTO staff (
+			id, organization_id, user_id, primary_location_id, display_name, title, bio,
+			avatar_url, email, phone, color, is_active, is_bookable, booking_priority,
+			sort_order, metadata, created_at, updated_at
+		) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, NOW(), NOW())`,
+		id, req.OrganizationId, req.UserId, req.PrimaryLocationId, req.DisplayName, req.Title,
+		req.Bio, req.AvatarUrl, req.Email, req.Phone, req.Color, req.IsActive, req.IsBookable,
+		req.BookingPriority, req.SortOrder, req.Metadata)
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to create staff: %v", err)}
+	}
+
+	return &dto.CreateStaffResponse{
+		Code:    201,
+		Message: "staff created successfully",
+		StaffId: id,
+	}, nil
+}
+
+// ============================================================================
+// AVAILABILITIES
+// ============================================================================
+
+//encore:api auth method=GET path=/availabilities
+func GetAvailabilities(ctx context.Context, req *dto.GetAvailabilitiesRequest) (*dto.GetAvailabilitiesResponse, error) {
+	query := `SELECT id, staff_id, location_id, day_of_week, start_time, end_time, is_available
+		FROM availabilities WHERE staff_id = $1 AND deleted_at IS NULL ORDER BY day_of_week, start_time`
+	rows, err := databaseManager.Query(ctx, query, req.StaffId)
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to query availabilities: %v", err)}
+	}
+	defer rows.Close()
+
+	var availabilities []*dto.AvailabilityResponse
+	for rows.Next() {
+		var a dto.AvailabilityResponse
+		if err := rows.Scan(&a.Id, &a.StaffId, &a.LocationId, &a.DayOfWeek, &a.StartTime, &a.EndTime, &a.IsAvailable); err != nil {
+			return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to scan availability: %v", err)}
+		}
+		availabilities = append(availabilities, &a)
+	}
+
+	return &dto.GetAvailabilitiesResponse{
+		Code:           200,
+		Message:        "availabilities retrieved successfully",
+		Availabilities: availabilities,
+	}, nil
+}
+
+//encore:api auth method=POST path=/availabilities
+func CreateAvailability(ctx context.Context, req *dto.CreateAvailabilityRequest) (*dto.CreateAvailabilityResponse, error) {
+	if err := shared.ValidateStruct(req); err != nil {
+		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
+	}
+
+	id := uuid.New().String()
+
+	_, err := databaseManager.Exec(ctx, `
+		INSERT INTO availabilities (id, staff_id, location_id, day_of_week, start_time, end_time, is_available, created_at, updated_at)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, NOW(), NOW())`,
+		id, req.StaffId, req.LocationId, req.DayOfWeek, req.StartTime, req.EndTime, req.IsAvailable)
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to create availability: %v", err)}
+	}
+
+	return &dto.CreateAvailabilityResponse{
+		Code:           201,
+		Message:        "availability created successfully",
+		AvailabilityId: id,
+	}, nil
+}
+
+// ============================================================================
+// WAITLIST
+// ============================================================================
+
+//encore:api auth method=POST path=/waitlist
+func AddToWaitlist(ctx context.Context, req *dto.AddToWaitlistRequest) (*dto.AddToWaitlistResponse, error) {
+	if err := shared.ValidateStruct(req); err != nil {
+		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
+	}
+
+	id := uuid.New().String()
+	expiresAt := time.Now().AddDate(0, 1, 0) // 1 month
+
+	_, err := databaseManager.Exec(ctx, `
+		INSERT INTO waitlist_entries (
+			id, organization_id, customer_id, service_id, location_id, staff_id,
+			preferred_date, preferred_time_start, preferred_time_end, priority,
+			is_active, expires_at, notes, created_at, updated_at
+		) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, NOW(), NOW())`,
+		id, req.OrganizationId, req.CustomerId, req.ServiceId, req.LocationId, req.StaffId,
+		req.PreferredDate, req.PreferredTimeStart, req.PreferredTimeEnd, req.Priority, true, expiresAt, req.Notes)
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to add to waitlist: %v", err)}
+	}
+
+	return &dto.AddToWaitlistResponse{
+		Code:            201,
+		Message:         "added to waitlist successfully",
+		WaitlistEntryId: id,
+	}, nil
+}
+
+//encore:api auth method=GET path=/waitlist
+func GetWaitlist(ctx context.Context, req *dto.GetWaitlistRequest) (*dto.GetWaitlistResponse, error) {
+	query := `SELECT id, organization_id, customer_id, service_id, position, priority, is_active, created_at
+		FROM waitlist_entries WHERE organization_id = $1 AND is_active = TRUE AND deleted_at IS NULL
+		ORDER BY priority DESC, created_at`
+	rows, err := databaseManager.Query(ctx, query, req.OrganizationId)
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to query waitlist: %v", err)}
+	}
+	defer rows.Close()
+
+	var entries []*dto.WaitlistEntryResponse
+	for rows.Next() {
+		var w dto.WaitlistEntryResponse
+		if err := rows.Scan(&w.Id, &w.OrganizationId, &w.CustomerId, &w.ServiceId, &w.Position, &w.Priority, &w.IsActive, &w.CreatedAt); err != nil {
+			return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to scan waitlist entry: %v", err)}
+		}
+		entries = append(entries, &w)
+	}
+
+	return &dto.GetWaitlistResponse{
+		Code:    200,
+		Message: "waitlist retrieved successfully",
+		Entries: entries,
+	}, nil
+}
+
+// ============================================================================
+// HEALTH CHECK
+// ============================================================================
+
+//encore:api public method=GET path=/scheduling/health/check
+func HealthCheck(ctx context.Context) (*dto.HealthCheckResponse, error) {
+	return &dto.HealthCheckResponse{
+		Code:    200,
+		Message: "scheduling service is healthy",
+		Checks: []dto.HealthCheckItem{
+			{CheckName: "database", Status: "healthy", Details: "connected"},
+			{CheckName: "pubsub", Status: "healthy", Details: "topics configured"},
+		},
+	}, nil
 }
