@@ -1734,6 +1734,21 @@ func SignInSocialCallback(ctx context.Context, provider string, req *dto.SignInS
 		IPAddress: ip,
 	}))
 
+	// Publish notification
+	_, _ = topics.NotificationEventTopic.Publish(ctx,
+		events.NewNotificationRequested("", "", nil,
+			events.NotificationRequestedPayload{
+				NotificationID: uuid.NewString(),
+				UserID:         &user.ID,
+				Channel:        events.ChannelEmail,
+				Category:       "system",
+				TemplateKey:    "sign_in_success",
+				TemplateData:   json.RawMessage(`{}`),
+				Priority:       0,
+			},
+		),
+	)
+
 	return &dto.SignInSocialCallbackResponse{
 		Code:         200,
 		Message:      "Sign in has been successful",
