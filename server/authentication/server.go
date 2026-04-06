@@ -87,15 +87,24 @@ func ProcessActiveOrganizationChangedEvent(ctx context.Context, event *events.Au
 	}
 
 	payload := event.ActiveOrganizationChangedPayload
+
+	// Get current active organization BEFORE updating (for audit trail)
+	var previousOrgID *string
+	_ = databaseManager.QueryRow(ctx, `
+		SELECT active_organization_id FROM sessions 
+		WHERE user_id = $1 AND deleted_at IS NULL 
+		ORDER BY created_at DESC LIMIT 1
+	`, payload.UserID).Scan(&previousOrgID)
+
 	rlog.Info("processing active_org_changed event",
 		"user_id", payload.UserID,
-		"organization_id", payload.OrganizationID,
-		"previous_org_id", payload.PreviousOrgID)
+		"new_organization_id", payload.OrganizationID,
+		"previous_organization_id", previousOrgID)
 
 	// Update the user's session(s) with the new active organization
 	// Update all active sessions for this user
 	_, err := databaseManager.Exec(ctx, `
-		UPDATE sessions
+		UPDATE sessions 
 		SET active_organization_id = $1, updated_at = NOW()
 		WHERE user_id = $2 AND deleted_at IS NULL AND refresh_token_expires_at > NOW()
 	`, payload.OrganizationID, payload.UserID)
@@ -104,7 +113,7 @@ func ProcessActiveOrganizationChangedEvent(ctx context.Context, event *events.Au
 		return err
 	}
 
-	rlog.Info("updated active organization in sessions", "user_id", payload.UserID)
+	rlog.Info("updated active organization in sessions", "user_id", payload.UserID, "new_org_id", payload.OrganizationID)
 
 	// Invalidate the user's session cache so next /me call fetches fresh data
 	_, _ = sessionsCache.Delete(ctx, payload.UserID)
