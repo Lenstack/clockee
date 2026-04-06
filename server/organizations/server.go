@@ -177,11 +177,12 @@ func CreateOrganization(ctx context.Context, req *dto.CreateOrganizationRequest)
 		return nil, errors.New("failed to create owner membership: " + err.Error())
 	}
 
-	// Create audit log entry
-	_, _ = tx.Exec(ctx, `
-		INSERT INTO audit_logs (id, organization_id, user_id, action, entity_type, entity_id, new_data, created_at)
-		VALUES ($1, $2, $3, 'create', 'organization', $4, $5, $6)`,
-		uuid.NewString(), orgID, userIDStr, orgID, json.RawMessage(`{"name":"`+req.Name+`"}`), now)
+	// Note: Audit log entry temporarily disabled - requires partition setup
+	// TODO: Add audit logging after partition function is called
+	// _, _ = tx.Exec(ctx, `
+	// 	INSERT INTO audit_logs (id, organization_id, user_id, action, entity_type, entity_id, new_data, created_at)
+	// 	VALUES ($1, $2, $3, 'create', 'organization', $4, $5, $6)`,
+	// 	uuid.NewString(), orgID, userIDStr, orgID, json.RawMessage(`{"name":"`+req.Name+`"}`), now)
 
 	if err := tx.Commit(); err != nil {
 		return nil, errors.New("failed to commit transaction: " + err.Error())
