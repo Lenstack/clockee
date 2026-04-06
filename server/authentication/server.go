@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"encore.app/server/organizations"
 	"encore.app/server/shared"
 	"encore.app/server/shared/dto"
 	"encore.app/server/shared/entities"
@@ -576,6 +577,37 @@ func Me(ctx context.Context) (*dto.MeResponse, error) {
 		}
 	}
 
+	// Get user's organizations from organizations service (maintaining database isolation)
+	// The organizations service owns the members table
+	var orgs []*dto.MeOrganization
+	if session.ActiveOrganizationID != nil && *session.ActiveOrganizationID != "" {
+		// Fetch organizations from organizations service
+		orgsResponse, err := organizations.GetOrganizations(ctx, &dto.GetOrganizationsRequest{
+			Page:  1,
+			Limit: 100, // Get all orgs for the user
+		})
+		if err == nil && orgsResponse.Organizations != nil {
+			activeOrgID := *session.ActiveOrganizationID
+			orgs = make([]*dto.MeOrganization, 0, len(orgsResponse.Organizations))
+			for _, org := range orgsResponse.Organizations {
+				orgs = append(orgs, &dto.MeOrganization{
+					Id:                  org.ID,
+					Name:                org.Name,
+					Slug:                org.Slug,
+					Image:               org.LogoURL,
+					Timezone:            org.Timezone,
+					Locale:              org.Locale,
+					OnboardingCompleted: org.OnboardingCompleted,
+					Roles:               []string{org.Role},
+					Permissions:         org.Permissions,
+					IsCurrent:           org.ID == activeOrgID,
+				})
+			}
+		} else if err != nil {
+			rlog.Warn("failed to fetch organizations for me endpoint", "error", err)
+		}
+	}
+
 	return &dto.MeResponse{
 		Code:    200,
 		Message: "user data retrieved successfully",
@@ -593,9 +625,7 @@ func Me(ctx context.Context) (*dto.MeResponse, error) {
 				LastLoginAt:      user.LastLoginAt,
 				CreatedAt:        user.CreatedAt,
 			},
-			// Note: Organizations are NOT included here to maintain microservice isolation.
-			// Use the /orgs endpoint from the organizations service to get organization memberships.
-			Organizations: nil,
+			Organizations: orgs,
 		},
 	}, nil
 }
