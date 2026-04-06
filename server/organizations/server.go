@@ -450,18 +450,6 @@ func UpdateOrganization(ctx context.Context, organizationId string, req *dto.Upd
 		argIndex++
 		updatedFields = append(updatedFields, "locale")
 	}
-	if req.OnboardingStep != nil {
-		updates = append(updates, "onboarding_step = $"+string(rune('0'+argIndex)))
-		args = append(args, *req.OnboardingStep)
-		argIndex++
-		updatedFields = append(updatedFields, "onboarding_step")
-	}
-	if req.OnboardingCompleted != nil {
-		updates = append(updates, "onboarding_completed = $"+string(rune('0'+argIndex)))
-		args = append(args, *req.OnboardingCompleted)
-		argIndex++
-		updatedFields = append(updatedFields, "onboarding_completed")
-	}
 
 	if len(updates) > 0 {
 		updates = append(updates, "updated_at = NOW()")

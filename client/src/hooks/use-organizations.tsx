@@ -143,9 +143,7 @@ export const useSwitchOrganization = () => {
     mutationFn: async (organizationId: string) => {
       const api = await createServerApi("private");
 
-      return api.organizations.SetActiveOrganization(organizationId, {
-        organization_id: organizationId,
-      });
+      return api.organizations.SwitchOrganization(organizationId);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["me"] });

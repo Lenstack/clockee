@@ -5103,8 +5103,6 @@ export namespace dto {
         locale: string
         metadata: JSONValue
         settings: JSONValue
-        "onboarding_completed": boolean
-        "onboarding_step": number
     }
 
     export interface UpdateOrganizationResponse {
