@@ -92,8 +92,8 @@ func ProcessActiveOrganizationChangedEvent(ctx context.Context, event *events.Au
 	// Get current active organization BEFORE updating (for audit trail)
 	var previousOrgID *string
 	_ = databaseManager.QueryRow(ctx, `
-		SELECT active_organization_id FROM sessions 
-		WHERE user_id = $1 AND deleted_at IS NULL 
+		SELECT active_organization_id FROM sessions
+		WHERE user_id = $1 AND deleted_at IS NULL
 		ORDER BY created_at DESC LIMIT 1
 	`, payload.UserID).Scan(&previousOrgID)
 
@@ -105,7 +105,7 @@ func ProcessActiveOrganizationChangedEvent(ctx context.Context, event *events.Au
 	// Update the user's session(s) with the new active organization
 	// Update all active sessions for this user
 	_, err := databaseManager.Exec(ctx, `
-		UPDATE sessions 
+		UPDATE sessions
 		SET active_organization_id = $1, updated_at = NOW()
 		WHERE user_id = $2 AND deleted_at IS NULL AND refresh_token_expires_at > NOW()
 	`, payload.OrganizationID, payload.UserID)
@@ -278,7 +278,7 @@ func SignIn(ctx context.Context, req *dto.SignInRequest) (*dto.SignInResponse, e
 
 	ua := encore.CurrentRequest().Headers.Get("User-Agent")
 	ip := shared.RealClientIP()
-	deviceFingerprint := shared.HashToken(ua + ip + secrets.Issuer)
+	deviceFingerprint := shared.GenerateHashToken(ua + ip + secrets.Issuer)
 
 	var isLocked bool
 	var lockoutUntil *time.Time
@@ -375,7 +375,7 @@ func SignIn(ctx context.Context, req *dto.SignInRequest) (*dto.SignInResponse, e
 		return nil, errors.New("failed to parse access token: " + err.Error())
 	}
 
-	hashedRefreshToken := shared.HashToken(refreshToken)
+	hashedRefreshToken := shared.GenerateHashToken(refreshToken)
 	familyId := uuid.NewString()
 	_, err = databaseManager.Exec(ctx, `
 	INSERT INTO refresh_token_families (id, family_id, user_id, device_fingerprint)
@@ -503,7 +503,7 @@ func SignOut(ctx context.Context, req *dto.SignOutRequest) (*dto.SignOutResponse
 			}
 		}
 
-		hashedRefresh := shared.HashToken(req.RefreshToken)
+		hashedRefresh := shared.GenerateHashToken(req.RefreshToken)
 		var tokenFamily string
 		err = databaseManager.QueryRow(ctx, `SELECT token_family FROM sessions WHERE refresh_token_hash = $1`, hashedRefresh).Scan(&tokenFamily)
 		if err == nil {
@@ -521,7 +521,7 @@ func SignOut(ctx context.Context, req *dto.SignOutRequest) (*dto.SignOutResponse
 
 	_, err := databaseManager.Exec(ctx, `
 	DELETE FROM sessions WHERE access_token_jti = $1 OR refresh_token_hash = $2`,
-		accessJTI, shared.HashToken(req.RefreshToken))
+		accessJTI, shared.GenerateHashToken(req.RefreshToken))
 	if err != nil {
 		return nil, errors.New("failed to delete session: " + err.Error())
 	}
@@ -645,7 +645,7 @@ func RefreshToken(ctx context.Context, req *dto.RefreshTokenRequest) (*dto.Refre
 	}
 
 	userId := validatedToken.Subject()
-	hashedRefreshToken := shared.HashToken(req.RefreshToken)
+	hashedRefreshToken := shared.GenerateHashToken(req.RefreshToken)
 
 	var session entities.Session
 	err = databaseManager.QueryRow(ctx, `
@@ -692,7 +692,7 @@ func RefreshToken(ctx context.Context, req *dto.RefreshTokenRequest) (*dto.Refre
 		return nil, errors.New("failed to parse access token: " + err.Error())
 	}
 
-	hashedRefreshToken = shared.HashToken(refreshToken)
+	hashedRefreshToken = shared.GenerateHashToken(refreshToken)
 	_, err = databaseManager.Exec(ctx, `
 	INSERT INTO token_hashes (token_family, token_hash, user_id, expires_at)
 	VALUES ($1, $2, $3, $4)`,
@@ -1519,7 +1519,7 @@ func MagicLinkVerify(ctx context.Context, req *dto.MagicLinkVerifyRequest) (*dto
 
 	ua := encore.CurrentRequest().Headers.Get("User-Agent")
 	ip := shared.RealClientIP()
-	deviceFingerprint := shared.HashToken(ua + ip + secrets.Issuer)
+	deviceFingerprint := shared.GenerateHashToken(ua + ip + secrets.Issuer)
 
 	tx, err := databaseManager.Begin(ctx)
 	if err != nil {
@@ -1611,7 +1611,7 @@ func MagicLinkVerify(ctx context.Context, req *dto.MagicLinkVerifyRequest) (*dto
 		return nil, errors.New("failed to parse access token: " + err.Error())
 	}
 
-	hashedRefreshToken := shared.HashToken(refreshToken)
+	hashedRefreshToken := shared.GenerateHashToken(refreshToken)
 	familyId := uuid.NewString()
 	_, err = tx.Exec(ctx, `
 	INSERT INTO refresh_token_families (id, family_id, user_id, device_fingerprint)
@@ -1725,7 +1725,7 @@ func SignInSocialCallback(ctx context.Context, provider string, req *dto.SignInS
 
 	ua := encore.CurrentRequest().Headers.Get("User-Agent")
 	ip := shared.RealClientIP()
-	deviceFingerprint := shared.HashToken(ua + ip + secrets.Issuer)
+	deviceFingerprint := shared.GenerateHashToken(ua + ip + secrets.Issuer)
 
 	userInformation, err := oauthManager.OAuthCallback(provider, req.Code)
 	if err != nil {
@@ -1799,7 +1799,7 @@ func SignInSocialCallback(ctx context.Context, provider string, req *dto.SignInS
 		return nil, errors.New("failed to parse access token: " + err.Error())
 	}
 
-	hashedRefreshToken := shared.HashToken(refreshToken)
+	hashedRefreshToken := shared.GenerateHashToken(refreshToken)
 	familyId := uuid.NewString()
 	_, err = tx.Exec(ctx, `
 	INSERT INTO refresh_token_families (id, family_id, user_id, device_fingerprint)
@@ -2619,8 +2619,8 @@ func CreateAPIKey(ctx context.Context, req *dto.CreateAPIKeyRequest) (*dto.Creat
 	}
 
 	// Generate the API key
-	rawKey := "sk_live_" + shared.HashToken(uuid.NewString() + time.Now().Format(time.RFC3339Nano))[:32]
-	keyHash := shared.HashToken(rawKey)
+	rawKey := "sk_live_" + shared.GenerateHashToken(uuid.NewString() + time.Now().Format(time.RFC3339Nano))[:32]
+	keyHash := shared.GenerateHashToken(rawKey)
 	prefix := rawKey[:12]
 
 	var expiresAt *time.Time

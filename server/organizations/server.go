@@ -579,7 +579,7 @@ func CreateInvitation(ctx context.Context, id string, req *dto.CreateInvitationR
 	}
 
 	token, _ := shared.GenerateRandomToken(32)
-	hashedToken := shared.HashToken(token)
+	hashedToken := shared.GenerateHashToken(token)
 	now := time.Now()
 	invitationID := uuid.NewString()
 
@@ -1449,8 +1449,8 @@ func CreateAPIKey(ctx context.Context, id string, req *dto.CreateAPIKeyRequest) 
 	}
 
 	// Generate key
-	rawKey := "sk_live_" + shared.HashToken(uuid.NewString() + time.Now().Format(time.RFC3339Nano))[:32]
-	keyHash := shared.HashToken(rawKey)
+	rawKey := "sk_live_" + shared.GenerateHashToken(uuid.NewString() + time.Now().Format(time.RFC3339Nano))[:32]
+	keyHash := shared.GenerateHashToken(rawKey)
 	prefix := rawKey[:12]
 
 	permissions := req.Permissions
@@ -1581,7 +1581,7 @@ func CreateWebhook(ctx context.Context, id string, req *dto.CreateWebhookRequest
 
 	// Generate secret
 	secret := uuid.NewString() + uuid.NewString()
-	secretHash := shared.HashToken(secret)
+	secretHash := shared.GenerateHashToken(secret)
 
 	webhookID := uuid.NewString()
 	_, err = db.Exec(ctx, `

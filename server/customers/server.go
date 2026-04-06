@@ -1004,7 +1004,7 @@ func CreateCustomerPortalSession(ctx context.Context, customerId string, req *dt
 		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to generate portal token: %v", err)}
 	}
 
-	tokenHash := shared.HashToken(rawToken)
+	tokenHash := shared.GenerateHashToken(rawToken)
 
 	expiresIn := 24 // hours
 	if req.ExpiresIn > 0 {
