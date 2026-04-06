@@ -293,8 +293,8 @@ func GetOrganizations(ctx context.Context, req *dto.GetOrganizationsRequest) (*d
 	}, nil
 }
 
-// encore:api auth method=GET path=/organizations/:id
-func GetOrganization(ctx context.Context, id string) (*dto.GetOrganizationResponse, error) {
+// encore:api auth method=GET path=/organizations/:organizationId
+func GetOrganization(ctx context.Context, organizationId string) (*dto.GetOrganizationResponse, error) {
 	userID, _ := auth.UserID()
 	if userID == "" {
 		return nil, errors.New("unauthorized")
@@ -306,7 +306,7 @@ func GetOrganization(ctx context.Context, id string) (*dto.GetOrganizationRespon
 	err := db.QueryRow(ctx, `
 		SELECT COUNT(*) FROM members
 		WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL
-	`, userIDStr, id).Scan(&count)
+	`, userIDStr, organizationId).Scan(&count)
 	if err != nil {
 		return nil, errors.New("failed to verify membership: " + err.Error())
 	}
@@ -341,7 +341,7 @@ func GetOrganization(ctx context.Context, id string) (*dto.GetOrganizationRespon
 		       plan, status, onboarding_completed, stripe_customer_id, stripe_account_id,
 		       metadata, settings, created_at, updated_at
 		FROM organizations WHERE id = $1 AND deleted_at IS NULL
-	`, id).Scan(
+	`, organizationId).Scan(
 		&org.ID, &org.Name, &org.Slug, &org.LogoURL, &org.Website, &org.Phone, &org.Timezone, &org.Locale,
 		&org.OnboardingCompleted, &org.StripeCustomerID, &org.StripeAccountID,
 		&org.Metadata, &org.Settings, &org.CreatedAt, &org.UpdatedAt,
@@ -360,8 +360,8 @@ func GetOrganization(ctx context.Context, id string) (*dto.GetOrganizationRespon
 	}, nil
 }
 
-// encore:api auth method=PATCH path=/organizations/:id
-func UpdateOrganization(ctx context.Context, id string, req *dto.UpdateOrganizationRequest) (*dto.UpdateOrganizationResponse, error) {
+// encore:api auth method=PATCH path=/organizations/:organizationId
+func UpdateOrganization(ctx context.Context, organizationId string, req *dto.UpdateOrganizationRequest) (*dto.UpdateOrganizationResponse, error) {
 	userID, _ := auth.UserID()
 	if userID == "" {
 		return nil, errors.New("unauthorized")
@@ -382,7 +382,7 @@ func UpdateOrganization(ctx context.Context, id string, req *dto.UpdateOrganizat
 	var role string
 	err = tx.QueryRow(ctx, `
 		SELECT role FROM members WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL
-	`, userIDStr, id).Scan(&role)
+	`, userIDStr, organizationId).Scan(&role)
 	if err != nil {
 		if err == sqldb.ErrNoRows {
 			return nil, errors.New("user is not a member of the organization")
@@ -409,7 +409,7 @@ func UpdateOrganization(ctx context.Context, id string, req *dto.UpdateOrganizat
 		slug := toLower(req.Slug)
 		// Check slug uniqueness
 		var count int
-		err = tx.QueryRow(ctx, `SELECT COUNT(*) FROM organizations WHERE slug = $1 AND id != $2 AND deleted_at IS NULL`, slug, id).Scan(&count)
+		err = tx.QueryRow(ctx, `SELECT COUNT(*) FROM organizations WHERE slug = $1 AND id != $2 AND deleted_at IS NULL`, slug, organizationId).Scan(&count)
 		if err != nil {
 			return nil, errors.New("failed to check slug: " + err.Error())
 		}
@@ -450,10 +450,22 @@ func UpdateOrganization(ctx context.Context, id string, req *dto.UpdateOrganizat
 		argIndex++
 		updatedFields = append(updatedFields, "locale")
 	}
+	if req.OnboardingStep != nil {
+		updates = append(updates, "onboarding_step = $"+string(rune('0'+argIndex)))
+		args = append(args, *req.OnboardingStep)
+		argIndex++
+		updatedFields = append(updatedFields, "onboarding_step")
+	}
+	if req.OnboardingCompleted != nil {
+		updates = append(updates, "onboarding_completed = $"+string(rune('0'+argIndex)))
+		args = append(args, *req.OnboardingCompleted)
+		argIndex++
+		updatedFields = append(updatedFields, "onboarding_completed")
+	}
 
 	if len(updates) > 0 {
 		updates = append(updates, "updated_at = NOW()")
-		args = append(args, id)
+		args = append(args, organizationId)
 
 		query := "UPDATE organizations SET " + strings.Join(updates, ", ") + " WHERE id = $" + string(rune('0'+argIndex)) + " AND deleted_at IS NULL"
 		_, err = tx.Exec(ctx, query, args...)
@@ -468,16 +480,16 @@ func UpdateOrganization(ctx context.Context, id string, req *dto.UpdateOrganizat
 
 	// Publish organization.updated event
 	correlationID := uuid.NewString()
-	_, _ = topics.OrganizationEventTopic.Publish(ctx, events.NewOrgUpdated(id, correlationID, events.OrgUpdatedPayload{
-		OrganizationID: id,
+	_, _ = topics.OrganizationEventTopic.Publish(ctx, events.NewOrgUpdated(organizationId, correlationID, events.OrgUpdatedPayload{
+		OrganizationID: organizationId,
 		UpdatedFields:  updatedFields,
 	}))
 
 	return &dto.UpdateOrganizationResponse{Code: 200, Message: "organization updated successfully"}, nil
 }
 
-// encore:api auth method=DELETE path=/organizations/:id
-func DeleteOrganization(ctx context.Context, id string) (*dto.DeleteOrganizationResponse, error) {
+// encore:api auth method=DELETE path=/organizations/:organizationId
+func DeleteOrganization(ctx context.Context, organizationId string) (*dto.DeleteOrganizationResponse, error) {
 	userID, _ := auth.UserID()
 	if userID == "" {
 		return nil, errors.New("unauthorized")
@@ -494,7 +506,7 @@ func DeleteOrganization(ctx context.Context, id string) (*dto.DeleteOrganization
 	var role string
 	err = tx.QueryRow(ctx, `
 		SELECT role FROM members WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL
-	`, userIDStr, id).Scan(&role)
+	`, userIDStr, organizationId).Scan(&role)
 	if err != nil {
 		if err == sqldb.ErrNoRows {
 			return nil, errors.New("user is not a member of the organization")
@@ -506,11 +518,11 @@ func DeleteOrganization(ctx context.Context, id string) (*dto.DeleteOrganization
 	}
 
 	now := time.Now()
-	_, err = tx.Exec(ctx, `UPDATE organizations SET deleted_at = $1 WHERE id = $2 AND deleted_at IS NULL`, now, id)
+	_, err = tx.Exec(ctx, `UPDATE organizations SET deleted_at = $1 WHERE id = $2 AND deleted_at IS NULL`, now, organizationId)
 	if err != nil {
 		return nil, errors.New("failed to delete organization: " + err.Error())
 	}
-	_, err = tx.Exec(ctx, `UPDATE members SET deleted_at = $1 WHERE organization_id = $2 AND deleted_at IS NULL`, now, id)
+	_, err = tx.Exec(ctx, `UPDATE members SET deleted_at = $1 WHERE organization_id = $2 AND deleted_at IS NULL`, now, organizationId)
 	if err != nil {
 		return nil, errors.New("failed to delete organization members: " + err.Error())
 	}
@@ -521,8 +533,8 @@ func DeleteOrganization(ctx context.Context, id string) (*dto.DeleteOrganization
 
 	// Publish organization.deleted event
 	correlationID := uuid.NewString()
-	_, _ = topics.OrganizationEventTopic.Publish(ctx, events.NewOrgDeleted(id, correlationID, events.OrgDeletedPayload{
-		OrganizationID: id,
+	_, _ = topics.OrganizationEventTopic.Publish(ctx, events.NewOrgDeleted(organizationId, correlationID, events.OrgDeletedPayload{
+		OrganizationID: organizationId,
 	}))
 
 	return &dto.DeleteOrganizationResponse{Code: 200, Message: "organization deleted successfully"}, nil
@@ -532,8 +544,8 @@ func DeleteOrganization(ctx context.Context, id string) (*dto.DeleteOrganization
 // INVITATION ENDPOINTS
 // =============================================================================
 
-// encore:api auth method=POST path=/organizations/:id/invite
-func CreateInvitation(ctx context.Context, id string, req *dto.CreateInvitationRequest) (*dto.CreateInvitationResponse, error) {
+// encore:api auth method=POST path=/organizations/:organizationId/invite
+func CreateInvitation(ctx context.Context, organizationId string, req *dto.CreateInvitationRequest) (*dto.CreateInvitationResponse, error) {
 	userID, _ := auth.UserID()
 	if userID == "" {
 		return nil, errors.New("unauthorized")
@@ -554,7 +566,7 @@ func CreateInvitation(ctx context.Context, id string, req *dto.CreateInvitationR
 	var role string
 	err = tx.QueryRow(ctx, `
 		SELECT role FROM members WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL
-	`, userIDStr, id).Scan(&role)
+	`, userIDStr, organizationId).Scan(&role)
 	if err != nil {
 		if err == sqldb.ErrNoRows {
 			return nil, errors.New("user is not a member of the organization")
@@ -570,7 +582,7 @@ func CreateInvitation(ctx context.Context, id string, req *dto.CreateInvitationR
 	err = tx.QueryRow(ctx, `
 		SELECT COUNT(*) FROM invitations
 		WHERE organization_id = $1 AND email = $2 AND status = 'pending' AND deleted_at IS NULL
-	`, id, req.Email).Scan(&count)
+	`, organizationId, req.Email).Scan(&count)
 	if err != nil {
 		return nil, errors.New("failed to check existing invitation: " + err.Error())
 	}
@@ -586,7 +598,7 @@ func CreateInvitation(ctx context.Context, id string, req *dto.CreateInvitationR
 	_, err = tx.Exec(ctx, `
 		INSERT INTO invitations (id, organization_id, inviter_id, email, role, status, token_hash, expires_at, created_at, updated_at)
 		VALUES ($1, $2, $3, $4, $5, 'pending', $6, $7, $8, $9)
-	`, invitationID, id, userIDStr, req.Email, req.Role, hashedToken, now.Add(7*24*time.Hour), now, now)
+	`, invitationID, organizationId, userIDStr, req.Email, req.Role, hashedToken, now.Add(7*24*time.Hour), now, now)
 	if err != nil {
 		return nil, errors.New("failed to create invitation: " + err.Error())
 	}
@@ -597,8 +609,8 @@ func CreateInvitation(ctx context.Context, id string, req *dto.CreateInvitationR
 
 	// Publish member.invited event
 	correlationID := uuid.NewString()
-	_, _ = topics.OrganizationEventTopic.Publish(ctx, events.NewMemberInvited(id, correlationID, events.MemberInvitedPayload{
-		OrganizationID: id,
+	_, _ = topics.OrganizationEventTopic.Publish(ctx, events.NewMemberInvited(organizationId, correlationID, events.MemberInvitedPayload{
+		OrganizationID: organizationId,
 		InviteeEmail:   req.Email,
 		Role:           req.Role,
 		InvitedBy:      userIDStr,
@@ -611,8 +623,8 @@ func CreateInvitation(ctx context.Context, id string, req *dto.CreateInvitationR
 	}, nil
 }
 
-// encore:api auth method=GET path=/organizations/:id/invites
-func GetInvitations(ctx context.Context, id string, req *dto.GetInvitationsRequest) (*dto.GetInvitationsResponse, error) {
+// encore:api auth method=GET path=/organizations/:organizationId/invites
+func GetInvitations(ctx context.Context, organizationId string, req *dto.GetInvitationsRequest) (*dto.GetInvitationsResponse, error) {
 	userID, _ := auth.UserID()
 	if userID == "" {
 		return nil, errors.New("unauthorized")
@@ -623,7 +635,7 @@ func GetInvitations(ctx context.Context, id string, req *dto.GetInvitationsReque
 	var count int
 	err := db.QueryRow(ctx, `
 		SELECT COUNT(*) FROM members WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL
-	`, userIDStr, id).Scan(&count)
+	`, userIDStr, organizationId).Scan(&count)
 	if err != nil {
 		return nil, errors.New("failed to verify membership: " + err.Error())
 	}
@@ -638,7 +650,7 @@ func GetInvitations(ctx context.Context, id string, req *dto.GetInvitationsReque
 	err = db.QueryRow(ctx, `
 		SELECT COUNT(*) FROM invitations
 		WHERE organization_id = $1 AND status = 'pending' AND deleted_at IS NULL
-	`, id).Scan(&total)
+	`, organizationId).Scan(&total)
 	if err != nil {
 		return nil, err
 	}
@@ -649,7 +661,7 @@ func GetInvitations(ctx context.Context, id string, req *dto.GetInvitationsReque
 		WHERE organization_id = $1 AND status = 'pending' AND deleted_at IS NULL
 		ORDER BY created_at DESC
 		LIMIT $2 OFFSET $3
-	`, id, pageReq.Limit, pageReq.Offset())
+	`, organizationId, pageReq.Limit, pageReq.Offset())
 	if err != nil {
 		return nil, errors.New("failed to fetch invitations: " + err.Error())
 	}
@@ -674,8 +686,8 @@ func GetInvitations(ctx context.Context, id string, req *dto.GetInvitationsReque
 	}, nil
 }
 
-// encore:api auth method=POST path=/organizations/:id/invites/:inviteId/accept
-func AcceptInvitation(ctx context.Context, id string, inviteId string, req *dto.AcceptInvitationRequest) (*dto.AcceptInvitationResponse, error) {
+// encore:api auth method=POST path=/organizations/:organizationId/invites/:inviteId/accept
+func AcceptInvitation(ctx context.Context, organizationId string, inviteId string, req *dto.AcceptInvitationRequest) (*dto.AcceptInvitationResponse, error) {
 	userID, _ := auth.UserID()
 	if userID == "" {
 		return nil, errors.New("unauthorized")
@@ -698,7 +710,7 @@ func AcceptInvitation(ctx context.Context, id string, inviteId string, req *dto.
 	err = tx.QueryRow(ctx, `
 		SELECT id, email, role, status, expires_at
 		FROM invitations WHERE id = $1 AND organization_id = $2 AND deleted_at IS NULL
-	`, inviteId, id).Scan(&invitation.ID, &invitation.Email, &invitation.Role, &invitation.Status, &invitation.ExpiresAt)
+	`, inviteId, organizationId).Scan(&invitation.ID, &invitation.Email, &invitation.Role, &invitation.Status, &invitation.ExpiresAt)
 	if err != nil {
 		if err == sqldb.ErrNoRows {
 			return nil, errors.New("invitation not found")
@@ -726,7 +738,7 @@ func AcceptInvitation(ctx context.Context, id string, inviteId string, req *dto.
 	var memberCount int
 	err = tx.QueryRow(ctx, `
 		SELECT COUNT(*) FROM members WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL
-	`, userIDStr, id).Scan(&memberCount)
+	`, userIDStr, organizationId).Scan(&memberCount)
 	if err != nil {
 		return nil, errors.New("failed to check membership: " + err.Error())
 	}
@@ -748,7 +760,7 @@ func AcceptInvitation(ctx context.Context, id string, inviteId string, req *dto.
 	_, err = tx.Exec(ctx, `
 		INSERT INTO members (id, organization_id, user_id, role, joined_at, created_at, updated_at)
 		VALUES ($1, $2, $3, $4, $5, $6, $7)
-	`, memberID, id, userIDStr, invitation.Role, now, now, now)
+	`, memberID, organizationId, userIDStr, invitation.Role, now, now, now)
 	if err != nil {
 		return nil, errors.New("failed to create member: " + err.Error())
 	}
@@ -759,8 +771,8 @@ func AcceptInvitation(ctx context.Context, id string, inviteId string, req *dto.
 
 	// Publish member.joined event
 	correlationID := uuid.NewString()
-	_, _ = topics.OrganizationEventTopic.Publish(ctx, events.NewMemberJoined(id, correlationID, events.MemberJoinedPayload{
-		OrganizationID: id,
+	_, _ = topics.OrganizationEventTopic.Publish(ctx, events.NewMemberJoined(organizationId, correlationID, events.MemberJoinedPayload{
+		OrganizationID: organizationId,
 		UserID:         userIDStr,
 		Role:           invitation.Role,
 	}))
@@ -768,8 +780,8 @@ func AcceptInvitation(ctx context.Context, id string, inviteId string, req *dto.
 	return &dto.AcceptInvitationResponse{Code: 200, Message: "invitation accepted successfully"}, nil
 }
 
-// encore:api auth method=POST path=/organizations/:id/invites/:inviteId/decline
-func DeclineInvitation(ctx context.Context, id string, inviteId string, req *dto.DeclineInvitationRequest) (*dto.DeclineInvitationResponse, error) {
+// encore:api auth method=POST path=/organizations/:organizationId/invites/:inviteId/decline
+func DeclineInvitation(ctx context.Context, organizationId string, inviteId string, req *dto.DeclineInvitationRequest) (*dto.DeclineInvitationResponse, error) {
 	userID, _ := auth.UserID()
 	if userID == "" {
 		return nil, errors.New("unauthorized")
@@ -789,7 +801,7 @@ func DeclineInvitation(ctx context.Context, id string, inviteId string, req *dto
 	}
 	err = tx.QueryRow(ctx, `
 		SELECT id, email, status FROM invitations WHERE id = $1 AND organization_id = $2 AND deleted_at IS NULL
-	`, inviteId, id).Scan(&invitation.ID, &invitation.Email, &invitation.Status)
+	`, inviteId, organizationId).Scan(&invitation.ID, &invitation.Email, &invitation.Status)
 	if err != nil {
 		if err == sqldb.ErrNoRows {
 			return nil, errors.New("invitation not found")
@@ -824,8 +836,8 @@ func DeclineInvitation(ctx context.Context, id string, inviteId string, req *dto
 
 	// Publish invitation.declined event
 	correlationID := uuid.NewString()
-	_, _ = topics.OrganizationEventTopic.Publish(ctx, events.NewInvitationDeclined(id, correlationID, events.InvitationDeclinedPayload{
-		OrganizationID: id,
+	_, _ = topics.OrganizationEventTopic.Publish(ctx, events.NewInvitationDeclined(organizationId, correlationID, events.InvitationDeclinedPayload{
+		OrganizationID: organizationId,
 		InvitationID:   inviteId,
 		UserID:         userIDStr,
 		DeclinedBy:     userIDStr,
@@ -838,8 +850,8 @@ func DeclineInvitation(ctx context.Context, id string, inviteId string, req *dto
 // MEMBER ENDPOINTS
 // =============================================================================
 
-// encore:api auth method=GET path=/organizations/:id/members
-func GetMembers(ctx context.Context, id string, req *dto.GetMembersRequest) (*dto.GetMembersResponse, error) {
+// encore:api auth method=GET path=/organizations/:organizationId/members
+func GetMembers(ctx context.Context, organizationId string, req *dto.GetMembersRequest) (*dto.GetMembersResponse, error) {
 	userID, _ := auth.UserID()
 	if userID == "" {
 		return nil, errors.New("unauthorized")
@@ -850,7 +862,7 @@ func GetMembers(ctx context.Context, id string, req *dto.GetMembersRequest) (*dt
 	var count int
 	err := db.QueryRow(ctx, `
 		SELECT COUNT(*) FROM members WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL
-	`, userIDStr, id).Scan(&count)
+	`, userIDStr, organizationId).Scan(&count)
 	if err != nil {
 		return nil, errors.New("failed to verify membership: " + err.Error())
 	}
@@ -864,7 +876,7 @@ func GetMembers(ctx context.Context, id string, req *dto.GetMembersRequest) (*dt
 	var total int
 	err = db.QueryRow(ctx, `
 		SELECT COUNT(*) FROM members WHERE organization_id = $1 AND deleted_at IS NULL
-	`, id).Scan(&total)
+	`, organizationId).Scan(&total)
 	if err != nil {
 		return nil, err
 	}
@@ -875,7 +887,7 @@ func GetMembers(ctx context.Context, id string, req *dto.GetMembersRequest) (*dt
 		WHERE m.organization_id = $1 AND m.deleted_at IS NULL
 		ORDER BY m.joined_at ASC
 		LIMIT $2 OFFSET $3
-	`, id, pageReq.Limit, pageReq.Offset())
+	`, organizationId, pageReq.Limit, pageReq.Offset())
 	if err != nil {
 		return nil, errors.New("failed to fetch members: " + err.Error())
 	}
@@ -915,8 +927,8 @@ func GetMembers(ctx context.Context, id string, req *dto.GetMembersRequest) (*dt
 	}, nil
 }
 
-// encore:api auth method=PATCH path=/organizations/:id/members/:memberId
-func UpdateMember(ctx context.Context, id string, memberId string, req *dto.UpdateMemberRoleRequest) (*dto.UpdateMemberRoleResponse, error) {
+// encore:api auth method=PATCH path=/organizations/:organizationId/members/:memberId
+func UpdateMember(ctx context.Context, organizationId string, memberId string, req *dto.UpdateMemberRoleRequest) (*dto.UpdateMemberRoleResponse, error) {
 	userID, _ := auth.UserID()
 	if userID == "" {
 		return nil, errors.New("unauthorized")
@@ -937,7 +949,7 @@ func UpdateMember(ctx context.Context, id string, memberId string, req *dto.Upda
 	var role string
 	err = tx.QueryRow(ctx, `
 		SELECT role FROM members WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL
-	`, userIDStr, id).Scan(&role)
+	`, userIDStr, organizationId).Scan(&role)
 	if err != nil {
 		if err == sqldb.ErrNoRows {
 			return nil, errors.New("user is not a member of the organization")
@@ -952,7 +964,7 @@ func UpdateMember(ctx context.Context, id string, memberId string, req *dto.Upda
 	var memberUserID, memberRole string
 	err = tx.QueryRow(ctx, `
 		SELECT user_id, role FROM members WHERE id = $1 AND organization_id = $2 AND deleted_at IS NULL
-	`, memberId, id).Scan(&memberUserID, &memberRole)
+	`, memberId, organizationId).Scan(&memberUserID, &memberRole)
 	if err != nil {
 		if err == sqldb.ErrNoRows {
 			return nil, errors.New("member not found")
@@ -981,8 +993,8 @@ func UpdateMember(ctx context.Context, id string, memberId string, req *dto.Upda
 
 	// Publish member.updated event
 	correlationID := uuid.NewString()
-	_, _ = topics.OrganizationEventTopic.Publish(ctx, events.NewMemberUpdated(id, correlationID, events.MemberUpdatedPayload{
-		OrganizationID: id,
+	_, _ = topics.OrganizationEventTopic.Publish(ctx, events.NewMemberUpdated(organizationId, correlationID, events.MemberUpdatedPayload{
+		OrganizationID: organizationId,
 		UserID:         memberUserID,
 		OldRole:        oldRole,
 		NewRole:        req.Role,
@@ -991,8 +1003,8 @@ func UpdateMember(ctx context.Context, id string, memberId string, req *dto.Upda
 	return &dto.UpdateMemberRoleResponse{Code: 200, Message: "member updated successfully"}, nil
 }
 
-// encore:api auth method=DELETE path=/organizations/:id/members/:memberId
-func RemoveMember(ctx context.Context, id string, memberId string) (*dto.DeleteMemberResponse, error) {
+// encore:api auth method=DELETE path=/organizations/:organizationId/members/:memberId
+func RemoveMember(ctx context.Context, organizationId string, memberId string) (*dto.DeleteMemberResponse, error) {
 	userID, _ := auth.UserID()
 	if userID == "" {
 		return nil, errors.New("unauthorized")
@@ -1009,7 +1021,7 @@ func RemoveMember(ctx context.Context, id string, memberId string) (*dto.DeleteM
 	var role string
 	err = tx.QueryRow(ctx, `
 		SELECT role FROM members WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL
-	`, userIDStr, id).Scan(&role)
+	`, userIDStr, organizationId).Scan(&role)
 	if err != nil {
 		if err == sqldb.ErrNoRows {
 			return nil, errors.New("user is not a member of the organization")
@@ -1024,7 +1036,7 @@ func RemoveMember(ctx context.Context, id string, memberId string) (*dto.DeleteM
 	var memberUserID, memberRole string
 	err = tx.QueryRow(ctx, `
 		SELECT user_id, role FROM members WHERE id = $1 AND organization_id = $2 AND deleted_at IS NULL
-	`, memberId, id).Scan(&memberUserID, &memberRole)
+	`, memberId, organizationId).Scan(&memberUserID, &memberRole)
 	if err != nil {
 		if err == sqldb.ErrNoRows {
 			return nil, errors.New("member not found")
@@ -1054,8 +1066,8 @@ func RemoveMember(ctx context.Context, id string, memberId string) (*dto.DeleteM
 
 	// Publish member.removed event
 	correlationID := uuid.NewString()
-	_, _ = topics.OrganizationEventTopic.Publish(ctx, events.NewMemberRemoved(id, correlationID, events.MemberRemovedPayload{
-		OrganizationID: id,
+	_, _ = topics.OrganizationEventTopic.Publish(ctx, events.NewMemberRemoved(organizationId, correlationID, events.MemberRemovedPayload{
+		OrganizationID: organizationId,
 		UserID:         memberUserID,
 		RemovedBy:      userIDStr,
 	}))
@@ -1067,8 +1079,8 @@ func RemoveMember(ctx context.Context, id string, memberId string) (*dto.DeleteM
 // FEATURE FLAGS ENDPOINT
 // =============================================================================
 
-// encore:api auth method=GET path=/organizations/:id/feature-flags
-func GetFeatureFlags(ctx context.Context, id string) (*dto.GetFeatureFlagsResponse, error) {
+// encore:api auth method=GET path=/organizations/:organizationId/feature-flags
+func GetFeatureFlags(ctx context.Context, organizationId string) (*dto.GetFeatureFlagsResponse, error) {
 	userID, _ := auth.UserID()
 	if userID == "" {
 		return nil, errors.New("unauthorized")
@@ -1079,7 +1091,7 @@ func GetFeatureFlags(ctx context.Context, id string) (*dto.GetFeatureFlagsRespon
 	var count int
 	err := db.QueryRow(ctx, `
 		SELECT COUNT(*) FROM members WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL
-	`, userIDStr, id).Scan(&count)
+	`, userIDStr, organizationId).Scan(&count)
 	if err != nil {
 		return nil, errors.New("failed to verify membership: " + err.Error())
 	}
@@ -1095,7 +1107,7 @@ func GetFeatureFlags(ctx context.Context, id string) (*dto.GetFeatureFlagsRespon
 		LEFT JOIN organization_feature_flags off ON ff.id = off.feature_flag_id AND off.organization_id = $1 AND off.deleted_at IS NULL
 		WHERE ff.deleted_at IS NULL
 		ORDER BY ff.name ASC
-	`, id)
+	`, organizationId)
 	if err != nil {
 		return nil, errors.New("failed to fetch feature flags: " + err.Error())
 	}
@@ -1125,8 +1137,8 @@ func GetFeatureFlags(ctx context.Context, id string) (*dto.GetFeatureFlagsRespon
 // ACTIVE ORGANIZATION ENDPOINT
 // =============================================================================
 
-// encore:api auth method=POST path=/organizations/:id/active
-func SetActiveOrganization(ctx context.Context, id string, req *dto.SetActiveOrganizationRequest) (*dto.SetActiveOrganizationResponse, error) {
+// encore:api auth method=POST path=/organizations/:organizationId/active
+func SetActiveOrganization(ctx context.Context, organizationId string, req *dto.SetActiveOrganizationRequest) (*dto.SetActiveOrganizationResponse, error) {
 	userID, _ := auth.UserID()
 	if userID == "" {
 		return nil, errors.New("unauthorized")
@@ -1137,7 +1149,7 @@ func SetActiveOrganization(ctx context.Context, id string, req *dto.SetActiveOrg
 	var count int
 	err := db.QueryRow(ctx, `
 		SELECT COUNT(*) FROM members WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL
-	`, userIDStr, id).Scan(&count)
+	`, userIDStr, organizationId).Scan(&count)
 	if err != nil {
 		return nil, errors.New("failed to verify membership: " + err.Error())
 	}
@@ -1151,7 +1163,7 @@ func SetActiveOrganization(ctx context.Context, id string, req *dto.SetActiveOrg
 	correlationID := uuid.New().String()
 	event := events.NewActiveOrganizationChanged("", correlationID, events.ActiveOrganizationChangedPayload{
 		UserID:         userIDStr,
-		OrganizationID: id,
+		OrganizationID: organizationId,
 		PreviousOrgID:  "", // Auth service will populate this from current session
 		SessionID:      "",
 	})
@@ -1161,12 +1173,10 @@ func SetActiveOrganization(ctx context.Context, id string, req *dto.SetActiveOrg
 		// Don't fail the request - log and continue
 	}
 
-	rlog.Info("active organization change event published", "user_id", userIDStr, "org_id", id)
-
 	return &dto.SetActiveOrganizationResponse{
 		Code:           200,
 		Message:        "active organization set successfully",
-		OrganizationID: id,
+		OrganizationID: organizationId,
 	}, nil
 }
 
@@ -1174,8 +1184,8 @@ func SetActiveOrganization(ctx context.Context, id string, req *dto.SetActiveOrg
 // AUDIT LOGS ENDPOINT
 // =============================================================================
 
-// encore:api auth method=GET path=/organizations/:id/audit-logs
-func GetAuditLogs(ctx context.Context, id string, req *dto.GetAuditLogsRequest) (*dto.GetAuditLogsResponse, error) {
+// encore:api auth method=GET path=/organizations/:organizationId/audit-logs
+func GetAuditLogs(ctx context.Context, organizationId string, req *dto.GetAuditLogsRequest) (*dto.GetAuditLogsResponse, error) {
 	userID, _ := auth.UserID()
 	if userID == "" {
 		return nil, errors.New("unauthorized")
@@ -1186,7 +1196,7 @@ func GetAuditLogs(ctx context.Context, id string, req *dto.GetAuditLogsRequest) 
 	var role string
 	err := db.QueryRow(ctx, `
 		SELECT role FROM members WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL
-	`, userIDStr, id).Scan(&role)
+	`, userIDStr, organizationId).Scan(&role)
 	if err != nil {
 		if err == sqldb.ErrNoRows {
 			return nil, errors.New("user is not a member of the organization")
@@ -1203,7 +1213,7 @@ func GetAuditLogs(ctx context.Context, id string, req *dto.GetAuditLogsRequest) 
 	var total int
 	err = db.QueryRow(ctx, `
 		SELECT COUNT(*) FROM audit_logs WHERE organization_id = $1
-	`, id).Scan(&total)
+	`, organizationId).Scan(&total)
 	if err != nil {
 		return nil, err
 	}
@@ -1215,7 +1225,7 @@ func GetAuditLogs(ctx context.Context, id string, req *dto.GetAuditLogsRequest) 
 		WHERE organization_id = $1
 		ORDER BY created_at DESC
 		LIMIT $2 OFFSET $3
-	`, id, pageReq.Limit, pageReq.Offset())
+	`, organizationId, pageReq.Limit, pageReq.Offset())
 	if err != nil {
 		return nil, errors.New("failed to fetch audit logs: " + err.Error())
 	}
@@ -1248,7 +1258,7 @@ func GetAuditLogs(ctx context.Context, id string, req *dto.GetAuditLogsRequest) 
 // INVITATIONS - CANCEL
 // =============================================================================
 
-// encore:api auth method=DELETE path=/organizations/:id/invites/:inviteId
+// encore:api auth method=DELETE path=/organizations/:organizationId/invites/:inviteId
 func CancelInvitation(ctx context.Context, id, inviteId string) (*dto.CancelInvitationResponse, error) {
 	userID, _ := auth.UserID()
 	if userID == "" {
@@ -1298,8 +1308,8 @@ func CancelInvitation(ctx context.Context, id, inviteId string) (*dto.CancelInvi
 // ORGANIZATION FEATURE FLAGS
 // =============================================================================
 
-// encore:api auth method=POST path=/organizations/:id/feature-flags/enable
-func EnableFeatureFlag(ctx context.Context, id string, req *dto.EnableFeatureFlagRequest) (*dto.EnableFeatureFlagResponse, error) {
+// encore:api auth method=POST path=/organizations/:organizationId/feature-flags/enable
+func EnableFeatureFlag(ctx context.Context, organizationId string, req *dto.EnableFeatureFlagRequest) (*dto.EnableFeatureFlagResponse, error) {
 	userID, _ := auth.UserID()
 	if userID == "" {
 		return nil, errors.New("unauthorized")
@@ -1315,7 +1325,7 @@ func EnableFeatureFlag(ctx context.Context, id string, req *dto.EnableFeatureFla
 	err := db.QueryRow(ctx, `
 		SELECT COUNT(*) FROM members
 		WHERE organization_id = $1 AND user_id = $2 AND role IN ('owner', 'admin') AND deleted_at IS NULL`,
-		id, userIDStr).Scan(&count)
+		organizationId, userIDStr).Scan(&count)
 	if err != nil || count == 0 {
 		return nil, errors.New("unauthorized")
 	}
@@ -1336,7 +1346,7 @@ func EnableFeatureFlag(ctx context.Context, id string, req *dto.EnableFeatureFla
 		INSERT INTO organization_feature_flags (id, organization_id, feature_flag_id, is_enabled)
 		VALUES ($1, $2, $3, TRUE)
 		ON CONFLICT (organization_id, feature_flag_id) DO UPDATE SET is_enabled = TRUE, deleted_at = NULL`,
-		uuid.NewString(), id, flagID)
+		uuid.NewString(), organizationId, flagID)
 	if err != nil {
 		return nil, errors.New("failed to enable feature flag: " + err.Error())
 	}
@@ -1347,7 +1357,7 @@ func EnableFeatureFlag(ctx context.Context, id string, req *dto.EnableFeatureFla
 	}, nil
 }
 
-// encore:api auth method=DELETE path=/organizations/:id/feature-flags/:flagId
+// encore:api auth method=DELETE path=/organizations/:organizationId/feature-flags/:flagId
 func DisableFeatureFlag(ctx context.Context, id, flagId string) (*dto.DisableFeatureFlagResponse, error) {
 	userID, _ := auth.UserID()
 	if userID == "" {
@@ -1383,8 +1393,8 @@ func DisableFeatureFlag(ctx context.Context, id, flagId string) (*dto.DisableFea
 // API KEYS
 // =============================================================================
 
-// encore:api auth method=GET path=/organizations/:id/api-keys
-func GetAPIKeys(ctx context.Context, id string) (*dto.GetAPIKeysResponse, error) {
+// encore:api auth method=GET path=/organizations/:organizationId/api-keys
+func GetAPIKeys(ctx context.Context, organizationId string) (*dto.GetAPIKeysResponse, error) {
 	userID, _ := auth.UserID()
 	if userID == "" {
 		return nil, errors.New("unauthorized")
@@ -1395,7 +1405,7 @@ func GetAPIKeys(ctx context.Context, id string) (*dto.GetAPIKeysResponse, error)
 	var count int
 	err := db.QueryRow(ctx, `
 		SELECT COUNT(*) FROM members
-		WHERE organization_id = $1 AND user_id = $2 AND deleted_at IS NULL`, id, userIDStr).Scan(&count)
+		WHERE organization_id = $1 AND user_id = $2 AND deleted_at IS NULL`, organizationId, userIDStr).Scan(&count)
 	if err != nil || count == 0 {
 		return nil, errors.New("not a member of this organization")
 	}
@@ -1404,7 +1414,7 @@ func GetAPIKeys(ctx context.Context, id string) (*dto.GetAPIKeysResponse, error)
 		SELECT id, name, prefix, permissions, last_used_at, expires_at, created_at
 		FROM api_keys
 		WHERE organization_id = $1 AND is_active = TRUE AND deleted_at IS NULL
-		ORDER BY created_at DESC`, id)
+		ORDER BY created_at DESC`, organizationId)
 	if err != nil {
 		return nil, errors.New("failed to fetch API keys: " + err.Error())
 	}
@@ -1426,8 +1436,8 @@ func GetAPIKeys(ctx context.Context, id string) (*dto.GetAPIKeysResponse, error)
 	}, nil
 }
 
-// encore:api auth method=POST path=/organizations/:id/api-keys
-func CreateAPIKey(ctx context.Context, id string, req *dto.CreateAPIKeyRequest) (*dto.CreateAPIKeyResponse, error) {
+// encore:api auth method=POST path=/organizations/:organizationId/api-keys
+func CreateAPIKey(ctx context.Context, organizationId string, req *dto.CreateAPIKeyRequest) (*dto.CreateAPIKeyResponse, error) {
 	userID, _ := auth.UserID()
 	if userID == "" {
 		return nil, errors.New("unauthorized")
@@ -1443,7 +1453,7 @@ func CreateAPIKey(ctx context.Context, id string, req *dto.CreateAPIKeyRequest) 
 	err := db.QueryRow(ctx, `
 		SELECT COUNT(*) FROM members
 		WHERE organization_id = $1 AND user_id = $2 AND role IN ('owner', 'admin', 'manager') AND deleted_at IS NULL`,
-		id, userIDStr).Scan(&count)
+		organizationId, userIDStr).Scan(&count)
 	if err != nil || count == 0 {
 		return nil, errors.New("unauthorized")
 	}
@@ -1468,7 +1478,7 @@ func CreateAPIKey(ctx context.Context, id string, req *dto.CreateAPIKeyRequest) 
 	_, err = db.Exec(ctx, `
 		INSERT INTO api_keys (id, organization_id, name, key_hash, prefix, permissions, expires_at, is_active, created_by, created_at, updated_at)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, TRUE, $8, NOW(), NOW())`,
-		apiKeyID, id, req.Name, keyHash, prefix, permissions, expiresAt, userIDStr)
+		apiKeyID, organizationId, req.Name, keyHash, prefix, permissions, expiresAt, userIDStr)
 	if err != nil {
 		return nil, errors.New("failed to create API key: " + err.Error())
 	}
@@ -1482,7 +1492,7 @@ func CreateAPIKey(ctx context.Context, id string, req *dto.CreateAPIKeyRequest) 
 	}, nil
 }
 
-// encore:api auth method=DELETE path=/organizations/:id/api-keys/:keyId
+// encore:api auth method=DELETE path=/organizations/:organizationId/api-keys/:keyId
 func RevokeAPIKey(ctx context.Context, id, keyId string) (*dto.RevokeAPIKeyResponse, error) {
 	userID, _ := auth.UserID()
 	if userID == "" {
@@ -1521,8 +1531,8 @@ func RevokeAPIKey(ctx context.Context, id, keyId string) (*dto.RevokeAPIKeyRespo
 // WEBHOOKS
 // =============================================================================
 
-// encore:api auth method=GET path=/organizations/:id/webhooks
-func GetWebhooks(ctx context.Context, id string) (*dto.GetWebhooksResponse, error) {
+// encore:api auth method=GET path=/organizations/:organizationId/webhooks
+func GetWebhooks(ctx context.Context, organizationId string) (*dto.GetWebhooksResponse, error) {
 	userID, _ := auth.UserID()
 	if userID == "" {
 		return nil, errors.New("unauthorized")
@@ -1533,7 +1543,7 @@ func GetWebhooks(ctx context.Context, id string) (*dto.GetWebhooksResponse, erro
 		       last_triggered_at, success_count, failure_count, metadata, created_at, updated_at, deleted_at
 		FROM webhooks
 		WHERE organization_id = $1 AND deleted_at IS NULL
-		ORDER BY created_at DESC`, id)
+		ORDER BY created_at DESC`, organizationId)
 	if err != nil {
 		return nil, errors.New("failed to fetch webhooks: " + err.Error())
 	}
@@ -1557,8 +1567,8 @@ func GetWebhooks(ctx context.Context, id string) (*dto.GetWebhooksResponse, erro
 	}, nil
 }
 
-// encore:api auth method=POST path=/organizations/:id/webhooks
-func CreateWebhook(ctx context.Context, id string, req *dto.CreateWebhookRequest) (*dto.CreateWebhookResponse, error) {
+// encore:api auth method=POST path=/organizations/:organizationId/webhooks
+func CreateWebhook(ctx context.Context, organizationId string, req *dto.CreateWebhookRequest) (*dto.CreateWebhookResponse, error) {
 	userID, _ := auth.UserID()
 	if userID == "" {
 		return nil, errors.New("unauthorized")
@@ -1574,7 +1584,7 @@ func CreateWebhook(ctx context.Context, id string, req *dto.CreateWebhookRequest
 	err := db.QueryRow(ctx, `
 		SELECT COUNT(*) FROM members
 		WHERE organization_id = $1 AND user_id = $2 AND role IN ('owner', 'admin') AND deleted_at IS NULL`,
-		id, userIDStr).Scan(&count)
+		organizationId, userIDStr).Scan(&count)
 	if err != nil || count == 0 {
 		return nil, errors.New("unauthorized")
 	}
@@ -1587,7 +1597,7 @@ func CreateWebhook(ctx context.Context, id string, req *dto.CreateWebhookRequest
 	_, err = db.Exec(ctx, `
 		INSERT INTO webhooks (id, organization_id, url, event_types, secret_hash, description, is_active, created_at, updated_at)
 		VALUES ($1, $2, $3, $4, $5, $6, TRUE, NOW(), NOW())`,
-		webhookID, id, req.Url, req.EventTypes, secretHash, req.Description)
+		webhookID, organizationId, req.Url, req.EventTypes, secretHash, req.Description)
 	if err != nil {
 		return nil, errors.New("failed to create webhook: " + err.Error())
 	}
@@ -1599,7 +1609,7 @@ func CreateWebhook(ctx context.Context, id string, req *dto.CreateWebhookRequest
 	}, nil
 }
 
-// encore:api auth method=GET path=/organizations/:id/webhooks/:webhookId
+// encore:api auth method=GET path=/organizations/:organizationId/webhooks/:webhookId
 func GetWebhook(ctx context.Context, id, webhookId string) (*dto.GetWebhookResponse, error) {
 	userID, _ := auth.UserID()
 	if userID == "" {
@@ -1629,7 +1639,7 @@ func GetWebhook(ctx context.Context, id, webhookId string) (*dto.GetWebhookRespo
 	}, nil
 }
 
-// encore:api auth method=PATCH path=/organizations/:id/webhooks/:webhookId
+// encore:api auth method=PATCH path=/organizations/:organizationId/webhooks/:webhookId
 func UpdateWebhook(ctx context.Context, id, webhookId string, req *dto.UpdateWebhookRequest) (*dto.UpdateWebhookResponse, error) {
 	userID, _ := auth.UserID()
 	if userID == "" {
@@ -1699,7 +1709,7 @@ func UpdateWebhook(ctx context.Context, id, webhookId string, req *dto.UpdateWeb
 	}, nil
 }
 
-// encore:api auth method=DELETE path=/organizations/:id/webhooks/:webhookId
+// encore:api auth method=DELETE path=/organizations/:organizationId/webhooks/:webhookId
 func DeleteWebhook(ctx context.Context, id, webhookId string) (*dto.DeleteWebhookResponse, error) {
 	userID, _ := auth.UserID()
 	if userID == "" {

@@ -13,7 +13,7 @@ export const useUpdateOnboarding = (organizationId: string) => {
       onboardingStep: number;
     }) => {
       const api = await createServerApi("private");
-      return api.authentication.UpdateOnboarding(organizationId, {
+      return api.organizations.UpdateOrganization(organizationId, {
         onboarding_completed: onboardingCompleted,
         onboarding_step: onboardingStep,
       });
