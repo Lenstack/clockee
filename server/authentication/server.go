@@ -81,7 +81,7 @@ func ProcessSwitchActiveOrganizationEvent(ctx context.Context, event *events.Aut
 	if event.EventType != events.EventSwitchActiveOrganization {
 		return nil // Not our event type
 	}
-	rlog.Debug("SwitchActiveOrganizationPayload: %v", event)
+
 	if event.SwitchActiveOrganizationPayload == nil {
 		rlog.Warn("received active_org_changed event with nil payload")
 		return nil
