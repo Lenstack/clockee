@@ -132,15 +132,11 @@ export namespace agents {
             this.baseClient = baseClient
             this.CreateAgent = this.CreateAgent.bind(this)
             this.CreateAgentKnowledgeBase = this.CreateAgentKnowledgeBase.bind(this)
-            this.CreateConversation = this.CreateConversation.bind(this)
             this.DeleteAgent = this.DeleteAgent.bind(this)
             this.DeleteAgentKnowledgeBase = this.DeleteAgentKnowledgeBase.bind(this)
-            this.DeleteConversation = this.DeleteConversation.bind(this)
             this.GetAgent = this.GetAgent.bind(this)
             this.GetAgentKnowledgeBase = this.GetAgentKnowledgeBase.bind(this)
             this.GetAgents = this.GetAgents.bind(this)
-            this.GetConversation = this.GetConversation.bind(this)
-            this.GetConversations = this.GetConversations.bind(this)
             this.UpdateAgent = this.UpdateAgent.bind(this)
             this.UpdateAgentKnowledgeBase = this.UpdateAgentKnowledgeBase.bind(this)
         }
@@ -157,12 +153,6 @@ export namespace agents {
             return await resp.json() as dto.CreateAgentKnowledgeBaseResponse
         }
 
-        public async CreateConversation(params: dto.CreateConversationRequest): Promise<dto.CreateConversationResponse> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/conversations`)
-            return await resp.json() as dto.CreateConversationResponse
-        }
-
         public async DeleteAgent(agentId: string): Promise<dto.DeleteAgentResponse> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("DELETE", `/agents/${encodeURIComponent(agentId)}`)
@@ -175,15 +165,14 @@ export namespace agents {
             return await resp.json() as dto.DeleteAgentKnowledgeBaseResponse
         }
 
-        public async DeleteConversation(id: string): Promise<dto.DeleteConversationResponse> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("DELETE", `/conversations/${encodeURIComponent(id)}`)
-            return await resp.json() as dto.DeleteConversationResponse
-        }
-
         public async GetAgent(agentId: string, params: dto.GetAgentRequest): Promise<dto.GetAgentResponse> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                "agent_id": params.AgentID,
+            })
+
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/agents/${encodeURIComponent(agentId)}`)
+            const resp = await this.baseClient.callTypedAPI("GET", `/agents/${encodeURIComponent(agentId)}`, undefined, {query})
             return await resp.json() as dto.GetAgentResponse
         }
 
@@ -200,32 +189,22 @@ export namespace agents {
         }
 
         public async GetAgents(params: dto.GetAgentsRequest): Promise<dto.GetAgentsResponse> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/agents`)
-            return await resp.json() as dto.GetAgentsResponse
-        }
-
-        public async GetConversation(id: string, params: dto.GetConversationRequest): Promise<dto.GetConversationResponse> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/conversations/${encodeURIComponent(id)}`)
-            return await resp.json() as dto.GetConversationResponse
-        }
-
-        public async GetConversations(params: dto.GetConversationsRequest): Promise<dto.GetConversationsResponse> {
             // Convert our params into the objects we need for the request
             const query = makeRecord<string, string | string[]>({
-                limit: String(params.limit),
-                page:  String(params.page),
+                "is_active": params.IsActive,
+                platform:    params.Platform,
+                status:      params.Status,
+                type:        params.Type,
             })
 
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/conversations`, undefined, {query})
-            return await resp.json() as dto.GetConversationsResponse
+            const resp = await this.baseClient.callTypedAPI("GET", `/agents`, undefined, {query})
+            return await resp.json() as dto.GetAgentsResponse
         }
 
         public async UpdateAgent(agentId: string, params: dto.UpdateAgentRequest): Promise<dto.UpdateAgentResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("PUT", `/agents/${encodeURIComponent(agentId)}`)
+            const resp = await this.baseClient.callTypedAPI("PUT", `/agents/${encodeURIComponent(agentId)}`, JSON.stringify(params))
             return await resp.json() as dto.UpdateAgentResponse
         }
 
@@ -715,9 +694,7 @@ export namespace integrations {
             this.CreateIntegration = this.CreateIntegration.bind(this)
             this.DeleteIntegration = this.DeleteIntegration.bind(this)
             this.GetIntegration = this.GetIntegration.bind(this)
-            this.GetIntegrationLogs = this.GetIntegrationLogs.bind(this)
             this.GetIntegrations = this.GetIntegrations.bind(this)
-            this.SyncIntegration = this.SyncIntegration.bind(this)
             this.UpdateIntegration = this.UpdateIntegration.bind(this)
         }
 
@@ -739,22 +716,10 @@ export namespace integrations {
             return await resp.json() as dto.GetIntegrationResponse
         }
 
-        public async GetIntegrationLogs(id: string, params: dto.GetIntegrationLogsRequest): Promise<dto.GetIntegrationLogsResponse> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/integrations/${encodeURIComponent(id)}/logs`)
-            return await resp.json() as dto.GetIntegrationLogsResponse
-        }
-
         public async GetIntegrations(params: dto.GetIntegrationsRequest): Promise<dto.GetIntegrationsResponse> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/integrations`)
             return await resp.json() as dto.GetIntegrationsResponse
-        }
-
-        public async SyncIntegration(id: string, params: dto.SyncIntegrationRequest): Promise<dto.SyncIntegrationResponse> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/integrations/${encodeURIComponent(id)}/sync`)
-            return await resp.json() as dto.SyncIntegrationResponse
         }
 
         public async UpdateIntegration(id: string, params: dto.UpdateIntegrationRequest): Promise<dto.UpdateIntegrationResponse> {
@@ -772,16 +737,105 @@ export namespace messaging {
 
         constructor(baseClient: BaseClient) {
             this.baseClient = baseClient
+            this.GetBookingSession = this.GetBookingSession.bind(this)
+            this.GetBookingSessions = this.GetBookingSessions.bind(this)
+            this.GetConversation = this.GetConversation.bind(this)
+            this.GetConversations = this.GetConversations.bind(this)
+            this.GetMessage = this.GetMessage.bind(this)
+            this.GetMessages = this.GetMessages.bind(this)
             this.ReceiveWebhook = this.ReceiveWebhook.bind(this)
+            this.UpdateConversation = this.UpdateConversation.bind(this)
             this.VerifyWebhook = this.VerifyWebhook.bind(this)
+        }
+
+        public async GetBookingSession(sessionId: string, params: dto.GetBookingSessionRequest): Promise<dto.GetBookingSessionResponse> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                "session_id": params.SessionID,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/messaging/booking-sessions/${encodeURIComponent(sessionId)}`, undefined, {query})
+            return await resp.json() as dto.GetBookingSessionResponse
+        }
+
+        public async GetBookingSessions(params: dto.GetBookingSessionsRequest): Promise<dto.GetBookingSessionsResponse> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                "conversation_id": params.ConversationID,
+                "customer_id":     params.CustomerID,
+                status:            params.Status,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/messaging/booking-sessions`, undefined, {query})
+            return await resp.json() as dto.GetBookingSessionsResponse
+        }
+
+        public async GetConversation(conversationId: string, params: dto.GetConversationRequest): Promise<dto.GetConversationResponse> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                "conversation_id": params.ConversationID,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/messaging/conversations/${encodeURIComponent(conversationId)}`, undefined, {query})
+            return await resp.json() as dto.GetConversationResponse
+        }
+
+        public async GetConversations(params: dto.GetConversationsRequest): Promise<dto.GetConversationsResponse> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                "agent_id":       params.AgentID,
+                "assigned_to":    params.AssignedTo,
+                channel:          params.Channel,
+                "customer_id":    params.CustomerID,
+                escalated:        params.Escalated,
+                "integration_id": params.IntegrationID,
+                status:           params.Status,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/messaging/conversations`, undefined, {query})
+            return await resp.json() as dto.GetConversationsResponse
+        }
+
+        public async GetMessage(messageId: string, params: dto.GetMessageRequest): Promise<dto.GetMessageResponse> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                "message_id": params.MessageID,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/messaging/messages/${encodeURIComponent(messageId)}`, undefined, {query})
+            return await resp.json() as dto.GetMessageResponse
+        }
+
+        public async GetMessages(params: dto.GetMessagesRequest): Promise<dto.GetMessagesResponse> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                "conversation_id": params.ConversationID,
+                role:              params.Role,
+                "sender_type":     params.SenderType,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/messaging/messages`, undefined, {query})
+            return await resp.json() as dto.GetMessagesResponse
         }
 
         public async ReceiveWebhook(method: "POST", platform: string, organizationId: string, body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
             return this.baseClient.callAPI(method, `/messaging/${encodeURIComponent(platform)}/webhook/${encodeURIComponent(organizationId)}`, body, options)
         }
 
+        public async UpdateConversation(conversationId: string, params: dto.UpdateConversationRequest): Promise<dto.UpdateConversationResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/messaging/conversations/${encodeURIComponent(conversationId)}`, JSON.stringify(params))
+            return await resp.json() as dto.UpdateConversationResponse
+        }
+
         public async VerifyWebhook(method: "GET", platform: string, organizationId: string, body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
-            return this.baseClient.callAPI(method, `/messaging/${encodeURIComponent(platform)}/webhook/${encodeURIComponent(organizationId)}`, body, options)
+            return this.baseClient.callAPI(method, `/messaging/webhooks/${encodeURIComponent(platform)}/${encodeURIComponent(organizationId)}`, body, options)
         }
     }
 }
@@ -2151,6 +2205,43 @@ export namespace dto {
         "waitlist_entry_id": string
     }
 
+    export interface AgentResponse {
+        id: string
+        "organization_id": string
+        name: string
+        description: string
+        type: string
+        status: string
+        platform: string
+        provider: string
+        "model_name": string
+        "api_key_hint": string
+        temperature: number
+        "max_tokens": number
+        "max_context_messages": number
+        "system_prompt": string
+        "greeting_message": string
+        "fallback_message": string
+        "out_of_scope_message": string
+        "allowed_tool_names": string[]
+        "primary_language": string
+        "additional_languages": string[]
+        "auto_detect_language": boolean
+        "allowed_service_ids": string[]
+        "allowed_location_ids": string[]
+        timezone: string
+        "handoff_enabled": boolean
+        "handoff_after_turns": number
+        "handoff_on_keywords": string[]
+        "is_active": boolean
+        "is_default": boolean
+        "is_configured": boolean
+        version: number
+        metadata: JSONValue
+        "created_at": string
+        "updated_at": string
+    }
+
     export interface AiBookingAnalyticsResponse {
         id: string
         "organization_id": string
@@ -2255,6 +2346,40 @@ export namespace dto {
         "is_available": boolean
     }
 
+    export interface BookingSessionResponse {
+        id: string
+        "organization_id": string
+        "conversation_id": string
+        "customer_id": string
+        status: string
+        "current_step": number
+        "selected_service_id": string
+        "selected_staff_id": string
+        "selected_location_id": string
+        "selected_start_time": string
+        "selected_end_time": string
+        "selected_timezone": string
+        "collected_name": string
+        "collected_email": string
+        "collected_phone": string
+        "custom_fields": JSONValue
+        "promo_code": string
+        "promo_discount_amount": number
+        "slots_offered": JSONValue
+        "confirmation_sent_at": string
+        "confirmation_expires_at": string
+        "confirmed_at": string
+        "resulting_entity_id": string
+        "resulting_entity_type": string
+        "ai_confidence": number
+        "attempt_count": number
+        "last_error": string
+        "abandon_reason": string
+        "expires_at": string
+        "created_at": string
+        "updated_at": string
+    }
+
     export interface CancelInvitationResponse {
         code: number
         message: string
@@ -2316,6 +2441,40 @@ export namespace dto {
         message: string
     }
 
+    export interface ConversationResponse {
+        id: string
+        "organization_id": string
+        "customer_id": string
+        "integration_id": string
+        "agent_id": string
+        channel: string
+        platform: string
+        "external_id": string
+        "external_thread_id": string
+        "external_user_id": string
+        "external_user_name": string
+        status: string
+        "ai_enabled": boolean
+        "escalated_to_human": boolean
+        "escalated_at": string
+        "escalation_reason": string
+        "assigned_to": string
+        "last_message_at": string
+        "last_ai_response_at": string
+        "resolved_at": string
+        "handed_off_at": string
+        "message_count": number
+        "turn_count": number
+        intent: string
+        "active_booking_session_id": string
+        "resulting_entity_type": string
+        "resulting_entity_id": string
+        context: JSONValue
+        metadata: JSONValue
+        "created_at": string
+        "updated_at": string
+    }
+
     /**
      * CreateAPIKeyRequest - request to create an API key
      */
@@ -2349,13 +2508,42 @@ export namespace dto {
     }
 
     export interface CreateAgentRequest {
+        "organization_id": string
         name: string
         description: string
+        type: string
+        status: string
+        platform: string
+        provider: string
+        "model_name": string
+        "api_key": string
+        temperature: number
+        "max_tokens": number
+        "max_context_messages": number
+        "system_prompt": string
+        "greeting_message": string
+        "fallback_message": string
+        "out_of_scope_message": string
+        "allowed_tool_names": string[]
+        "primary_language": string
+        "additional_languages": string[]
+        "auto_detect_language": boolean
+        "allowed_service_ids": string[]
+        "allowed_location_ids": string[]
+        timezone: string
+        "handoff_enabled": boolean
+        "handoff_after_turns": number
+        "handoff_on_keywords": string[]
+        "is_active": boolean
+        "is_default": boolean
+        "is_configured": boolean
+        metadata: JSONValue
     }
 
     export interface CreateAgentResponse {
         code: number
         message: string
+        "agent_id": string
     }
 
     export interface CreateAppointmentRequest {
@@ -2432,15 +2620,6 @@ export namespace dto {
         code: number
         message: string
         "redirect_url": string
-    }
-
-    export interface CreateConversationRequest {
-    }
-
-    export interface CreateConversationResponse {
-        code: number
-        message: string
-        conversation: entities.Conversation
     }
 
     export interface CreateCustomerMembershipRequest {
@@ -2924,12 +3103,6 @@ export namespace dto {
         message: string
     }
 
-    export interface DeleteConversationResponse {
-        code: number
-        message: string
-        conversation: entities.Conversation
-    }
-
     export interface DeleteCustomerMembershipResponse {
         code: number
         message: string
@@ -3190,22 +3363,31 @@ export namespace dto {
         pagination: shared.PageResponse
     }
 
+    /**
+     * GetAgentRequest re-uses common request
+     */
     export interface GetAgentRequest {
+        AgentID: string
     }
 
     export interface GetAgentResponse {
         code: number
         message: string
-        agent: entities.Agent
+        agent: AgentResponse
     }
 
     export interface GetAgentsRequest {
+        Platform: string
+        Type: string
+        IsActive: string
+        Status: string
     }
 
     export interface GetAgentsResponse {
         code: number
         message: string
-        agents: entities.Agent[]
+        agents: AgentResponse[]
+        pagination: shared.PageResponse
     }
 
     export interface GetAiBookingAnalyticsRequest {
@@ -3301,24 +3483,53 @@ export namespace dto {
         "remaining_code": number
     }
 
+    export interface GetBookingSessionRequest {
+        SessionID: string
+    }
+
+    export interface GetBookingSessionResponse {
+        code: number
+        message: string
+        session: BookingSessionResponse
+    }
+
+    export interface GetBookingSessionsRequest {
+        ConversationID: string
+        CustomerID: string
+        Status: string
+    }
+
+    export interface GetBookingSessionsResponse {
+        code: number
+        message: string
+        sessions: BookingSessionResponse[]
+        total: number
+    }
+
     export interface GetConversationRequest {
+        ConversationID: string
     }
 
     export interface GetConversationResponse {
         code: number
         message: string
-        conversation: entities.Conversation
+        conversation: ConversationResponse
     }
 
     export interface GetConversationsRequest {
-        page: number
-        limit: number
+        CustomerID: string
+        IntegrationID: string
+        AgentID: string
+        Channel: string
+        Status: string
+        Escalated: string
+        AssignedTo: string
     }
 
     export interface GetConversationsResponse {
         code: number
         message: string
-        conversations: entities.Conversation[]
+        conversations: ConversationResponse[]
         pagination: shared.PageResponse
     }
 
@@ -3454,15 +3665,6 @@ export namespace dto {
         pagination: shared.PageResponse
     }
 
-    export interface GetIntegrationLogsRequest {
-    }
-
-    export interface GetIntegrationLogsResponse {
-        code: number
-        message: string
-        "integration_logs": entities.IntegrationLog[]
-    }
-
     export interface GetIntegrationRequest {
     }
 
@@ -3555,6 +3757,29 @@ export namespace dto {
         message: string
         memberships: MembershipResponse[]
         pagination: shared.PageResponse
+    }
+
+    export interface GetMessageRequest {
+        MessageID: string
+    }
+
+    export interface GetMessageResponse {
+        code: number
+        message: string
+        result: MessageResponse
+    }
+
+    export interface GetMessagesRequest {
+        ConversationID: string
+        SenderType: string
+        Role: string
+    }
+
+    export interface GetMessagesResponse {
+        code: number
+        message: string
+        messages: MessageResponse[]
+        total: number
     }
 
     export interface GetNotificationResponse {
@@ -4034,6 +4259,38 @@ export namespace dto {
         currency: string
         "trial_days": number
         "is_active": boolean
+        "created_at": string
+        "updated_at": string
+    }
+
+    export interface MessageResponse {
+        id: string
+        "conversation_id": string
+        "organization_id": string
+        role: string
+        "sender_type": string
+        "sender_id": string
+        content: string
+        "message_type": string
+        "media_url": string
+        "media_urls": string[]
+        "media_type": string
+        "external_id": string
+        "external_message_id": string
+        status: string
+        "delivered_at": string
+        "read_at": string
+        "error_message": string
+        "ai_intent": string
+        "ai_entities": JSONValue
+        "ai_confidence": number
+        "ai_processed_at": string
+        "requires_human": boolean
+        "function_call": JSONValue
+        "function_result": JSONValue
+        "tokens_used": number
+        "latency_ms": number
+        metadata: JSONValue
         "created_at": string
         "updated_at": string
     }
@@ -4558,14 +4815,6 @@ export namespace dto {
         "updated_at": string
     }
 
-    export interface SyncIntegrationRequest {
-    }
-
-    export interface SyncIntegrationResponse {
-        code: number
-        message: string
-    }
-
     export interface TemplateResponse {
         id: string
         "organization_id": string
@@ -4646,6 +4895,36 @@ export namespace dto {
     }
 
     export interface UpdateAgentRequest {
+        "agent_id": string
+        name: string
+        description: string
+        type: string
+        status: string
+        platform: string
+        provider: string
+        "model_name": string
+        "api_key": string
+        temperature: number
+        "max_tokens": number
+        "max_context_messages": number
+        "system_prompt": string
+        "greeting_message": string
+        "fallback_message": string
+        "out_of_scope_message": string
+        "allowed_tool_names": string[]
+        "primary_language": string
+        "additional_languages": string[]
+        "auto_detect_language": boolean
+        "allowed_service_ids": string[]
+        "allowed_location_ids": string[]
+        timezone: string
+        "handoff_enabled": boolean
+        "handoff_after_turns": number
+        "handoff_on_keywords": string[]
+        "is_active": boolean
+        "is_default": boolean
+        "is_configured": boolean
+        metadata: JSONValue
     }
 
     export interface UpdateAgentResponse {
@@ -4677,6 +4956,24 @@ export namespace dto {
     }
 
     export interface UpdateAppointmentStatusResponse {
+        code: number
+        message: string
+    }
+
+    export interface UpdateConversationRequest {
+        "conversation_id": string
+        "agent_id": string
+        status: string
+        "ai_enabled": boolean
+        "escalated_to_human": boolean
+        "escalation_reason": string
+        "assigned_to": string
+        intent: string
+        context: JSONValue
+        metadata: JSONValue
+    }
+
+    export interface UpdateConversationResponse {
         code: number
         message: string
     }
@@ -5139,51 +5436,6 @@ export namespace dto {
 }
 
 export namespace entities {
-    export interface Agent {
-        Id: string
-        Name: string
-        Description: string
-        Language: string
-        AdditionalLanguages: string[]
-        FirstMessage: string
-        SystemPrompt: string
-        Model: string
-        Temperature: number
-        ApiKey: string
-        Tools: string[]
-        KnowledgeBases: string[]
-        Voices: string[]
-        IsEnabled: boolean
-        IsConfigured: boolean
-        IsIntegrated: boolean
-        CreatedAt: string
-        UpdatedAt: string
-    }
-
-    export interface Conversation {
-        Id: string
-        OrganizationId: string
-        CustomerId: string
-        IntegrationId: string
-        Channel: string
-        ExternalId: string
-        ExternalUserId: string
-        Status: string
-        AiEnabled: boolean
-        EscalatedToHuman: boolean
-        EscalatedAt: string
-        EscalationReason: string
-        AssignedTo: string
-        LastMessageAt: string
-        LastAIResponseAt: string
-        MessageCount: number
-        Context: JSONValue
-        Metadata: JSONValue
-        CreatedAt: string
-        UpdatedAt: string
-        DeletedAt: string
-    }
-
     export interface Customer {
         id: string
         "organization_id": string
@@ -5219,9 +5471,6 @@ export namespace entities {
     }
 
     export interface Integration {
-    }
-
-    export interface IntegrationLog {
     }
 
     export interface Invitation {

@@ -17,7 +17,7 @@ export const useInfiniteGetOrganizations = (
     queryFn: async ({ pageParam = 1 }) => {
       const api = await createServerApi("private");
 
-      const response = await api.authentication.GetOrganizations({
+      const response = await api.organizations.GetOrganizations({
         page: pageParam,
         limit, // agregar search
       });
@@ -43,7 +43,7 @@ export const useGetOrganizations = ({
     queryKey: ["organizations", page, limit],
     queryFn: async () => {
       const api = await createServerApi("private");
-      return api.authentication.GetOrganizations({
+      return api.organizations.GetOrganizations({
         page,
         limit,
       });
@@ -56,7 +56,7 @@ export const useGetOrganization = (organizationId: string) => {
     queryKey: ["organization", organizationId],
     queryFn: async () => {
       const api = await createServerApi("private");
-      const response = await api.authentication.GetOrganization(organizationId);
+      const response = await api.organizations.GetOrganization(organizationId);
       return response.organization;
     },
     enabled: !!organizationId,
@@ -70,7 +70,7 @@ export const useCreateOrganization = () => {
     mutationFn: async ({ name, slug }: { name: string; slug: string }) => {
       const api = await createServerApi("private");
 
-      return api.authentication.CreateOrganization({
+      return api.organizations.CreateOrganization({
         name,
         slug,
       });
@@ -114,7 +114,7 @@ export const useUpdateOrganization = () => {
     }) => {
       const api = await createServerApi("private");
 
-      return api.authentication.UpdateOrganization(organizationId, {
+      return api.organizations.UpdateOrganization(organizationId, {
         name,
         slug,
         image,
@@ -143,7 +143,7 @@ export const useSwitchOrganization = () => {
     mutationFn: async (organizationId: string) => {
       const api = await createServerApi("private");
 
-      return api.authentication.SwitchOrganization({
+      return api.organizations.SetActiveOrganization(organizationId, {
         organization_id: organizationId,
       });
     },
@@ -160,7 +160,7 @@ export const useDeleteOrganization = () => {
     mutationFn: async (organizationId: string) => {
       const api = await createServerApi("private");
 
-      return api.authentication.DeleteOrganization(organizationId);
+      return api.organizations.DeleteOrganization(organizationId);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({
