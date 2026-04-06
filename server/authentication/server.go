@@ -97,11 +97,6 @@ func ProcessActiveOrganizationChangedEvent(ctx context.Context, event *events.Au
 		ORDER BY created_at DESC LIMIT 1
 	`, payload.UserID).Scan(&previousOrgID)
 
-	rlog.Info("processing active_org_changed event",
-		"user_id", payload.UserID,
-		"new_organization_id", payload.OrganizationID,
-		"previous_organization_id", previousOrgID)
-
 	// Update the user's session(s) with the new active organization
 	// Update all active sessions for this user
 	_, err := databaseManager.Exec(ctx, `
