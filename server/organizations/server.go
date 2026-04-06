@@ -1161,7 +1161,7 @@ func SwitchOrganization(ctx context.Context, organizationId string) (*dto.Switch
 	// Authentication service will get current active org from its own session table,
 	// update it, and include previous value in the event for audit trail
 	correlationID := uuid.New().String()
-	event := events.NewSwitchActiveOrganization("", correlationID, events.SwitchActiveOrganizationPayload{
+	event := events.NewSwitchActiveOrganization(organizationId, correlationID, events.SwitchActiveOrganizationPayload{
 		UserID:         userIDStr,
 		OrganizationID: organizationId,
 		PreviousOrgID:  "", // Auth service will populate this from current session
