@@ -1137,8 +1137,8 @@ func GetFeatureFlags(ctx context.Context, organizationId string) (*dto.GetFeatur
 // ACTIVE ORGANIZATION ENDPOINT
 // =============================================================================
 
-// encore:api auth method=POST path=/organizations/:organizationId/active
-func SetActiveOrganization(ctx context.Context, organizationId string, req *dto.SetActiveOrganizationRequest) (*dto.SetActiveOrganizationResponse, error) {
+// encore:api auth method=POST path=/organizations/:organizationId/switch
+func SwitchOrganization(ctx context.Context, organizationId string) (*dto.SwitchOrganizationResponse, error) {
 	userID, _ := auth.UserID()
 	if userID == "" {
 		return nil, errors.New("unauthorized")
@@ -1173,7 +1173,7 @@ func SetActiveOrganization(ctx context.Context, organizationId string, req *dto.
 		// Don't fail the request - log and continue
 	}
 
-	return &dto.SetActiveOrganizationResponse{
+	return &dto.SwitchOrganizationResponse{
 		Code:           200,
 		Message:        "active organization set successfully",
 		OrganizationID: organizationId,
