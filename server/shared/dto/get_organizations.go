@@ -1,8 +1,9 @@
 package dto
 
 import (
-	"encore.app/server/shared"
 	"time"
+
+	"encore.app/server/shared"
 )
 
 type GetOrganizationsRequest struct {
@@ -10,8 +11,8 @@ type GetOrganizationsRequest struct {
 	Limit int `query:"limit" json:"limit"`
 }
 
-// OrganizationListItem is used for listing organizations with member info
-type OrganizationListItem struct {
+// OrganizationItem is used for listing organizations with member info
+type OrganizationItem struct {
 	ID                  string     `json:"id"`
 	Name                string     `json:"name"`
 	Slug                string     `json:"slug"`
@@ -33,8 +34,8 @@ type OrganizationListItem struct {
 }
 
 type GetOrganizationsResponse struct {
-	Code          int                     `json:"code"`
-	Message       string                  `json:"message"`
-	Organizations []*OrganizationListItem `json:"organizations"`
-	Pagination    shared.PageResponse     `json:"pagination"`
+	Code          int                 `json:"code"`
+	Message       string              `json:"message"`
+	Organizations []*OrganizationItem `json:"organizations"`
+	Pagination    shared.PageResponse `json:"pagination"`
 }

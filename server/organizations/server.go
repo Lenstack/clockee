@@ -268,9 +268,9 @@ func GetOrganizations(ctx context.Context, req *dto.GetOrganizationsRequest) (*d
 		Permissions         []string   `json:"permissions,omitempty"`
 	}
 
-	organizations := []*dto.OrganizationListItem{}
+	organizations := []*dto.OrganizationItem{}
 	for rows.Next() {
-		var org dto.OrganizationListItem
+		var org dto.OrganizationItem
 		err := rows.Scan(
 			&org.ID, &org.Name, &org.Slug, &org.LogoURL, &org.Website, &org.Phone, &org.Email,
 			&org.Timezone, &org.Locale, &org.Plan, &org.Status, &org.OnboardingCompleted,
