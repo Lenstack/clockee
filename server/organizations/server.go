@@ -1259,7 +1259,7 @@ func GetAuditLogs(ctx context.Context, organizationId string, req *dto.GetAuditL
 // =============================================================================
 
 // encore:api auth method=DELETE path=/organizations/:organizationId/invites/:inviteId
-func CancelInvitation(ctx context.Context, id, inviteId string) (*dto.CancelInvitationResponse, error) {
+func CancelInvitation(ctx context.Context, organizationId string, inviteId string) (*dto.CancelInvitationResponse, error) {
 	userID, _ := auth.UserID()
 	if userID == "" {
 		return nil, errors.New("unauthorized")
@@ -1270,7 +1270,7 @@ func CancelInvitation(ctx context.Context, id, inviteId string) (*dto.CancelInvi
 	var inviterID string
 	err := db.QueryRow(ctx, `
 		SELECT inviter_id FROM invitations
-		WHERE id = $1 AND organization_id = $2 AND deleted_at IS NULL`, inviteId, id).Scan(&inviterID)
+		WHERE id = $1 AND organization_id = $2 AND deleted_at IS NULL`, inviteId, organizationId).Scan(&inviterID)
 	if err != nil {
 		if err == sqldb.ErrNoRows {
 			return nil, errors.New("invitation not found")
@@ -1284,7 +1284,7 @@ func CancelInvitation(ctx context.Context, id, inviteId string) (*dto.CancelInvi
 		db.QueryRow(ctx, `
 			SELECT COUNT(*) FROM members
 			WHERE organization_id = $1 AND user_id = $2 AND role IN ('owner', 'admin') AND deleted_at IS NULL`,
-			id, userIDStr).Scan(&count)
+			organizationId, userIDStr).Scan(&count)
 		if count == 0 {
 			return nil, errors.New("unauthorized to cancel this invitation")
 		}
@@ -1358,7 +1358,7 @@ func EnableFeatureFlag(ctx context.Context, organizationId string, req *dto.Enab
 }
 
 // encore:api auth method=DELETE path=/organizations/:organizationId/feature-flags/:flagId
-func DisableFeatureFlag(ctx context.Context, id, flagId string) (*dto.DisableFeatureFlagResponse, error) {
+func DisableFeatureFlag(ctx context.Context, organizationId string, flagId string) (*dto.DisableFeatureFlagResponse, error) {
 	userID, _ := auth.UserID()
 	if userID == "" {
 		return nil, errors.New("unauthorized")
@@ -1370,7 +1370,7 @@ func DisableFeatureFlag(ctx context.Context, id, flagId string) (*dto.DisableFea
 	err := db.QueryRow(ctx, `
 		SELECT COUNT(*) FROM members
 		WHERE organization_id = $1 AND user_id = $2 AND role IN ('owner', 'admin') AND deleted_at IS NULL`,
-		id, userIDStr).Scan(&count)
+		organizationId, userIDStr).Scan(&count)
 	if err != nil || count == 0 {
 		return nil, errors.New("unauthorized")
 	}
@@ -1378,7 +1378,7 @@ func DisableFeatureFlag(ctx context.Context, id, flagId string) (*dto.DisableFea
 	_, err = db.Exec(ctx, `
 		UPDATE organization_feature_flags
 		SET is_enabled = FALSE, deleted_at = NOW()
-		WHERE organization_id = $1 AND feature_flag_id = $2`, id, flagId)
+		WHERE organization_id = $1 AND feature_flag_id = $2`, organizationId, flagId)
 	if err != nil {
 		return nil, errors.New("failed to disable feature flag: " + err.Error())
 	}
@@ -1493,7 +1493,7 @@ func CreateAPIKey(ctx context.Context, organizationId string, req *dto.CreateAPI
 }
 
 // encore:api auth method=DELETE path=/organizations/:organizationId/api-keys/:keyId
-func RevokeAPIKey(ctx context.Context, id, keyId string) (*dto.RevokeAPIKeyResponse, error) {
+func RevokeAPIKey(ctx context.Context, organizationId string, keyId string) (*dto.RevokeAPIKeyResponse, error) {
 	userID, _ := auth.UserID()
 	if userID == "" {
 		return nil, errors.New("unauthorized")
@@ -1505,14 +1505,14 @@ func RevokeAPIKey(ctx context.Context, id, keyId string) (*dto.RevokeAPIKeyRespo
 	err := db.QueryRow(ctx, `
 		SELECT COUNT(*) FROM members
 		WHERE organization_id = $1 AND user_id = $2 AND role IN ('owner', 'admin', 'manager') AND deleted_at IS NULL`,
-		id, userIDStr).Scan(&count)
+		organizationId, userIDStr).Scan(&count)
 	if err != nil || count == 0 {
 		return nil, errors.New("unauthorized")
 	}
 
 	result, err := db.Exec(ctx, `
 		UPDATE api_keys SET is_active = FALSE, updated_at = NOW()
-		WHERE id = $1 AND organization_id = $2`, keyId, id)
+		WHERE id = $1 AND organization_id = $2`, keyId, organizationId)
 	if err != nil {
 		return nil, errors.New("failed to revoke API key: " + err.Error())
 	}
@@ -1610,7 +1610,7 @@ func CreateWebhook(ctx context.Context, organizationId string, req *dto.CreateWe
 }
 
 // encore:api auth method=GET path=/organizations/:organizationId/webhooks/:webhookId
-func GetWebhook(ctx context.Context, id, webhookId string) (*dto.GetWebhookResponse, error) {
+func GetWebhook(ctx context.Context, organizationId string, webhookId string) (*dto.GetWebhookResponse, error) {
 	userID, _ := auth.UserID()
 	if userID == "" {
 		return nil, errors.New("unauthorized")
@@ -1621,7 +1621,7 @@ func GetWebhook(ctx context.Context, id, webhookId string) (*dto.GetWebhookRespo
 		SELECT id, url, event_types, secret_hash, description, is_active, retry_count,
 		       last_triggered_at, success_count, failure_count, metadata, created_at, updated_at, deleted_at
 		FROM webhooks
-		WHERE id = $1 AND organization_id = $2 AND deleted_at IS NULL`, webhookId, id).Scan(
+		WHERE id = $1 AND organization_id = $2 AND deleted_at IS NULL`, webhookId, organizationId).Scan(
 		&wh.ID, &wh.URL, &wh.EventTypes, &wh.SecretHash, &wh.Description, &wh.IsActive, &wh.RetryCount,
 		&wh.LastTriggeredAt, &wh.SuccessCount, &wh.FailureCount, &wh.Metadata,
 		&wh.CreatedAt, &wh.UpdatedAt, &wh.DeletedAt)
@@ -1640,7 +1640,7 @@ func GetWebhook(ctx context.Context, id, webhookId string) (*dto.GetWebhookRespo
 }
 
 // encore:api auth method=PATCH path=/organizations/:organizationId/webhooks/:webhookId
-func UpdateWebhook(ctx context.Context, id, webhookId string, req *dto.UpdateWebhookRequest) (*dto.UpdateWebhookResponse, error) {
+func UpdateWebhook(ctx context.Context, organizationId string, webhookId string, req *dto.UpdateWebhookRequest) (*dto.UpdateWebhookResponse, error) {
 	userID, _ := auth.UserID()
 	if userID == "" {
 		return nil, errors.New("unauthorized")
@@ -1652,7 +1652,7 @@ func UpdateWebhook(ctx context.Context, id, webhookId string, req *dto.UpdateWeb
 	err := db.QueryRow(ctx, `
 		SELECT COUNT(*) FROM members
 		WHERE organization_id = $1 AND user_id = $2 AND role IN ('owner', 'admin') AND deleted_at IS NULL`,
-		id, userIDStr).Scan(&count)
+		organizationId, userIDStr).Scan(&count)
 	if err != nil || count == 0 {
 		return nil, errors.New("unauthorized")
 	}
@@ -1693,7 +1693,7 @@ func UpdateWebhook(ctx context.Context, id, webhookId string, req *dto.UpdateWeb
 	}
 
 	updates = append(updates, "updated_at = NOW()")
-	args = append(args, webhookId, id)
+	args = append(args, webhookId, organizationId)
 
 	query := fmt.Sprintf("UPDATE webhooks SET %s WHERE id = $%d AND organization_id = $%d",
 		strings.Join(updates, ", "), argIdx, argIdx+1)
@@ -1710,7 +1710,7 @@ func UpdateWebhook(ctx context.Context, id, webhookId string, req *dto.UpdateWeb
 }
 
 // encore:api auth method=DELETE path=/organizations/:organizationId/webhooks/:webhookId
-func DeleteWebhook(ctx context.Context, id, webhookId string) (*dto.DeleteWebhookResponse, error) {
+func DeleteWebhook(ctx context.Context, organizationId string, webhookId string) (*dto.DeleteWebhookResponse, error) {
 	userID, _ := auth.UserID()
 	if userID == "" {
 		return nil, errors.New("unauthorized")
@@ -1722,14 +1722,14 @@ func DeleteWebhook(ctx context.Context, id, webhookId string) (*dto.DeleteWebhoo
 	err := db.QueryRow(ctx, `
 		SELECT COUNT(*) FROM members
 		WHERE organization_id = $1 AND user_id = $2 AND role IN ('owner', 'admin') AND deleted_at IS NULL`,
-		id, userIDStr).Scan(&count)
+		organizationId, userIDStr).Scan(&count)
 	if err != nil || count == 0 {
 		return nil, errors.New("unauthorized")
 	}
 
 	_, err = db.Exec(ctx, `
 		UPDATE webhooks SET deleted_at = NOW(), updated_at = NOW()
-		WHERE id = $1 AND organization_id = $2`, webhookId, id)
+		WHERE id = $1 AND organization_id = $2`, webhookId, organizationId)
 	if err != nil {
 		return nil, errors.New("failed to delete webhook: " + err.Error())
 	}

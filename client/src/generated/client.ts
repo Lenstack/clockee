@@ -1169,27 +1169,27 @@ export namespace organizations {
             this.UpdateWebhook = this.UpdateWebhook.bind(this)
         }
 
-        public async AcceptInvitation(id: string, inviteId: string, params: dto.AcceptInvitationRequest): Promise<dto.AcceptInvitationResponse> {
+        public async AcceptInvitation(organizationId: string, inviteId: string, params: dto.AcceptInvitationRequest): Promise<dto.AcceptInvitationResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/organizations/${encodeURIComponent(id)}/invites/${encodeURIComponent(inviteId)}/accept`, JSON.stringify(params))
+            const resp = await this.baseClient.callTypedAPI("POST", `/organizations/${encodeURIComponent(organizationId)}/invites/${encodeURIComponent(inviteId)}/accept`, JSON.stringify(params))
             return await resp.json() as dto.AcceptInvitationResponse
         }
 
-        public async CancelInvitation(id: string, inviteId: string): Promise<dto.CancelInvitationResponse> {
+        public async CancelInvitation(organizationId: string, inviteId: string): Promise<dto.CancelInvitationResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("DELETE", `/organizations/${encodeURIComponent(id)}/invites/${encodeURIComponent(inviteId)}`)
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/organizations/${encodeURIComponent(organizationId)}/invites/${encodeURIComponent(inviteId)}`)
             return await resp.json() as dto.CancelInvitationResponse
         }
 
-        public async CreateAPIKey(id: string, params: dto.CreateAPIKeyRequest): Promise<dto.CreateAPIKeyResponse> {
+        public async CreateAPIKey(organizationId: string, params: dto.CreateAPIKeyRequest): Promise<dto.CreateAPIKeyResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/organizations/${encodeURIComponent(id)}/api-keys`, JSON.stringify(params))
+            const resp = await this.baseClient.callTypedAPI("POST", `/organizations/${encodeURIComponent(organizationId)}/api-keys`, JSON.stringify(params))
             return await resp.json() as dto.CreateAPIKeyResponse
         }
 
-        public async CreateInvitation(id: string, params: dto.CreateInvitationRequest): Promise<dto.CreateInvitationResponse> {
+        public async CreateInvitation(organizationId: string, params: dto.CreateInvitationRequest): Promise<dto.CreateInvitationResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/organizations/${encodeURIComponent(id)}/invite`, JSON.stringify(params))
+            const resp = await this.baseClient.callTypedAPI("POST", `/organizations/${encodeURIComponent(organizationId)}/invite`, JSON.stringify(params))
             return await resp.json() as dto.CreateInvitationResponse
         }
 
@@ -1199,49 +1199,49 @@ export namespace organizations {
             return await resp.json() as dto.CreateOrganizationResponse
         }
 
-        public async CreateWebhook(id: string, params: dto.CreateWebhookRequest): Promise<dto.CreateWebhookResponse> {
+        public async CreateWebhook(organizationId: string, params: dto.CreateWebhookRequest): Promise<dto.CreateWebhookResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/organizations/${encodeURIComponent(id)}/webhooks`, JSON.stringify(params))
+            const resp = await this.baseClient.callTypedAPI("POST", `/organizations/${encodeURIComponent(organizationId)}/webhooks`, JSON.stringify(params))
             return await resp.json() as dto.CreateWebhookResponse
         }
 
-        public async DeclineInvitation(id: string, inviteId: string, params: dto.DeclineInvitationRequest): Promise<dto.DeclineInvitationResponse> {
+        public async DeclineInvitation(organizationId: string, inviteId: string, params: dto.DeclineInvitationRequest): Promise<dto.DeclineInvitationResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/organizations/${encodeURIComponent(id)}/invites/${encodeURIComponent(inviteId)}/decline`, JSON.stringify(params))
+            const resp = await this.baseClient.callTypedAPI("POST", `/organizations/${encodeURIComponent(organizationId)}/invites/${encodeURIComponent(inviteId)}/decline`, JSON.stringify(params))
             return await resp.json() as dto.DeclineInvitationResponse
         }
 
-        public async DeleteOrganization(id: string): Promise<dto.DeleteOrganizationResponse> {
+        public async DeleteOrganization(organizationId: string): Promise<dto.DeleteOrganizationResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("DELETE", `/organizations/${encodeURIComponent(id)}`)
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/organizations/${encodeURIComponent(organizationId)}`)
             return await resp.json() as dto.DeleteOrganizationResponse
         }
 
-        public async DeleteWebhook(id: string, webhookId: string): Promise<dto.DeleteWebhookResponse> {
+        public async DeleteWebhook(organizationId: string, webhookId: string): Promise<dto.DeleteWebhookResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("DELETE", `/organizations/${encodeURIComponent(id)}/webhooks/${encodeURIComponent(webhookId)}`)
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/organizations/${encodeURIComponent(organizationId)}/webhooks/${encodeURIComponent(webhookId)}`)
             return await resp.json() as dto.DeleteWebhookResponse
         }
 
-        public async DisableFeatureFlag(id: string, flagId: string): Promise<dto.DisableFeatureFlagResponse> {
+        public async DisableFeatureFlag(organizationId: string, flagId: string): Promise<dto.DisableFeatureFlagResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("DELETE", `/organizations/${encodeURIComponent(id)}/feature-flags/${encodeURIComponent(flagId)}`)
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/organizations/${encodeURIComponent(organizationId)}/feature-flags/${encodeURIComponent(flagId)}`)
             return await resp.json() as dto.DisableFeatureFlagResponse
         }
 
-        public async EnableFeatureFlag(id: string, params: dto.EnableFeatureFlagRequest): Promise<dto.EnableFeatureFlagResponse> {
+        public async EnableFeatureFlag(organizationId: string, params: dto.EnableFeatureFlagRequest): Promise<dto.EnableFeatureFlagResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/organizations/${encodeURIComponent(id)}/feature-flags/enable`, JSON.stringify(params))
+            const resp = await this.baseClient.callTypedAPI("POST", `/organizations/${encodeURIComponent(organizationId)}/feature-flags/enable`, JSON.stringify(params))
             return await resp.json() as dto.EnableFeatureFlagResponse
         }
 
-        public async GetAPIKeys(id: string): Promise<dto.GetAPIKeysResponse> {
+        public async GetAPIKeys(organizationId: string): Promise<dto.GetAPIKeysResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/organizations/${encodeURIComponent(id)}/api-keys`)
+            const resp = await this.baseClient.callTypedAPI("GET", `/organizations/${encodeURIComponent(organizationId)}/api-keys`)
             return await resp.json() as dto.GetAPIKeysResponse
         }
 
-        public async GetAuditLogs(id: string, params: dto.GetAuditLogsRequest): Promise<dto.GetAuditLogsResponse> {
+        public async GetAuditLogs(organizationId: string, params: dto.GetAuditLogsRequest): Promise<dto.GetAuditLogsResponse> {
             // Convert our params into the objects we need for the request
             const query = makeRecord<string, string | string[]>({
                 limit: String(params.limit),
@@ -1249,17 +1249,17 @@ export namespace organizations {
             })
 
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/organizations/${encodeURIComponent(id)}/audit-logs`, undefined, {query})
+            const resp = await this.baseClient.callTypedAPI("GET", `/organizations/${encodeURIComponent(organizationId)}/audit-logs`, undefined, {query})
             return await resp.json() as dto.GetAuditLogsResponse
         }
 
-        public async GetFeatureFlags(id: string): Promise<dto.GetFeatureFlagsResponse> {
+        public async GetFeatureFlags(organizationId: string): Promise<dto.GetFeatureFlagsResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/organizations/${encodeURIComponent(id)}/feature-flags`)
+            const resp = await this.baseClient.callTypedAPI("GET", `/organizations/${encodeURIComponent(organizationId)}/feature-flags`)
             return await resp.json() as dto.GetFeatureFlagsResponse
         }
 
-        public async GetInvitations(id: string, params: dto.GetInvitationsRequest): Promise<dto.GetInvitationsResponse> {
+        public async GetInvitations(organizationId: string, params: dto.GetInvitationsRequest): Promise<dto.GetInvitationsResponse> {
             // Convert our params into the objects we need for the request
             const query = makeRecord<string, string | string[]>({
                 limit: String(params.limit),
@@ -1267,11 +1267,11 @@ export namespace organizations {
             })
 
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/organizations/${encodeURIComponent(id)}/invites`, undefined, {query})
+            const resp = await this.baseClient.callTypedAPI("GET", `/organizations/${encodeURIComponent(organizationId)}/invites`, undefined, {query})
             return await resp.json() as dto.GetInvitationsResponse
         }
 
-        public async GetMembers(id: string, params: dto.GetMembersRequest): Promise<dto.GetMembersResponse> {
+        public async GetMembers(organizationId: string, params: dto.GetMembersRequest): Promise<dto.GetMembersResponse> {
             // Convert our params into the objects we need for the request
             const query = makeRecord<string, string | string[]>({
                 limit: String(params.limit),
@@ -1279,13 +1279,13 @@ export namespace organizations {
             })
 
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/organizations/${encodeURIComponent(id)}/members`, undefined, {query})
+            const resp = await this.baseClient.callTypedAPI("GET", `/organizations/${encodeURIComponent(organizationId)}/members`, undefined, {query})
             return await resp.json() as dto.GetMembersResponse
         }
 
-        public async GetOrganization(id: string): Promise<dto.GetOrganizationResponse> {
+        public async GetOrganization(organizationId: string): Promise<dto.GetOrganizationResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/organizations/${encodeURIComponent(id)}`)
+            const resp = await this.baseClient.callTypedAPI("GET", `/organizations/${encodeURIComponent(organizationId)}`)
             return await resp.json() as dto.GetOrganizationResponse
         }
 
@@ -1301,9 +1301,9 @@ export namespace organizations {
             return await resp.json() as dto.GetOrganizationsResponse
         }
 
-        public async GetWebhook(id: string, webhookId: string): Promise<dto.GetWebhookResponse> {
+        public async GetWebhook(organizationId: string, webhookId: string): Promise<dto.GetWebhookResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/organizations/${encodeURIComponent(id)}/webhooks/${encodeURIComponent(webhookId)}`)
+            const resp = await this.baseClient.callTypedAPI("GET", `/organizations/${encodeURIComponent(organizationId)}/webhooks/${encodeURIComponent(webhookId)}`)
             return await resp.json() as dto.GetWebhookResponse
         }
 
@@ -1313,45 +1313,45 @@ export namespace organizations {
             return await resp.json() as dto.GetWebhookDeliveriesResponse
         }
 
-        public async GetWebhooks(id: string): Promise<dto.GetWebhooksResponse> {
+        public async GetWebhooks(organizationId: string): Promise<dto.GetWebhooksResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/organizations/${encodeURIComponent(id)}/webhooks`)
+            const resp = await this.baseClient.callTypedAPI("GET", `/organizations/${encodeURIComponent(organizationId)}/webhooks`)
             return await resp.json() as dto.GetWebhooksResponse
         }
 
-        public async RemoveMember(id: string, memberId: string): Promise<dto.DeleteMemberResponse> {
+        public async RemoveMember(organizationId: string, memberId: string): Promise<dto.DeleteMemberResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("DELETE", `/organizations/${encodeURIComponent(id)}/members/${encodeURIComponent(memberId)}`)
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/organizations/${encodeURIComponent(organizationId)}/members/${encodeURIComponent(memberId)}`)
             return await resp.json() as dto.DeleteMemberResponse
         }
 
-        public async RevokeAPIKey(id: string, keyId: string): Promise<dto.RevokeAPIKeyResponse> {
+        public async RevokeAPIKey(organizationId: string, keyId: string): Promise<dto.RevokeAPIKeyResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("DELETE", `/organizations/${encodeURIComponent(id)}/api-keys/${encodeURIComponent(keyId)}`)
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/organizations/${encodeURIComponent(organizationId)}/api-keys/${encodeURIComponent(keyId)}`)
             return await resp.json() as dto.RevokeAPIKeyResponse
         }
 
-        public async SetActiveOrganization(id: string, params: dto.SetActiveOrganizationRequest): Promise<dto.SetActiveOrganizationResponse> {
+        public async SetActiveOrganization(organizationId: string, params: dto.SetActiveOrganizationRequest): Promise<dto.SetActiveOrganizationResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/organizations/${encodeURIComponent(id)}/active`, JSON.stringify(params))
+            const resp = await this.baseClient.callTypedAPI("POST", `/organizations/${encodeURIComponent(organizationId)}/active`, JSON.stringify(params))
             return await resp.json() as dto.SetActiveOrganizationResponse
         }
 
-        public async UpdateMember(id: string, memberId: string, params: dto.UpdateMemberRoleRequest): Promise<dto.UpdateMemberRoleResponse> {
+        public async UpdateMember(organizationId: string, memberId: string, params: dto.UpdateMemberRoleRequest): Promise<dto.UpdateMemberRoleResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("PATCH", `/organizations/${encodeURIComponent(id)}/members/${encodeURIComponent(memberId)}`, JSON.stringify(params))
+            const resp = await this.baseClient.callTypedAPI("PATCH", `/organizations/${encodeURIComponent(organizationId)}/members/${encodeURIComponent(memberId)}`, JSON.stringify(params))
             return await resp.json() as dto.UpdateMemberRoleResponse
         }
 
-        public async UpdateOrganization(id: string, params: dto.UpdateOrganizationRequest): Promise<dto.UpdateOrganizationResponse> {
+        public async UpdateOrganization(organizationId: string, params: dto.UpdateOrganizationRequest): Promise<dto.UpdateOrganizationResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("PATCH", `/organizations/${encodeURIComponent(id)}`, JSON.stringify(params))
+            const resp = await this.baseClient.callTypedAPI("PATCH", `/organizations/${encodeURIComponent(organizationId)}`, JSON.stringify(params))
             return await resp.json() as dto.UpdateOrganizationResponse
         }
 
-        public async UpdateWebhook(id: string, webhookId: string, params: dto.UpdateWebhookRequest): Promise<dto.UpdateWebhookResponse> {
+        public async UpdateWebhook(organizationId: string, webhookId: string, params: dto.UpdateWebhookRequest): Promise<dto.UpdateWebhookResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("PATCH", `/organizations/${encodeURIComponent(id)}/webhooks/${encodeURIComponent(webhookId)}`, JSON.stringify(params))
+            const resp = await this.baseClient.callTypedAPI("PATCH", `/organizations/${encodeURIComponent(organizationId)}/webhooks/${encodeURIComponent(webhookId)}`, JSON.stringify(params))
             return await resp.json() as dto.UpdateWebhookResponse
         }
     }
@@ -5107,6 +5107,8 @@ export namespace dto {
         locale: string
         metadata: JSONValue
         settings: JSONValue
+        "onboarding_completed": boolean
+        "onboarding_step": number
     }
 
     export interface UpdateOrganizationResponse {
