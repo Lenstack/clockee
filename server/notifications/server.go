@@ -50,6 +50,55 @@ var _ = pubsub.NewSubscription(topics.NotificationEventTopic, "notification-even
 	},
 })
 
+var _ = pubsub.NewSubscription(topics.UsageEventTopic, "usage-events", pubsub.SubscriptionConfig[*events.UsageEvent]{
+	Handler: HandleUsageEvent,
+	RetryPolicy: &pubsub.RetryPolicy{
+		MaxRetries: 3,
+		MinBackoff: time.Second,
+		MaxBackoff: 5 * time.Minute,
+	},
+})
+
+// HandleUsageEvent processes usage events and sends notifications to users.
+func HandleUsageEvent(ctx context.Context, event *events.UsageEvent) error {
+	rlog.Info("received usage event", "event_type", event.EventType, "org_id", event.OrganizationID)
+
+	// Handle plan limit approaching (80%)
+	if event.PlanLimitApproaching != nil {
+		rlog.Info("plan limit approaching",
+			"org_id", event.OrganizationID,
+			"metric_key", event.PlanLimitApproaching.MetricKey,
+			"percentage", event.PlanLimitApproaching.Percentage)
+
+		// TODO: Send notification to org admins about approaching limit
+		// This would require fetching org admins and creating notifications
+		_ = event // Placeholder - implement actual notification logic
+	}
+
+	// Handle plan limit exceeded
+	if event.PlanLimitExceeded != nil {
+		rlog.Warn("plan limit exceeded",
+			"org_id", event.OrganizationID,
+			"metric_key", event.PlanLimitExceeded.MetricKey,
+			"current_usage", event.PlanLimitExceeded.CurrentUsage,
+			"limit", event.PlanLimitExceeded.Limit)
+
+		// TODO: Send urgent notification to org admins about exceeded limit
+		// This would require fetching org admins and creating notifications
+		_ = event // Placeholder - implement actual notification logic
+	}
+
+	// Handle usage recorded - could be used for analytics or logging
+	if event.UsageRecorded != nil {
+		rlog.Debug("usage recorded",
+			"org_id", event.OrganizationID,
+			"metric_key", event.UsageRecorded.MetricKey,
+			"delta", event.UsageRecorded.Delta)
+	}
+
+	return nil
+}
+
 // ── Cron Job: Process pending notification schedules ────────────────────────
 
 var _ = cron.NewJob("process-notification-schedules", cron.JobConfig{
