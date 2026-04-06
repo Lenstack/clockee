@@ -1333,7 +1333,7 @@ export namespace organizations {
 
         public async SetActiveOrganization(id: string, params: dto.SetActiveOrganizationRequest): Promise<dto.SetActiveOrganizationResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/organizations/${encodeURIComponent(id)}/active-org`, JSON.stringify(params))
+            const resp = await this.baseClient.callTypedAPI("POST", `/organizations/${encodeURIComponent(id)}/active`, JSON.stringify(params))
             return await resp.json() as dto.SetActiveOrganizationResponse
         }
 
@@ -3815,7 +3815,7 @@ export namespace dto {
     export interface GetOrganizationsResponse {
         code: number
         message: string
-        organizations: OrganizationListItem[]
+        organizations: OrganizationItem[]
         pagination: shared.PageResponse
     }
 
@@ -4312,9 +4312,9 @@ export namespace dto {
     }
 
     /**
-     * OrganizationListItem is used for listing organizations with member info
+     * OrganizationItem is used for listing organizations with member info
      */
-    export interface OrganizationListItem {
+    export interface OrganizationItem {
         id: string
         name: string
         slug: string
