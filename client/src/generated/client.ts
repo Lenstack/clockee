@@ -1163,7 +1163,7 @@ export namespace organizations {
             this.GetWebhooks = this.GetWebhooks.bind(this)
             this.RemoveMember = this.RemoveMember.bind(this)
             this.RevokeAPIKey = this.RevokeAPIKey.bind(this)
-            this.SetActiveOrganization = this.SetActiveOrganization.bind(this)
+            this.SwitchOrganization = this.SwitchOrganization.bind(this)
             this.UpdateMember = this.UpdateMember.bind(this)
             this.UpdateOrganization = this.UpdateOrganization.bind(this)
             this.UpdateWebhook = this.UpdateWebhook.bind(this)
@@ -1331,10 +1331,10 @@ export namespace organizations {
             return await resp.json() as dto.RevokeAPIKeyResponse
         }
 
-        public async SetActiveOrganization(organizationId: string, params: dto.SetActiveOrganizationRequest): Promise<dto.SetActiveOrganizationResponse> {
+        public async SwitchOrganization(organizationId: string): Promise<dto.SwitchOrganizationResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/organizations/${encodeURIComponent(organizationId)}/active`, JSON.stringify(params))
-            return await resp.json() as dto.SetActiveOrganizationResponse
+            const resp = await this.baseClient.callTypedAPI("POST", `/organizations/${encodeURIComponent(organizationId)}/switch`)
+            return await resp.json() as dto.SwitchOrganizationResponse
         }
 
         public async UpdateMember(organizationId: string, memberId: string, params: dto.UpdateMemberRoleRequest): Promise<dto.UpdateMemberRoleResponse> {
@@ -4681,16 +4681,6 @@ export namespace dto {
         tags: string[]
     }
 
-    export interface SetActiveOrganizationRequest {
-        "organization_id": string
-    }
-
-    export interface SetActiveOrganizationResponse {
-        code: number
-        message: string
-        "organization_id": string
-    }
-
     export interface SignInMagicLinkRequest {
         email: string
     }
@@ -4813,6 +4803,12 @@ export namespace dto {
         "pause_reason": string
         "created_at": string
         "updated_at": string
+    }
+
+    export interface SwitchOrganizationResponse {
+        code: number
+        message: string
+        "organization_id": string
     }
 
     export interface TemplateResponse {
