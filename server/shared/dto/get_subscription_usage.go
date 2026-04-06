@@ -1,7 +1,8 @@
 package dto
 
 type GetSubscriptionUsageRequest struct {
-	MetricKey string `query:"metric_key"`
+	OrganizationId string `query:"organization_id" validate:"required,uuid"`
+	MetricKey      string `query:"metric_key"`
 }
 
 type UsageMetricResponse struct {
