@@ -30,6 +30,54 @@ var (
 	cacheManager    = cache.NewCluster("cache-notifications", cache.ClusterConfig{EvictionPolicy: cache.AllKeysLRU})
 )
 
+// Subscribe to OrganizationEventTopic to receive membership events from organizations service
+var _ = pubsub.NewSubscription(topics.OrganizationEventTopic, "notifications-organization-events", pubsub.SubscriptionConfig[*events.OrganizationEvent]{
+	Handler: ProcessOrganizationEvent,
+	RetryPolicy: &pubsub.RetryPolicy{
+		MaxRetries: 3,
+		MinBackoff: time.Second,
+		MaxBackoff: 30 * time.Second,
+	},
+})
+
+// Cache for org membership verification (populated via pub/sub from organizations service)
+var orgMembershipCache = cache.NewStringKeyspace[string](cacheManager, cache.KeyspaceConfig{
+	KeyPattern:    "org_member",
+	DefaultExpiry: cache.ExpireIn(1 * time.Hour),
+})
+
+// ProcessOrganizationEvent handles membership events from organizations service
+func ProcessOrganizationEvent(ctx context.Context, event *events.OrganizationEvent) error {
+	orgID := event.BaseEvent.OrganizationID
+
+	switch event.EventType {
+	case events.EventMemberJoined:
+		if event.MemberJoinedPayload != nil {
+			userID := event.MemberJoinedPayload.UserID
+			role := event.MemberJoinedPayload.Role
+			key := fmt.Sprintf("%s:%s", orgID, userID)
+			_ = orgMembershipCache.Set(ctx, key, role)
+			rlog.Debug("Cached member role", "org_id", orgID, "user_id", userID, "role", role)
+		}
+	case events.EventMemberRemoved:
+		if event.MemberRemovedPayload != nil {
+			userID := event.MemberRemovedPayload.UserID
+			key := fmt.Sprintf("%s:%s", orgID, userID)
+			_, _ = orgMembershipCache.Delete(ctx, key)
+			rlog.Debug("Removed member from cache", "org_id", orgID, "user_id", userID)
+		}
+	case events.EventMemberUpdated:
+		if event.MemberUpdatedPayload != nil {
+			userID := event.MemberUpdatedPayload.UserID
+			newRole := event.MemberUpdatedPayload.NewRole
+			key := fmt.Sprintf("%s:%s", orgID, userID)
+			_ = orgMembershipCache.Set(ctx, key, newRole)
+			rlog.Debug("Updated member role in cache", "org_id", orgID, "user_id", userID, "role", newRole)
+		}
+	}
+	return nil
+}
+
 type CachedUserNotifications struct {
 	Notifications []*entities.Notification
 }

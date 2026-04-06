@@ -54,26 +54,40 @@ var _ = pubsub.NewSubscription(topics.MessagingEventTopic, "messaging-events", p
 })
 
 // ProcessOrganizationEvent handles org lifecycle events from organizations service
-// For full isolation, this would also handle integration.enabled/disabled events
+// Caches org data for webhook validation without direct DB queries
 func ProcessOrganizationEvent(ctx context.Context, event *events.OrganizationEvent) error {
 	orgID := event.BaseEvent.OrganizationID
+
 	switch event.EventType {
 	case events.EventOrgCreated:
-		rlog.Info("Received org created event - caching org for messaging", "org_id", orgID)
-		// TODO: Cache org existence for webhook validation
+		// Cache that org exists
+		_ = orgExistsCache.Set(ctx, orgID, "exists")
+		rlog.Info("Cached organization from event", "org_id", orgID)
 	case events.EventOrgDeleted:
-		rlog.Info("Received org deleted event - clearing org cache", "org_id", orgID)
-		// TODO: Clear cached org data
+		// Remove from cache (Delete returns 2 values)
+		_, _ = orgExistsCache.Delete(ctx, orgID)
+		rlog.Info("Removed organization from cache", "org_id", orgID)
 	default:
-		rlog.Debug("Received unhandled organization event", "event_type", event.EventType, "org_id", orgID)
+		rlog.Debug("Received organization event", "event_type", event.EventType, "org_id", orgID)
 	}
 	return nil
 }
 
 var (
+	// KeyPattern uses a prefix to avoid conflicts with other keyspaces
 	IdempotencyKeyspace = cache.NewStringKeyspace[string](cacheManager, cache.KeyspaceConfig{
-		KeyPattern:    ":key",
+		KeyPattern:    "msg_idempotency:key",
 		DefaultExpiry: cache.ExpireIn(24 * time.Hour),
+	})
+	// Cache for org existence (populated via pub/sub from organizations service)
+	orgExistsCache = cache.NewStringKeyspace[string](cacheManager, cache.KeyspaceConfig{
+		KeyPattern:    "msg_org_exists",
+		DefaultExpiry: cache.ExpireIn(24 * time.Hour),
+	})
+	// Cache for integration enabled status (populated via pub/sub from integrations service)
+	integrationEnabledCache = cache.NewStringKeyspace[string](cacheManager, cache.KeyspaceConfig{
+		KeyPattern:    "msg_integration_enabled",
+		DefaultExpiry: cache.ExpireIn(1 * time.Hour),
 	})
 )
 
@@ -189,6 +203,13 @@ func handleIdempotency(
 }
 
 func checkOrganization(ctx context.Context, organizationId string) error {
+	// First check cache (populated via pub/sub from organizations service)
+	if cached, err := orgExistsCache.Get(ctx, organizationId); err == nil && cached == "exists" {
+		return nil
+	}
+
+	// Cache miss - fall back to DB query (for backward compatibility during migration)
+	// In production, this should call the organizations service API
 	var exists bool
 	err := databaseManager.QueryRow(ctx,
 		`SELECT EXISTS(SELECT 1 FROM organizations WHERE id = $1 AND deleted_at IS NULL)`,
@@ -204,6 +225,14 @@ func checkOrganization(ctx context.Context, organizationId string) error {
 }
 
 func checkIntegrationEnabled(ctx context.Context, organizationId, platform string) error {
+	// First check cache (populated via pub/sub from integrations service)
+	key := fmt.Sprintf("%s:%s", organizationId, platform)
+	if cached, err := integrationEnabledCache.Get(ctx, key); err == nil && cached == "enabled" {
+		return nil
+	}
+
+	// Cache miss - fall back to DB query (for backward compatibility during migration)
+	// In production, this should call the integrations service API
 	var enabled bool
 	err := databaseManager.QueryRow(ctx,
 		`SELECT EXISTS(SELECT 1 FROM integrations WHERE organization_id = $1 AND provider = $2 AND is_active = true)`,
