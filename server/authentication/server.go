@@ -1210,6 +1210,14 @@ func VerifyEmailChange(ctx context.Context, req *dto.VerifyEmailChangeRequest) (
 		return nil, err
 	}
 
+	// Publish user.updated event so other services can update their caches
+	correlationID := uuid.NewString()
+	_, _ = topics.UserEventTopic.Publish(ctx, events.NewUserUpdated("", correlationID, events.UserUpdatedPayload{
+		UserID:    userIDStr,
+		Email:     verification.Identifier,
+		UpdatedAt: time.Now().UTC().Format(time.RFC3339),
+	}))
+
 	return &dto.VerifyEmailChangeResponse{
 		Code:    200,
 		Message: "email changed successfully",
@@ -1335,6 +1343,13 @@ func VerifyPhoneChange(ctx context.Context, req *dto.VerifyPhoneChangeRequest) (
 	if err := tx.Commit(); err != nil {
 		return nil, err
 	}
+
+	// Publish user.updated event so other services can update their caches
+	correlationID := uuid.NewString()
+	_, _ = topics.UserEventTopic.Publish(ctx, events.NewUserUpdated("", correlationID, events.UserUpdatedPayload{
+		UserID:    userIDStr,
+		UpdatedAt: time.Now().UTC().Format(time.RFC3339),
+	}))
 
 	return &dto.VerifyPhoneChangeResponse{
 		Code:    200,

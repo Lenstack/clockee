@@ -14,7 +14,9 @@ import (
 	"encore.app/server/shared/events"
 	"encore.app/server/shared/topics"
 	"encore.dev/beta/auth"
+	"encore.dev/pubsub"
 	"encore.dev/rlog"
+	"encore.dev/storage/cache"
 	"encore.dev/storage/sqldb"
 	"github.com/google/uuid"
 )
@@ -24,8 +26,93 @@ import (
 // =============================================================================
 
 var (
-	db = sqldb.NewDatabase("organizations", sqldb.DatabaseConfig{Migrations: "./migrations"})
+	db              = sqldb.NewDatabase("organizations", sqldb.DatabaseConfig{Migrations: "./migrations"})
+	orgCacheManager = cache.NewCluster("cache-organizations", cache.ClusterConfig{EvictionPolicy: cache.AllKeysLRU})
 )
+
+// Subscribe to UserEventTopic to receive user lifecycle events from auth service
+var _ = pubsub.NewSubscription(topics.UserEventTopic, "organizations-user-events", pubsub.SubscriptionConfig[*events.AuthEvent]{
+	Handler: ProcessUserEvent,
+	RetryPolicy: &pubsub.RetryPolicy{
+		MaxRetries: 3,
+		MinBackoff: time.Second,
+		MaxBackoff: 30 * time.Second,
+	},
+})
+
+// Cache for user data (populated via pub/sub from auth service)
+var userCache = cache.NewStringKeyspace[string](orgCacheManager, cache.KeyspaceConfig{
+	KeyPattern:    "org_user",
+	DefaultExpiry: cache.ExpireIn(24 * time.Hour),
+})
+
+// ProcessUserEvent handles user lifecycle events from auth service
+// Caches user data for member list without direct DB queries
+func ProcessUserEvent(ctx context.Context, event *events.AuthEvent) error {
+	switch event.EventType {
+	case events.EventUserCreated:
+		if event.UserCreatedPayload != nil {
+			userData := fmt.Sprintf("%s|%s", event.UserCreatedPayload.Email, event.UserCreatedPayload.Name)
+			_ = userCache.Set(ctx, event.UserCreatedPayload.UserID, userData)
+			rlog.Info("Cached user from event", "user_id", event.UserCreatedPayload.UserID)
+		}
+	case events.EventUserUpdated:
+		if event.UserUpdatedPayload != nil {
+			// Get existing data and update only provided fields
+			existing, _ := userCache.Get(ctx, event.UserUpdatedPayload.UserID)
+			parts := strings.SplitN(existing, "|", 2)
+			email := event.UserUpdatedPayload.Email
+			name := event.UserUpdatedPayload.Name
+			if email == "" && len(parts) > 0 {
+				email = parts[0]
+			}
+			if name == "" && len(parts) > 1 {
+				name = parts[1]
+			}
+			userData := fmt.Sprintf("%s|%s", email, name)
+			_ = userCache.Set(ctx, event.UserUpdatedPayload.UserID, userData)
+			rlog.Info("Updated user cache from event", "user_id", event.UserUpdatedPayload.UserID)
+		}
+	case events.EventUserDeleted:
+		if event.UserDeletedPayload != nil {
+			_, _ = userCache.Delete(ctx, event.UserDeletedPayload.UserID)
+			rlog.Info("Removed user from cache", "user_id", event.UserDeletedPayload.UserID)
+		}
+	default:
+		rlog.Debug("Received user event", "event_type", event.EventType)
+	}
+	return nil
+}
+
+// getUserInfo retrieves user email and name from cache (or falls back to query)
+func getUserInfo(ctx context.Context, userID string) (email, name string, err error) {
+	// First check cache
+	if cached, err := userCache.Get(ctx, userID); err == nil && cached != "" {
+		parts := strings.SplitN(cached, "|", 2)
+		if len(parts) == 2 {
+			return parts[0], parts[1], nil
+		}
+	}
+	// Fallback: query auth service users table (for backward compatibility during migration)
+	// In production, this should call the authentication service API
+	err = db.QueryRow(ctx, "SELECT email, COALESCE(name, '') FROM users WHERE id = $1", userID).Scan(&email, &name)
+	return
+}
+
+// getUserEmail retrieves just the email from cache or DB
+func getUserEmail(ctx context.Context, userID string) (string, error) {
+	// First check cache
+	if cached, err := userCache.Get(ctx, userID); err == nil && cached != "" {
+		parts := strings.SplitN(cached, "|", 2)
+		if len(parts) > 0 {
+			return parts[0], nil
+		}
+	}
+	// Fallback
+	var email string
+	err := db.QueryRow(ctx, "SELECT email FROM users WHERE id = $1", userID).Scan(&email)
+	return email, err
+}
 
 // =============================================================================
 // HELPER FUNCTIONS
@@ -626,8 +713,7 @@ func AcceptInvitation(ctx context.Context, id string, inviteId string, req *dto.
 	}
 
 	// Get user's email to verify it matches
-	var userEmail string
-	err = tx.QueryRow(ctx, "SELECT email FROM users WHERE id = $1", userIDStr).Scan(&userEmail)
+	userEmail, err := getUserEmail(ctx, userIDStr)
 	if err != nil {
 		return nil, errors.New("failed to fetch user email: " + err.Error())
 	}
@@ -715,8 +801,7 @@ func DeclineInvitation(ctx context.Context, id string, inviteId string, req *dto
 	}
 
 	// Get user's email to verify it matches
-	var userEmail string
-	err = tx.QueryRow(ctx, "SELECT email FROM users WHERE id = $1", userIDStr).Scan(&userEmail)
+	userEmail, err := getUserEmail(ctx, userIDStr)
 	if err != nil {
 		return nil, errors.New("failed to fetch user email: " + err.Error())
 	}
@@ -784,10 +869,8 @@ func GetMembers(ctx context.Context, id string, req *dto.GetMembersRequest) (*dt
 	}
 
 	rows, err := db.Query(ctx, `
-		SELECT m.id, m.organization_id, m.user_id, m.role, m.permissions, m.joined_at, m.created_at, m.updated_at,
-		       u.name, u.email, u.avatar_url
+		SELECT m.id, m.organization_id, m.user_id, m.role, m.permissions, m.joined_at, m.created_at, m.updated_at
 		FROM members m
-		LEFT JOIN users u ON m.user_id = u.id
 		WHERE m.organization_id = $1 AND m.deleted_at IS NULL
 		ORDER BY m.joined_at ASC
 		LIMIT $2 OFFSET $3
@@ -798,22 +881,28 @@ func GetMembers(ctx context.Context, id string, req *dto.GetMembersRequest) (*dt
 	defer rows.Close()
 
 	var members []*entities.Member
+	var memberUserIDs []string
 	for rows.Next() {
 		var member entities.Member
-		var userName, userEmail, avatarURL *string
 		err := rows.Scan(
 			&member.ID, &member.OrganizationID, &member.UserID, &member.Role,
 			&member.Permissions, &member.CreatedAt, &member.CreatedAt, &member.UpdatedAt,
-			&userName, &userEmail, &avatarURL,
 		)
 		if err != nil {
 			return nil, errors.New("failed to scan member: " + err.Error())
 		}
-		// Attach user info via metadata or separate call in real implementation
-		_ = userName
-		_ = userEmail
-		_ = avatarURL
 		members = append(members, &member)
+		memberUserIDs = append(memberUserIDs, member.UserID)
+	}
+
+	// Fetch user info from cache for each member
+	type userInfo struct{ email, name string }
+	userInfoMap := make(map[string]userInfo)
+	for _, uid := range memberUserIDs {
+		email, name, _ := getUserInfo(ctx, uid)
+		if email != "" || name != "" {
+			userInfoMap[uid] = userInfo{email, name}
+		}
 	}
 
 	pagination := pageReq.BuildResponse(total)
