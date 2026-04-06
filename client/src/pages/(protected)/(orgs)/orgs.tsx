@@ -11,7 +11,7 @@ import {
 } from "@/components/ui/item";
 import { Skeleton } from "@/components/ui/skeleton";
 import { CreateOrganizationForm } from "@/forms/(organizations)/create";
-import type { entities } from "@/generated/client";
+import type { dto } from "@/generated/client";
 import {
   useInfiniteGetOrganizations,
   useSwitchOrganization,
@@ -37,19 +37,19 @@ export const OrganizationsPage = () => {
   const { mutateAsync: mutateAsyncSwitchOrganization } =
     useSwitchOrganization();
 
-  const renderOrganizationItem = (organization: entities.Organization) => (
-    <Item variant="outline" className="border-none" key={organization.Id}>
+  const renderOrganizationItem = (organization: dto.OrganizationListItem) => (
+    <Item variant="outline" className="border-none" key={organization.id}>
       <ItemContent>
-        <ItemTitle>{organization.Name}</ItemTitle>
-        <ItemDescription>{organization.Slug}</ItemDescription>
+        <ItemTitle>{organization.name}</ItemTitle>
+        <ItemDescription>{organization.slug}</ItemDescription>
       </ItemContent>
       <ItemActions>
-        <Link to={`/${organization.Slug}/dashboard`}>
+        <Link to={`/${organization.slug}/dashboard`}>
           <Button
             variant="secondary"
             size="icon-sm"
             onClick={async () =>
-              await mutateAsyncSwitchOrganization(organization.Id)
+              await mutateAsyncSwitchOrganization(organization.id)
             }
           >
             <Forward className="h-4 w-4" />

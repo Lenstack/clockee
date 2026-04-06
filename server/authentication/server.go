@@ -19,6 +19,7 @@ import (
 	"encore.dev/beta/auth"
 	"encore.dev/beta/errs"
 	"encore.dev/middleware"
+	"encore.dev/pubsub"
 	"encore.dev/rlog"
 	"encore.dev/storage/cache"
 	"encore.dev/storage/sqldb"
@@ -62,6 +63,54 @@ var (
 	revokedJTIsCache = cache.NewStringKeyspace[string](cacheManager, cache.KeyspaceConfig{KeyPattern: "revoked/:key", DefaultExpiry: cache.ExpireIn(30 * 24 * time.Hour)})
 	requestPerUser   = cache.NewIntKeyspace[string](cacheManager, cache.KeyspaceConfig{KeyPattern: "requests/:key", DefaultExpiry: cache.ExpireIn(60 * time.Second)})
 )
+
+// Subscribe to UserEventTopic to receive organization context change events
+var _ = pubsub.NewSubscription(topics.UserEventTopic, "authentication-org-events", pubsub.SubscriptionConfig[*events.AuthEvent]{
+	Handler: ProcessActiveOrganizationChangedEvent,
+	RetryPolicy: &pubsub.RetryPolicy{
+		MaxRetries: 3,
+		MinBackoff: time.Second,
+		MaxBackoff: 30 * time.Second,
+	},
+})
+
+// ProcessActiveOrganizationChangedEvent handles active_org_changed events from organizations service
+// Updates the session's active_organization_id
+func ProcessActiveOrganizationChangedEvent(ctx context.Context, event *events.AuthEvent) error {
+	if event.EventType != events.EventActiveOrganizationChanged {
+		return nil // Not our event type
+	}
+
+	if event.ActiveOrganizationChangedPayload == nil {
+		rlog.Warn("received active_org_changed event with nil payload")
+		return nil
+	}
+
+	payload := event.ActiveOrganizationChangedPayload
+	rlog.Info("processing active_org_changed event",
+		"user_id", payload.UserID,
+		"organization_id", payload.OrganizationID,
+		"previous_org_id", payload.PreviousOrgID)
+
+	// Update the user's session(s) with the new active organization
+	// Update all active sessions for this user
+	_, err := databaseManager.Exec(ctx, `
+		UPDATE sessions
+		SET active_organization_id = $1, updated_at = NOW()
+		WHERE user_id = $2 AND deleted_at IS NULL AND refresh_token_expires_at > NOW()
+	`, payload.OrganizationID, payload.UserID)
+	if err != nil {
+		rlog.Error("failed to update active organization in session", "error", err, "user_id", payload.UserID)
+		return err
+	}
+
+	rlog.Info("updated active organization in sessions", "user_id", payload.UserID)
+
+	// Invalidate the user's session cache so next /me call fetches fresh data
+	_, _ = sessionsCache.Delete(ctx, payload.UserID)
+
+	return nil
+}
 
 // =============================================================================
 // AUTHENTICATION HANDLER & MIDDLEWARE

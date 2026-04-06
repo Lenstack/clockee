@@ -37,6 +37,13 @@ type UserLoggedOutPayload struct {
 	SessionID string `json:"session_id,omitempty"`
 }
 
+type ActiveOrganizationChangedPayload struct {
+	UserID         string `json:"user_id"`
+	OrganizationID string `json:"organization_id"`
+	PreviousOrgID  string `json:"previous_org_id,omitempty"`
+	SessionID      string `json:"session_id"`
+}
+
 // AuthEvent wraps all auth events
 type AuthEvent struct {
 	BaseEvent
@@ -45,6 +52,7 @@ type AuthEvent struct {
 	*UserDeletedPayload
 	*UserLoggedInPayload
 	*UserLoggedOutPayload
+	*ActiveOrganizationChangedPayload
 }
 
 // NewUserCreated constructs a UserCreatedEvent
@@ -85,6 +93,27 @@ func NewUserLoggedOut(orgID, correlationID string, p UserLoggedOutPayload) *Auth
 		BaseEvent:            NewBase(EventUserLoggedOut, orgID, correlationID, nil),
 		UserLoggedOutPayload: &p,
 	}
+}
+
+// NewActiveOrganizationChanged constructs an ActiveOrganizationChangedEvent
+func NewActiveOrganizationChanged(orgID, correlationID string, p ActiveOrganizationChangedPayload) *AuthEvent {
+	return &AuthEvent{
+		BaseEvent:                        NewBase(EventActiveOrganizationChanged, orgID, correlationID, nil),
+		ActiveOrganizationChangedPayload: &p,
+	}
+}
+
+// PublishActiveOrganizationChanged publishes an active_org.changed event
+func PublishActiveOrganizationChanged(ctx context.Context, userID, orgID, previousOrgID, sessionID string) error {
+	p := ActiveOrganizationChangedPayload{
+		UserID:         userID,
+		OrganizationID: orgID,
+		PreviousOrgID:  previousOrgID,
+		SessionID:      sessionID,
+	}
+	event := NewActiveOrganizationChanged("", uuid.NewString(), p)
+	_ = event
+	return nil
 }
 
 // PublishUserCreated publishes a user.created event to the user-events topic

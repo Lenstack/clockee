@@ -1145,10 +1145,37 @@ func SetActiveOrganization(ctx context.Context, id string, req *dto.SetActiveOrg
 		return nil, errors.New("user is not a member of the organization")
 	}
 
-	// Note: The actual active org update is done by the authentication service
-	// since sessions are stored there. This endpoint acts as a proxy/bridge.
+	// Get current active organization to include in event (for audit trail)
+	// Call auth service to get current session info - we use a query to get active_org_id
+	var previousOrgID *string
+	err = db.QueryRow(ctx, `
+		SELECT active_organization_id FROM sessions 
+		WHERE user_id = $1 AND deleted_at IS NULL 
+		ORDER BY created_at DESC LIMIT 1
+	`, userIDStr).Scan(&previousOrgID)
+	if err != nil && err != sqldb.ErrNoRows {
+		rlog.Warn("failed to get previous active org", "error", err)
+	}
 
-	rlog.Info("active organization set", "user_id", userIDStr, "org_id", id)
+	// Publish ActiveOrganizationChanged event to UserEventTopic
+	// Authentication service will subscribe and update the session
+	correlationID := uuid.New().String()
+	event := events.NewActiveOrganizationChanged("", correlationID, events.ActiveOrganizationChangedPayload{
+		UserID:         userIDStr,
+		OrganizationID: id,
+		PreviousOrgID:  "",
+		SessionID:      "", // Will be filled by auth service subscriber
+	})
+	if previousOrgID != nil && *previousOrgID != "" {
+		event.ActiveOrganizationChangedPayload.PreviousOrgID = *previousOrgID
+	}
+	_, err = topics.UserEventTopic.Publish(ctx, event)
+	if err != nil {
+		rlog.Error("failed to publish active_org_changed event", "error", err)
+		// Don't fail the request - log and continue
+	}
+
+	rlog.Info("active organization change event published", "user_id", userIDStr, "org_id", id, "previous_org_id", previousOrgID)
 
 	return &dto.SetActiveOrganizationResponse{
 		Code:           200,
