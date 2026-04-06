@@ -3,11 +3,11 @@ package agents
 import (
 	"context"
 	"errors"
+	"fmt"
 	"time"
 
 	"encore.app/server/shared"
 	"encore.app/server/shared/dto"
-	"encore.app/server/shared/entities"
 	"encore.app/server/shared/events"
 	"encore.app/server/shared/topics"
 	"encore.dev/beta/auth"
@@ -118,213 +118,83 @@ func GetAgents(ctx context.Context, req *dto.GetAgentsRequest) (*dto.GetAgentsRe
 	}
 
 	req.Normalize()
+	offset := req.Offset()
+
+	// Build query based on filters
+	query := `
+		SELECT id, organization_id, name, description, type, status, platform,
+		       provider, model_name, api_key_hint, temperature, max_tokens, max_context_messages,
+		       system_prompt, greeting_message, fallback_message, out_of_scope_message,
+		       allowed_tool_names, primary_language, additional_languages, auto_detect_language,
+		       allowed_service_ids, allowed_location_ids, timezone,
+		       handoff_enabled, handoff_after_turns, handoff_on_keywords,
+		       is_active, is_default, is_configured, version, metadata, created_at, updated_at
+		FROM agents
+		WHERE deleted_at IS NULL`
+
+	args := []any{}
+	argIdx := 1
+
+	if req.Platform != "" {
+		query += fmt.Sprintf(" AND platform = $%d", argIdx)
+		args = append(args, req.Platform)
+		argIdx++
+	}
+	if req.Type != "" {
+		query += fmt.Sprintf(" AND type = $%d", argIdx)
+		args = append(args, req.Type)
+		argIdx++
+	}
+	if req.Status != "" {
+		query += fmt.Sprintf(" AND status = $%d", argIdx)
+		args = append(args, req.Status)
+		argIdx++
+	}
+	if req.IsActive != nil {
+		query += fmt.Sprintf(" AND is_active = $%d", argIdx)
+		args = append(args, *req.IsActive)
+		argIdx++
+	}
+
+	query += " ORDER BY created_at DESC LIMIT $" + fmt.Sprintf("%d", argIdx) + " OFFSET $" + fmt.Sprintf("%d", argIdx+1)
+	args = append(args, req.Limit, offset)
+
+	rows, err := databaseManager.Query(ctx, query, args...)
+	if err != nil {
+		return nil, errors.New("failed to fetch agents: " + err.Error())
+	}
+	defer rows.Close()
+
+	var agents []*dto.AgentResponse
+	for rows.Next() {
+		var agent dto.AgentResponse
+		var allowedToolNames, additionalLangs, allowedServiceIDs, allowedLocIDs, handoffKeywords []string
+		var metadata []byte
+		if err := rows.Scan(
+			&agent.ID, &agent.OrganizationID, &agent.Name, &agent.Description, &agent.Type, &agent.Status, &agent.Platform,
+			&agent.Provider, &agent.ModelName, &agent.APIKeyHint, &agent.Temperature, &agent.MaxTokens, &agent.MaxContextMessages,
+			&agent.SystemPrompt, &agent.GreetingMessage, &agent.FallbackMessage, &agent.OutOfScopeMessage,
+			&allowedToolNames, &agent.PrimaryLanguage, &additionalLangs, &agent.AutoDetectLanguage,
+			&allowedServiceIDs, &allowedLocIDs, &agent.Timezone,
+			&agent.HandoffEnabled, &agent.HandoffAfterTurns, &handoffKeywords,
+			&agent.IsActive, &agent.IsDefault, &agent.IsConfigured, &agent.Version, &metadata, &agent.CreatedAt, &agent.UpdatedAt,
+		); err != nil {
+			return nil, errors.New("failed to scan agent: " + err.Error())
+		}
+		agent.AllowedToolNames = allowedToolNames
+		agent.AdditionalLanguages = additionalLangs
+		agent.AllowedServiceIDs = allowedServiceIDs
+		agent.AllowedLocationIDs = allowedLocIDs
+		agent.HandoffOnKeywords = handoffKeywords
+		agent.Metadata = metadata
+		agents = append(agents, &agent)
+	}
 
 	return &dto.GetAgentsResponse{
-		Code:    200,
-		Message: "agents retrieved successfully",
-		Agents: []*entities.Agent{
-			{
-				Id:                  uuid.New().String(),
-				Name:                "Sales Assistant",
-				Description:         "Handles inbound sales inquiries and lead qualification.",
-				Language:            "en",
-				AdditionalLanguages: []string{"es", "fr"},
-				FirstMessage:        "Hi! I'm your sales assistant. How can I help you today?",
-				SystemPrompt:        "You are a professional sales assistant. Be concise, persuasive, and friendly.",
-				Model:               "gpt-4o-mini",
-				Temperature:         3,
-				ApiKey:              "sk-test-sales-001",
-				Tools:               []string{"CRM Lookup", "Email Sender", "Calendar Scheduler"},
-				KnowledgeBases:      []string{"Sales FAQ", "Pricing Docs"},
-				Voices:              []string{"en-US-Standard-A"},
-				IsEnabled:           true,
-				IsConfigured:        false,
-				IsIntegrated:        false,
-				CreatedAt:           shared.PtrTime(time.Now()),
-				UpdatedAt:           shared.PtrTime(time.Now()),
-			},
-			{
-				Id:                  uuid.New().String(),
-				Name:                "Technical Support Bot",
-				Description:         "Provides troubleshooting guidance and product support.",
-				Language:            "en",
-				AdditionalLanguages: []string{"de"},
-				FirstMessage:        "Hello! I'm here to help with technical issues.",
-				SystemPrompt:        "You are a technical support agent. Provide step-by-step troubleshooting guidance.",
-				Model:               "gpt-4o",
-				Temperature:         2,
-				ApiKey:              "sk-test-support-002",
-				Tools:               []string{"Log Analyzer", "Ticket Creator"},
-				KnowledgeBases:      []string{"Support KB", "API Documentation"},
-				Voices:              []string{"en-GB-Standard-B"},
-				IsEnabled:           true,
-				IsConfigured:        false,
-				IsIntegrated:        false,
-				CreatedAt:           shared.PtrTime(time.Now()),
-				UpdatedAt:           shared.PtrTime(time.Now()),
-			},
-			{
-				Id:                  uuid.New().String(),
-				Name:                "HR Onboarding Assistant",
-				Description:         "Guides new employees through onboarding procedures.",
-				Language:            "en",
-				AdditionalLanguages: []string{"it", "pt"},
-				FirstMessage:        "Welcome aboard! I’ll help you get started.",
-				SystemPrompt:        "You are an HR onboarding assistant. Be supportive and informative.",
-				Model:               "gpt-4.1",
-				Temperature:         4,
-				ApiKey:              "sk-test-hr-003",
-				Tools:               []string{"Document Sender", "Policy Retriever"},
-				KnowledgeBases:      []string{"Employee Handbook", "IT Setup Guide"},
-				Voices:              []string{"en-AU-Standard-C"},
-				IsEnabled:           true,
-				IsConfigured:        false,
-				IsIntegrated:        false,
-				CreatedAt:           shared.PtrTime(time.Now()),
-				UpdatedAt:           shared.PtrTime(time.Now()),
-			},
-			{
-				Id:                  uuid.New().String(),
-				Name:                "Marketing Copywriter",
-				Description:         "Generates marketing content and campaign ideas.",
-				Language:            "en",
-				AdditionalLanguages: []string{"es"},
-				FirstMessage:        "Let’s create compelling marketing content!",
-				SystemPrompt:        "You are a creative marketing copywriter. Write engaging and persuasive copy.",
-				Model:               "gpt-4o-mini",
-				Temperature:         7,
-				ApiKey:              "sk-test-mkt-004",
-				Tools:               []string{"SEO Analyzer", "Content Planner"},
-				KnowledgeBases:      []string{"Brand Guidelines"},
-				Voices:              []string{"en-US-Standard-D"},
-				IsEnabled:           true,
-				IsConfigured:        true,
-				IsIntegrated:        false,
-				CreatedAt:           shared.PtrTime(time.Now()),
-				UpdatedAt:           shared.PtrTime(time.Now()),
-			},
-			{
-				Id:                  uuid.New().String(),
-				Name:                "Finance Analyst",
-				Description:         "Provides financial summaries and forecasting insights.",
-				Language:            "en",
-				AdditionalLanguages: []string{"fr"},
-				FirstMessage:        "I can help analyze your financial data.",
-				SystemPrompt:        "You are a finance analyst. Be precise, data-driven, and concise.",
-				Model:               "gpt-4.1",
-				Temperature:         1,
-				ApiKey:              "sk-test-fin-005",
-				Tools:               []string{"Spreadsheet Parser", "Forecast Engine"},
-				KnowledgeBases:      []string{"Financial Policies"},
-				Voices:              []string{"en-CA-Standard-A"},
-				IsEnabled:           true,
-				IsConfigured:        false,
-				IsIntegrated:        false,
-				CreatedAt:           shared.PtrTime(time.Now()),
-				UpdatedAt:           shared.PtrTime(time.Now()),
-			},
-			{
-				Id:                  uuid.New().String(),
-				Name:                "Customer Feedback Analyzer",
-				Description:         "Analyzes and summarizes customer reviews.",
-				Language:            "en",
-				AdditionalLanguages: []string{"es", "de"},
-				FirstMessage:        "Share your customer feedback and I’ll summarize it.",
-				SystemPrompt:        "You are a sentiment analysis assistant. Extract trends and insights.",
-				Model:               "gpt-4o",
-				Temperature:         3,
-				ApiKey:              "sk-test-cust-006",
-				Tools:               []string{"Sentiment Engine"},
-				KnowledgeBases:      []string{"Customer Reviews DB"},
-				Voices:              []string{"en-IN-Standard-B"},
-				IsEnabled:           true,
-				IsConfigured:        true,
-				IsIntegrated:        false,
-				CreatedAt:           shared.PtrTime(time.Now()),
-				UpdatedAt:           shared.PtrTime(time.Now()),
-			},
-			{
-				Id:                  uuid.New().String(),
-				Name:                "Legal Document Assistant",
-				Description:         "Drafts and reviews standard legal agreements.",
-				Language:            "en",
-				AdditionalLanguages: []string{"de", "fr"},
-				FirstMessage:        "I can help draft or review legal documents.",
-				SystemPrompt:        "You are a legal drafting assistant. Use formal and precise language.",
-				Model:               "gpt-4.1",
-				Temperature:         2,
-				ApiKey:              "sk-test-legal-007",
-				Tools:               []string{"Clause Library"},
-				KnowledgeBases:      []string{"Contract Templates"},
-				Voices:              []string{"en-UK-Standard-A"},
-				IsEnabled:           true,
-				IsConfigured:        false,
-				IsIntegrated:        false,
-				CreatedAt:           shared.PtrTime(time.Now()),
-				UpdatedAt:           shared.PtrTime(time.Now()),
-			},
-			{
-				Id:                  uuid.New().String(),
-				Name:                "E-commerce Assistant",
-				Description:         "Helps users find products and track orders.",
-				Language:            "en",
-				AdditionalLanguages: []string{"es", "it"},
-				FirstMessage:        "Looking for something specific? I can help!",
-				SystemPrompt:        "You are an e-commerce assistant. Be helpful and proactive.",
-				Model:               "gpt-4o-mini",
-				Temperature:         5,
-				ApiKey:              "sk-test-ecom-008",
-				Tools:               []string{"Product Search", "Order Tracker"},
-				KnowledgeBases:      []string{"Product Catalog"},
-				Voices:              []string{"en-US-Standard-E"},
-				IsEnabled:           true,
-				IsConfigured:        false,
-				IsIntegrated:        false,
-				CreatedAt:           shared.PtrTime(time.Now()),
-				UpdatedAt:           shared.PtrTime(time.Now()),
-			},
-			{
-				Id:                  uuid.New().String(),
-				Name:                "Data Science Assistant",
-				Description:         "Assists with data preprocessing and ML model suggestions.",
-				Language:            "en",
-				AdditionalLanguages: []string{"zh"},
-				FirstMessage:        "Let’s explore your dataset.",
-				SystemPrompt:        "You are a data science assistant. Provide clear analytical guidance.",
-				Model:               "gpt-4.1",
-				Temperature:         2,
-				ApiKey:              "sk-test-ds-009",
-				Tools:               []string{"Data Cleaner", "Model Recommender"},
-				KnowledgeBases:      []string{"ML Best Practices"},
-				Voices:              []string{"en-SG-Standard-A"},
-				IsEnabled:           true,
-				IsConfigured:        false,
-				IsIntegrated:        false,
-				CreatedAt:           shared.PtrTime(time.Now()),
-				UpdatedAt:           shared.PtrTime(time.Now()),
-			},
-			{
-				Id:                  uuid.New().String(),
-				Name:                "Travel Planner Bot",
-				Description:         "Creates personalized travel itineraries.",
-				Language:            "en",
-				AdditionalLanguages: []string{"es", "ja"},
-				FirstMessage:        "Where would you like to travel?",
-				SystemPrompt:        "You are a travel planning assistant. Suggest detailed itineraries.",
-				Model:               "gpt-4o-mini",
-				Temperature:         6,
-				ApiKey:              "sk-test-travel-010",
-				Tools:               []string{"Flight Finder", "Hotel Search", "Itinerary Builder"},
-				KnowledgeBases:      []string{"Destination Guides"},
-				Voices:              []string{"en-US-Standard-F"},
-				IsEnabled:           true,
-				IsConfigured:        false,
-				IsIntegrated:        false,
-				CreatedAt:           shared.PtrTime(time.Now()),
-				UpdatedAt:           shared.PtrTime(time.Now()),
-			},
-		},
-		PageResponse: req.BuildResponse(100),
+		Code:       200,
+		Message:    "agents retrieved successfully",
+		Agents:     agents,
+		Pagination: req.BuildResponse(len(agents)),
 	}, nil
 }
 
@@ -334,9 +204,46 @@ func GetAgent(ctx context.Context, agentId string, req *dto.GetAgentRequest) (*d
 	if !ok || userID == "" {
 		return nil, errors.New("unauthorized")
 	}
+
+	var agent dto.AgentResponse
+	var allowedToolNames, additionalLangs, allowedServiceIDs, allowedLocIDs, handoffKeywords []string
+	var metadata []byte
+
+	err := databaseManager.QueryRow(ctx, `
+		SELECT id, organization_id, name, description, type, status, platform,
+		       provider, model_name, api_key_hint, temperature, max_tokens, max_context_messages,
+		       system_prompt, greeting_message, fallback_message, out_of_scope_message,
+		       allowed_tool_names, primary_language, additional_languages, auto_detect_language,
+		       allowed_service_ids, allowed_location_ids, timezone,
+		       handoff_enabled, handoff_after_turns, handoff_on_keywords,
+		       is_active, is_default, is_configured, version, metadata, created_at, updated_at
+		FROM agents
+		WHERE id = $1 AND deleted_at IS NULL`,
+		agentId,
+	).Scan(
+		&agent.ID, &agent.OrganizationID, &agent.Name, &agent.Description, &agent.Type, &agent.Status, &agent.Platform,
+		&agent.Provider, &agent.ModelName, &agent.APIKeyHint, &agent.Temperature, &agent.MaxTokens, &agent.MaxContextMessages,
+		&agent.SystemPrompt, &agent.GreetingMessage, &agent.FallbackMessage, &agent.OutOfScopeMessage,
+		&allowedToolNames, &agent.PrimaryLanguage, &additionalLangs, &agent.AutoDetectLanguage,
+		&allowedServiceIDs, &allowedLocIDs, &agent.Timezone,
+		&agent.HandoffEnabled, &agent.HandoffAfterTurns, &handoffKeywords,
+		&agent.IsActive, &agent.IsDefault, &agent.IsConfigured, &agent.Version, &metadata, &agent.CreatedAt, &agent.UpdatedAt,
+	)
+	if err != nil {
+		return nil, errors.New("failed to fetch agent: " + err.Error())
+	}
+
+	agent.AllowedToolNames = allowedToolNames
+	agent.AdditionalLanguages = additionalLangs
+	agent.AllowedServiceIDs = allowedServiceIDs
+	agent.AllowedLocationIDs = allowedLocIDs
+	agent.HandoffOnKeywords = handoffKeywords
+	agent.Metadata = metadata
+
 	return &dto.GetAgentResponse{
 		Code:    200,
 		Message: "agent retrieved successfully",
+		Agent:   &agent,
 	}, nil
 }
 
@@ -346,9 +253,62 @@ func CreateAgent(ctx context.Context, req *dto.CreateAgentRequest) (*dto.CreateA
 	if !ok || userID == "" {
 		return nil, errors.New("unauthorized")
 	}
+
+	if err := shared.ValidateStruct(req); err != nil {
+		return nil, err
+	}
+
+	agentID := uuid.New().String()
+	now := time.Now()
+
+	// Set defaults
+	if req.Temperature == 0 {
+		req.Temperature = 0.7
+	}
+	if req.MaxTokens == 0 {
+		req.MaxTokens = 1000
+	}
+	if req.MaxContextMessages == 0 {
+		req.MaxContextMessages = 20
+	}
+	if req.Timezone == "" {
+		req.Timezone = "UTC"
+	}
+	if req.PrimaryLanguage == "" {
+		req.PrimaryLanguage = "en"
+	}
+	if req.HandoffAfterTurns == 0 {
+		req.HandoffAfterTurns = 5
+	}
+	if req.Status == "" {
+		req.Status = "active"
+	}
+
+	_, err := databaseManager.Exec(ctx, `
+		INSERT INTO agents (id, organization_id, name, description, type, status, platform,
+			provider, model_name, api_key_encrypted, api_key_hint, temperature, max_tokens, max_context_messages,
+			system_prompt, greeting_message, fallback_message, out_of_scope_message,
+			allowed_tool_names, primary_language, additional_languages, auto_detect_language,
+			allowed_service_ids, allowed_location_ids, timezone,
+			handoff_enabled, handoff_after_turns, handoff_on_keywords,
+			is_active, is_default, is_configured, metadata, created_at, updated_at)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30, $31, $32, $33, $34, $35, $36)`,
+		agentID, req.OrganizationID, req.Name, req.Description, req.Type, req.Status, req.Platform,
+		req.Provider, req.ModelName, req.APIKey, req.APIKey[len(req.APIKey)-4:], req.Temperature, req.MaxTokens, req.MaxContextMessages,
+		req.SystemPrompt, req.GreetingMessage, req.FallbackMessage, req.OutOfScopeMessage,
+		req.AllowedToolNames, req.PrimaryLanguage, req.AdditionalLanguages, req.AutoDetectLanguage,
+		req.AllowedServiceIDs, req.AllowedLocationIDs, req.Timezone,
+		req.HandoffEnabled, req.HandoffAfterTurns, req.HandoffOnKeywords,
+		req.IsActive, req.IsDefault, req.IsConfigured, req.Metadata, now, now,
+	)
+	if err != nil {
+		return nil, errors.New("failed to create agent: " + err.Error())
+	}
+
 	return &dto.CreateAgentResponse{
 		Code:    201,
 		Message: "agent created successfully",
+		AgentID: agentID,
 	}, nil
 }
 
@@ -358,6 +318,161 @@ func UpdateAgent(ctx context.Context, agentId string, req *dto.UpdateAgentReques
 	if !ok || userID == "" {
 		return nil, errors.New("unauthorized")
 	}
+
+	// Build dynamic update query
+	query := "UPDATE agents SET updated_at = NOW()"
+	args := []any{}
+	argIdx := 1
+
+	if req.Name != "" {
+		query += fmt.Sprintf(", name = $%d", argIdx)
+		args = append(args, req.Name)
+		argIdx++
+	}
+	if req.Description != "" {
+		query += fmt.Sprintf(", description = $%d", argIdx)
+		args = append(args, req.Description)
+		argIdx++
+	}
+	if req.Type != "" {
+		query += fmt.Sprintf(", type = $%d", argIdx)
+		args = append(args, req.Type)
+		argIdx++
+	}
+	if req.Status != "" {
+		query += fmt.Sprintf(", status = $%d", argIdx)
+		args = append(args, req.Status)
+		argIdx++
+	}
+	if req.Platform != "" {
+		query += fmt.Sprintf(", platform = $%d", argIdx)
+		args = append(args, req.Platform)
+		argIdx++
+	}
+	if req.Provider != "" {
+		query += fmt.Sprintf(", provider = $%d", argIdx)
+		args = append(args, req.Provider)
+		argIdx++
+	}
+	if req.ModelName != "" {
+		query += fmt.Sprintf(", model_name = $%d", argIdx)
+		args = append(args, req.ModelName)
+		argIdx++
+	}
+	if req.Temperature != nil {
+		query += fmt.Sprintf(", temperature = $%d", argIdx)
+		args = append(args, *req.Temperature)
+		argIdx++
+	}
+	if req.MaxTokens != nil {
+		query += fmt.Sprintf(", max_tokens = $%d", argIdx)
+		args = append(args, *req.MaxTokens)
+		argIdx++
+	}
+	if req.MaxContextMessages != nil {
+		query += fmt.Sprintf(", max_context_messages = $%d", argIdx)
+		args = append(args, *req.MaxContextMessages)
+		argIdx++
+	}
+	if req.SystemPrompt != "" {
+		query += fmt.Sprintf(", system_prompt = $%d", argIdx)
+		args = append(args, req.SystemPrompt)
+		argIdx++
+	}
+	if req.GreetingMessage != "" {
+		query += fmt.Sprintf(", greeting_message = $%d", argIdx)
+		args = append(args, req.GreetingMessage)
+		argIdx++
+	}
+	if req.FallbackMessage != "" {
+		query += fmt.Sprintf(", fallback_message = $%d", argIdx)
+		args = append(args, req.FallbackMessage)
+		argIdx++
+	}
+	if req.OutOfScopeMessage != "" {
+		query += fmt.Sprintf(", out_of_scope_message = $%d", argIdx)
+		args = append(args, req.OutOfScopeMessage)
+		argIdx++
+	}
+	if req.AllowedToolNames != nil {
+		query += fmt.Sprintf(", allowed_tool_names = $%d", argIdx)
+		args = append(args, req.AllowedToolNames)
+		argIdx++
+	}
+	if req.PrimaryLanguage != "" {
+		query += fmt.Sprintf(", primary_language = $%d", argIdx)
+		args = append(args, req.PrimaryLanguage)
+		argIdx++
+	}
+	if req.AdditionalLanguages != nil {
+		query += fmt.Sprintf(", additional_languages = $%d", argIdx)
+		args = append(args, req.AdditionalLanguages)
+		argIdx++
+	}
+	if req.AutoDetectLanguage != nil {
+		query += fmt.Sprintf(", auto_detect_language = $%d", argIdx)
+		args = append(args, *req.AutoDetectLanguage)
+		argIdx++
+	}
+	if req.AllowedServiceIDs != nil {
+		query += fmt.Sprintf(", allowed_service_ids = $%d", argIdx)
+		args = append(args, req.AllowedServiceIDs)
+		argIdx++
+	}
+	if req.AllowedLocationIDs != nil {
+		query += fmt.Sprintf(", allowed_location_ids = $%d", argIdx)
+		args = append(args, req.AllowedLocationIDs)
+		argIdx++
+	}
+	if req.Timezone != "" {
+		query += fmt.Sprintf(", timezone = $%d", argIdx)
+		args = append(args, req.Timezone)
+		argIdx++
+	}
+	if req.HandoffEnabled != nil {
+		query += fmt.Sprintf(", handoff_enabled = $%d", argIdx)
+		args = append(args, *req.HandoffEnabled)
+		argIdx++
+	}
+	if req.HandoffAfterTurns != nil {
+		query += fmt.Sprintf(", handoff_after_turns = $%d", argIdx)
+		args = append(args, *req.HandoffAfterTurns)
+		argIdx++
+	}
+	if req.HandoffOnKeywords != nil {
+		query += fmt.Sprintf(", handoff_on_keywords = $%d", argIdx)
+		args = append(args, req.HandoffOnKeywords)
+		argIdx++
+	}
+	if req.IsActive != nil {
+		query += fmt.Sprintf(", is_active = $%d", argIdx)
+		args = append(args, *req.IsActive)
+		argIdx++
+	}
+	if req.IsDefault != nil {
+		query += fmt.Sprintf(", is_default = $%d", argIdx)
+		args = append(args, *req.IsDefault)
+		argIdx++
+	}
+	if req.IsConfigured != nil {
+		query += fmt.Sprintf(", is_configured = $%d", argIdx)
+		args = append(args, *req.IsConfigured)
+		argIdx++
+	}
+	if req.Metadata != nil {
+		query += fmt.Sprintf(", metadata = $%d", argIdx)
+		args = append(args, req.Metadata)
+		argIdx++
+	}
+
+	query += fmt.Sprintf(" WHERE id = $%d AND deleted_at IS NULL", argIdx)
+	args = append(args, agentId)
+
+	_, err := databaseManager.Exec(ctx, query, args...)
+	if err != nil {
+		return nil, errors.New("failed to update agent: " + err.Error())
+	}
+
 	return &dto.UpdateAgentResponse{
 		Code:    200,
 		Message: "agent updated successfully",
@@ -370,71 +485,19 @@ func DeleteAgent(ctx context.Context, agentId string) (*dto.DeleteAgentResponse,
 	if !ok || userID == "" {
 		return nil, errors.New("unauthorized")
 	}
+
+	now := time.Now()
+	_, err := databaseManager.Exec(ctx, `
+		UPDATE agents SET deleted_at = $1 WHERE id = $2 AND deleted_at IS NULL`,
+		now, agentId,
+	)
+	if err != nil {
+		return nil, errors.New("failed to delete agent: " + err.Error())
+	}
+
 	return &dto.DeleteAgentResponse{
 		Code:    200,
 		Message: "agent deleted successfully",
-	}, nil
-}
-
-//encore:api auth method=GET path=/conversations
-func GetConversations(ctx context.Context, req *dto.GetConversationsRequest) (*dto.GetConversationsResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-
-	pageReq := shared.PageRequest{Page: req.Page, Limit: req.Limit}
-	pageReq.Normalize()
-
-	pagination := pageReq.BuildResponse(100)
-
-	return &dto.GetConversationsResponse{
-		Code:          200,
-		Message:       "conversations retrieved successfully",
-		Conversations: []*entities.Conversation{},
-		Pagination:    pagination,
-	}, nil
-}
-
-//encore:api auth method=GET path=/conversations/:id
-func GetConversation(ctx context.Context, id string, req *dto.GetConversationRequest) (*dto.GetConversationResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-
-	return &dto.GetConversationResponse{
-		Code:         200,
-		Message:      "conversation retrieved successfully",
-		Conversation: &entities.Conversation{},
-	}, nil
-}
-
-//encore:api auth method=POST path=/conversations
-func CreateConversation(ctx context.Context, req *dto.CreateConversationRequest) (*dto.CreateConversationResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-
-	return &dto.CreateConversationResponse{
-		Code:         201,
-		Message:      "conversation created successfully",
-		Conversation: &entities.Conversation{},
-	}, nil
-}
-
-//encore:api auth method=DELETE path=/conversations/:id
-func DeleteConversation(ctx context.Context, id string) (*dto.DeleteConversationResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-
-	return &dto.DeleteConversationResponse{
-		Code:         200,
-		Message:      "conversation deleted successfully",
-		Conversation: &entities.Conversation{},
 	}, nil
 }
 

@@ -12,9 +12,11 @@ import (
 	"time"
 
 	"encore.app/server/shared"
+	"encore.app/server/shared/dto"
 	"encore.app/server/shared/entities"
 	"encore.app/server/shared/events"
 	"encore.app/server/shared/topics"
+	"encore.dev/beta/auth"
 	"encore.dev/pubsub"
 	"encore.dev/rlog"
 	"encore.dev/storage/cache"
@@ -851,4 +853,477 @@ func extractTelegramMessageType(payload any) string {
 		return p.GetMessageType()
 	}
 	return "text"
+}
+
+// ============================================================================
+// CONVERSATIONS API (messaging microservice)
+// ============================================================================
+
+//encore:api auth method=GET path=/messaging/conversations
+func GetConversations(ctx context.Context, req *dto.GetConversationsRequest) (*dto.GetConversationsResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	req.Normalize()
+	offset := req.Offset()
+
+	query := `
+		SELECT id, organization_id, customer_id, integration_id, agent_id, channel, platform,
+		       external_id, external_thread_id, external_user_id, external_user_name,
+		       status, ai_enabled, escalated_to_human, escalated_at, escalation_reason,
+		       assigned_to, last_message_at, last_ai_response_at, resolved_at, handed_off_at,
+		       message_count, turn_count, intent, active_booking_session_id,
+		       resulting_entity_type, resulting_entity_id, context, metadata,
+		       created_at, updated_at
+		FROM conversations
+		WHERE deleted_at IS NULL`
+
+	args := []any{}
+	argIdx := 1
+
+	if req.CustomerID != "" {
+		query += fmt.Sprintf(" AND customer_id = $%d", argIdx)
+		args = append(args, req.CustomerID)
+		argIdx++
+	}
+	if req.IntegrationID != "" {
+		query += fmt.Sprintf(" AND integration_id = $%d", argIdx)
+		args = append(args, req.IntegrationID)
+		argIdx++
+	}
+	if req.AgentID != "" {
+		query += fmt.Sprintf(" AND agent_id = $%d", argIdx)
+		args = append(args, req.AgentID)
+		argIdx++
+	}
+	if req.Channel != "" {
+		query += fmt.Sprintf(" AND channel = $%d", argIdx)
+		args = append(args, req.Channel)
+		argIdx++
+	}
+	if req.Status != "" {
+		query += fmt.Sprintf(" AND status = $%d", argIdx)
+		args = append(args, req.Status)
+		argIdx++
+	}
+	if req.Escalated != nil {
+		query += fmt.Sprintf(" AND escalated_to_human = $%d", argIdx)
+		args = append(args, *req.Escalated)
+		argIdx++
+	}
+	if req.AssignedTo != "" {
+		query += fmt.Sprintf(" AND assigned_to = $%d", argIdx)
+		args = append(args, req.AssignedTo)
+		argIdx++
+	}
+
+	query += " ORDER BY last_message_at DESC LIMIT $" + fmt.Sprintf("%d", argIdx) + " OFFSET $" + fmt.Sprintf("%d", argIdx+1)
+	args = append(args, req.Limit, offset)
+
+	rows, err := databaseManager.Query(ctx, query, args...)
+	if err != nil {
+		return nil, errors.New("failed to fetch conversations: " + err.Error())
+	}
+	defer rows.Close()
+
+	var convs []*dto.ConversationResponse
+	for rows.Next() {
+		var c dto.ConversationResponse
+		var context, metadata []byte
+		if err := rows.Scan(
+			&c.ID, &c.OrganizationID, &c.CustomerID, &c.IntegrationID, &c.AgentID, &c.Channel, &c.Platform,
+			&c.ExternalID, &c.ExternalThreadID, &c.ExternalUserID, &c.ExternalUserName,
+			&c.Status, &c.AIEnabled, &c.EscalatedToHuman, &c.EscalatedAt, &c.EscalationReason,
+			&c.AssignedTo, &c.LastMessageAt, &c.LastAIResponseAt, &c.ResolvedAt, &c.HandedOffAt,
+			&c.MessageCount, &c.TurnCount, &c.Intent, &c.ActiveBookingSessionID,
+			&c.ResultingEntityType, &c.ResultingEntityID, &context, &metadata,
+			&c.CreatedAt, &c.UpdatedAt,
+		); err != nil {
+			return nil, errors.New("failed to scan conversation: " + err.Error())
+		}
+		c.Context = context
+		c.Metadata = metadata
+		convs = append(convs, &c)
+	}
+
+	return &dto.GetConversationsResponse{
+		Code:          200,
+		Message:       "conversations retrieved successfully",
+		Conversations: convs,
+		Pagination:    req.BuildResponse(len(convs)),
+	}, nil
+}
+
+//encore:api auth method=GET path=/messaging/conversations/:conversationId
+func GetConversation(ctx context.Context, conversationId string, req *dto.GetConversationRequest) (*dto.GetConversationResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	var c dto.ConversationResponse
+	var context, metadata []byte
+
+	err := databaseManager.QueryRow(ctx, `
+		SELECT id, organization_id, customer_id, integration_id, agent_id, channel, platform,
+		       external_id, external_thread_id, external_user_id, external_user_name,
+		       status, ai_enabled, escalated_to_human, escalated_at, escalation_reason,
+		       assigned_to, last_message_at, last_ai_response_at, resolved_at, handed_off_at,
+		       message_count, turn_count, intent, active_booking_session_id,
+		       resulting_entity_type, resulting_entity_id, context, metadata,
+		       created_at, updated_at
+		FROM conversations
+		WHERE id = $1 AND deleted_at IS NULL`,
+		conversationId,
+	).Scan(
+		&c.ID, &c.OrganizationID, &c.CustomerID, &c.IntegrationID, &c.AgentID, &c.Channel, &c.Platform,
+		&c.ExternalID, &c.ExternalThreadID, &c.ExternalUserID, &c.ExternalUserName,
+		&c.Status, &c.AIEnabled, &c.EscalatedToHuman, &c.EscalatedAt, &c.EscalationReason,
+		&c.AssignedTo, &c.LastMessageAt, &c.LastAIResponseAt, &c.ResolvedAt, &c.HandedOffAt,
+		&c.MessageCount, &c.TurnCount, &c.Intent, &c.ActiveBookingSessionID,
+		&c.ResultingEntityType, &c.ResultingEntityID, &context, &metadata,
+		&c.CreatedAt, &c.UpdatedAt,
+	)
+	if err != nil {
+		return nil, errors.New("failed to fetch conversation: " + err.Error())
+	}
+
+	c.Context = context
+	c.Metadata = metadata
+
+	return &dto.GetConversationResponse{
+		Code:         200,
+		Message:      "conversation retrieved successfully",
+		Conversation: &c,
+	}, nil
+}
+
+//encore:api auth method=PUT path=/messaging/conversations/:conversationId
+func UpdateConversation(ctx context.Context, conversationId string, req *dto.UpdateConversationRequest) (*dto.UpdateConversationResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	query := "UPDATE conversations SET updated_at = NOW()"
+	args := []any{}
+	argIdx := 1
+
+	if req.AgentID != nil {
+		query += fmt.Sprintf(", agent_id = $%d", argIdx)
+		args = append(args, *req.AgentID)
+		argIdx++
+	}
+	if req.Status != "" {
+		query += fmt.Sprintf(", status = $%d", argIdx)
+		args = append(args, req.Status)
+		argIdx++
+	}
+	if req.AIEnabled != nil {
+		query += fmt.Sprintf(", ai_enabled = $%d", argIdx)
+		args = append(args, *req.AIEnabled)
+		argIdx++
+	}
+	if req.EscalatedToHuman != nil {
+		query += fmt.Sprintf(", escalated_to_human = $%d, escalated_at = NOW()", argIdx)
+		args = append(args, *req.EscalatedToHuman)
+		argIdx++
+	}
+	if req.EscalationReason != "" {
+		query += fmt.Sprintf(", escalation_reason = $%d", argIdx)
+		args = append(args, req.EscalationReason)
+		argIdx++
+	}
+	if req.AssignedTo != nil {
+		query += fmt.Sprintf(", assigned_to = $%d", argIdx)
+		args = append(args, *req.AssignedTo)
+		argIdx++
+	}
+	if req.Intent != "" {
+		query += fmt.Sprintf(", intent = $%d", argIdx)
+		args = append(args, req.Intent)
+		argIdx++
+	}
+	if req.Context != nil {
+		query += fmt.Sprintf(", context = $%d", argIdx)
+		args = append(args, req.Context)
+		argIdx++
+	}
+	if req.Metadata != nil {
+		query += fmt.Sprintf(", metadata = $%d", argIdx)
+		args = append(args, req.Metadata)
+		argIdx++
+	}
+
+	query += fmt.Sprintf(" WHERE id = $%d AND deleted_at IS NULL", argIdx)
+	args = append(args, conversationId)
+
+	_, err := databaseManager.Exec(ctx, query, args...)
+	if err != nil {
+		return nil, errors.New("failed to update conversation: " + err.Error())
+	}
+
+	return &dto.UpdateConversationResponse{
+		Code:    200,
+		Message: "conversation updated successfully",
+	}, nil
+}
+
+// ============================================================================
+// MESSAGES API (messaging microservice)
+// ============================================================================
+
+//encore:api auth method=GET path=/messaging/messages
+func GetMessages(ctx context.Context, req *dto.GetMessagesRequest) (*dto.GetMessagesResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	if req.ConversationID == "" {
+		return nil, errors.New("conversation_id is required")
+	}
+
+	req.Normalize()
+	offset := req.Offset()
+
+	query := `
+		SELECT id, conversation_id, organization_id, role, sender_type, sender_id,
+		       content, message_type, media_url, media_urls, media_type,
+		       external_id, external_message_id, status, delivered_at, read_at, error_message,
+		       ai_intent, ai_entities, ai_confidence, ai_processed_at, requires_human,
+		       function_call, function_result, tokens_used, latency_ms, metadata,
+		       created_at, updated_at
+		FROM messages
+		WHERE conversation_id = $1 AND deleted_at IS NULL`
+
+	args := []any{req.ConversationID}
+	argIdx := 2
+
+	if req.SenderType != "" {
+		query += fmt.Sprintf(" AND sender_type = $%d", argIdx)
+		args = append(args, req.SenderType)
+		argIdx++
+	}
+	if req.Role != "" {
+		query += fmt.Sprintf(" AND role = $%d", argIdx)
+		args = append(args, req.Role)
+		argIdx++
+	}
+
+	query += " ORDER BY created_at DESC LIMIT $" + fmt.Sprintf("%d", argIdx) + " OFFSET $" + fmt.Sprintf("%d", argIdx+1)
+	args = append(args, req.Limit, offset)
+
+	rows, err := databaseManager.Query(ctx, query, args...)
+	if err != nil {
+		return nil, errors.New("failed to fetch messages: " + err.Error())
+	}
+	defer rows.Close()
+
+	var msgs []*dto.MessageResponse
+	for rows.Next() {
+		var m dto.MessageResponse
+		var aiEntities, functionCall, functionResult, metadata []byte
+		if err := rows.Scan(
+			&m.ID, &m.ConversationID, &m.OrganizationID, &m.Role, &m.SenderType, &m.SenderID,
+			&m.Content, &m.MessageType, &m.MediaURL, &m.MediaURLs, &m.MediaType,
+			&m.ExternalID, &m.ExternalMessageID, &m.Status, &m.DeliveredAt, &m.ReadAt, &m.ErrorMessage,
+			&m.AIIntent, &aiEntities, &m.AIConfidence, &m.AIProcessedAt, &m.RequiresHuman,
+			&functionCall, &functionResult, &m.TokensUsed, &m.LatencyMs, &metadata,
+			&m.CreatedAt, &m.UpdatedAt,
+		); err != nil {
+			return nil, errors.New("failed to scan message: " + err.Error())
+		}
+		m.AIEntities = aiEntities
+		m.FunctionCall = functionCall
+		m.FunctionResult = functionResult
+		m.Metadata = metadata
+		msgs = append(msgs, &m)
+	}
+
+	return &dto.GetMessagesResponse{
+		Code:     200,
+		Message:  "messages retrieved successfully",
+		Messages: msgs,
+		Total:    len(msgs),
+	}, nil
+}
+
+//encore:api auth method=GET path=/messaging/messages/:messageId
+func GetMessage(ctx context.Context, messageId string, req *dto.GetMessageRequest) (*dto.GetMessageResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	var m dto.MessageResponse
+	var aiEntities, functionCall, functionResult, metadata []byte
+
+	err := databaseManager.QueryRow(ctx, `
+		SELECT id, conversation_id, organization_id, role, sender_type, sender_id,
+		       content, message_type, media_url, media_urls, media_type,
+		       external_id, external_message_id, status, delivered_at, read_at, error_message,
+		       ai_intent, ai_entities, ai_confidence, ai_processed_at, requires_human,
+		       function_call, function_result, tokens_used, latency_ms, metadata,
+		       created_at, updated_at
+		FROM messages
+		WHERE id = $1 AND deleted_at IS NULL`,
+		messageId,
+	).Scan(
+		&m.ID, &m.ConversationID, &m.OrganizationID, &m.Role, &m.SenderType, &m.SenderID,
+		&m.Content, &m.MessageType, &m.MediaURL, &m.MediaURLs, &m.MediaType,
+		&m.ExternalID, &m.ExternalMessageID, &m.Status, &m.DeliveredAt, &m.ReadAt, &m.ErrorMessage,
+		&m.AIIntent, &aiEntities, &m.AIConfidence, &m.AIProcessedAt, &m.RequiresHuman,
+		&functionCall, &functionResult, &m.TokensUsed, &m.LatencyMs, &metadata,
+		&m.CreatedAt, &m.UpdatedAt,
+	)
+	if err != nil {
+		return nil, errors.New("failed to fetch message: " + err.Error())
+	}
+
+	m.AIEntities = aiEntities
+	m.FunctionCall = functionCall
+	m.FunctionResult = functionResult
+	m.Metadata = metadata
+
+	return &dto.GetMessageResponse{
+		Code:    200,
+		Message: "message retrieved successfully",
+		Result:  &m,
+	}, nil
+}
+
+// ============================================================================
+// AI BOOKING SESSIONS API (messaging microservice)
+// ============================================================================
+
+//encore:api auth method=GET path=/messaging/booking-sessions
+func GetBookingSessions(ctx context.Context, req *dto.GetBookingSessionsRequest) (*dto.GetBookingSessionsResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	req.Normalize()
+	offset := req.Offset()
+
+	query := `
+		SELECT id, organization_id, conversation_id, customer_id, status, current_step,
+		       selected_service_id, selected_staff_id, selected_location_id,
+		       selected_start_time, selected_end_time, selected_timezone,
+		       collected_name, collected_email, collected_phone, custom_fields,
+		       promo_code, promo_discount_amount, slots_offered,
+		       confirmation_sent_at, confirmation_expires_at, confirmed_at,
+		       resulting_entity_id, resulting_entity_type, ai_confidence,
+		       attempt_count, last_error, abandon_reason, expires_at,
+		       created_at, updated_at
+		FROM ai_booking_sessions
+		WHERE 1=1`
+
+	args := []any{}
+	argIdx := 1
+
+	if req.ConversationID != "" {
+		query += fmt.Sprintf(" AND conversation_id = $%d", argIdx)
+		args = append(args, req.ConversationID)
+		argIdx++
+	}
+	if req.CustomerID != "" {
+		query += fmt.Sprintf(" AND customer_id = $%d", argIdx)
+		args = append(args, req.CustomerID)
+		argIdx++
+	}
+	if req.Status != "" {
+		query += fmt.Sprintf(" AND status = $%d", argIdx)
+		args = append(args, req.Status)
+		argIdx++
+	}
+
+	query += " ORDER BY created_at DESC LIMIT $" + fmt.Sprintf("%d", argIdx) + " OFFSET $" + fmt.Sprintf("%d", argIdx+1)
+	args = append(args, req.Limit, offset)
+
+	rows, err := databaseManager.Query(ctx, query, args...)
+	if err != nil {
+		return nil, errors.New("failed to fetch booking sessions: " + err.Error())
+	}
+	defer rows.Close()
+
+	var sessions []*dto.BookingSessionResponse
+	for rows.Next() {
+		var s dto.BookingSessionResponse
+		var customFields, slotsOffered []byte
+		if err := rows.Scan(
+			&s.ID, &s.OrganizationID, &s.ConversationID, &s.CustomerID, &s.Status, &s.CurrentStep,
+			&s.SelectedServiceID, &s.SelectedStaffID, &s.SelectedLocationID,
+			&s.SelectedStartTime, &s.SelectedEndTime, &s.SelectedTimezone,
+			&s.CollectedName, &s.CollectedEmail, &s.CollectedPhone, &customFields,
+			&s.PromoCode, &s.PromoDiscountAmount, &slotsOffered,
+			&s.ConfirmationSentAt, &s.ConfirmationExpiresAt, &s.ConfirmedAt,
+			&s.ResultingEntityID, &s.ResultingEntityType, &s.AIConfidence,
+			&s.AttemptCount, &s.LastError, &s.AbandonReason, &s.ExpiresAt,
+			&s.CreatedAt, &s.UpdatedAt,
+		); err != nil {
+			return nil, errors.New("failed to scan booking session: " + err.Error())
+		}
+		s.CustomFields = customFields
+		s.SlotsOffered = slotsOffered
+		sessions = append(sessions, &s)
+	}
+
+	return &dto.GetBookingSessionsResponse{
+		Code:     200,
+		Message:  "booking sessions retrieved successfully",
+		Sessions: sessions,
+		Total:    len(sessions),
+	}, nil
+}
+
+//encore:api auth method=GET path=/messaging/booking-sessions/:sessionId
+func GetBookingSession(ctx context.Context, sessionId string, req *dto.GetBookingSessionRequest) (*dto.GetBookingSessionResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	var s dto.BookingSessionResponse
+	var customFields, slotsOffered []byte
+
+	err := databaseManager.QueryRow(ctx, `
+		SELECT id, organization_id, conversation_id, customer_id, status, current_step,
+		       selected_service_id, selected_staff_id, selected_location_id,
+		       selected_start_time, selected_end_time, selected_timezone,
+		       collected_name, collected_email, collected_phone, custom_fields,
+		       promo_code, promo_discount_amount, slots_offered,
+		       confirmation_sent_at, confirmation_expires_at, confirmed_at,
+		       resulting_entity_id, resulting_entity_type, ai_confidence,
+		       attempt_count, last_error, abandon_reason, expires_at,
+		       created_at, updated_at
+		FROM ai_booking_sessions
+		WHERE id = $1`,
+		sessionId,
+	).Scan(
+		&s.ID, &s.OrganizationID, &s.ConversationID, &s.CustomerID, &s.Status, &s.CurrentStep,
+		&s.SelectedServiceID, &s.SelectedStaffID, &s.SelectedLocationID,
+		&s.SelectedStartTime, &s.SelectedEndTime, &s.SelectedTimezone,
+		&s.CollectedName, &s.CollectedEmail, &s.CollectedPhone, &customFields,
+		&s.PromoCode, &s.PromoDiscountAmount, &slotsOffered,
+		&s.ConfirmationSentAt, &s.ConfirmationExpiresAt, &s.ConfirmedAt,
+		&s.ResultingEntityID, &s.ResultingEntityType, &s.AIConfidence,
+		&s.AttemptCount, &s.LastError, &s.AbandonReason, &s.ExpiresAt,
+		&s.CreatedAt, &s.UpdatedAt,
+	)
+	if err != nil {
+		return nil, errors.New("failed to fetch booking session: " + err.Error())
+	}
+
+	s.CustomFields = customFields
+	s.SlotsOffered = slotsOffered
+
+	return &dto.GetBookingSessionResponse{
+		Code:    200,
+		Message: "booking session retrieved successfully",
+		Session: &s,
+	}, nil
 }
