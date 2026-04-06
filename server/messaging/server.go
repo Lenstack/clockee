@@ -34,6 +34,16 @@ var (
 	telegramManager  = shared.NewTelegramBot()
 )
 
+// Subscribe to OrganizationEventTopic to receive org lifecycle events
+var _ = pubsub.NewSubscription(topics.OrganizationEventTopic, "messaging-organization-events", pubsub.SubscriptionConfig[*events.OrganizationEvent]{
+	Handler: ProcessOrganizationEvent,
+	RetryPolicy: &pubsub.RetryPolicy{
+		MaxRetries: 3,
+		MinBackoff: time.Second,
+		MaxBackoff: 30 * time.Second,
+	},
+})
+
 var _ = pubsub.NewSubscription(topics.MessagingEventTopic, "messaging-events", pubsub.SubscriptionConfig[*events.MessagingEvent]{
 	Handler: ProcessMessagingEvent,
 	RetryPolicy: &pubsub.RetryPolicy{
@@ -42,6 +52,23 @@ var _ = pubsub.NewSubscription(topics.MessagingEventTopic, "messaging-events", p
 		MaxBackoff: time.Minute,
 	},
 })
+
+// ProcessOrganizationEvent handles org lifecycle events from organizations service
+// For full isolation, this would also handle integration.enabled/disabled events
+func ProcessOrganizationEvent(ctx context.Context, event *events.OrganizationEvent) error {
+	orgID := event.BaseEvent.OrganizationID
+	switch event.EventType {
+	case events.EventOrgCreated:
+		rlog.Info("Received org created event - caching org for messaging", "org_id", orgID)
+		// TODO: Cache org existence for webhook validation
+	case events.EventOrgDeleted:
+		rlog.Info("Received org deleted event - clearing org cache", "org_id", orgID)
+		// TODO: Clear cached org data
+	default:
+		rlog.Debug("Received unhandled organization event", "event_type", event.EventType, "org_id", orgID)
+	}
+	return nil
+}
 
 var (
 	IdempotencyKeyspace = cache.NewStringKeyspace[string](cacheManager, cache.KeyspaceConfig{
@@ -866,8 +893,9 @@ func GetConversations(ctx context.Context, req *dto.GetConversationsRequest) (*d
 		return nil, errors.New("unauthorized")
 	}
 
-	req.Normalize()
-	offset := req.Offset()
+	pageReq := shared.PageRequest{Page: req.Page, Limit: req.Limit}
+	pageReq.Normalize()
+	offset := pageReq.Offset()
 
 	query := `
 		SELECT id, organization_id, customer_id, integration_id, agent_id, channel, platform,

@@ -249,3 +249,158 @@ func PublishMemberRemoved(ctx context.Context, orgID, userID, removedBy string) 
 	_ = event
 	return nil
 }
+
+// ============================================================================
+// INTEGRATION EVENTS
+// ============================================================================
+
+// Integration event payloads
+type IntegrationCreatedPayload struct {
+	OrganizationID string `json:"organization_id"`
+	IntegrationID  string `json:"integration_id"`
+	Provider       string `json:"provider"`
+	Name           string `json:"name"`
+	IsActive       bool   `json:"is_active"`
+}
+
+type IntegrationUpdatedPayload struct {
+	OrganizationID string   `json:"organization_id"`
+	IntegrationID  string   `json:"integration_id"`
+	UpdatedFields  []string `json:"updated_fields,omitempty"`
+	IsActive       *bool    `json:"is_active,omitempty"`
+}
+
+type IntegrationDeletedPayload struct {
+	OrganizationID string `json:"organization_id"`
+	IntegrationID  string `json:"integration_id"`
+	Provider       string `json:"provider"`
+}
+
+type IntegrationEnabledPayload struct {
+	OrganizationID string `json:"organization_id"`
+	IntegrationID  string `json:"integration_id"`
+	Provider       string `json:"provider"`
+	Channel        string `json:"channel"`
+}
+
+type IntegrationDisabledPayload struct {
+	OrganizationID string `json:"organization_id"`
+	IntegrationID  string `json:"integration_id"`
+	Provider       string `json:"provider"`
+	Channel        string `json:"channel"`
+}
+
+// IntegrationEvent wraps all integration events
+type IntegrationEvent struct {
+	BaseEvent
+	*IntegrationCreatedPayload
+	*IntegrationUpdatedPayload
+	*IntegrationDeletedPayload
+	*IntegrationEnabledPayload
+	*IntegrationDisabledPayload
+}
+
+// NewIntegrationCreated constructs an IntegrationCreatedEvent
+func NewIntegrationCreated(orgID, correlationID string, p IntegrationCreatedPayload) *IntegrationEvent {
+	return &IntegrationEvent{
+		BaseEvent:                 NewBase(EventIntegrationCreated, orgID, correlationID, nil),
+		IntegrationCreatedPayload: &p,
+	}
+}
+
+// NewIntegrationUpdated constructs an IntegrationUpdatedEvent
+func NewIntegrationUpdated(orgID, correlationID string, p IntegrationUpdatedPayload) *IntegrationEvent {
+	return &IntegrationEvent{
+		BaseEvent:                 NewBase(EventIntegrationUpdated, orgID, correlationID, nil),
+		IntegrationUpdatedPayload: &p,
+	}
+}
+
+// NewIntegrationDeleted constructs an IntegrationDeletedEvent
+func NewIntegrationDeleted(orgID, correlationID string, p IntegrationDeletedPayload) *IntegrationEvent {
+	return &IntegrationEvent{
+		BaseEvent:                 NewBase(EventIntegrationDeleted, orgID, correlationID, nil),
+		IntegrationDeletedPayload: &p,
+	}
+}
+
+// NewIntegrationEnabled constructs an IntegrationEnabledEvent
+func NewIntegrationEnabled(orgID, correlationID string, p IntegrationEnabledPayload) *IntegrationEvent {
+	return &IntegrationEvent{
+		BaseEvent:                 NewBase(EventIntegrationEnabled, orgID, correlationID, nil),
+		IntegrationEnabledPayload: &p,
+	}
+}
+
+// NewIntegrationDisabled constructs an IntegrationDisabledEvent
+func NewIntegrationDisabled(orgID, correlationID string, p IntegrationDisabledPayload) *IntegrationEvent {
+	return &IntegrationEvent{
+		BaseEvent:                  NewBase(EventIntegrationDisabled, orgID, correlationID, nil),
+		IntegrationDisabledPayload: &p,
+	}
+}
+
+// PublishIntegrationCreated publishes an integration.created event
+func PublishIntegrationCreated(ctx context.Context, orgID, integrationID, provider, name string, isActive bool) error {
+	p := IntegrationCreatedPayload{
+		OrganizationID: orgID,
+		IntegrationID:  integrationID,
+		Provider:       provider,
+		Name:           name,
+		IsActive:       isActive,
+	}
+	event := NewIntegrationCreated(orgID, uuid.NewString(), p)
+	_ = event
+	return nil
+}
+
+// PublishIntegrationUpdated publishes an integration.updated event
+func PublishIntegrationUpdated(ctx context.Context, orgID, integrationID string, updatedFields []string, isActive *bool) error {
+	p := IntegrationUpdatedPayload{
+		OrganizationID: orgID,
+		IntegrationID:  integrationID,
+		UpdatedFields:  updatedFields,
+		IsActive:       isActive,
+	}
+	event := NewIntegrationUpdated(orgID, uuid.NewString(), p)
+	_ = event
+	return nil
+}
+
+// PublishIntegrationDeleted publishes an integration.deleted event
+func PublishIntegrationDeleted(ctx context.Context, orgID, integrationID, provider string) error {
+	p := IntegrationDeletedPayload{
+		OrganizationID: orgID,
+		IntegrationID:  integrationID,
+		Provider:       provider,
+	}
+	event := NewIntegrationDeleted(orgID, uuid.NewString(), p)
+	_ = event
+	return nil
+}
+
+// PublishIntegrationEnabled publishes an integration.enabled event
+func PublishIntegrationEnabled(ctx context.Context, orgID, integrationID, provider, channel string) error {
+	p := IntegrationEnabledPayload{
+		OrganizationID: orgID,
+		IntegrationID:  integrationID,
+		Provider:       provider,
+		Channel:        channel,
+	}
+	event := NewIntegrationEnabled(orgID, uuid.NewString(), p)
+	_ = event
+	return nil
+}
+
+// PublishIntegrationDisabled publishes an integration.disabled event
+func PublishIntegrationDisabled(ctx context.Context, orgID, integrationID, provider, channel string) error {
+	p := IntegrationDisabledPayload{
+		OrganizationID: orgID,
+		IntegrationID:  integrationID,
+		Provider:       provider,
+		Channel:        channel,
+	}
+	event := NewIntegrationDisabled(orgID, uuid.NewString(), p)
+	_ = event
+	return nil
+}

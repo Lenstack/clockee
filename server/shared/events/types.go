@@ -104,3 +104,12 @@ const (
 	EventInvitationAccepted = "organization.invitation.accepted"
 	EventInvitationDeclined = "organization.invitation.declined"
 )
+
+// ── Integration ───────────────────────────────────────────────────────────────
+const (
+	EventIntegrationCreated  = "integration.created"
+	EventIntegrationUpdated  = "integration.updated"
+	EventIntegrationDeleted  = "integration.deleted"
+	EventIntegrationEnabled  = "integration.enabled"
+	EventIntegrationDisabled = "integration.disabled"
+)

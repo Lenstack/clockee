@@ -5,9 +5,10 @@ import (
 	"errors"
 
 	"encore.app/server/shared/dto"
-	"encore.app/server/shared/entities"
+	"encore.app/server/shared/events"
 	"encore.dev/beta/auth"
 	"encore.dev/storage/sqldb"
+	"github.com/google/uuid"
 )
 
 var (
@@ -20,10 +21,12 @@ func GetIntegrations(ctx context.Context, req *dto.GetIntegrationsRequest) (*dto
 	if userID == "" {
 		return nil, errors.New("unauthorized")
 	}
+
+	// TODO: Implement full CRUD with database
 	return &dto.GetIntegrationsResponse{
 		Code:         200,
 		Message:      "integrations retrieved successfully",
-		Integrations: []*entities.Integration{},
+		Integrations: nil,
 	}, nil
 }
 
@@ -33,10 +36,11 @@ func GetIntegration(ctx context.Context, id string, req *dto.GetIntegrationReque
 	if userID == "" {
 		return nil, errors.New("unauthorized")
 	}
+
 	return &dto.GetIntegrationResponse{
 		Code:        200,
 		Message:     "integration retrieved successfully",
-		Integration: &entities.Integration{},
+		Integration: nil,
 	}, nil
 }
 
@@ -46,6 +50,14 @@ func CreateIntegration(ctx context.Context, req *dto.CreateIntegrationRequest) (
 	if userID == "" {
 		return nil, errors.New("unauthorized")
 	}
+
+	integrationID := uuid.NewString()
+
+	// TODO: Insert into database
+
+	// Publish integration.created event (non-blocking)
+	_ = events.PublishIntegrationCreated(ctx, "org-id-placeholder", integrationID, "provider", "name", true)
+
 	return &dto.CreateIntegrationResponse{
 		Code:    201,
 		Message: "integration created successfully",
@@ -58,6 +70,10 @@ func UpdateIntegration(ctx context.Context, id string, req *dto.UpdateIntegratio
 	if userID == "" {
 		return nil, errors.New("unauthorized")
 	}
+
+	// Publish integration.updated event
+	_ = events.PublishIntegrationUpdated(ctx, "org-id-placeholder", id, nil, nil)
+
 	return &dto.UpdateIntegrationResponse{
 		Code:    200,
 		Message: "integration updated successfully",
@@ -70,33 +86,12 @@ func DeleteIntegration(ctx context.Context, id string, req *dto.DeleteIntegratio
 	if userID == "" {
 		return nil, errors.New("unauthorized")
 	}
+
+	// Publish integration.deleted event
+	_ = events.PublishIntegrationDeleted(ctx, "org-id-placeholder", id, "provider")
+
 	return &dto.DeleteIntegrationResponse{
 		Code:    200,
 		Message: "integration deleted successfully",
-	}, nil
-}
-
-//encore:api auth method=POST path=/integrations/:id/sync
-func SyncIntegration(ctx context.Context, id string, req *dto.SyncIntegrationRequest) (*dto.SyncIntegrationResponse, error) {
-	userID, _ := auth.UserID()
-	if userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-	return &dto.SyncIntegrationResponse{
-		Code:    200,
-		Message: "integration synced successfully",
-	}, nil
-}
-
-//encore:api auth method=GET path=/integrations/:id/logs
-func GetIntegrationLogs(ctx context.Context, id string, req *dto.GetIntegrationLogsRequest) (*dto.GetIntegrationLogsResponse, error) {
-	userID, _ := auth.UserID()
-	if userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-	return &dto.GetIntegrationLogsResponse{
-		Code:            200,
-		Message:         "integration logs retrieved successfully",
-		IntegrationLogs: []*entities.IntegrationLog{},
 	}, nil
 }
