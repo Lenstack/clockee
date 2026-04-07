@@ -65,8 +65,7 @@ var (
 	requestPerUser   = cache.NewIntKeyspace[string](cacheManager, cache.KeyspaceConfig{KeyPattern: "requests/:key", DefaultExpiry: cache.ExpireIn(60 * time.Second)})
 )
 
-// Subscribe to UserEventTopic to receive organization context change events
-var _ = pubsub.NewSubscription(topics.UserEventTopic, "authentication-org-events", pubsub.SubscriptionConfig[*events.AuthEvent]{
+var _ = pubsub.NewSubscription(topics.AuthenticationEventTopic, "authentication-events", pubsub.SubscriptionConfig[*events.AuthenticationEvent]{
 	Handler: ProcessSwitchActiveOrganizationEvent,
 	RetryPolicy: &pubsub.RetryPolicy{
 		MaxRetries: 3,
@@ -76,18 +75,25 @@ var _ = pubsub.NewSubscription(topics.UserEventTopic, "authentication-org-events
 })
 
 // ProcessSwitchActiveOrganizationEvent handles active_org_changed events from organizations service
-// Updates the session's active_organization_id
-func ProcessSwitchActiveOrganizationEvent(ctx context.Context, event *events.AuthEvent) error {
+func ProcessSwitchActiveOrganizationEvent(ctx context.Context, event *events.AuthenticationEvent) error {
+	// Only handle switch_active_organization events
 	if event.EventType != events.EventSwitchActiveOrganization {
-		return nil // Not our event type
+		return nil
 	}
-
-	if event.SwitchActiveOrganizationPayload == nil {
-		rlog.Warn("received active_org_changed event with nil payload")
+	if event.SwitchActiveOrganization == nil {
+		rlog.Warn("received switch_active_organization event with nil payload")
 		return nil
 	}
 
-	payload := event.SwitchActiveOrganizationPayload
+	payload := event.SwitchActiveOrganization
+
+	rlog.Debug("processing switch active org event",
+		"event_type", event.EventType,
+		"event_id", event.EventID,
+		"correlation_id", event.CorrelationID,
+		"user_id", payload.UserID,
+		"organization_id", payload.OrganizationID,
+	)
 
 	// Get current active organization BEFORE updating (for audit trail)
 	var previousOrgID *string
@@ -232,13 +238,7 @@ func SignUp(ctx context.Context, req *dto.SignUpRequest) (*dto.SignUpResponse, e
 	}
 
 	// Publish user.created event for other services (e.g., organizations service to create owner membership)
-	correlationID := uuid.NewString()
-	_, err = topics.UserEventTopic.Publish(ctx, events.NewUserCreated("", correlationID, events.UserCreatedPayload{
-		UserID:    userID,
-		Email:     req.Email,
-		Name:      req.Name,
-		CreatedAt: time.Now().Format(time.RFC3339),
-	}))
+	_, err = topics.AuthenticationEventTopic.Publish(ctx, events.NewUserCreated(userID, req.Email, req.Name))
 	if err != nil {
 		rlog.Error("failed to publish user.created event", "error", err)
 	}
@@ -422,12 +422,7 @@ func SignIn(ctx context.Context, req *dto.SignInRequest) (*dto.SignInResponse, e
 		uuid.NewString(), session.UserID, session.IpAddress, session.UserAgent, session.DeviceFingerprint, 0)
 
 	// Publish user.logged_in event
-	correlationID := uuid.NewString()
-	_, _ = topics.UserEventTopic.Publish(ctx, events.NewUserLoggedIn("", correlationID, events.UserLoggedInPayload{
-		UserID:    user.ID,
-		SessionID: sessionID,
-		IPAddress: ip,
-	}))
+	_, _ = topics.AuthenticationEventTopic.Publish(ctx, events.NewUserLoggedIn(user.ID, sessionID, ip))
 
 	// Publish notification
 	_, _ = topics.NotificationEventTopic.Publish(ctx,
@@ -1294,12 +1289,7 @@ func VerifyEmailChange(ctx context.Context, req *dto.VerifyEmailChangeRequest) (
 	}
 
 	// Publish user.updated event so other services can update their caches
-	correlationID := uuid.NewString()
-	_, _ = topics.UserEventTopic.Publish(ctx, events.NewUserUpdated("", correlationID, events.UserUpdatedPayload{
-		UserID:    userIDStr,
-		Email:     verification.Identifier,
-		UpdatedAt: time.Now().UTC().Format(time.RFC3339),
-	}))
+	_, _ = topics.AuthenticationEventTopic.Publish(ctx, events.NewUserUpdated(userIDStr, verification.Identifier, ""))
 
 	return &dto.VerifyEmailChangeResponse{
 		Code:    200,
@@ -1428,11 +1418,7 @@ func VerifyPhoneChange(ctx context.Context, req *dto.VerifyPhoneChangeRequest) (
 	}
 
 	// Publish user.updated event so other services can update their caches
-	correlationID := uuid.NewString()
-	_, _ = topics.UserEventTopic.Publish(ctx, events.NewUserUpdated("", correlationID, events.UserUpdatedPayload{
-		UserID:    userIDStr,
-		UpdatedAt: time.Now().UTC().Format(time.RFC3339),
-	}))
+	_, _ = topics.AuthenticationEventTopic.Publish(ctx, events.NewUserUpdated(userIDStr, "", ""))
 
 	return &dto.VerifyPhoneChangeResponse{
 		Code:    200,
@@ -1572,13 +1558,7 @@ func MagicLinkVerify(ctx context.Context, req *dto.MagicLinkVerifyRequest) (*dto
 			}
 
 			// Publish user.created event
-			correlationID := uuid.NewString()
-			_, _ = topics.UserEventTopic.Publish(ctx, events.NewUserCreated("", correlationID, events.UserCreatedPayload{
-				UserID:    userID,
-				Email:     user.Email,
-				Name:      user.Name,
-				CreatedAt: time.Now().Format(time.RFC3339),
-			}))
+			_, _ = topics.AuthenticationEventTopic.Publish(ctx, events.NewUserCreated(userID, user.Email, user.Name))
 		} else {
 			return nil, errors.New("failed to fetch user: " + err.Error())
 		}
@@ -1656,12 +1636,7 @@ func MagicLinkVerify(ctx context.Context, req *dto.MagicLinkVerifyRequest) (*dto
 	}
 
 	// Publish user.logged_in event
-	correlationID := uuid.NewString()
-	_, _ = topics.UserEventTopic.Publish(ctx, events.NewUserLoggedIn("", correlationID, events.UserLoggedInPayload{
-		UserID:    user.ID,
-		SessionID: sessionID,
-		IPAddress: ip,
-	}))
+	_, _ = topics.AuthenticationEventTopic.Publish(ctx, events.NewUserLoggedIn(user.ID, sessionID, ip))
 
 	var trusted bool
 	err = databaseManager.QueryRow(ctx, `
@@ -1769,13 +1744,7 @@ func SignInSocialCallback(ctx context.Context, provider string, req *dto.SignInS
 			}
 
 			// Publish user.created event
-			correlationID := uuid.NewString()
-			_, _ = topics.UserEventTopic.Publish(ctx, events.NewUserCreated("", correlationID, events.UserCreatedPayload{
-				UserID:    userID,
-				Email:     user.Email,
-				Name:      user.Name,
-				CreatedAt: time.Now().Format(time.RFC3339),
-			}))
+			_, _ = topics.AuthenticationEventTopic.Publish(ctx, events.NewUserCreated(userID, user.Email, user.Name))
 		} else {
 			return nil, errors.New("failed to fetch user: " + err.Error())
 		}
@@ -1825,12 +1794,7 @@ func SignInSocialCallback(ctx context.Context, provider string, req *dto.SignInS
 	}
 
 	// Publish user.logged_in event
-	correlationID := uuid.NewString()
-	_, _ = topics.UserEventTopic.Publish(ctx, events.NewUserLoggedIn("", correlationID, events.UserLoggedInPayload{
-		UserID:    user.ID,
-		SessionID: sessionID,
-		IPAddress: ip,
-	}))
+	_, _ = topics.AuthenticationEventTopic.Publish(ctx, events.NewUserLoggedIn(user.ID, sessionID, ip))
 
 	// Publish notification
 	_, _ = topics.NotificationEventTopic.Publish(ctx,

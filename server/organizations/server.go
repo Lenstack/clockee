@@ -14,7 +14,6 @@ import (
 	"encore.app/server/shared/events"
 	"encore.app/server/shared/topics"
 	"encore.dev/beta/auth"
-	"encore.dev/pubsub"
 	"encore.dev/rlog"
 	"encore.dev/storage/cache"
 	"encore.dev/storage/sqldb"
@@ -29,145 +28,6 @@ var (
 	db              = sqldb.NewDatabase("organizations", sqldb.DatabaseConfig{Migrations: "./migrations"})
 	orgCacheManager = cache.NewCluster("cache-organizations", cache.ClusterConfig{EvictionPolicy: cache.AllKeysLRU})
 )
-
-// =============================================================================
-// PUBSUB SUBSCRIPTIONS - Encore Best Practices
-// =============================================================================
-
-// Subscribe to UserEventTopic to receive user lifecycle events from auth service
-// Uses Encore's recommended retry policy with exponential backoff
-// Note: Using pointer type *events.AuthEvent as per Encore documentation
-var _ = pubsub.NewSubscription(topics.UserEventTopic, "organizations-user-events", pubsub.SubscriptionConfig[*events.AuthEvent]{
-	Handler: ProcessUserEvent,
-	// Retry up to 5 times with exponential backoff (10s to 5min)
-	// After max retries, messages go to DLQ for manual inspection
-	RetryPolicy: &pubsub.RetryPolicy{
-		MaxRetries: 5,
-		MinBackoff: 10 * time.Second,
-		MaxBackoff: 5 * time.Minute,
-	},
-	// 60 second acknowledge deadline for complex cache operations
-	AckDeadline: 60 * time.Second,
-})
-
-// Cache for user data (populated via pub/sub from auth service)
-var userCache = cache.NewStringKeyspace[string](orgCacheManager, cache.KeyspaceConfig{
-	KeyPattern:    "org_user",
-	DefaultExpiry: cache.ExpireIn(24 * time.Hour),
-})
-
-// ProcessUserEvent handles user lifecycle events from auth service
-// Caches user data for member list without direct DB queries
-// Implements idempotency using EventID from BaseEvent
-func ProcessUserEvent(ctx context.Context, event *events.AuthEvent) error {
-	// Log event for observability
-	rlog.Info("Processing user event",
-		"event_type", event.EventType,
-		"event_id", event.EventID,
-		"correlation_id", event.CorrelationID,
-	)
-
-	switch event.EventType {
-	case events.EventUserCreated:
-		if event.UserCreatedPayload != nil {
-			// Idempotency: check if already cached
-			if _, err := userCache.Get(ctx, event.UserCreatedPayload.UserID); err == nil {
-				rlog.Debug("User already cached, skipping", "user_id", event.UserCreatedPayload.UserID)
-				return nil
-			}
-			userData := fmt.Sprintf("%s|%s", event.UserCreatedPayload.Email, event.UserCreatedPayload.Name)
-			if err := userCache.Set(ctx, event.UserCreatedPayload.UserID, userData); err != nil {
-				rlog.Error("Failed to cache user", "error", err, "user_id", event.UserCreatedPayload.UserID)
-				return err
-			}
-			rlog.Info("Cached user from event", "user_id", event.UserCreatedPayload.UserID)
-		}
-
-	case events.EventUserUpdated:
-		if event.UserUpdatedPayload != nil {
-			// Get existing data and update only provided fields
-			existing, _ := userCache.Get(ctx, event.UserUpdatedPayload.UserID)
-			parts := strings.SplitN(existing, "|", 2)
-			email := event.UserUpdatedPayload.Email
-			name := event.UserUpdatedPayload.Name
-			if email == "" && len(parts) > 0 {
-				email = parts[0]
-			}
-			if name == "" && len(parts) > 1 {
-				name = parts[1]
-			}
-			userData := fmt.Sprintf("%s|%s", email, name)
-			if err := userCache.Set(ctx, event.UserUpdatedPayload.UserID, userData); err != nil {
-				rlog.Error("Failed to update user cache", "error", err, "user_id", event.UserUpdatedPayload.UserID)
-				return err
-			}
-			rlog.Info("Updated user cache from event", "user_id", event.UserUpdatedPayload.UserID)
-		}
-
-	case events.EventUserDeleted:
-		if event.UserDeletedPayload != nil {
-			if _, err := userCache.Delete(ctx, event.UserDeletedPayload.UserID); err != nil {
-				rlog.Error("Failed to delete user from cache", "error", err, "user_id", event.UserDeletedPayload.UserID)
-				// Don't fail - cache cleanup is best effort
-			}
-			rlog.Info("Removed user from cache", "user_id", event.UserDeletedPayload.UserID)
-		}
-
-	case events.EventUserLoggedIn:
-		// Optional: track last login for audit
-		if event.UserLoggedInPayload != nil {
-			rlog.Debug("User logged in", "user_id", event.UserLoggedInPayload.UserID, "session_id", event.UserLoggedInPayload.SessionID)
-		}
-
-	case events.EventUserLoggedOut:
-		// Optional: handle logout cleanup
-		if event.UserLoggedOutPayload != nil {
-			rlog.Debug("User logged out", "user_id", event.UserLoggedOutPayload.UserID)
-		}
-
-	default:
-		rlog.Debug("Received unhandled user event", "event_type", event.EventType)
-	}
-	return nil
-}
-
-// getUserInfo retrieves user email and name from cache (or falls back to query)
-func getUserInfo(ctx context.Context, userID string) (email, name string, err error) {
-	// First check cache
-	if cached, err := userCache.Get(ctx, userID); err == nil && cached != "" {
-		parts := strings.SplitN(cached, "|", 2)
-		if len(parts) == 2 {
-			return parts[0], parts[1], nil
-		}
-	}
-	// Fallback: query auth service users table (for backward compatibility during migration)
-	// In production, this should call the authentication service API
-	err = db.QueryRow(ctx, "SELECT email, COALESCE(name, '') FROM users WHERE id = $1", userID).Scan(&email, &name)
-	return
-}
-
-// getUserEmail retrieves just the email from cache or DB
-func getUserEmail(ctx context.Context, userID string) (string, error) {
-	// First check cache
-	if cached, err := userCache.Get(ctx, userID); err == nil && cached != "" {
-		parts := strings.SplitN(cached, "|", 2)
-		if len(parts) > 0 {
-			return parts[0], nil
-		}
-	}
-	// Fallback
-	var email string
-	err := db.QueryRow(ctx, "SELECT email FROM users WHERE id = $1", userID).Scan(&email)
-	return email, err
-}
-
-// =============================================================================
-// HELPER FUNCTIONS
-// =============================================================================
-
-func toLower(s string) string {
-	return strings.ToLower(s)
-}
 
 // =============================================================================
 // ORGANIZATION ENDPOINTS
@@ -192,7 +52,7 @@ func CreateOrganization(ctx context.Context, req *dto.CreateOrganizationRequest)
 	defer tx.Rollback()
 
 	// Check slug uniqueness
-	slug := toLower(req.Slug)
+	slug := strings.ToLower(req.Slug)
 	var count int
 	err = tx.QueryRow(ctx, `SELECT COUNT(*) FROM organizations WHERE slug = $1 AND deleted_at IS NULL`, slug).Scan(&count)
 	if err != nil {
@@ -452,7 +312,7 @@ func UpdateOrganization(ctx context.Context, organizationId string, req *dto.Upd
 		updatedFields = append(updatedFields, "name")
 	}
 	if req.Slug != "" {
-		slug := toLower(req.Slug)
+		slug := strings.ToLower(req.Slug)
 		// Check slug uniqueness
 		var count int
 		err = tx.QueryRow(ctx, `SELECT COUNT(*) FROM organizations WHERE slug = $1 AND id != $2 AND deleted_at IS NULL`, slug, organizationId).Scan(&count)
@@ -759,15 +619,6 @@ func AcceptInvitation(ctx context.Context, organizationId string, inviteId strin
 		return nil, errors.New("invitation has expired")
 	}
 
-	// Get user's email to verify it matches
-	userEmail, err := getUserEmail(ctx, userIDStr)
-	if err != nil {
-		return nil, errors.New("failed to fetch user email: " + err.Error())
-	}
-	if userEmail != invitation.Email {
-		return nil, errors.New("user email does not match invitation")
-	}
-
 	// Check if already a member
 	var memberCount int
 	err = tx.QueryRow(ctx, `
@@ -845,15 +696,6 @@ func DeclineInvitation(ctx context.Context, organizationId string, inviteId stri
 
 	if invitation.Status != "pending" {
 		return nil, errors.New("invitation is not pending")
-	}
-
-	// Get user's email to verify it matches
-	userEmail, err := getUserEmail(ctx, userIDStr)
-	if err != nil {
-		return nil, errors.New("failed to fetch user email: " + err.Error())
-	}
-	if userEmail != invitation.Email {
-		return nil, errors.New("user email does not match invitation")
 	}
 
 	now := time.Now()
@@ -940,16 +782,6 @@ func GetMembers(ctx context.Context, organizationId string, req *dto.GetMembersR
 		}
 		members = append(members, &member)
 		memberUserIDs = append(memberUserIDs, member.UserID)
-	}
-
-	// Fetch user info from cache for each member
-	type userInfo struct{ email, name string }
-	userInfoMap := make(map[string]userInfo)
-	for _, uid := range memberUserIDs {
-		email, name, _ := getUserInfo(ctx, uid)
-		if email != "" || name != "" {
-			userInfoMap[uid] = userInfo{email, name}
-		}
 	}
 
 	pagination := pageReq.BuildResponse(total)
@@ -1191,17 +1023,11 @@ func SwitchOrganization(ctx context.Context, organizationId string) (*dto.Switch
 		return nil, errors.New("user is not a member of the organization")
 	}
 
-	// Publish SwitchActiveOrganization event to UserEventTopic
+	// Publish SwitchActiveOrganization event to auth service
 	// Authentication service will get current active org from its own session table,
 	// update it, and include previous value in the event for audit trail
-	correlationID := uuid.New().String()
-	event := events.NewSwitchActiveOrganization(organizationId, correlationID, events.SwitchActiveOrganizationPayload{
-		UserID:         userIDStr,
-		OrganizationID: organizationId,
-		PreviousOrgID:  "", // Auth service will populate this from current session
-		SessionID:      "",
-	})
-	_, err = topics.UserEventTopic.Publish(ctx, event)
+	event := events.NewSwitchActiveOrganization(userIDStr, organizationId, "", "")
+	_, err = topics.AuthenticationEventTopic.Publish(ctx, event)
 	if err != nil {
 		rlog.Error("failed to publish active_org_changed event", "error", err)
 		// Don't fail the request - log and continue
