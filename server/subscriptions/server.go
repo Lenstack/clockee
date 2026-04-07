@@ -93,6 +93,16 @@ func ProcessOrganizationEvent(ctx context.Context, event *events.OrganizationEve
 			}
 		}
 		rlog.Debug("Member removed - updated cache", "org_id", orgID)
+	case events.EventOrgDeleted:
+		rlog.Info("Organization deleted — cascading subscriptions cleanup", "org_id", orgID, "event_id", event.EventID)
+		if err := handleOrgDeleted(ctx, orgID); err != nil {
+			rlog.Error("Failed to cascade delete subscription data for org", "org_id", orgID, "error", err)
+			return err
+		}
+		// Clean up cache entries for this org
+		_, _ = orgMemberCounts.Delete(ctx, orgID)
+		_, _ = orgStripeCustomers.Delete(ctx, orgID)
+		rlog.Info("Subscription cache cleaned up for deleted org", "org_id", orgID)
 	}
 	return nil
 }
@@ -3086,5 +3096,117 @@ func ProcessExpiredPackages(ctx context.Context) error {
 		rlog.Error("failed to process expired packages", "error", err)
 		return err
 	}
+	return nil
+}
+
+// handleOrgDeleted soft-deletes all subscription data for the deleted organization.
+func handleOrgDeleted(ctx context.Context, orgID string) error {
+	now := time.Now()
+
+	// Cancel active subscriptions
+	_, err := databaseManager.Exec(ctx, `
+		UPDATE subscriptions SET
+			status = 'canceled',
+			cancel_reason = 'Organization deleted',
+			canceled_at = NOW(),
+			updated_at = NOW()
+		WHERE organization_id = $1 AND status NOT IN ('canceled', 'incomplete_expired') AND deleted_at IS NULL`,
+		orgID,
+	)
+	if err != nil {
+		return fmt.Errorf("failed to cancel subscriptions for org %s: %w", orgID, err)
+	}
+
+	// Soft-delete plans
+	_, err = databaseManager.Exec(ctx, `
+		UPDATE plans SET deleted_at = $1, updated_at = NOW()
+		WHERE organization_id = $2 AND deleted_at IS NULL`,
+		now, orgID,
+	)
+	if err != nil {
+		return fmt.Errorf("failed to delete plans for org %s: %w", orgID, err)
+	}
+
+	// Soft-delete subscription events
+	_, err = databaseManager.Exec(ctx, `
+		UPDATE subscription_events SET deleted_at = $1, updated_at = NOW()
+		WHERE organization_id = $2 AND deleted_at IS NULL`,
+		now, orgID,
+	)
+	if err != nil {
+		return fmt.Errorf("failed to delete subscription events for org %s: %w", orgID, err)
+	}
+
+	// Soft-delete usage metrics
+	_, err = databaseManager.Exec(ctx, `
+		UPDATE usage_metrics SET deleted_at = $1, updated_at = NOW()
+		WHERE organization_id = $2 AND deleted_at IS NULL`,
+		now, orgID,
+	)
+	if err != nil {
+		return fmt.Errorf("failed to delete usage metrics for org %s: %w", orgID, err)
+	}
+
+	// Soft-delete packages
+	_, err = databaseManager.Exec(ctx, `
+		UPDATE packages SET deleted_at = $1, updated_at = NOW()
+		WHERE organization_id = $2 AND deleted_at IS NULL`,
+		now, orgID,
+	)
+	if err != nil {
+		return fmt.Errorf("failed to delete packages for org %s: %w", orgID, err)
+	}
+
+	// Soft-delete customer packages
+	_, err = databaseManager.Exec(ctx, `
+		UPDATE customer_packages SET deleted_at = $1, updated_at = NOW()
+		WHERE organization_id = $2 AND deleted_at IS NULL`,
+		now, orgID,
+	)
+	if err != nil {
+		return fmt.Errorf("failed to delete customer packages for org %s: %w", orgID, err)
+	}
+
+	// Soft-delete memberships
+	_, err = databaseManager.Exec(ctx, `
+		UPDATE memberships SET deleted_at = $1, updated_at = NOW()
+		WHERE organization_id = $2 AND deleted_at IS NULL`,
+		now, orgID,
+	)
+	if err != nil {
+		return fmt.Errorf("failed to delete memberships for org %s: %w", orgID, err)
+	}
+
+	// Soft-delete customer memberships
+	_, err = databaseManager.Exec(ctx, `
+		UPDATE customer_memberships SET deleted_at = $1, updated_at = NOW()
+		WHERE organization_id = $2 AND deleted_at IS NULL`,
+		now, orgID,
+	)
+	if err != nil {
+		return fmt.Errorf("failed to delete customer memberships for org %s: %w", orgID, err)
+	}
+
+	// Soft-delete invoices
+	_, err = databaseManager.Exec(ctx, `
+		UPDATE invoices SET deleted_at = $1, updated_at = NOW()
+		WHERE organization_id = $2 AND deleted_at IS NULL`,
+		now, orgID,
+	)
+	if err != nil {
+		return fmt.Errorf("failed to delete invoices for org %s: %w", orgID, err)
+	}
+
+	// Soft-delete refunds
+	_, err = databaseManager.Exec(ctx, `
+		UPDATE refunds SET deleted_at = $1, updated_at = NOW()
+		WHERE organization_id = $2 AND deleted_at IS NULL`,
+		now, orgID,
+	)
+	if err != nil {
+		return fmt.Errorf("failed to delete refunds for org %s: %w", orgID, err)
+	}
+
+	rlog.Info("Subscriptions cascade cleanup completed for deleted organization", "org_id", orgID)
 	return nil
 }

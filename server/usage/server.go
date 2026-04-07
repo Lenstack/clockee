@@ -15,6 +15,7 @@ import (
 
 	"encore.dev/beta/auth"
 	"encore.dev/beta/errs"
+	"encore.dev/pubsub"
 	"encore.dev/rlog"
 	"encore.dev/storage/sqldb"
 	"github.com/google/uuid"
@@ -1373,5 +1374,91 @@ func toIntPtr(v sql.NullInt64) *int {
 		i := int(v.Int64)
 		return &i
 	}
+	return nil
+}
+
+// ============================================================================
+// PUB/SUB: Organization Event Handler (Cascade Cleanup)
+// ============================================================================
+
+var _ = pubsub.NewSubscription(topics.OrganizationEventTopic, "usage-organization-events", pubsub.SubscriptionConfig[*events.OrganizationEvent]{
+	Handler: ProcessOrganizationEvent,
+	RetryPolicy: &pubsub.RetryPolicy{
+		MaxRetries: 5,
+		MinBackoff: time.Second,
+		MaxBackoff: 5 * time.Minute,
+	},
+})
+
+// ProcessOrganizationEvent handles organization lifecycle events from organizations service.
+// When an organization is deleted, all usage/analytics data is deleted.
+func ProcessOrganizationEvent(ctx context.Context, event *events.OrganizationEvent) error {
+	orgID := event.BaseEvent.OrganizationID
+
+	switch event.EventType {
+	case events.EventOrgDeleted:
+		rlog.Info("Organization deleted — cascading usage cleanup", "org_id", orgID, "event_id", event.EventID)
+		return handleOrgDeleted(ctx, orgID)
+	}
+	return nil
+}
+
+// handleOrgDeleted deletes all usage and analytics data for the deleted organization.
+func handleOrgDeleted(ctx context.Context, orgID string) error {
+	// Delete analytics events
+	_, err := databaseManager.Exec(ctx, `
+		DELETE FROM analytics_events WHERE organization_id = $1`,
+		orgID,
+	)
+	if err != nil {
+		return fmt.Errorf("failed to delete analytics events for org %s: %w", orgID, err)
+	}
+
+	// Delete daily metrics
+	_, err = databaseManager.Exec(ctx, `
+		DELETE FROM daily_metrics WHERE organization_id = $1`,
+		orgID,
+	)
+	if err != nil {
+		return fmt.Errorf("failed to delete daily metrics for org %s: %w", orgID, err)
+	}
+
+	// Delete AI booking analytics
+	_, err = databaseManager.Exec(ctx, `
+		DELETE FROM ai_booking_analytics WHERE organization_id = $1`,
+		orgID,
+	)
+	if err != nil {
+		return fmt.Errorf("failed to delete AI booking analytics for org %s: %w", orgID, err)
+	}
+
+	// Delete audit logs
+	_, err = databaseManager.Exec(ctx, `
+		DELETE FROM audit_logs WHERE organization_id = $1`,
+		orgID,
+	)
+	if err != nil {
+		return fmt.Errorf("failed to delete audit logs for org %s: %w", orgID, err)
+	}
+
+	// Delete service health snapshots
+	_, err = databaseManager.Exec(ctx, `
+		DELETE FROM service_health_snapshots WHERE organization_id = $1`,
+		orgID,
+	)
+	if err != nil {
+		return fmt.Errorf("failed to delete health snapshots for org %s: %w", orgID, err)
+	}
+
+	// Delete feature usage
+	_, err = databaseManager.Exec(ctx, `
+		DELETE FROM feature_usage WHERE organization_id = $1`,
+		orgID,
+	)
+	if err != nil {
+		return fmt.Errorf("failed to delete feature usage for org %s: %w", orgID, err)
+	}
+
+	rlog.Info("Usage cascade cleanup completed for deleted organization", "org_id", orgID)
 	return nil
 }

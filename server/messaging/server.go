@@ -67,6 +67,11 @@ func ProcessOrganizationEvent(ctx context.Context, event *events.OrganizationEve
 		// Remove from cache (Delete returns 2 values)
 		_, _ = orgExistsCache.Delete(ctx, orgID)
 		rlog.Info("Removed organization from cache", "org_id", orgID)
+		// Cascade cleanup: soft-delete all messaging data for the org
+		if err := handleOrgDeleted(ctx, orgID); err != nil {
+			rlog.Error("Failed to cascade delete messaging data for org", "org_id", orgID, "error", err)
+			return err
+		}
 	default:
 		rlog.Debug("Received organization event", "event_type", event.EventType, "org_id", orgID)
 	}
@@ -1383,4 +1388,102 @@ func GetBookingSession(ctx context.Context, sessionId string, req *dto.GetBookin
 		Message: "booking session retrieved successfully",
 		Session: &s,
 	}, nil
+}
+
+// handleOrgDeleted soft-deletes all messaging data for the deleted organization.
+func handleOrgDeleted(ctx context.Context, orgID string) error {
+	now := time.Now()
+
+	// Soft-delete conversations
+	_, err := databaseManager.Exec(ctx, `
+		UPDATE conversations SET deleted_at = $1, updated_at = NOW()
+		WHERE organization_id = $2 AND deleted_at IS NULL`,
+		now, orgID,
+	)
+	if err != nil {
+		return fmt.Errorf("failed to delete conversations for org %s: %w", orgID, err)
+	}
+
+	// Soft-delete messages
+	_, err = databaseManager.Exec(ctx, `
+		UPDATE messages SET deleted_at = $1, updated_at = NOW()
+		WHERE organization_id = $2 AND deleted_at IS NULL`,
+		now, orgID,
+	)
+	if err != nil {
+		return fmt.Errorf("failed to delete messages for org %s: %w", orgID, err)
+	}
+
+	// Soft-delete agents
+	_, err = databaseManager.Exec(ctx, `
+		UPDATE agents SET deleted_at = $1, updated_at = NOW()
+		WHERE organization_id = $2 AND deleted_at IS NULL`,
+		now, orgID,
+	)
+	if err != nil {
+		return fmt.Errorf("failed to delete messaging agents for org %s: %w", orgID, err)
+	}
+
+	// Soft-delete knowledge sources
+	_, err = databaseManager.Exec(ctx, `
+		UPDATE knowledge_sources SET deleted_at = $1, updated_at = NOW()
+		WHERE organization_id = $2 AND deleted_at IS NULL`,
+		now, orgID,
+	)
+	if err != nil {
+		return fmt.Errorf("failed to delete knowledge sources for org %s: %w", orgID, err)
+	}
+
+	// Soft-delete conversation flows
+	_, err = databaseManager.Exec(ctx, `
+		UPDATE conversation_flows SET deleted_at = $1, updated_at = NOW()
+		WHERE organization_id = $2 AND deleted_at IS NULL`,
+		now, orgID,
+	)
+	if err != nil {
+		return fmt.Errorf("failed to delete conversation flows for org %s: %w", orgID, err)
+	}
+
+	// Soft-delete AI booking sessions
+	_, err = databaseManager.Exec(ctx, `
+		UPDATE ai_booking_sessions SET deleted_at = $1, updated_at = NOW()
+		WHERE organization_id = $2 AND deleted_at IS NULL`,
+		now, orgID,
+	)
+	if err != nil {
+		return fmt.Errorf("failed to delete AI booking sessions for org %s: %w", orgID, err)
+	}
+
+	// Soft-delete AI tool calls
+	_, err = databaseManager.Exec(ctx, `
+		UPDATE ai_tool_calls SET deleted_at = $1, updated_at = NOW()
+		WHERE organization_id = $2 AND deleted_at IS NULL`,
+		now, orgID,
+	)
+	if err != nil {
+		return fmt.Errorf("failed to delete AI tool calls for org %s: %w", orgID, err)
+	}
+
+	// Soft-delete AI fallback rules
+	_, err = databaseManager.Exec(ctx, `
+		UPDATE ai_fallback_rules SET deleted_at = $1, updated_at = NOW()
+		WHERE organization_id = $2 AND deleted_at IS NULL`,
+		now, orgID,
+	)
+	if err != nil {
+		return fmt.Errorf("failed to delete AI fallback rules for org %s: %w", orgID, err)
+	}
+
+	// Soft-delete AI agent metrics
+	_, err = databaseManager.Exec(ctx, `
+		UPDATE ai_agent_metrics SET deleted_at = $1, updated_at = NOW()
+		WHERE organization_id = $2 AND deleted_at IS NULL`,
+		now, orgID,
+	)
+	if err != nil {
+		return fmt.Errorf("failed to delete AI agent metrics for org %s: %w", orgID, err)
+	}
+
+	rlog.Info("Messaging cascade cleanup completed for deleted organization", "org_id", orgID)
+	return nil
 }

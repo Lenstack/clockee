@@ -51,6 +51,9 @@ func ProcessOrganizationEvent(ctx context.Context, event *events.OrganizationEve
 	orgID := event.BaseEvent.OrganizationID
 
 	switch event.EventType {
+	case events.EventOrgDeleted:
+		rlog.Info("Organization deleted — cascading notifications cleanup", "org_id", orgID, "event_id", event.EventID)
+		return handleOrgDeleted(ctx, orgID)
 	case events.EventMemberJoined:
 		if event.MemberJoinedPayload != nil {
 			userID := event.MemberJoinedPayload.UserID
@@ -2053,4 +2056,74 @@ func valueOrZero(t *time.Time) time.Time {
 		return time.Time{}
 	}
 	return *t
+}
+
+// handleOrgDeleted soft-deletes all notification data for the deleted organization.
+func handleOrgDeleted(ctx context.Context, orgID string) error {
+	now := time.Now()
+
+	// Soft-delete all notifications
+	_, err := databaseManager.Exec(ctx, `
+		UPDATE notifications SET deleted_at = $1, updated_at = NOW()
+		WHERE organization_id = $2 AND deleted_at IS NULL`,
+		now, orgID,
+	)
+	if err != nil {
+		return fmt.Errorf("failed to delete notifications for org %s: %w", orgID, err)
+	}
+
+	// Cancel scheduled notifications (set status to cancelled)
+	_, err = databaseManager.Exec(ctx, `
+		UPDATE notification_log SET deleted_at = $1, updated_at = NOW()
+		WHERE organization_id = $2 AND deleted_at IS NULL`,
+		now, orgID,
+	)
+	if err != nil {
+		return fmt.Errorf("failed to delete notification log for org %s: %w", orgID, err)
+	}
+
+	// Delete notification preferences
+	_, err = databaseManager.Exec(ctx, `
+		UPDATE notification_preferences SET deleted_at = $1, updated_at = NOW()
+		WHERE organization_id = $2 AND deleted_at IS NULL`,
+		now, orgID,
+	)
+	if err != nil {
+		return fmt.Errorf("failed to delete notification preferences for org %s: %w", orgID, err)
+	}
+
+	// Delete notification schedules
+	_, err = databaseManager.Exec(ctx, `
+		UPDATE notification_schedules SET deleted_at = $1, updated_at = NOW()
+		WHERE organization_id = $2 AND deleted_at IS NULL`,
+		now, orgID,
+	)
+	if err != nil {
+		return fmt.Errorf("failed to delete notification schedules for org %s: %w", orgID, err)
+	}
+
+	// Delete communication templates
+	_, err = databaseManager.Exec(ctx, `
+		UPDATE communication_templates SET deleted_at = $1, updated_at = NOW()
+		WHERE organization_id = $2 AND deleted_at IS NULL`,
+		now, orgID,
+	)
+	if err != nil {
+		return fmt.Errorf("failed to delete communication templates for org %s: %w", orgID, err)
+	}
+
+	// Delete push device tokens
+	_, err = databaseManager.Exec(ctx, `
+		DELETE FROM push_device_tokens WHERE organization_id = $1`,
+		orgID,
+	)
+	if err != nil {
+		return fmt.Errorf("failed to delete push device tokens for org %s: %w", orgID, err)
+	}
+
+	// Clear org membership cache (best-effort, cache will expire naturally)
+	rlog.Info("Clearing org membership cache for deleted org", "org_id", orgID)
+
+	rlog.Info("Notifications cascade cleanup completed for deleted organization", "org_id", orgID)
+	return nil
 }

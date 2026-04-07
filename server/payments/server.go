@@ -12,6 +12,7 @@ import (
 
 	"encore.dev/beta/auth"
 	"encore.dev/beta/errs"
+	"encore.dev/pubsub"
 	"encore.dev/rlog"
 	"encore.dev/storage/sqldb"
 	"github.com/google/uuid"
@@ -405,5 +406,112 @@ func (ns *sqlNullString) Scan(value any) error {
 	}
 	ns.String = string(value.([]byte))
 	ns.Valid = true
+	return nil
+}
+
+// ============================================================================
+// PUB/SUB: Organization Event Handler (Cascade Cleanup)
+// ============================================================================
+
+var _ = pubsub.NewSubscription(topics.OrganizationEventTopic, "payments-organization-events", pubsub.SubscriptionConfig[*events.OrganizationEvent]{
+	Handler: ProcessOrganizationEvent,
+	RetryPolicy: &pubsub.RetryPolicy{
+		MaxRetries: 5,
+		MinBackoff: time.Second,
+		MaxBackoff: 5 * time.Minute,
+	},
+})
+
+// ProcessOrganizationEvent handles organization lifecycle events from organizations service.
+// When an organization is deleted, all payment data is archived/soft-deleted.
+func ProcessOrganizationEvent(ctx context.Context, event *events.OrganizationEvent) error {
+	orgID := event.BaseEvent.OrganizationID
+
+	switch event.EventType {
+	case events.EventOrgDeleted:
+		rlog.Info("Organization deleted — cascading payments cleanup", "org_id", orgID, "event_id", event.EventID)
+		return handleOrgDeleted(ctx, orgID)
+	}
+	return nil
+}
+
+// handleOrgDeleted soft-deletes and archives all payment data for the deleted organization.
+func handleOrgDeleted(ctx context.Context, orgID string) error {
+	now := time.Now()
+
+	// Cancel pending payments
+	_, err := databaseManager.Exec(ctx, `
+		UPDATE payments SET
+			status = 'cancelled',
+			failure_reason = 'Organization deleted',
+			updated_at = NOW()
+		WHERE organization_id = $1 AND status IN ('pending', 'requires_action') AND deleted_at IS NULL`,
+		orgID,
+	)
+	if err != nil {
+		return fmt.Errorf("failed to cancel pending payments for org %s: %w", orgID, err)
+	}
+
+	// Soft-delete payment methods
+	_, err = databaseManager.Exec(ctx, `
+		UPDATE payment_methods SET deleted_at = $1, updated_at = NOW()
+		WHERE organization_id = $2 AND deleted_at IS NULL`,
+		now, orgID,
+	)
+	if err != nil {
+		return fmt.Errorf("failed to delete payment methods for org %s: %w", orgID, err)
+	}
+
+	// Soft-delete orders
+	_, err = databaseManager.Exec(ctx, `
+		UPDATE orders SET deleted_at = $1, updated_at = NOW()
+		WHERE organization_id = $2 AND deleted_at IS NULL`,
+		now, orgID,
+	)
+	if err != nil {
+		return fmt.Errorf("failed to delete orders for org %s: %w", orgID, err)
+	}
+
+	// Soft-delete refunds
+	_, err = databaseManager.Exec(ctx, `
+		UPDATE refunds SET deleted_at = $1, updated_at = NOW()
+		WHERE organization_id = $2 AND deleted_at IS NULL`,
+		now, orgID,
+	)
+	if err != nil {
+		return fmt.Errorf("failed to delete refunds for org %s: %w", orgID, err)
+	}
+
+	// Soft-delete invoices
+	_, err = databaseManager.Exec(ctx, `
+		UPDATE invoices SET deleted_at = $1, updated_at = NOW()
+		WHERE organization_id = $2 AND deleted_at IS NULL`,
+		now, orgID,
+	)
+	if err != nil {
+		return fmt.Errorf("failed to delete invoices for org %s: %w", orgID, err)
+	}
+
+	// Soft-delete gift cards
+	_, err = databaseManager.Exec(ctx, `
+		UPDATE gift_cards SET deleted_at = $1, updated_at = NOW()
+		WHERE organization_id = $2 AND deleted_at IS NULL`,
+		now, orgID,
+	)
+	if err != nil {
+		return fmt.Errorf("failed to delete gift cards for org %s: %w", orgID, err)
+	}
+
+	// Soft-delete promo codes
+	_, err = databaseManager.Exec(ctx, `
+		UPDATE promo_codes SET deleted_at = $1, updated_at = NOW()
+		WHERE organization_id = $2 AND deleted_at IS NULL`,
+		now, orgID,
+	)
+	if err != nil {
+		return fmt.Errorf("failed to delete promo codes for org %s: %w", orgID, err)
+	}
+
+	rlog.Info("Payments cascade cleanup completed for deleted organization", "org_id", orgID)
 	return nil
 }

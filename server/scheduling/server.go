@@ -14,6 +14,7 @@ import (
 
 	"encore.dev/beta/auth"
 	"encore.dev/beta/errs"
+	"encore.dev/pubsub"
 	"encore.dev/rlog"
 	"encore.dev/storage/sqldb"
 	"github.com/google/uuid"
@@ -801,4 +802,156 @@ func HealthCheck(ctx context.Context) (*dto.HealthCheckResponse, error) {
 			{CheckName: "pubsub", Status: "healthy", Details: "topics configured"},
 		},
 	}, nil
+}
+
+// ============================================================================
+// PUB/SUB: Organization Event Handler (Cascade Cleanup)
+// ============================================================================
+
+var _ = pubsub.NewSubscription(topics.OrganizationEventTopic, "scheduling-organization-events", pubsub.SubscriptionConfig[*events.OrganizationEvent]{
+	Handler: ProcessOrganizationEvent,
+	RetryPolicy: &pubsub.RetryPolicy{
+		MaxRetries: 5,
+		MinBackoff: time.Second,
+		MaxBackoff: 5 * time.Minute,
+	},
+})
+
+// ProcessOrganizationEvent handles organization lifecycle events from organizations service.
+// When an organization is deleted, all scheduling data for that org is soft-deleted.
+func ProcessOrganizationEvent(ctx context.Context, event *events.OrganizationEvent) error {
+	orgID := event.BaseEvent.OrganizationID
+
+	switch event.EventType {
+	case events.EventOrgDeleted:
+		rlog.Info("Organization deleted — cascading scheduling cleanup", "org_id", orgID, "event_id", event.EventID)
+		return handleOrgDeleted(ctx, orgID)
+	case events.EventMemberRemoved:
+		if event.MemberRemovedPayload != nil {
+			userID := event.MemberRemovedPayload.UserID
+			rlog.Info("Member removed — cleaning up scheduling data", "org_id", orgID, "user_id", userID)
+			return handleMemberRemoved(ctx, orgID, userID)
+		}
+	}
+	return nil
+}
+
+// handleOrgDeleted soft-deletes all scheduling data for the deleted organization.
+func handleOrgDeleted(ctx context.Context, orgID string) error {
+	now := time.Now()
+
+	// Cancel all future appointments
+	_, err := databaseManager.Exec(ctx, `
+		UPDATE appointments SET
+			status = 'cancelled',
+			notes = COALESCE(notes, '') || ' [Auto-cancelled: organization deleted]',
+			updated_at = NOW()
+		WHERE organization_id = $1 AND status IN ('pending', 'confirmed') AND deleted_at IS NULL`,
+		orgID,
+	)
+	if err != nil {
+		return fmt.Errorf("failed to cancel appointments for org %s: %w", orgID, err)
+	}
+
+	// Soft-delete locations
+	_, err = databaseManager.Exec(ctx, `
+		UPDATE locations SET deleted_at = $1, updated_at = NOW()
+		WHERE organization_id = $2 AND deleted_at IS NULL`,
+		now, orgID,
+	)
+	if err != nil {
+		return fmt.Errorf("failed to delete locations for org %s: %w", orgID, err)
+	}
+
+	// Soft-delete services
+	_, err = databaseManager.Exec(ctx, `
+		UPDATE services SET deleted_at = $1, updated_at = NOW()
+		WHERE organization_id = $2 AND deleted_at IS NULL`,
+		now, orgID,
+	)
+	if err != nil {
+		return fmt.Errorf("failed to delete services for org %s: %w", orgID, err)
+	}
+
+	// Soft-delete staff
+	_, err = databaseManager.Exec(ctx, `
+		UPDATE staff SET deleted_at = $1, updated_at = NOW()
+		WHERE organization_id = $2 AND deleted_at IS NULL`,
+		now, orgID,
+	)
+	if err != nil {
+		return fmt.Errorf("failed to delete staff for org %s: %w", orgID, err)
+	}
+
+	// Soft-delete resources
+	_, err = databaseManager.Exec(ctx, `
+		UPDATE resources SET deleted_at = $1, updated_at = NOW()
+		WHERE organization_id = $2 AND deleted_at IS NULL`,
+		now, orgID,
+	)
+	if err != nil {
+		return fmt.Errorf("failed to delete resources for org %s: %w", orgID, err)
+	}
+
+	// Soft-delete availabilities
+	_, err = databaseManager.Exec(ctx, `
+		UPDATE availabilities SET deleted_at = $1, updated_at = NOW()
+		WHERE organization_id = $2 AND deleted_at IS NULL`,
+		now, orgID,
+	)
+	if err != nil {
+		return fmt.Errorf("failed to delete availabilities for org %s: %w", orgID, err)
+	}
+
+	// Soft-delete booking pages
+	_, err = databaseManager.Exec(ctx, `
+		UPDATE booking_pages SET deleted_at = $1, updated_at = NOW()
+		WHERE organization_id = $2 AND deleted_at IS NULL`,
+		now, orgID,
+	)
+	if err != nil {
+		return fmt.Errorf("failed to delete booking pages for org %s: %w", orgID, err)
+	}
+
+	// Soft-delete waitlist entries
+	_, err = databaseManager.Exec(ctx, `
+		UPDATE waitlist_entries SET deleted_at = $1, updated_at = NOW()
+		WHERE organization_id = $2 AND deleted_at IS NULL`,
+		now, orgID,
+	)
+	if err != nil {
+		return fmt.Errorf("failed to delete waitlist entries for org %s: %w", orgID, err)
+	}
+
+	rlog.Info("Scheduling cascade cleanup completed for deleted organization", "org_id", orgID)
+	return nil
+}
+
+// handleMemberRemoved cancels future appointments for the removed member (if they were a customer or staff).
+func handleMemberRemoved(ctx context.Context, orgID, userID string) error {
+	// Cancel future appointments where the member was a customer
+	_, err := databaseManager.Exec(ctx, `
+		UPDATE appointments SET
+			status = 'cancelled',
+			notes = COALESCE(notes, '') || ' [Auto-cancelled: customer removed from org]',
+			updated_at = NOW()
+		WHERE organization_id = $1 AND customer_id = $2 AND status IN ('pending', 'confirmed') AND deleted_at IS NULL`,
+		orgID, userID,
+	)
+	if err != nil {
+		return fmt.Errorf("failed to cancel appointments for removed customer %s in org %s: %w", userID, orgID, err)
+	}
+
+	// Remove staff assignments where the member was staff
+	_, err = databaseManager.Exec(ctx, `
+		UPDATE staff SET deleted_at = NOW(), updated_at = NOW()
+		WHERE organization_id = $1 AND user_id = $2 AND deleted_at IS NULL`,
+		orgID, userID,
+	)
+	if err != nil {
+		return fmt.Errorf("failed to remove staff for removed member %s in org %s: %w", userID, orgID, err)
+	}
+
+	rlog.Info("Scheduling member cleanup completed", "org_id", orgID, "user_id", userID)
+	return nil
 }

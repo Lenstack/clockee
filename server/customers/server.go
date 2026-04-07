@@ -10,9 +10,13 @@ import (
 	"encore.app/server/shared"
 	"encore.app/server/shared/dto"
 	"encore.app/server/shared/entities"
+	"encore.app/server/shared/events"
+	"encore.app/server/shared/topics"
 
 	"encore.dev/beta/auth"
 	"encore.dev/beta/errs"
+	"encore.dev/pubsub"
+	"encore.dev/rlog"
 	"encore.dev/storage/sqldb"
 	"github.com/google/uuid"
 )
@@ -1097,4 +1101,125 @@ func getCustomerByID(ctx context.Context, id string) (*entities.Customer, error)
 	c.DeletedAt = deletedAt
 
 	return c, nil
+}
+
+// ============================================================================
+// PUB/SUB: Organization Event Handler (Cascade Cleanup)
+// ============================================================================
+
+var _ = pubsub.NewSubscription(topics.OrganizationEventTopic, "customers-organization-events", pubsub.SubscriptionConfig[*events.OrganizationEvent]{
+	Handler: ProcessOrganizationEvent,
+	RetryPolicy: &pubsub.RetryPolicy{
+		MaxRetries: 5,
+		MinBackoff: time.Second,
+		MaxBackoff: 5 * time.Minute,
+	},
+})
+
+// ProcessOrganizationEvent handles organization lifecycle events from organizations service.
+// When an organization is deleted, all customer data for that org is soft-deleted and anonymized.
+func ProcessOrganizationEvent(ctx context.Context, event *events.OrganizationEvent) error {
+	orgID := event.BaseEvent.OrganizationID
+
+	switch event.EventType {
+	case events.EventOrgDeleted:
+		rlog.Info("Organization deleted — cascading customer cleanup", "org_id", orgID, "event_id", event.EventID)
+		return handleOrgDeleted(ctx, orgID)
+	case events.EventMemberRemoved:
+		if event.MemberRemovedPayload != nil {
+			userID := event.MemberRemovedPayload.UserID
+			rlog.Info("Member removed — cleaning up customer referrals", "org_id", orgID, "user_id", userID)
+			return handleMemberRemoved(ctx, orgID, userID)
+		}
+	}
+	return nil
+}
+
+// handleOrgDeleted soft-deletes and anonymizes all customers for the deleted organization.
+func handleOrgDeleted(ctx context.Context, orgID string) error {
+	now := time.Now()
+
+	// Soft-delete all customers
+	_, err := databaseManager.Exec(ctx, `
+		UPDATE customers SET
+			deleted_at = $1,
+			email = 'deleted-' || id || '@deleted.local',
+			phone = NULL,
+			name = 'Deleted Customer',
+			updated_at = NOW()
+		WHERE organization_id = $2 AND deleted_at IS NULL`,
+		now, orgID,
+	)
+	if err != nil {
+		return fmt.Errorf("failed to soft-delete customers for org %s: %w", orgID, err)
+	}
+
+	// Delete customer memberships
+	_, err = databaseManager.Exec(ctx, `
+		UPDATE customer_memberships SET deleted_at = $1, updated_at = NOW()
+		WHERE organization_id = $2 AND deleted_at IS NULL`,
+		now, orgID,
+	)
+	if err != nil {
+		return fmt.Errorf("failed to delete customer memberships for org %s: %w", orgID, err)
+	}
+
+	// Delete customer packages
+	_, err = databaseManager.Exec(ctx, `
+		UPDATE customer_packages SET deleted_at = $1, updated_at = NOW()
+		WHERE organization_id = $2 AND deleted_at IS NULL`,
+		now, orgID,
+	)
+	if err != nil {
+		return fmt.Errorf("failed to delete customer packages for org %s: %w", orgID, err)
+	}
+
+	// Delete client portal tokens
+	_, err = databaseManager.Exec(ctx, `
+		UPDATE client_portal_tokens SET deleted_at = $1, updated_at = NOW()
+		WHERE organization_id = $2 AND deleted_at IS NULL`,
+		now, orgID,
+	)
+	if err != nil {
+		return fmt.Errorf("failed to delete client portal tokens for org %s: %w", orgID, err)
+	}
+
+	// Delete loyalty ledger entries
+	_, err = databaseManager.Exec(ctx, `
+		UPDATE loyalty_ledger SET deleted_at = $1, updated_at = NOW()
+		WHERE organization_id = $2 AND deleted_at IS NULL`,
+		now, orgID,
+	)
+	if err != nil {
+		return fmt.Errorf("failed to delete loyalty ledger for org %s: %w", orgID, err)
+	}
+
+	// Delete customer notes
+	_, err = databaseManager.Exec(ctx, `
+		UPDATE customer_notes SET deleted_at = $1, updated_at = NOW()
+		WHERE organization_id = $2 AND deleted_at IS NULL`,
+		now, orgID,
+	)
+	if err != nil {
+		return fmt.Errorf("failed to delete customer notes for org %s: %w", orgID, err)
+	}
+
+	rlog.Info("Customer cascade cleanup completed for deleted organization", "org_id", orgID)
+	return nil
+}
+
+// handleMemberRemoved cleans up referral data when a member is removed from an organization.
+func handleMemberRemoved(ctx context.Context, orgID, userID string) error {
+	// Remove referredById references to the removed member
+	_, err := databaseManager.Exec(ctx, `
+		UPDATE customers SET referred_by_id = NULL, updated_at = NOW()
+		WHERE organization_id = $1 AND referred_by_id = $2 AND deleted_at IS NULL`,
+		orgID, userID,
+	)
+	if err != nil {
+		return fmt.Errorf("failed to clean up referrals for removed member %s in org %s: %w", userID, orgID, err)
+	}
+
+	rlog.Info("Customer referral cleanup completed for removed member", "org_id", orgID, "user_id", userID)
+	return nil
 }

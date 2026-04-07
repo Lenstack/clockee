@@ -2766,3 +2766,103 @@ func detectDeviceType(userAgent string) string {
 	}
 	return "unknown"
 }
+
+// ============================================================================
+// PUB/SUB: Organization Event Handler (Cascade Cleanup)
+// ============================================================================
+
+var _ = pubsub.NewSubscription(topics.OrganizationEventTopic, "authentication-organization-events", pubsub.SubscriptionConfig[*events.OrganizationEvent]{
+	Handler: ProcessOrganizationEventForAuth,
+	RetryPolicy: &pubsub.RetryPolicy{
+		MaxRetries: 5,
+		MinBackoff: time.Second,
+		MaxBackoff: 5 * time.Minute,
+	},
+})
+
+// ProcessOrganizationEventForAuth handles organization lifecycle events from organizations service.
+// When an organization is deleted, all auth data for that org is cleaned up.
+func ProcessOrganizationEventForAuth(ctx context.Context, event *events.OrganizationEvent) error {
+	orgID := event.BaseEvent.OrganizationID
+
+	switch event.EventType {
+	case events.EventOrgDeleted:
+		rlog.Info("Organization deleted — cascading authentication cleanup", "org_id", orgID, "event_id", event.EventID)
+		return handleOrgDeleted(ctx, orgID)
+	}
+	return nil
+}
+
+// handleOrgDeleted cleans up authentication data for the deleted organization.
+func handleOrgDeleted(ctx context.Context, orgID string) error {
+	now := time.Now()
+
+	// Revoke all sessions for users whose primary org = deleted org
+	// Note: This is a best-effort cleanup since sessions are per-user, not per-org
+	// For full cleanup, we'd need to find all users in the org and revoke their sessions
+	_, err := databaseManager.Exec(ctx, `
+		UPDATE sessions SET
+			status = 'revoked',
+			revoked_at = $1,
+			revocation_reason = 'Organization deleted',
+			updated_at = NOW()
+		WHERE organization_id = $2 AND status = 'active'`,
+		now, orgID,
+	)
+	if err != nil {
+		return fmt.Errorf("failed to revoke sessions for org %s: %w", orgID, err)
+	}
+
+	// Delete all refresh token families for the org
+	_, err = databaseManager.Exec(ctx, `
+		DELETE FROM refresh_token_families
+		WHERE organization_id = $1`,
+		orgID,
+	)
+	if err != nil {
+		return fmt.Errorf("failed to delete refresh token families for org %s: %w", orgID, err)
+	}
+
+	// Revoke API keys scoped to the org
+	_, err = databaseManager.Exec(ctx, `
+		UPDATE api_keys SET
+			revoked_at = $1,
+			revocation_reason = 'Organization deleted',
+			updated_at = NOW()
+		WHERE organization_id = $2 AND revoked_at IS NULL`,
+		now, orgID,
+	)
+	if err != nil {
+		return fmt.Errorf("failed to revoke API keys for org %s: %w", orgID, err)
+	}
+
+	// Delete trusted devices for the org
+	_, err = databaseManager.Exec(ctx, `
+		DELETE FROM trusted_devices WHERE organization_id = $1`,
+		orgID,
+	)
+	if err != nil {
+		return fmt.Errorf("failed to delete trusted devices for org %s: %w", orgID, err)
+	}
+
+	// Delete login attempts for the org
+	_, err = databaseManager.Exec(ctx, `
+		DELETE FROM login_attempts WHERE organization_id = $1`,
+		orgID,
+	)
+	if err != nil {
+		return fmt.Errorf("failed to delete login attempts for org %s: %w", orgID, err)
+	}
+
+	// Delete security events for the org
+	_, err = databaseManager.Exec(ctx, `
+		DELETE FROM security_events WHERE organization_id = $1`,
+		orgID,
+	)
+	if err != nil {
+		return fmt.Errorf("failed to delete security events for org %s: %w", orgID, err)
+	}
+
+	rlog.Info("Authentication cascade cleanup completed for deleted organization", "org_id", orgID)
+	return nil
+}

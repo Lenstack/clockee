@@ -12,6 +12,7 @@ import (
 	"encore.app/server/shared/topics"
 	"encore.dev/beta/auth"
 	"encore.dev/pubsub"
+	"encore.dev/rlog"
 	"encore.dev/storage/cache"
 	"encore.dev/storage/objects"
 	"encore.dev/storage/sqldb"
@@ -564,5 +565,109 @@ func ProcessAgentEvents(ctx context.Context, event *events.AgentEvent) error {
 }
 
 func ProcessKnowledgeEvents(ctx context.Context, event *events.KnowledgeEvent) error {
+	return nil
+}
+
+// ============================================================================
+// PUB/SUB: Organization Event Handler (Cascade Cleanup)
+// ============================================================================
+
+var _ = pubsub.NewSubscription(topics.OrganizationEventTopic, "agents-organization-events", pubsub.SubscriptionConfig[*events.OrganizationEvent]{
+	Handler: ProcessOrganizationEvent,
+	RetryPolicy: &pubsub.RetryPolicy{
+		MaxRetries: 5,
+		MinBackoff: time.Second,
+		MaxBackoff: 5 * time.Minute,
+	},
+})
+
+// ProcessOrganizationEvent handles organization lifecycle events from organizations service.
+// When an organization is deleted, all agent data for that org is soft-deleted.
+func ProcessOrganizationEvent(ctx context.Context, event *events.OrganizationEvent) error {
+	orgID := event.BaseEvent.OrganizationID
+
+	switch event.EventType {
+	case events.EventOrgDeleted:
+		rlog.Info("Organization deleted — cascading agents cleanup", "org_id", orgID, "event_id", event.EventID)
+		return handleOrgDeleted(ctx, orgID)
+	}
+	return nil
+}
+
+// handleOrgDeleted soft-deletes all agent data for the deleted organization.
+func handleOrgDeleted(ctx context.Context, orgID string) error {
+	now := time.Now()
+
+	// Soft-delete agents
+	_, err := databaseManager.Exec(ctx, `
+		UPDATE agents SET deleted_at = $1, updated_at = NOW()
+		WHERE organization_id = $2 AND deleted_at IS NULL`,
+		now, orgID,
+	)
+	if err != nil {
+		return fmt.Errorf("failed to delete agents for org %s: %w", orgID, err)
+	}
+
+	// Soft-delete knowledge sources
+	_, err = databaseManager.Exec(ctx, `
+		UPDATE knowledge_sources SET deleted_at = $1, updated_at = NOW()
+		WHERE organization_id = $2 AND deleted_at IS NULL`,
+		now, orgID,
+	)
+	if err != nil {
+		return fmt.Errorf("failed to delete knowledge sources for org %s: %w", orgID, err)
+	}
+
+	// Soft-delete conversation flows
+	_, err = databaseManager.Exec(ctx, `
+		UPDATE conversation_flows SET deleted_at = $1, updated_at = NOW()
+		WHERE organization_id = $2 AND deleted_at IS NULL`,
+		now, orgID,
+	)
+	if err != nil {
+		return fmt.Errorf("failed to delete conversation flows for org %s: %w", orgID, err)
+	}
+
+	// Soft-delete agent response templates
+	_, err = databaseManager.Exec(ctx, `
+		UPDATE agent_response_templates SET deleted_at = $1, updated_at = NOW()
+		WHERE organization_id = $2 AND deleted_at IS NULL`,
+		now, orgID,
+	)
+	if err != nil {
+		return fmt.Errorf("failed to delete response templates for org %s: %w", orgID, err)
+	}
+
+	// Soft-delete fallback rules
+	_, err = databaseManager.Exec(ctx, `
+		UPDATE agent_fallback_rules SET deleted_at = $1, updated_at = NOW()
+		WHERE organization_id = $2 AND deleted_at IS NULL`,
+		now, orgID,
+	)
+	if err != nil {
+		return fmt.Errorf("failed to delete fallback rules for org %s: %w", orgID, err)
+	}
+
+	// Soft-delete channel routing
+	_, err = databaseManager.Exec(ctx, `
+		UPDATE agent_channel_routing SET deleted_at = $1, updated_at = NOW()
+		WHERE organization_id = $2 AND deleted_at IS NULL`,
+		now, orgID,
+	)
+	if err != nil {
+		return fmt.Errorf("failed to delete channel routing for org %s: %w", orgID, err)
+	}
+
+	// Soft-delete performance metrics
+	_, err = databaseManager.Exec(ctx, `
+		UPDATE agent_performance_metrics SET deleted_at = $1, updated_at = NOW()
+		WHERE organization_id = $2 AND deleted_at IS NULL`,
+		now, orgID,
+	)
+	if err != nil {
+		return fmt.Errorf("failed to delete performance metrics for org %s: %w", orgID, err)
+	}
+
+	rlog.Info("Agents cascade cleanup completed for deleted organization", "org_id", orgID)
 	return nil
 }

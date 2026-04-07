@@ -3,11 +3,14 @@ package integrations
 import (
 	"context"
 	"errors"
+	"fmt"
+	"time"
 
 	"encore.app/server/shared/dto"
 	"encore.app/server/shared/events"
 	"encore.app/server/shared/topics"
 	"encore.dev/beta/auth"
+	"encore.dev/pubsub"
 	"encore.dev/rlog"
 	"encore.dev/storage/sqldb"
 	"github.com/google/uuid"
@@ -118,4 +121,108 @@ func DeleteIntegration(ctx context.Context, id string, req *dto.DeleteIntegratio
 		Code:    200,
 		Message: "integration deleted successfully",
 	}, nil
+}
+
+// ============================================================================
+// PUB/SUB: Organization Event Handler (Cascade Cleanup)
+// ============================================================================
+
+var _ = pubsub.NewSubscription(topics.OrganizationEventTopic, "integrations-organization-events", pubsub.SubscriptionConfig[*events.OrganizationEvent]{
+	Handler: ProcessOrganizationEvent,
+	RetryPolicy: &pubsub.RetryPolicy{
+		MaxRetries: 5,
+		MinBackoff: time.Second,
+		MaxBackoff: 5 * time.Minute,
+	},
+})
+
+// ProcessOrganizationEvent handles organization lifecycle events from organizations service.
+// When an organization is deleted, all integration data for that org is soft-deleted.
+func ProcessOrganizationEvent(ctx context.Context, event *events.OrganizationEvent) error {
+	orgID := event.BaseEvent.OrganizationID
+
+	switch event.EventType {
+	case events.EventOrgDeleted:
+		rlog.Info("Organization deleted — cascading integrations cleanup", "org_id", orgID, "event_id", event.EventID)
+		return handleOrgDeleted(ctx, orgID)
+	}
+	return nil
+}
+
+// handleOrgDeleted soft-deletes all integration data for the deleted organization.
+func handleOrgDeleted(ctx context.Context, orgID string) error {
+	now := time.Now()
+
+	// Soft-delete integrations
+	_, err := databaseManager.Exec(ctx, `
+		UPDATE integrations SET deleted_at = $1, updated_at = NOW()
+		WHERE organization_id = $2 AND deleted_at IS NULL`,
+		now, orgID,
+	)
+	if err != nil {
+		return fmt.Errorf("failed to delete integrations for org %s: %w", orgID, err)
+	}
+
+	// Soft-delete integration sync logs
+	_, err = databaseManager.Exec(ctx, `
+		UPDATE integration_sync_logs SET deleted_at = $1, updated_at = NOW()
+		WHERE organization_id = $2 AND deleted_at IS NULL`,
+		now, orgID,
+	)
+	if err != nil {
+		return fmt.Errorf("failed to delete sync logs for org %s: %w", orgID, err)
+	}
+
+	// Soft-delete calendar connections
+	_, err = databaseManager.Exec(ctx, `
+		UPDATE calendar_connections SET deleted_at = $1, updated_at = NOW()
+		WHERE organization_id = $2 AND deleted_at IS NULL`,
+		now, orgID,
+	)
+	if err != nil {
+		return fmt.Errorf("failed to delete calendar connections for org %s: %w", orgID, err)
+	}
+
+	// Soft-delete calendar events
+	_, err = databaseManager.Exec(ctx, `
+		UPDATE calendar_events SET deleted_at = $1, updated_at = NOW()
+		WHERE organization_id = $2 AND deleted_at IS NULL`,
+		now, orgID,
+	)
+	if err != nil {
+		return fmt.Errorf("failed to delete calendar events for org %s: %w", orgID, err)
+	}
+
+	// Soft-delete social channel configs
+	_, err = databaseManager.Exec(ctx, `
+		UPDATE social_channel_configs SET deleted_at = $1, updated_at = NOW()
+		WHERE organization_id = $2 AND deleted_at IS NULL`,
+		now, orgID,
+	)
+	if err != nil {
+		return fmt.Errorf("failed to delete social channel configs for org %s: %w", orgID, err)
+	}
+
+	// Soft-delete WhatsApp templates
+	_, err = databaseManager.Exec(ctx, `
+		UPDATE whatsapp_templates SET deleted_at = $1, updated_at = NOW()
+		WHERE organization_id = $2 AND deleted_at IS NULL`,
+		now, orgID,
+	)
+	if err != nil {
+		return fmt.Errorf("failed to delete WhatsApp templates for org %s: %w", orgID, err)
+	}
+
+	// Soft-delete video meeting configs
+	_, err = databaseManager.Exec(ctx, `
+		UPDATE video_meeting_configs SET deleted_at = $1, updated_at = NOW()
+		WHERE organization_id = $2 AND deleted_at IS NULL`,
+		now, orgID,
+	)
+	if err != nil {
+		return fmt.Errorf("failed to delete video meeting configs for org %s: %w", orgID, err)
+	}
+
+	rlog.Info("Integrations cascade cleanup completed for deleted organization", "org_id", orgID)
+	return nil
 }
