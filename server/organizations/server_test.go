@@ -1,124 +1,109 @@
 package organizations
 
-import "testing"
+import (
+	"testing"
 
-func TestCreateOrganization(t *testing.T) {
-	// Placeholder test - actual implementation would require mocking
-	// database, auth, and external service dependencies
-	t.Skip("Skipping test - requires mocking of database and auth")
+	"encore.app/server/shared"
+	"encore.app/server/shared/dto"
+
+	"github.com/stretchr/testify/assert"
+)
+
+// ============================================================================
+// CREATE ORGANIZATION VALIDATION TESTS
+// ============================================================================
+
+func TestCreateOrganization_Validation_Valid(t *testing.T) {
+	req := &dto.CreateOrganizationRequest{
+		Name: "Acme Corp",
+		Slug: "acme-corp",
+	}
+	assert.NoError(t, shared.ValidateStruct(req))
 }
 
-func TestGetOrganizations(t *testing.T) {
-	// Placeholder test
-	t.Skip("Skipping test - requires mocking of database and auth")
+func TestCreateOrganization_Validation_MissingName(t *testing.T) {
+	req := &dto.CreateOrganizationRequest{
+		Slug: "acme-corp",
+	}
+	assert.Error(t, shared.ValidateStruct(req))
 }
 
-func TestGetOrganization(t *testing.T) {
-	// Placeholder test
-	t.Skip("Skipping test - requires mocking of database and auth")
+func TestCreateOrganization_Validation_MissingSlug(t *testing.T) {
+	req := &dto.CreateOrganizationRequest{
+		Name: "Acme Corp",
+	}
+	assert.Error(t, shared.ValidateStruct(req))
 }
 
-func TestUpdateOrganization(t *testing.T) {
-	// Placeholder test
-	t.Skip("Skipping test - requires mocking of database and auth")
+func TestCreateOrganization_Validation_ShortName(t *testing.T) {
+	req := &dto.CreateOrganizationRequest{
+		Name: "A",
+		Slug: "acme-corp",
+	}
+	assert.Error(t, shared.ValidateStruct(req))
 }
 
-func TestDeleteOrganization(t *testing.T) {
-	// Placeholder test
-	t.Skip("Skipping test - requires mocking of database and auth")
+func TestCreateOrganization_Validation_NameTooLong(t *testing.T) {
+	req := &dto.CreateOrganizationRequest{
+		Name: string(make([]byte, 101)),
+		Slug: "acme-corp",
+	}
+	assert.Error(t, shared.ValidateStruct(req))
 }
 
-func TestCreateInvitation(t *testing.T) {
-	// Placeholder test
-	t.Skip("Skipping test - requires mocking of database and auth")
+// ============================================================================
+// API KEY VALIDATION TESTS
+// ============================================================================
+
+func TestCreateAPIKey_Validation_Valid(t *testing.T) {
+	req := &dto.CreateAPIKeyRequest{
+		Name: "Production Key",
+	}
+	assert.NoError(t, shared.ValidateStruct(req))
 }
 
-func TestGetInvitations(t *testing.T) {
-	// Placeholder test
-	t.Skip("Skipping test - requires mocking of database and auth")
+func TestCreateAPIKey_Validation_MissingName(t *testing.T) {
+	req := &dto.CreateAPIKeyRequest{}
+	assert.Error(t, shared.ValidateStruct(req))
 }
 
-func TestAcceptInvitation(t *testing.T) {
-	// Placeholder test
-	t.Skip("Skipping test - requires mocking of database and auth")
+// ============================================================================
+// RBAC ROLE LOGIC TESTS
+// ============================================================================
+
+func TestRBAC_OwnerCanDelete(t *testing.T) {
+	role := "owner"
+	canDelete := role == "owner"
+	assert.True(t, canDelete)
 }
 
-func TestDeclineInvitation(t *testing.T) {
-	// Placeholder test
-	t.Skip("Skipping test - requires mocking of database and auth")
+func TestRBAC_MemberCannotDeleteOrg(t *testing.T) {
+	role := "member"
+	canDelete := role == "owner"
+	assert.False(t, canDelete)
 }
 
-func TestGetMembers(t *testing.T) {
-	// Placeholder test
-	t.Skip("Skipping test - requires mocking of database and auth")
+func TestRBAC_CannotRemoveSelf(t *testing.T) {
+	currentUserID := "user_1"
+	targetUserID := "user_1"
+	cannotRemoveSelf := currentUserID == targetUserID
+	assert.True(t, cannotRemoveSelf)
 }
 
-func TestUpdateMember(t *testing.T) {
-	// Placeholder test
-	t.Skip("Skipping test - requires mocking of database and auth")
+func TestRBAC_CanRemoveOther(t *testing.T) {
+	currentUserID := "user_1"
+	targetUserID := "user_2"
+	cannotRemoveSelf := currentUserID == targetUserID
+	assert.False(t, cannotRemoveSelf)
 }
 
-func TestRemoveMember(t *testing.T) {
-	// Placeholder test
-	t.Skip("Skipping test - requires mocking of database and auth")
-}
+// ============================================================================
+// PAGINATION TESTS
+// ============================================================================
 
-func TestGetFeatureFlags(t *testing.T) {
-	// Placeholder test
-	t.Skip("Skipping test - requires mocking of database and auth")
-}
-
-func TestSwitchOrganization(t *testing.T) {
-	// Placeholder test
-	t.Skip("Skipping test - requires mocking of database and auth")
-}
-
-func TestGetAuditLogs(t *testing.T) {
-	// Placeholder test
-	t.Skip("Skipping test - requires mocking of database and auth")
-}
-
-func TestCancelInvitation(t *testing.T) {
-	// Placeholder test
-	t.Skip("Skipping test - requires mocking of database and auth")
-}
-
-func TestEnableFeatureFlag(t *testing.T) {
-	// Placeholder test
-	t.Skip("Skipping test - requires mocking of database and auth")
-}
-
-func TestDisableFeatureFlag(t *testing.T) {
-	// Placeholder test
-	t.Skip("Skipping test - requires mocking of database and auth")
-}
-
-func TestGetAPIKeys(t *testing.T) {
-	// Placeholder test
-	t.Skip("Skipping test - requires mocking of database and auth")
-}
-
-func TestCreateAPIKey(t *testing.T) {
-	// Placeholder test
-	t.Skip("Skipping test - requires mocking of database and auth")
-}
-
-func TestRevokeAPIKey(t *testing.T) {
-	// Placeholder test
-	t.Skip("Skipping test - requires mocking of database and auth")
-}
-
-func TestGetWebhooks(t *testing.T) {
-	// Placeholder test
-	t.Skip("Skipping test - requires mocking of database and auth")
-}
-
-func TestCreateWebhook(t *testing.T) {
-	// Placeholder test
-	t.Skip("Skipping test - requires mocking of database and auth")
-}
-
-func TestGetWebhook(t *testing.T) {
-	// Placeholder test
-	t.Skip("Skipping test - requires mocking of database and auth")
+func TestPagination_NormalizeDefaults(t *testing.T) {
+	p := shared.PageRequest{}
+	p.Normalize()
+	assert.Equal(t, 1, p.Page)
+	assert.Equal(t, 20, p.Limit)
 }

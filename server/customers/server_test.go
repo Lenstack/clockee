@@ -1,89 +1,125 @@
 package customers
 
-import "testing"
+import (
+	"testing"
 
-func TestCreateCustomer(t *testing.T) {
-	// Placeholder test - actual implementation would require mocking
-	// database and auth dependencies
-	t.Skip("Skipping test - requires mocking of database and auth")
+	"encore.app/server/shared"
+	"encore.app/server/shared/dto"
+
+	"github.com/stretchr/testify/assert"
+)
+
+// ============================================================================
+// CREATE CUSTOMER VALIDATION TESTS
+// ============================================================================
+
+func TestCreateCustomer_Validation_Valid(t *testing.T) {
+	req := &dto.CreateCustomerRequest{
+		OrganizationId: "123e4567-e89b-12d3-a456-426614174000",
+		Name:           "John Doe",
+		Email:          "john@example.com",
+	}
+	assert.NoError(t, shared.ValidateStruct(req))
 }
 
-func TestGetCustomer(t *testing.T) {
-	// Placeholder test
-	t.Skip("Skipping test - requires mocking of database and auth")
+func TestCreateCustomer_Validation_MissingOrg(t *testing.T) {
+	req := &dto.CreateCustomerRequest{
+		Name:  "John Doe",
+		Email: "john@example.com",
+	}
+	assert.Error(t, shared.ValidateStruct(req))
 }
 
-func TestGetCustomers(t *testing.T) {
-	// Placeholder test
-	t.Skip("Skipping test - requires mocking of database and auth")
+func TestCreateCustomer_Validation_MissingName(t *testing.T) {
+	req := &dto.CreateCustomerRequest{
+		OrganizationId: "123e4567-e89b-12d3-a456-426614174000",
+		Email:          "john@example.com",
+	}
+	assert.Error(t, shared.ValidateStruct(req))
 }
 
-func TestUpdateCustomer(t *testing.T) {
-	// Placeholder test
-	t.Skip("Skipping test - requires mocking of database and auth")
+func TestCreateCustomer_Validation_MissingEmail(t *testing.T) {
+	req := &dto.CreateCustomerRequest{
+		OrganizationId: "123e4567-e89b-12d3-a456-426614174000",
+		Name:           "John Doe",
+	}
+	assert.Error(t, shared.ValidateStruct(req))
 }
 
-func TestDeleteCustomer(t *testing.T) {
-	// Placeholder test
-	t.Skip("Skipping test - requires mocking of database and auth")
+func TestCreateCustomer_Validation_InvalidEmail(t *testing.T) {
+	req := &dto.CreateCustomerRequest{
+		OrganizationId: "123e4567-e89b-12d3-a456-426614174000",
+		Name:           "John Doe",
+		Email:          "not-an-email",
+	}
+	assert.Error(t, shared.ValidateStruct(req))
 }
 
-func TestCreateCustomerMembership(t *testing.T) {
-	// Placeholder test
-	t.Skip("Skipping test - requires mocking of database and auth")
+// ============================================================================
+// UPDATE CUSTOMER VALIDATION TESTS
+// ============================================================================
+
+func TestUpdateCustomer_Validation_PartialUpdate(t *testing.T) {
+	name := "Jane Doe"
+	req := &dto.UpdateCustomerRequest{
+		Name: &name,
+	}
+	assert.NoError(t, shared.ValidateStruct(req))
 }
 
-func TestGetCustomerMembership(t *testing.T) {
-	// Placeholder test
-	t.Skip("Skipping test - requires mocking of database and auth")
+func TestUpdateCustomer_Validation_InvalidEmail(t *testing.T) {
+	email := "not-an-email"
+	req := &dto.UpdateCustomerRequest{
+		Email: &email,
+	}
+	assert.Error(t, shared.ValidateStruct(req))
 }
 
-func TestGetCustomerMemberships(t *testing.T) {
-	// Placeholder test
-	t.Skip("Skipping test - requires mocking of database and auth")
+// ============================================================================
+// CUSTOMER MEMBERSHIP VALIDATION TESTS
+// ============================================================================
+
+func TestCreateCustomerMembership_Validation_Valid(t *testing.T) {
+	req := &dto.CreateCustomerMembershipRequest{
+		MembershipId: "123e4567-e89b-12d3-a456-426614174000",
+	}
+	assert.NoError(t, shared.ValidateStruct(req))
 }
 
-func TestUpdateCustomerMembership(t *testing.T) {
-	// Placeholder test
-	t.Skip("Skipping test - requires mocking of database and auth")
+func TestCreateCustomerMembership_Validation_MissingMembershipId(t *testing.T) {
+	req := &dto.CreateCustomerMembershipRequest{}
+	assert.Error(t, shared.ValidateStruct(req))
 }
 
-func TestDeleteCustomerMembership(t *testing.T) {
-	// Placeholder test
-	t.Skip("Skipping test - requires mocking of database and auth")
+// ============================================================================
+// CUSTOMER PACKAGE VALIDATION TESTS
+// ============================================================================
+
+func TestCreateCustomerPackage_Validation_Valid(t *testing.T) {
+	req := &dto.CreateCustomerPackageRequest{
+		PackageId: "123e4567-e89b-12d3-a456-426614174000",
+	}
+	assert.NoError(t, shared.ValidateStruct(req))
 }
 
-func TestCreateCustomerPackage(t *testing.T) {
-	// Placeholder test
-	t.Skip("Skipping test - requires mocking of database and auth")
+func TestCreateCustomerPackage_Validation_MissingPackageId(t *testing.T) {
+	req := &dto.CreateCustomerPackageRequest{}
+	assert.Error(t, shared.ValidateStruct(req))
 }
 
-func TestGetCustomerPackage(t *testing.T) {
-	// Placeholder test
-	t.Skip("Skipping test - requires mocking of database and auth")
+// ============================================================================
+// PAGINATION TESTS
+// ============================================================================
+
+func TestPagination_NormalizeDefaults(t *testing.T) {
+	p := shared.PageRequest{}
+	p.Normalize()
+	assert.Equal(t, 1, p.Page)
+	assert.Equal(t, 20, p.Limit)
 }
 
-func TestGetCustomerPackages(t *testing.T) {
-	// Placeholder test
-	t.Skip("Skipping test - requires mocking of database and auth")
-}
-
-func TestUpdateCustomerPackage(t *testing.T) {
-	// Placeholder test
-	t.Skip("Skipping test - requires mocking of database and auth")
-}
-
-func TestDeleteCustomerPackage(t *testing.T) {
-	// Placeholder test
-	t.Skip("Skipping test - requires mocking of database and auth")
-}
-
-func TestCreateCustomerPortalSession(t *testing.T) {
-	// Placeholder test
-	t.Skip("Skipping test - requires mocking of database and auth")
-}
-
-func TestGetCustomerByID(t *testing.T) {
-	// Placeholder test
-	t.Skip("Skipping test - requires mocking of database")
+func TestPagination_Offset(t *testing.T) {
+	p := shared.PageRequest{Page: 3, Limit: 10}
+	p.Normalize()
+	assert.Equal(t, 20, p.Offset())
 }
