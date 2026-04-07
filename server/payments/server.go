@@ -431,6 +431,12 @@ func ProcessOrganizationEvent(ctx context.Context, event *events.OrganizationEve
 	case events.EventOrgDeleted:
 		rlog.Info("Organization deleted — cascading payments cleanup", "org_id", orgID, "event_id", event.EventID)
 		return handleOrgDeleted(ctx, orgID)
+	case events.EventMemberRemoved:
+		if event.MemberRemovedPayload != nil {
+			userID := event.MemberRemovedPayload.UserID
+			rlog.Info("Member removed — cleaning up payment data", "org_id", orgID, "user_id", userID)
+			return handleMemberRemoved(ctx, orgID, userID)
+		}
 	}
 	return nil
 }
@@ -513,5 +519,39 @@ func handleOrgDeleted(ctx context.Context, orgID string) error {
 	}
 
 	rlog.Info("Payments cascade cleanup completed for deleted organization", "org_id", orgID)
+	return nil
+}
+
+// handleMemberRemoved detaches payment methods and cancels pending payments for the removed member.
+func handleMemberRemoved(ctx context.Context, orgID, userID string) error {
+	now := time.Now()
+
+	// Detach payment methods associated with the removed member
+	_, err := databaseManager.Exec(ctx, `
+		UPDATE payment_methods SET
+			customer_id = NULL,
+			deleted_at = $1,
+			updated_at = NOW()
+		WHERE organization_id = $2 AND customer_id = $3 AND deleted_at IS NULL`,
+		now, orgID, userID,
+	)
+	if err != nil {
+		return fmt.Errorf("failed to detach payment methods for removed member %s in org %s: %w", userID, orgID, err)
+	}
+
+	// Cancel pending payments for the removed member
+	_, err = databaseManager.Exec(ctx, `
+		UPDATE payments SET
+			status = 'cancelled',
+			failure_reason = 'Customer removed from organization',
+			updated_at = NOW()
+		WHERE organization_id = $1 AND customer_id = $2 AND status IN ('pending', 'requires_action') AND deleted_at IS NULL`,
+		orgID, userID,
+	)
+	if err != nil {
+		return fmt.Errorf("failed to cancel pending payments for removed member %s in org %s: %w", userID, orgID, err)
+	}
+
+	rlog.Info("Payment member cleanup completed", "org_id", orgID, "user_id", userID)
 	return nil
 }

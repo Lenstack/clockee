@@ -1399,6 +1399,12 @@ func ProcessOrganizationEvent(ctx context.Context, event *events.OrganizationEve
 	case events.EventOrgDeleted:
 		rlog.Info("Organization deleted — cascading usage cleanup", "org_id", orgID, "event_id", event.EventID)
 		return handleOrgDeleted(ctx, orgID)
+	case events.EventMemberRemoved:
+		if event.MemberRemovedPayload != nil {
+			userID := event.MemberRemovedPayload.UserID
+			rlog.Info("Member removed — anonymizing usage data", "org_id", orgID, "user_id", userID)
+			return handleMemberRemoved(ctx, orgID, userID)
+		}
 	}
 	return nil
 }
@@ -1460,5 +1466,34 @@ func handleOrgDeleted(ctx context.Context, orgID string) error {
 	}
 
 	rlog.Info("Usage cascade cleanup completed for deleted organization", "org_id", orgID)
+	return nil
+}
+
+// handleMemberRemoved anonymizes usage data for the removed member (GDPR compliance).
+func handleMemberRemoved(ctx context.Context, orgID, userID string) error {
+	// Anonymize analytics events metadata that might contain user PII
+	_, err := databaseManager.Exec(ctx, `
+		UPDATE analytics_events SET
+			metadata = jsonb_set(metadata, '{user_id}', '"anonymized"')
+		WHERE organization_id = $1 AND metadata->>'user_id' = $2`,
+		orgID, userID,
+	)
+	if err != nil {
+		return fmt.Errorf("failed to anonymize analytics events for removed member %s in org %s: %w", userID, orgID, err)
+	}
+
+	// Anonymize audit logs
+	_, err = databaseManager.Exec(ctx, `
+		UPDATE audit_logs SET
+			actor_id = 'anonymized',
+			actor_name = 'Removed Member'
+		WHERE organization_id = $1 AND actor_id = $2`,
+		orgID, userID,
+	)
+	if err != nil {
+		return fmt.Errorf("failed to anonymize audit logs for removed member %s in org %s: %w", userID, orgID, err)
+	}
+
+	rlog.Info("Usage member data anonymized", "org_id", orgID, "user_id", userID)
 	return nil
 }
