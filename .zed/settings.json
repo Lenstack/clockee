@@ -1,0 +1,14 @@
+{
+    "context_servers": {
+        "encore-mcp": {
+            "args": [
+                "mcp",
+                "run",
+                "--app=clockee-3m52"
+            ],
+            "command": "encore",
+            "env": {},
+            "source": "custom"
+        }
+    }
+}
