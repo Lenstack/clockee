@@ -70,3 +70,11 @@ var OrganizationEventTopic = pubsub.NewTopic[*events.OrganizationEvent](
 	"organization-events",
 	pubsub.TopicConfig{DeliveryGuarantee: pubsub.AtLeastOnce},
 )
+
+// IntegrationEventTopic is the shared topic for integration lifecycle events.
+// Published by: integrations service
+// Subscribed by: notifications, messaging, and other services
+var IntegrationEventTopic = pubsub.NewTopic[*events.IntegrationEvent](
+	"integration-events",
+	pubsub.TopicConfig{DeliveryGuarantee: pubsub.AtLeastOnce},
+)

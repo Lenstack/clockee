@@ -6,7 +6,9 @@ import (
 
 	"encore.app/server/shared/dto"
 	"encore.app/server/shared/events"
+	"encore.app/server/shared/topics"
 	"encore.dev/beta/auth"
+	"encore.dev/rlog"
 	"encore.dev/storage/sqldb"
 	"github.com/google/uuid"
 )
@@ -51,12 +53,21 @@ func CreateIntegration(ctx context.Context, req *dto.CreateIntegrationRequest) (
 		return nil, errors.New("unauthorized")
 	}
 
+	// TODO: Get actual organization ID from user's session
+	// For now, use a placeholder - in production, fetch from auth service
+	orgID := "org-placeholder"
+
 	integrationID := uuid.NewString()
 
 	// TODO: Insert into database
 
-	// Publish integration.created event (non-blocking)
-	_ = events.PublishIntegrationCreated(ctx, "org-id-placeholder", integrationID, "provider", "name", true)
+	// Publish integration.created event using Encore best practices
+	// Use IntegrationEventTopic for integration-specific events
+	event := events.NewIntegrationCreatedEvent(orgID, integrationID, "provider", "name", true)
+	if _, err := topics.IntegrationEventTopic.Publish(ctx, event); err != nil {
+		rlog.Error("failed to publish integration.created event", "error", err, "integration_id", integrationID)
+		// Don't fail the request - event publishing is best effort
+	}
 
 	return &dto.CreateIntegrationResponse{
 		Code:    201,
@@ -71,8 +82,14 @@ func UpdateIntegration(ctx context.Context, id string, req *dto.UpdateIntegratio
 		return nil, errors.New("unauthorized")
 	}
 
+	// TODO: Get actual organization ID from database
+	orgID := "org-placeholder"
+
 	// Publish integration.updated event
-	_ = events.PublishIntegrationUpdated(ctx, "org-id-placeholder", id, nil, nil)
+	event := events.NewIntegrationUpdatedEvent(orgID, id, []string{"updated"}, nil)
+	if _, err := topics.IntegrationEventTopic.Publish(ctx, event); err != nil {
+		rlog.Error("failed to publish integration.updated event", "error", err, "integration_id", id)
+	}
 
 	return &dto.UpdateIntegrationResponse{
 		Code:    200,
@@ -87,8 +104,15 @@ func DeleteIntegration(ctx context.Context, id string, req *dto.DeleteIntegratio
 		return nil, errors.New("unauthorized")
 	}
 
+	// TODO: Get actual organization ID and provider from database
+	orgID := "org-placeholder"
+	provider := "provider-placeholder"
+
 	// Publish integration.deleted event
-	_ = events.PublishIntegrationDeleted(ctx, "org-id-placeholder", id, "provider")
+	event := events.NewIntegrationDeletedEvent(orgID, id, provider)
+	if _, err := topics.IntegrationEventTopic.Publish(ctx, event); err != nil {
+		rlog.Error("failed to publish integration.deleted event", "error", err, "integration_id", id)
+	}
 
 	return &dto.DeleteIntegrationResponse{
 		Code:    200,

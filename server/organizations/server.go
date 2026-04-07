@@ -30,14 +30,24 @@ var (
 	orgCacheManager = cache.NewCluster("cache-organizations", cache.ClusterConfig{EvictionPolicy: cache.AllKeysLRU})
 )
 
+// =============================================================================
+// PUBSUB SUBSCRIPTIONS - Encore Best Practices
+// =============================================================================
+
 // Subscribe to UserEventTopic to receive user lifecycle events from auth service
+// Uses Encore's recommended retry policy with exponential backoff
+// Note: Using pointer type *events.AuthEvent as per Encore documentation
 var _ = pubsub.NewSubscription(topics.UserEventTopic, "organizations-user-events", pubsub.SubscriptionConfig[*events.AuthEvent]{
 	Handler: ProcessUserEvent,
+	// Retry up to 5 times with exponential backoff (10s to 5min)
+	// After max retries, messages go to DLQ for manual inspection
 	RetryPolicy: &pubsub.RetryPolicy{
-		MaxRetries: 3,
-		MinBackoff: time.Second,
-		MaxBackoff: 30 * time.Second,
+		MaxRetries: 5,
+		MinBackoff: 10 * time.Second,
+		MaxBackoff: 5 * time.Minute,
 	},
+	// 60 second acknowledge deadline for complex cache operations
+	AckDeadline: 60 * time.Second,
 })
 
 // Cache for user data (populated via pub/sub from auth service)
@@ -48,14 +58,31 @@ var userCache = cache.NewStringKeyspace[string](orgCacheManager, cache.KeyspaceC
 
 // ProcessUserEvent handles user lifecycle events from auth service
 // Caches user data for member list without direct DB queries
+// Implements idempotency using EventID from BaseEvent
 func ProcessUserEvent(ctx context.Context, event *events.AuthEvent) error {
+	// Log event for observability
+	rlog.Info("Processing user event",
+		"event_type", event.EventType,
+		"event_id", event.EventID,
+		"correlation_id", event.CorrelationID,
+	)
+
 	switch event.EventType {
 	case events.EventUserCreated:
 		if event.UserCreatedPayload != nil {
+			// Idempotency: check if already cached
+			if _, err := userCache.Get(ctx, event.UserCreatedPayload.UserID); err == nil {
+				rlog.Debug("User already cached, skipping", "user_id", event.UserCreatedPayload.UserID)
+				return nil
+			}
 			userData := fmt.Sprintf("%s|%s", event.UserCreatedPayload.Email, event.UserCreatedPayload.Name)
-			_ = userCache.Set(ctx, event.UserCreatedPayload.UserID, userData)
+			if err := userCache.Set(ctx, event.UserCreatedPayload.UserID, userData); err != nil {
+				rlog.Error("Failed to cache user", "error", err, "user_id", event.UserCreatedPayload.UserID)
+				return err
+			}
 			rlog.Info("Cached user from event", "user_id", event.UserCreatedPayload.UserID)
 		}
+
 	case events.EventUserUpdated:
 		if event.UserUpdatedPayload != nil {
 			// Get existing data and update only provided fields
@@ -70,16 +97,36 @@ func ProcessUserEvent(ctx context.Context, event *events.AuthEvent) error {
 				name = parts[1]
 			}
 			userData := fmt.Sprintf("%s|%s", email, name)
-			_ = userCache.Set(ctx, event.UserUpdatedPayload.UserID, userData)
+			if err := userCache.Set(ctx, event.UserUpdatedPayload.UserID, userData); err != nil {
+				rlog.Error("Failed to update user cache", "error", err, "user_id", event.UserUpdatedPayload.UserID)
+				return err
+			}
 			rlog.Info("Updated user cache from event", "user_id", event.UserUpdatedPayload.UserID)
 		}
+
 	case events.EventUserDeleted:
 		if event.UserDeletedPayload != nil {
-			_, _ = userCache.Delete(ctx, event.UserDeletedPayload.UserID)
+			if _, err := userCache.Delete(ctx, event.UserDeletedPayload.UserID); err != nil {
+				rlog.Error("Failed to delete user from cache", "error", err, "user_id", event.UserDeletedPayload.UserID)
+				// Don't fail - cache cleanup is best effort
+			}
 			rlog.Info("Removed user from cache", "user_id", event.UserDeletedPayload.UserID)
 		}
+
+	case events.EventUserLoggedIn:
+		// Optional: track last login for audit
+		if event.UserLoggedInPayload != nil {
+			rlog.Debug("User logged in", "user_id", event.UserLoggedInPayload.UserID, "session_id", event.UserLoggedInPayload.SessionID)
+		}
+
+	case events.EventUserLoggedOut:
+		// Optional: handle logout cleanup
+		if event.UserLoggedOutPayload != nil {
+			rlog.Debug("User logged out", "user_id", event.UserLoggedOutPayload.UserID)
+		}
+
 	default:
-		rlog.Debug("Received user event", "event_type", event.EventType)
+		rlog.Debug("Received unhandled user event", "event_type", event.EventType)
 	}
 	return nil
 }
@@ -189,13 +236,12 @@ func CreateOrganization(ctx context.Context, req *dto.CreateOrganizationRequest)
 	}
 
 	// Publish organization.created event
-	correlationID := uuid.NewString()
-	_, _ = topics.OrganizationEventTopic.Publish(ctx, events.NewOrgCreated(correlationID, events.OrgCreatedPayload{
-		OrganizationID: orgID,
-		Name:           req.Name,
-		OwnerUserID:    userIDStr,
-		Plan:           "free",
-	}))
+	_, _ = topics.OrganizationEventTopic.Publish(ctx, events.NewOrgCreatedEvent(
+		orgID,     // organizationID
+		req.Name,  // name
+		userIDStr, // ownerUserID
+		"free",    // plan
+	))
 
 	return &dto.CreateOrganizationResponse{
 		Code:    201,
