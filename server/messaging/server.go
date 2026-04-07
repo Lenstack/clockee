@@ -26,7 +26,7 @@ import (
 
 var (
 	databaseManager  = sqldb.NewDatabase("messaging", sqldb.DatabaseConfig{Migrations: "./migrations"})
-	cacheManager     = cache.NewCluster("cache-messaging-events", cache.ClusterConfig{EvictionPolicy: cache.AllKeysLRU})
+	cacheManager     = cache.NewCluster("cache-messaging", cache.ClusterConfig{EvictionPolicy: cache.AllKeysLRU})
 	wsHub            = shared.NewWSHub(shared.WSDefaultConfig)
 	instagramManager = shared.NewInstagram()
 	messengerManager = shared.NewMessenger()
