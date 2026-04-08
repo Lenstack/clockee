@@ -10,7 +10,6 @@ import (
 	"strings"
 	"time"
 
-	"encore.app/server/organizations"
 	"encore.app/server/shared"
 	"encore.app/server/shared/dto"
 	"encore.app/server/shared/entities"
@@ -523,8 +522,6 @@ func SignOut(ctx context.Context, req *dto.SignOutRequest) (*dto.SignOutResponse
 }
 
 // encore:api auth method=GET path=/auth/me
-// Returns ONLY user data from the auth service. Organization data is fetched separately
-// from the organizations service or via the /orgs endpoint.
 func Me(ctx context.Context) (*dto.MeResponse, error) {
 	userID, _ := auth.UserID()
 	if userID == "" {
@@ -567,37 +564,6 @@ func Me(ctx context.Context) (*dto.MeResponse, error) {
 		}
 	}
 
-	// Get user's organizations from organizations service (maintaining database isolation)
-	// The organizations service owns the members table
-	var orgs []*dto.MeOrganization
-	if session.ActiveOrganizationID != nil && *session.ActiveOrganizationID != "" {
-		// Fetch organizations from organizations service
-		orgsResponse, err := organizations.GetOrganizations(ctx, &dto.GetOrganizationsRequest{
-			Page:  1,
-			Limit: 100, // Get all orgs for the user
-		})
-		if err == nil && orgsResponse.Organizations != nil {
-			activeOrgID := *session.ActiveOrganizationID
-			orgs = make([]*dto.MeOrganization, 0, len(orgsResponse.Organizations))
-			for _, org := range orgsResponse.Organizations {
-				orgs = append(orgs, &dto.MeOrganization{
-					Id:                  org.ID,
-					Name:                org.Name,
-					Slug:                org.Slug,
-					Image:               org.LogoURL,
-					Timezone:            org.Timezone,
-					Locale:              org.Locale,
-					OnboardingCompleted: org.OnboardingCompleted,
-					Roles:               []string{org.Role},
-					Permissions:         org.Permissions,
-					IsCurrent:           org.ID == activeOrgID,
-				})
-			}
-		} else if err != nil {
-			rlog.Warn("failed to fetch organizations for me endpoint", "error", err)
-		}
-	}
-
 	return &dto.MeResponse{
 		Code:    200,
 		Message: "user data retrieved successfully",
@@ -615,7 +581,6 @@ func Me(ctx context.Context) (*dto.MeResponse, error) {
 				LastLoginAt:      user.LastLoginAt,
 				CreatedAt:        user.CreatedAt,
 			},
-			Organizations: orgs,
 		},
 	}, nil
 }
