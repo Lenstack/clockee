@@ -371,10 +371,6 @@ export namespace authentication {
             return await resp.json() as dto.MagicLinkVerifyResponse
         }
 
-        /**
-         * Returns ONLY user data from the auth service. Organization data is fetched separately
-         * from the organizations service or via the /orgs endpoint.
-         */
         public async Me(): Promise<dto.MeResponse> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/auth/me`)
@@ -1142,6 +1138,7 @@ export namespace organizations {
             this.baseClient = baseClient
             this.AcceptInvitation = this.AcceptInvitation.bind(this)
             this.CancelInvitation = this.CancelInvitation.bind(this)
+            this.CheckMembership = this.CheckMembership.bind(this)
             this.CreateAPIKey = this.CreateAPIKey.bind(this)
             this.CreateInvitation = this.CreateInvitation.bind(this)
             this.CreateOrganization = this.CreateOrganization.bind(this)
@@ -1179,6 +1176,18 @@ export namespace organizations {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("DELETE", `/organizations/${encodeURIComponent(organizationId)}/invites/${encodeURIComponent(inviteId)}`)
             return await resp.json() as dto.CancelInvitationResponse
+        }
+
+        public async CheckMembership(organizationId: string, params: dto.CheckMembershipRequest): Promise<dto.CheckMembershipResponse> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                "allowed_roles": params["allowed_roles"].map((v) => v),
+                "user_id":       params["user_id"],
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/organizations/${encodeURIComponent(organizationId)}/check-membership`, undefined, {query})
+            return await resp.json() as dto.CheckMembershipResponse
         }
 
         public async CreateAPIKey(organizationId: string, params: dto.CreateAPIKeyRequest): Promise<dto.CreateAPIKeyResponse> {
@@ -2439,6 +2448,18 @@ export namespace dto {
     export interface ChangePhoneResponse {
         code: number
         message: string
+    }
+
+    export interface CheckMembershipRequest {
+        "user_id": string
+        "allowed_roles": string[]
+    }
+
+    export interface CheckMembershipResponse {
+        code: number
+        message: string
+        "is_member": boolean
+        role: string
     }
 
     export interface ConversationResponse {
@@ -4186,40 +4207,10 @@ export namespace dto {
         message: string
     }
 
-    export interface MeOrganization {
-        id: string
-        name: string
-        slug: string
-        image: string
-        timezone: string
-        locale: string
-        "onboarding_completed": boolean
-        "stripe_connect_status": string
-        roles: string[]
-        permissions: string[]
-        "is_current": boolean
-        subscription: MeSubscription
-    }
-
     export interface MeResponse {
         code: number
         message: string
-        session: MeSession
-    }
-
-    export interface MeSession {
         user: MeUser
-        organizations: MeOrganization[]
-    }
-
-    export interface MeSubscription {
-        "plan_name": string
-        status: string
-        "current_period_start": string
-        "current_period_end": string
-        seats: number
-        "trial_end": string
-        "cancel_at_period_end": boolean
     }
 
     export interface MeUser {
