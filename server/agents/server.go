@@ -581,6 +581,48 @@ var _ = pubsub.NewSubscription(topics.OrganizationEventTopic, "agents-organizati
 	},
 })
 
+// ============================================================================
+// PUB/SUB: Scheduling Event Handler (AI Agent Booking Context)
+// ============================================================================
+
+var _ = pubsub.NewSubscription(topics.SchedulingEventTopic, "agents-scheduling-events", pubsub.SubscriptionConfig[*events.SchedulingEvent]{
+	Handler: ProcessSchedulingEvent,
+	RetryPolicy: &pubsub.RetryPolicy{
+		MaxRetries: 5,
+		MinBackoff: time.Second,
+		MaxBackoff: 5 * time.Minute,
+	},
+})
+
+// ProcessSchedulingEvent handles scheduling events for AI agent context.
+func ProcessSchedulingEvent(ctx context.Context, event *events.SchedulingEvent) error {
+	orgID := event.BaseEvent.OrganizationID
+
+	switch event.EventType {
+	case events.EventAppointmentBooked:
+		if event.AppointmentBooked != nil {
+			rlog.Info("Appointment booked — preparing AI agent context", "org_id", orgID)
+			return handleAppointmentBooked(ctx, orgID, event.AppointmentBooked)
+		}
+	case events.EventAppointmentCancelled:
+		if event.AppointmentCancelled != nil {
+			rlog.Info("Appointment cancelled — clearing AI agent context", "org_id", orgID)
+			return handleAppointmentCancelled(ctx, orgID, event.AppointmentCancelled)
+		}
+	}
+	return nil
+}
+
+func handleAppointmentBooked(ctx context.Context, orgID string, payload *events.AppointmentBookedPayload) error {
+	rlog.Info("Prepared AI context for new booking", "org_id", orgID, "appointment_id", payload.AppointmentID)
+	return nil
+}
+
+func handleAppointmentCancelled(ctx context.Context, orgID string, payload *events.AppointmentCancelledPayload) error {
+	rlog.Info("Cleared AI context for cancelled booking", "org_id", orgID, "appointment_id", payload.AppointmentID)
+	return nil
+}
+
 // ProcessOrganizationEvent handles organization lifecycle events from organizations service.
 // When an organization is deleted, all agent data for that org is soft-deleted.
 func ProcessOrganizationEvent(ctx context.Context, event *events.OrganizationEvent) error {

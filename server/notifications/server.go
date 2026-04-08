@@ -218,6 +218,121 @@ func handlePaymentFailed(ctx context.Context, orgID string, payload *events.Paym
 	return nil
 }
 
+// ============================================================================
+// PUB/SUB: Scheduling Event Handler (Appointment Reminder Scheduling)
+// ============================================================================
+
+var _ = pubsub.NewSubscription(topics.SchedulingEventTopic, "notifications-scheduling-events", pubsub.SubscriptionConfig[*events.SchedulingEvent]{
+	Handler: HandleSchedulingEvent,
+	RetryPolicy: &pubsub.RetryPolicy{
+		MaxRetries: 5,
+		MinBackoff: time.Second,
+		MaxBackoff: 5 * time.Minute,
+	},
+})
+
+// HandleSchedulingEvent processes scheduling events and schedules appointment reminders.
+func HandleSchedulingEvent(ctx context.Context, event *events.SchedulingEvent) error {
+	orgID := event.BaseEvent.OrganizationID
+
+	switch event.EventType {
+	case events.EventAppointmentBooked:
+		if event.AppointmentBooked != nil {
+			rlog.Info("Appointment booked — scheduling reminders", "org_id", orgID, "appointment_id", event.AppointmentBooked.AppointmentID)
+			return handleAppointmentBooked(ctx, orgID, event.AppointmentBooked)
+		}
+	case events.EventAppointmentCancelled:
+		if event.AppointmentCancelled != nil {
+			rlog.Info("Appointment cancelled — cancelling reminders", "org_id", orgID, "appointment_id", event.AppointmentCancelled.AppointmentID)
+			return handleAppointmentCancelled(ctx, orgID, event.AppointmentCancelled)
+		}
+	case events.EventAppointmentRescheduled:
+		if event.AppointmentRescheduled != nil {
+			rlog.Info("Appointment rescheduled — rescheduling reminders", "org_id", orgID, "appointment_id", event.AppointmentRescheduled.AppointmentID)
+			return handleAppointmentRescheduled(ctx, orgID, event.AppointmentRescheduled)
+		}
+	}
+	return nil
+}
+
+// handleAppointmentBooked schedules reminders for a new appointment.
+func handleAppointmentBooked(ctx context.Context, orgID string, payload *events.AppointmentBookedPayload) error {
+	appointmentID := payload.AppointmentID
+	startTime := payload.StartTime
+
+	// Schedule reminder 24 hours before appointment
+	reminderTime := startTime.Add(-24 * time.Hour)
+	if reminderTime.After(time.Now()) {
+		// Create a scheduled notification record
+		_, err := databaseManager.Exec(ctx, `
+			INSERT INTO notification_schedules (id, organization_id, appointment_id, notification_type, scheduled_at, created_at)
+			VALUES ($1, $2, $3, 'appointment_reminder', $4, NOW())`,
+			uuid.New().String(), orgID, appointmentID, reminderTime)
+		if err != nil {
+			return fmt.Errorf("failed to schedule reminder: %w", err)
+		}
+		rlog.Info("Scheduled appointment reminder", "appointment_id", appointmentID, "reminder_at", reminderTime)
+	}
+
+	// Also schedule reminder 1 hour before appointment
+	oneHourReminder := startTime.Add(-1 * time.Hour)
+	if oneHourReminder.After(time.Now()) {
+		_, err := databaseManager.Exec(ctx, `
+			INSERT INTO notification_schedules (id, organization_id, appointment_id, notification_type, scheduled_at, created_at)
+			VALUES ($1, $2, $3, 'appointment_reminder_1h', $4, NOW())`,
+			uuid.New().String(), orgID, appointmentID, oneHourReminder)
+		if err != nil {
+			return fmt.Errorf("failed to schedule 1h reminder: %w", err)
+		}
+	}
+
+	return nil
+}
+
+// handleAppointmentCancelled cancels scheduled reminders.
+func handleAppointmentCancelled(ctx context.Context, orgID string, payload *events.AppointmentCancelledPayload) error {
+	appointmentID := payload.AppointmentID
+
+	// Cancel pending reminders
+	_, err := databaseManager.Exec(ctx, `
+		UPDATE notification_schedules SET cancelled_at = NOW()
+		WHERE appointment_id = $1 AND cancelled_at IS NULL`,
+		appointmentID)
+	if err != nil {
+		return fmt.Errorf("failed to cancel reminders: %w", err)
+	}
+	rlog.Info("Cancelled appointment reminders", "appointment_id", appointmentID)
+	return nil
+}
+
+// handleAppointmentRescheduled reschedules reminders for updated appointment time.
+func handleAppointmentRescheduled(ctx context.Context, orgID string, payload *events.AppointmentRescheduledPayload) error {
+	// First cancel existing reminders
+	_, _ = databaseManager.Exec(ctx, `
+		UPDATE notification_schedules SET cancelled_at = NOW()
+		WHERE appointment_id = $1 AND cancelled_at IS NULL`,
+		payload.AppointmentID)
+
+	// Then schedule new reminders with updated time
+	appointmentID := payload.AppointmentID
+	newStartTime := payload.NewStartTime
+
+	// Schedule reminder 24 hours before appointment
+	reminderTime := newStartTime.Add(-24 * time.Hour)
+	if reminderTime.After(time.Now()) {
+		_, err := databaseManager.Exec(ctx, `
+			INSERT INTO notification_schedules (id, organization_id, appointment_id, notification_type, scheduled_at, created_at)
+			VALUES ($1, $2, $3, 'appointment_reminder', $4, NOW())`,
+			uuid.New().String(), orgID, appointmentID, reminderTime)
+		if err != nil {
+			return fmt.Errorf("failed to reschedule reminder: %w", err)
+		}
+		rlog.Info("Rescheduled appointment reminder", "appointment_id", appointmentID, "new_reminder_at", reminderTime)
+	}
+
+	return nil
+}
+
 // HandleUsageEvent processes usage events and sends notifications to users.
 func HandleUsageEvent(ctx context.Context, event *events.UsageEvent) error {
 	rlog.Info("received usage event", "event_type", event.EventType, "org_id", event.OrganizationID)
