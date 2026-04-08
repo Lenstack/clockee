@@ -567,20 +567,18 @@ func Me(ctx context.Context) (*dto.MeResponse, error) {
 	return &dto.MeResponse{
 		Code:    200,
 		Message: "user data retrieved successfully",
-		Session: &dto.MeSession{
-			User: &dto.MeUser{
-				Id:               user.ID,
-				Name:             user.Name,
-				Email:            user.Email,
-				EmailVerified:    user.EmailVerified,
-				Image:            user.AvatarURL,
-				Role:             user.Role,
-				TwoFactorEnabled: user.TwoFactorEnabled,
-				Timezone:         user.Timezone,
-				Locale:           user.Locale,
-				LastLoginAt:      user.LastLoginAt,
-				CreatedAt:        user.CreatedAt,
-			},
+		User: &dto.MeUser{
+			Id:               user.ID,
+			Name:             user.Name,
+			Email:            user.Email,
+			EmailVerified:    user.EmailVerified,
+			Image:            user.AvatarURL,
+			Role:             user.Role,
+			TwoFactorEnabled: user.TwoFactorEnabled,
+			Timezone:         user.Timezone,
+			Locale:           user.Locale,
+			LastLoginAt:      user.LastLoginAt,
+			CreatedAt:        user.CreatedAt,
 		},
 	}, nil
 }
