@@ -135,7 +135,7 @@ func GetOrganizations(ctx context.Context, req *dto.GetOrganizationsRequest) (*d
 
 	rows, err := db.Query(ctx, `
 		SELECT o.id, o.name, o.slug, o.logo_url, o.website, o.phone, o.email, o.timezone, o.locale,
-		       o.plan, o.status, o.onboarding_completed, o.stripe_customer_id, o.stripe_account_id,
+		       o.plan, o.status, o.onboarding_completed, o.onboarding_step, o.stripe_customer_id, o.stripe_account_id,
 		       o.created_at, o.updated_at,
 		       m.role,
 		       COALESCE(
@@ -153,34 +153,12 @@ func GetOrganizations(ctx context.Context, req *dto.GetOrganizationsRequest) (*d
 	}
 	defer rows.Close()
 
-	// Create a response struct for the list item since the entity doesn't have all fields
-	type OrganizationListItem struct {
-		ID                  string     `json:"id"`
-		Name                string     `json:"name"`
-		Slug                string     `json:"slug"`
-		LogoURL             *string    `json:"logo_url,omitempty"`
-		Website             *string    `json:"website,omitempty"`
-		Phone               *string    `json:"phone,omitempty"`
-		Email               *string    `json:"email,omitempty"`
-		Timezone            string     `json:"timezone"`
-		Locale              string     `json:"locale"`
-		Plan                string     `json:"plan"`
-		Status              string     `json:"status"`
-		OnboardingCompleted bool       `json:"onboarding_completed"`
-		StripeCustomerID    *string    `json:"stripe_customer_id,omitempty"`
-		StripeAccountID     *string    `json:"stripe_account_id,omitempty"`
-		CreatedAt           *time.Time `json:"created_at,omitempty"`
-		UpdatedAt           *time.Time `json:"updated_at,omitempty"`
-		Role                string     `json:"role"`
-		Permissions         []string   `json:"permissions,omitempty"`
-	}
-
 	organizations := []*dto.OrganizationItem{}
 	for rows.Next() {
 		var org dto.OrganizationItem
 		err := rows.Scan(
 			&org.ID, &org.Name, &org.Slug, &org.LogoURL, &org.Website, &org.Phone, &org.Email,
-			&org.Timezone, &org.Locale, &org.Plan, &org.Status, &org.OnboardingCompleted,
+			&org.Timezone, &org.Locale, &org.Plan, &org.Status, &org.OnboardingCompleted, &org.OnboardingStep,
 			&org.StripeCustomerID, &org.StripeAccountID,
 			&org.CreatedAt, &org.UpdatedAt,
 			&org.Role, &org.Permissions,
@@ -221,36 +199,16 @@ func GetOrganization(ctx context.Context, organizationId string) (*dto.GetOrgani
 		return nil, errors.New("user is not a member of the organization")
 	}
 
-	// Create a response struct to match the query
-	type OrganizationResponse struct {
-		ID                  string     `json:"id"`
-		Name                string     `json:"name"`
-		Slug                string     `json:"slug"`
-		LogoURL             *string    `json:"logo_url,omitempty"`
-		Website             *string    `json:"website,omitempty"`
-		Phone               *string    `json:"phone,omitempty"`
-		Timezone            string     `json:"timezone"`
-		Locale              string     `json:"locale"`
-		Plan                string     `json:"plan"`
-		Status              string     `json:"status"`
-		OnboardingCompleted bool       `json:"onboarding_completed"`
-		StripeCustomerID    *string    `json:"stripe_customer_id,omitempty"`
-		StripeAccountID     *string    `json:"stripe_account_id,omitempty"`
-		Metadata            []byte     `json:"metadata,omitempty"`
-		Settings            []byte     `json:"settings,omitempty"`
-		CreatedAt           *time.Time `json:"created_at,omitempty"`
-		UpdatedAt           *time.Time `json:"updated_at,omitempty"`
-	}
-
 	var org dto.OrganizationResponse
 	err = db.QueryRow(ctx, `
 		SELECT id, name, slug, logo_url, website, phone, timezone, locale,
-		       plan, status, onboarding_completed, stripe_customer_id, stripe_account_id,
+		       plan, status, onboarding_completed, onboarding_step, stripe_customer_id, stripe_account_id,
 		       metadata, settings, created_at, updated_at
 		FROM organizations WHERE id = $1 AND deleted_at IS NULL
 	`, organizationId).Scan(
 		&org.ID, &org.Name, &org.Slug, &org.LogoURL, &org.Website, &org.Phone, &org.Timezone, &org.Locale,
-		&org.OnboardingCompleted, &org.StripeCustomerID, &org.StripeAccountID,
+		&org.Plan, &org.Status, &org.OnboardingCompleted, &org.OnboardingStep,
+		&org.StripeCustomerID, &org.StripeAccountID,
 		&org.Metadata, &org.Settings, &org.CreatedAt, &org.UpdatedAt,
 	)
 	if err != nil {
@@ -381,6 +339,64 @@ func UpdateOrganization(ctx context.Context, organizationId string, req *dto.Upd
 	}))
 
 	return &dto.UpdateOrganizationResponse{Code: 200, Message: "organization updated successfully"}, nil
+}
+
+// =============================================================================
+// ONBOARDING ENDPOINT
+// =============================================================================
+
+// encore:api auth method=PATCH path=/organizations/:organizationId/onboarding
+func UpdateOnboarding(ctx context.Context, organizationId string, req *dto.UpdateOnboardingRequest) (*dto.UpdateOnboardingResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+	userIDStr := string(userID)
+
+	// Verify membership
+	var role string
+	err := db.QueryRow(ctx, `
+		SELECT role FROM members WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL
+	`, userIDStr, organizationId).Scan(&role)
+	if err != nil {
+		if err == sqldb.ErrNoRows {
+			return nil, errors.New("user is not a member of the organization")
+		}
+		return nil, errors.New("failed to verify membership: " + err.Error())
+	}
+
+	// Update onboarding fields
+	_, err = db.Exec(ctx, `
+		UPDATE organizations
+		SET onboarding_completed = $1, onboarding_step = $2, updated_at = NOW()
+		WHERE id = $3 AND deleted_at IS NULL
+	`, req.OnboardingCompleted, req.OnboardingStep, organizationId)
+	if err != nil {
+		return nil, errors.New("failed to update onboarding: " + err.Error())
+	}
+
+	// If onboarding is completed, also update the org status to "active"
+	if req.OnboardingCompleted {
+		_, err = db.Exec(ctx, `
+			UPDATE organizations SET status = 'active', updated_at = NOW()
+			WHERE id = $1 AND deleted_at IS NULL AND status = 'onboarding'
+		`, organizationId)
+		if err != nil {
+			rlog.Error("failed to update organization status after onboarding", "error", err)
+			// Don't fail the request - onboarding is still saved
+		}
+
+		// Publish organization.onboarded event
+		correlationID := uuid.NewString()
+		_, _ = topics.OrganizationEventTopic.Publish(ctx, events.NewOrgOnboarded(organizationId, correlationID))
+	}
+
+	return &dto.UpdateOnboardingResponse{
+		Code:                200,
+		Message:             "onboarding updated successfully",
+		OnboardingCompleted: req.OnboardingCompleted,
+		OnboardingStep:      req.OnboardingStep,
+	}, nil
 }
 
 // encore:api auth method=DELETE path=/organizations/:organizationId

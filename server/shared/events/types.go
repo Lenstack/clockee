@@ -97,6 +97,7 @@ const (
 	EventOrgCreated         = "organization.created"
 	EventOrgUpdated         = "organization.updated"
 	EventOrgDeleted         = "organization.deleted"
+	EventOrgOnboarded       = "organization.onboarded"
 	EventMemberInvited      = "organization.member.invited"
 	EventMemberJoined       = "organization.member.joined"
 	EventMemberUpdated      = "organization.member.updated"

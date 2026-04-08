@@ -6,6 +6,8 @@ type UpdateOnboardingRequest struct {
 }
 
 type UpdateOnboardingResponse struct {
-	Code    int    `json:"code"`
-	Message string `json:"message"`
+	Code                int    `json:"code"`
+	Message             string `json:"message"`
+	OnboardingCompleted bool   `json:"onboarding_completed"`
+	OnboardingStep      int    `json:"onboarding_step"`
 }

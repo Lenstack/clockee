@@ -17,6 +17,7 @@ type OrganizationResponse struct {
 	Plan                string     `json:"plan"`
 	Status              string     `json:"status"`
 	OnboardingCompleted bool       `json:"onboarding_completed"`
+	OnboardingStep      int        `json:"onboarding_step"`
 	StripeCustomerID    *string    `json:"stripe_customer_id,omitempty"`
 	StripeAccountID     *string    `json:"stripe_account_id,omitempty"`
 	Metadata            []byte     `json:"metadata,omitempty"`

@@ -107,3 +107,22 @@ func TestPagination_NormalizeDefaults(t *testing.T) {
 	assert.Equal(t, 1, p.Page)
 	assert.Equal(t, 20, p.Limit)
 }
+
+// ============================================================================
+// UPDATE ONBOARDING REQUEST TESTS
+// ============================================================================
+
+func TestUpdateOnboardingRequest_Valid(t *testing.T) {
+	req := &dto.UpdateOnboardingRequest{
+		OnboardingCompleted: true,
+		OnboardingStep:      3,
+	}
+	assert.True(t, req.OnboardingCompleted)
+	assert.Equal(t, 3, req.OnboardingStep)
+}
+
+func TestUpdateOnboardingRequest_Defaults(t *testing.T) {
+	req := &dto.UpdateOnboardingRequest{}
+	assert.False(t, req.OnboardingCompleted)
+	assert.Equal(t, 0, req.OnboardingStep)
+}

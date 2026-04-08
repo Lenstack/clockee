@@ -102,6 +102,13 @@ type InvitationDeclinedPayload struct {
 	DeclinedBy     string `json:"declined_by,omitempty"`
 }
 
+// OrgOnboardedPayload is published when an organization completes onboarding
+// Version: 1.0
+type OrgOnboardedPayload struct {
+	Version        int    `json:"version"`
+	OrganizationID string `json:"organization_id"`
+}
+
 // OrganizationEvent wraps all org events
 // Uses discriminated union pattern - only one payload should be non-nil
 type OrganizationEvent struct {
@@ -109,6 +116,7 @@ type OrganizationEvent struct {
 	*OrgCreatedPayload
 	*OrgUpdatedPayload
 	*OrgDeletedPayload
+	*OrgOnboardedPayload
 	*MemberInvitedPayload
 	*MemberJoinedPayload
 	*MemberUpdatedPayload
@@ -142,6 +150,17 @@ func NewOrgDeleted(orgID, correlationID string, p OrgDeletedPayload) *Organizati
 	return &OrganizationEvent{
 		BaseEvent:         NewBase(EventOrgDeleted, orgID, correlationID, nil),
 		OrgDeletedPayload: &p,
+	}
+}
+
+// NewOrgOnboarded constructs an OrgOnboardedEvent
+func NewOrgOnboarded(orgID, correlationID string) *OrganizationEvent {
+	return &OrganizationEvent{
+		BaseEvent: NewBase(EventOrgOnboarded, orgID, correlationID, nil),
+		OrgOnboardedPayload: &OrgOnboardedPayload{
+			Version:        1,
+			OrganizationID: orgID,
+		},
 	}
 }
 
