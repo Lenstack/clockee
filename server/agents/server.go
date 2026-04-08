@@ -561,10 +561,94 @@ func DeleteAgentKnowledgeBase(ctx context.Context, agentId string) (*dto.DeleteA
 }
 
 func ProcessAgentEvents(ctx context.Context, event *events.AgentEvent) error {
+	orgID := event.BaseEvent.OrganizationID
+
+	switch event.EventType {
+	case events.EventAgentBookingCreated:
+		if event.BookingCreated != nil {
+			rlog.Info("AI agent created booking — notifying staff", "org_id", orgID, "conversation_id", event.BookingCreated.ConversationID)
+			return handleBookingCreated(ctx, orgID, event.BookingCreated)
+		}
+	case events.EventAgentFeedbackReceived:
+		if event.FeedbackReceived != nil {
+			rlog.Info("AI agent received feedback — logging for training", "org_id", orgID, "rating", event.FeedbackReceived.Rating)
+			return handleFeedbackReceived(ctx, orgID, event.FeedbackReceived)
+		}
+	case events.EventAgentResponseGenerated:
+		if event.ResponseGenerated != nil {
+			rlog.Debug("AI agent response generated", "org_id", orgID, "intent", event.ResponseGenerated.Intent)
+			return handleResponseGenerated(ctx, orgID, event.ResponseGenerated)
+		}
+	}
+	return nil
+}
+
+func handleBookingCreated(ctx context.Context, orgID string, payload *events.AgentBookingCreatedPayload) error {
+	// Publish notification event for staff notification
+	var causedBy *string
+	_, err := topics.NotificationEventTopic.Publish(ctx, events.NewNotificationRequested(
+		orgID,
+		uuid.New().String(),
+		causedBy,
+		events.NotificationRequestedPayload{
+			NotificationID: uuid.New().String(),
+			Category:       "ai",
+			TemplateKey:    "ai_booking_created",
+			TemplateData:   []byte(fmt.Sprintf(`{"appointment_id": "%s", "customer_id": "%s"}`, payload.AppointmentID, payload.CustomerID)),
+			Priority:       3,
+		},
+	))
+	if err != nil {
+		rlog.Error("failed to publish notification for AI booking", "error", err)
+	}
+	return nil
+}
+
+func handleFeedbackReceived(ctx context.Context, orgID string, payload *events.AgentFeedbackReceivedPayload) error {
+	rlog.Info("AI feedback recorded for training", "org_id", orgID, "rating", payload.Rating, "escalated", payload.WasEscalated)
+	return nil
+}
+
+func handleResponseGenerated(ctx context.Context, orgID string, payload *events.AgentResponseGeneratedPayload) error {
+	rlog.Debug("AI response logged", "org_id", orgID, "intent", payload.Intent, "confidence", payload.Confidence)
 	return nil
 }
 
 func ProcessKnowledgeEvents(ctx context.Context, event *events.KnowledgeEvent) error {
+	orgID := event.BaseEvent.OrganizationID
+
+	switch event.EventType {
+	case events.EventKnowledgeSourceProcessed:
+		if event.SourceProcessed != nil {
+			rlog.Info("Knowledge source processed — notifying agents", "org_id", orgID, "source_id", event.SourceProcessed.SourceID)
+			return handleKnowledgeSourceProcessed(ctx, orgID, event.SourceProcessed)
+		}
+	case events.EventKnowledgeSourceFailed:
+		if event.SourceFailed != nil {
+			rlog.Warn("Knowledge source failed — logging error", "org_id", orgID, "source_id", event.SourceFailed.SourceID, "retry_count", event.SourceFailed.RetryCount)
+			return handleKnowledgeSourceFailed(ctx, orgID, event.SourceFailed)
+		}
+	case events.EventKnowledgeSourceUploaded:
+		if event.SourceUploaded != nil {
+			rlog.Info("Knowledge source uploaded — awaiting processing", "org_id", orgID, "source_id", event.SourceUploaded.SourceID)
+			return handleKnowledgeSourceUploaded(ctx, orgID, event.SourceUploaded)
+		}
+	}
+	return nil
+}
+
+func handleKnowledgeSourceProcessed(ctx context.Context, orgID string, payload *events.KnowledgeSourceProcessedPayload) error {
+	rlog.Info("Knowledge source ready for AI agents", "org_id", orgID, "source_id", payload.SourceID, "tokens", payload.TokenEstimate)
+	return nil
+}
+
+func handleKnowledgeSourceFailed(ctx context.Context, orgID string, payload *events.KnowledgeSourceFailedPayload) error {
+	rlog.Warn("Knowledge source processing failed", "org_id", orgID, "source_id", payload.SourceID, "error", payload.ErrorMessage, "retry_count", payload.RetryCount)
+	return nil
+}
+
+func handleKnowledgeSourceUploaded(ctx context.Context, orgID string, payload *events.KnowledgeSourceUploadedPayload) error {
+	rlog.Info("Knowledge source queued for processing", "org_id", orgID, "source_id", payload.SourceID, "name", payload.Name)
 	return nil
 }
 

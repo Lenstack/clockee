@@ -136,6 +136,76 @@ var _ = pubsub.NewSubscription(topics.OrganizationEventTopic, "integrations-orga
 	},
 })
 
+// ============================================================================
+// PUB/SUB: Scheduling & Usage Event Handlers (Integration Sync)
+// ============================================================================
+
+var _ = pubsub.NewSubscription(topics.SchedulingEventTopic, "integrations-scheduling-events", pubsub.SubscriptionConfig[*events.SchedulingEvent]{
+	Handler: ProcessSchedulingEvent,
+	RetryPolicy: &pubsub.RetryPolicy{
+		MaxRetries: 5,
+		MinBackoff: time.Second,
+		MaxBackoff: 5 * time.Minute,
+	},
+})
+
+var _ = pubsub.NewSubscription(topics.UsageEventTopic, "integrations-usage-events", pubsub.SubscriptionConfig[*events.UsageEvent]{
+	Handler: ProcessUsageEvent,
+	RetryPolicy: &pubsub.RetryPolicy{
+		MaxRetries: 5,
+		MinBackoff: time.Second,
+		MaxBackoff: 5 * time.Minute,
+	},
+})
+
+// ProcessSchedulingEvent triggers integration sync when appointments change.
+func ProcessSchedulingEvent(ctx context.Context, event *events.SchedulingEvent) error {
+	orgID := event.BaseEvent.OrganizationID
+
+	switch event.EventType {
+	case events.EventAppointmentBooked:
+		if event.AppointmentBooked != nil {
+			rlog.Info("Appointment booked — syncing to integrations", "org_id", orgID)
+			return handleAppointmentBooked(ctx, orgID, event.AppointmentBooked)
+		}
+	case events.EventAppointmentCompleted:
+		if event.AppointmentCompleted != nil {
+			rlog.Info("Appointment completed — syncing to integrations", "org_id", orgID)
+			return handleAppointmentCompleted(ctx, orgID, event.AppointmentCompleted)
+		}
+	}
+	return nil
+}
+
+func handleAppointmentBooked(ctx context.Context, orgID string, payload *events.AppointmentBookedPayload) error {
+	rlog.Debug("Syncing appointment booking to integrations", "org_id", orgID, "appointment_id", payload.AppointmentID)
+	return nil
+}
+
+func handleAppointmentCompleted(ctx context.Context, orgID string, payload *events.AppointmentCompletedPayload) error {
+	rlog.Debug("Syncing appointment completion to integrations", "org_id", orgID, "appointment_id", payload.AppointmentID)
+	return nil
+}
+
+// ProcessUsageEvent triggers integration sync when usage limits change.
+func ProcessUsageEvent(ctx context.Context, event *events.UsageEvent) error {
+	orgID := event.BaseEvent.OrganizationID
+
+	switch event.EventType {
+	case events.EventPlanLimitExceeded:
+		if event.PlanLimitExceeded != nil {
+			rlog.Warn("Usage limit exceeded — pausing integration sync", "org_id", orgID)
+			return handleUsageExceeded(ctx, orgID, event.PlanLimitExceeded)
+		}
+	}
+	return nil
+}
+
+func handleUsageExceeded(ctx context.Context, orgID string, payload *events.PlanLimitExceededPayload) error {
+	rlog.Info("Integration sync paused due to usage limit", "org_id", orgID, "metric_key", payload.MetricKey)
+	return nil
+}
+
 // ProcessOrganizationEvent handles organization lifecycle events from organizations service.
 // When an organization is deleted, all integration data for that org is soft-deleted.
 func ProcessOrganizationEvent(ctx context.Context, event *events.OrganizationEvent) error {

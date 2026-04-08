@@ -219,6 +219,48 @@ func handlePaymentFailed(ctx context.Context, orgID string, payload *events.Paym
 }
 
 // ============================================================================
+// PUB/SUB: Scheduling Event Handler (Review Request Automation)
+// ============================================================================
+
+var _ = pubsub.NewSubscription(topics.SchedulingEventTopic, "notifications-review-automation", pubsub.SubscriptionConfig[*events.SchedulingEvent]{
+	Handler: HandleSchedulingEventForReviews,
+	RetryPolicy: &pubsub.RetryPolicy{
+		MaxRetries: 5,
+		MinBackoff: time.Second,
+		MaxBackoff: 5 * time.Minute,
+	},
+})
+
+// HandleSchedulingEventForReviews processes scheduling events to automate review requests.
+func HandleSchedulingEventForReviews(ctx context.Context, event *events.SchedulingEvent) error {
+	orgID := event.BaseEvent.OrganizationID
+
+	switch event.EventType {
+	case events.EventAppointmentCompleted:
+		if event.AppointmentCompleted != nil {
+			rlog.Info("Appointment completed — scheduling review request", "org_id", orgID, "appointment_id", event.AppointmentCompleted.AppointmentID)
+			return handleAppointmentCompleted(ctx, orgID, event.AppointmentCompleted)
+		}
+	}
+	return nil
+}
+
+func handleAppointmentCompleted(ctx context.Context, orgID string, payload *events.AppointmentCompletedPayload) error {
+	// Schedule a review request to be sent after a cooldown period (e.g., 24 hours)
+	scheduledFor := time.Now().Add(24 * time.Hour)
+
+	_, err := databaseManager.Exec(ctx, `
+		INSERT INTO notification_schedules (id, organization_id, appointment_id, notification_type, scheduled_at, created_at)
+		VALUES ($1, $2, $3, 'review_request', $4, NOW())`,
+		uuid.New().String(), orgID, payload.AppointmentID, scheduledFor)
+	if err != nil {
+		return fmt.Errorf("failed to schedule review request: %w", err)
+	}
+	rlog.Info("Scheduled review request", "org_id", orgID, "appointment_id", payload.AppointmentID, "scheduled_for", scheduledFor)
+	return nil
+}
+
+// ============================================================================
 // PUB/SUB: Scheduling Event Handler (Appointment Reminder Scheduling)
 // ============================================================================
 
