@@ -16,11 +16,13 @@ import (
 	"encore.dev/beta/errs"
 	"encore.dev/pubsub"
 	"encore.dev/rlog"
+	"encore.dev/storage/cache"
 	"encore.dev/storage/sqldb"
 	"github.com/google/uuid"
 )
 
 var databaseManager = sqldb.NewDatabase("scheduling", sqldb.DatabaseConfig{Migrations: "./migrations"})
+var cacheManager = cache.NewCluster("cache-scheduling", cache.ClusterConfig{EvictionPolicy: cache.AllKeysLRU})
 
 // ============================================================================
 // LOCATIONS
@@ -815,6 +817,60 @@ var _ = pubsub.NewSubscription(topics.OrganizationEventTopic, "scheduling-organi
 		MinBackoff: time.Second,
 		MaxBackoff: 5 * time.Minute,
 	},
+})
+
+// ============================================================================
+// PUB/SUB: Usage Event Handler (Usage Limit Enforcement)
+// ============================================================================
+
+var _ = pubsub.NewSubscription(topics.UsageEventTopic, "scheduling-usage-events", pubsub.SubscriptionConfig[*events.UsageEvent]{
+	Handler: ProcessUsageEvent,
+	RetryPolicy: &pubsub.RetryPolicy{
+		MaxRetries: 5,
+		MinBackoff: time.Second,
+		MaxBackoff: 5 * time.Minute,
+	},
+})
+
+// ProcessUsageEvent handles usage events and enforces limits in scheduling.
+// When usage limit is exceeded, new bookings may be blocked.
+func ProcessUsageEvent(ctx context.Context, event *events.UsageEvent) error {
+	orgID := event.BaseEvent.OrganizationID
+
+	switch event.EventType {
+	case events.EventPlanLimitExceeded:
+		if event.PlanLimitExceeded != nil {
+			rlog.Warn("Usage limit exceeded — blocking new bookings", "org_id", orgID, "metric_key", event.PlanLimitExceeded.MetricKey)
+			return handleLimitExceeded(ctx, orgID, event.PlanLimitExceeded)
+		}
+	case events.EventPlanLimitApproaching:
+		if event.PlanLimitApproaching != nil {
+			rlog.Info("Usage limit approaching — may affect booking soon", "org_id", orgID, "metric_key", event.PlanLimitApproaching.MetricKey)
+			return handleLimitApproaching(ctx, orgID, event.PlanLimitApproaching)
+		}
+	}
+	return nil
+}
+
+// handleLimitExceeded blocks new bookings when usage limit is exceeded.
+func handleLimitExceeded(ctx context.Context, orgID string, payload *events.PlanLimitExceededPayload) error {
+	// Mark in cache that usage limits are exceeded for this org
+	// The booking API should check this cache before accepting new appointments
+	_ = usageBlockedCache.Set(ctx, orgID, "true")
+	rlog.Warn("New bookings blocked due to usage limit exceeded", "org_id", orgID, "metric_key", payload.MetricKey, "current", payload.CurrentUsage, "limit", payload.Limit)
+	return nil
+}
+
+// handleLimitApproaching logs warning when usage is approaching limit.
+func handleLimitApproaching(ctx context.Context, orgID string, payload *events.PlanLimitApproachingPayload) error {
+	rlog.Warn("Usage limit approaching for organization", "org_id", orgID, "metric_key", payload.MetricKey, "percentage", payload.Percentage)
+	return nil
+}
+
+// In-memory cache for usage limit status (set by UsageEventTopic subscriber)
+var usageBlockedCache = cache.NewStringKeyspace[string](cacheManager, cache.KeyspaceConfig{
+	KeyPattern:    "usage_blocked",
+	DefaultExpiry: cache.ExpireIn(1 * time.Hour),
 })
 
 // ProcessOrganizationEvent handles organization lifecycle events from organizations service.

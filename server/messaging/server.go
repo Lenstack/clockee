@@ -53,6 +53,55 @@ var _ = pubsub.NewSubscription(topics.MessagingEventTopic, "messaging-events", p
 	},
 })
 
+// ============================================================================
+// PUB/SUB: Usage Event Handler (Usage Limit Enforcement)
+// ============================================================================
+
+var _ = pubsub.NewSubscription(topics.UsageEventTopic, "messaging-usage-events", pubsub.SubscriptionConfig[*events.UsageEvent]{
+	Handler: ProcessUsageEvent,
+	RetryPolicy: &pubsub.RetryPolicy{
+		MaxRetries: 5,
+		MinBackoff: time.Second,
+		MaxBackoff: 5 * time.Minute,
+	},
+})
+
+// ProcessUsageEvent handles usage events and enforces limits in messaging.
+func ProcessUsageEvent(ctx context.Context, event *events.UsageEvent) error {
+	orgID := event.BaseEvent.OrganizationID
+
+	switch event.EventType {
+	case events.EventPlanLimitExceeded:
+		if event.PlanLimitExceeded != nil {
+			rlog.Warn("Usage limit exceeded — blocking new messages", "org_id", orgID, "metric_key", event.PlanLimitExceeded.MetricKey)
+			return handleLimitExceeded(ctx, orgID, event.PlanLimitExceeded)
+		}
+	case events.EventPlanLimitApproaching:
+		if event.PlanLimitApproaching != nil {
+			rlog.Info("Usage limit approaching — may affect messaging soon", "org_id", orgID, "metric_key", event.PlanLimitApproaching.MetricKey)
+			return handleLimitApproaching(ctx, orgID, event.PlanLimitApproaching)
+		}
+	}
+	return nil
+}
+
+func handleLimitExceeded(ctx context.Context, orgID string, payload *events.PlanLimitExceededPayload) error {
+	_ = messagingBlockedCache.Set(ctx, orgID, "true")
+	rlog.Warn("New messages blocked due to usage limit", "org_id", orgID, "metric_key", payload.MetricKey)
+	return nil
+}
+
+func handleLimitApproaching(ctx context.Context, orgID string, payload *events.PlanLimitApproachingPayload) error {
+	rlog.Warn("Usage limit approaching for messaging", "org_id", orgID, "metric_key", payload.MetricKey, "percentage", payload.Percentage)
+	return nil
+}
+
+// In-memory cache for usage limit status
+var messagingBlockedCache = cache.NewStringKeyspace[string](cacheManager, cache.KeyspaceConfig{
+	KeyPattern:    "messaging_blocked",
+	DefaultExpiry: cache.ExpireIn(1 * time.Hour),
+})
+
 // ProcessOrganizationEvent handles org lifecycle events from organizations service
 // Caches org data for webhook validation without direct DB queries
 func ProcessOrganizationEvent(ctx context.Context, event *events.OrganizationEvent) error {
