@@ -94,10 +94,7 @@ func TestApiKeyHint_Last4(t *testing.T) {
 
 func TestApiKeyHint_ShortKey(t *testing.T) {
 	apiKey := "abc"
-	hintLen := 4
-	if len(apiKey) < hintLen {
-		hintLen = len(apiKey)
-	}
+	hintLen := min(len(apiKey), 4)
 	hint := apiKey[len(apiKey)-hintLen:]
 	assert.Equal(t, "abc", hint)
 }

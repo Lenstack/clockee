@@ -594,7 +594,7 @@ func handleBookingCreated(ctx context.Context, orgID string, payload *events.Age
 			NotificationID: uuid.New().String(),
 			Category:       "ai",
 			TemplateKey:    "ai_booking_created",
-			TemplateData:   []byte(fmt.Sprintf(`{"appointment_id": "%s", "customer_id": "%s"}`, payload.AppointmentID, payload.CustomerID)),
+			TemplateData:   fmt.Appendf(nil, `{"appointment_id": "%s", "customer_id": "%s"}`, payload.AppointmentID, payload.CustomerID),
 			Priority:       3,
 		},
 	))

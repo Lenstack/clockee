@@ -134,7 +134,7 @@ func TestPasswordHashing_WrongPassword(t *testing.T) {
 
 func TestTokenGeneration_Uniqueness(t *testing.T) {
 	tokens := make(map[string]bool)
-	for i := 0; i < 100; i++ {
+	for range 100 {
 		token, err := shared.GenerateRandomToken(32)
 		require.NoError(t, err)
 		assert.False(t, tokens[token], "duplicate token generated")
@@ -163,7 +163,7 @@ func TestProgressiveLockout_FailedAttempts(t *testing.T) {
 	maxAttempts := 5
 	failedAttempts := 0
 
-	for i := 0; i < maxAttempts; i++ {
+	for range maxAttempts {
 		failedAttempts++
 	}
 

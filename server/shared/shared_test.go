@@ -230,7 +230,7 @@ func TestGenerateRandomToken(t *testing.T) {
 
 func TestGenerateRandomToken_Uniqueness(t *testing.T) {
 	tokens := make(map[string]bool)
-	for i := 0; i < 100; i++ {
+	for range 100 {
 		token, err := GenerateRandomToken(32)
 		require.NoError(t, err)
 		assert.False(t, tokens[token], "duplicate token generated")
@@ -295,7 +295,7 @@ func TestGenerateRandomCode(t *testing.T) {
 
 func TestGenerateRandomCode_Padding(t *testing.T) {
 	// Test that small numbers are zero-padded
-	for i := 0; i < 50; i++ {
+	for range 50 {
 		code, err := GenerateRandomCode(6)
 		require.NoError(t, err)
 		assert.Len(t, code, 6)
@@ -304,7 +304,7 @@ func TestGenerateRandomCode_Padding(t *testing.T) {
 
 func TestGenerateRandomCode_Uniqueness(t *testing.T) {
 	codes := make(map[string]bool)
-	for i := 0; i < 100; i++ {
+	for range 100 {
 		code, err := GenerateRandomCode(8)
 		require.NoError(t, err)
 		assert.False(t, codes[code], "duplicate code generated")
