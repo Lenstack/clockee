@@ -51,6 +51,67 @@ var _ = pubsub.NewSubscription(topics.OrganizationEventTopic, "subscriptions-org
 	},
 })
 
+// ============================================================================
+// PUB/SUB: Payment Event Handler (Payment Reconciliation)
+// ============================================================================
+
+var _ = pubsub.NewSubscription(topics.PaymentEventTopic, "subscriptions-payment-events", pubsub.SubscriptionConfig[*events.PaymentEvent]{
+	Handler: ProcessPaymentEvent,
+	RetryPolicy: &pubsub.RetryPolicy{
+		MaxRetries: 5,
+		MinBackoff: time.Second,
+		MaxBackoff: 5 * time.Minute,
+	},
+})
+
+// ProcessPaymentEvent handles payment events from payments service.
+// When a payment succeeds/fails, subscription status is reconciled accordingly.
+func ProcessPaymentEvent(ctx context.Context, event *events.PaymentEvent) error {
+	orgID := event.BaseEvent.OrganizationID
+
+	switch event.EventType {
+	case events.EventPaymentSucceeded:
+		if event.PaymentSucceeded != nil {
+			rlog.Info("Payment succeeded — reconciling subscription", "org_id", orgID, "payment_id", event.PaymentSucceeded.PaymentID)
+			return handlePaymentSucceeded(ctx, orgID, event.PaymentSucceeded)
+		}
+	case events.EventPaymentFailed:
+		if event.PaymentFailed != nil {
+			rlog.Info("Payment failed — handling subscription impact", "org_id", orgID, "payment_id", event.PaymentFailed.PaymentID)
+			return handlePaymentFailed(ctx, orgID, event.PaymentFailed)
+		}
+	}
+	return nil
+}
+
+// handlePaymentSucceeded marks subscription as active when payment succeeds.
+func handlePaymentSucceeded(ctx context.Context, orgID string, payload *events.PaymentSucceededPayload) error {
+	// Update subscription status if there's an active subscription
+	_, err := databaseManager.Exec(ctx, `
+		UPDATE subscriptions SET status = 'active', updated_at = NOW()
+		WHERE organization_id = $1 AND status IN ('past_due', 'unpaid')`,
+		orgID)
+	if err != nil {
+		return fmt.Errorf("failed to reconcile subscription on payment success: %w", err)
+	}
+	rlog.Info("Subscription reconciled after payment success", "org_id", orgID)
+	return nil
+}
+
+// handlePaymentFailed handles subscription when payment fails.
+func handlePaymentFailed(ctx context.Context, orgID string, payload *events.PaymentFailedPayload) error {
+	// Mark subscription as past_due
+	_, err := databaseManager.Exec(ctx, `
+		UPDATE subscriptions SET status = 'past_due', updated_at = NOW()
+		WHERE organization_id = $1 AND status = 'active'`,
+		orgID)
+	if err != nil {
+		return fmt.Errorf("failed to update subscription on payment failure: %w", err)
+	}
+	rlog.Info("Subscription marked past_due after payment failure", "org_id", orgID, "retry_count", payload.RetryCount)
+	return nil
+}
+
 // In-memory cache for organization member counts (populated via pub/sub)
 var orgMemberCounts = cache.NewStringKeyspace[string](cacheManager, cache.KeyspaceConfig{
 	KeyPattern:    "org_members",

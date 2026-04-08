@@ -1451,6 +1451,48 @@ func handleSubscriptionCancelled(ctx context.Context, orgID string, payload *eve
 	return nil
 }
 
+// ============================================================================
+// PUB/SUB: Payment Event Handler (Usage Sync)
+// ============================================================================
+
+var _ = pubsub.NewSubscription(topics.PaymentEventTopic, "usage-payment-events", pubsub.SubscriptionConfig[*events.PaymentEvent]{
+	Handler: ProcessPaymentEvent,
+	RetryPolicy: &pubsub.RetryPolicy{
+		MaxRetries: 5,
+		MinBackoff: time.Second,
+		MaxBackoff: 5 * time.Minute,
+	},
+})
+
+// ProcessPaymentEvent handles payment events and syncs with usage data.
+func ProcessPaymentEvent(ctx context.Context, event *events.PaymentEvent) error {
+	orgID := event.BaseEvent.OrganizationID
+
+	switch event.EventType {
+	case events.EventPaymentSucceeded:
+		if event.PaymentSucceeded != nil {
+			rlog.Info("Payment succeeded — syncing with usage", "org_id", orgID)
+			return handlePaymentSucceeded(ctx, orgID, event.PaymentSucceeded)
+		}
+	case events.EventPaymentFailed:
+		if event.PaymentFailed != nil {
+			rlog.Info("Payment failed — logging usage impact", "org_id", orgID)
+			return handlePaymentFailed(ctx, orgID, event.PaymentFailed)
+		}
+	}
+	return nil
+}
+
+func handlePaymentSucceeded(ctx context.Context, orgID string, payload *events.PaymentSucceededPayload) error {
+	rlog.Info("Payment recorded for usage sync", "org_id", orgID, "payment_id", payload.PaymentID, "amount", payload.Amount)
+	return nil
+}
+
+func handlePaymentFailed(ctx context.Context, orgID string, payload *events.PaymentFailedPayload) error {
+	rlog.Warn("Payment failed - may affect usage", "org_id", orgID, "payment_id", payload.PaymentID, "reason", payload.FailureReason)
+	return nil
+}
+
 // ProcessOrganizationEvent handles organization lifecycle events from organizations service.
 // When an organization is deleted, all usage/analytics data is deleted.
 func ProcessOrganizationEvent(ctx context.Context, event *events.OrganizationEvent) error {

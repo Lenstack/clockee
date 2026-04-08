@@ -176,6 +176,48 @@ func handleSubscriptionRenewed(ctx context.Context, orgID string, payload *event
 	return nil
 }
 
+// ============================================================================
+// PUB/SUB: Payment Event Handler (Payment Notifications)
+// ============================================================================
+
+var _ = pubsub.NewSubscription(topics.PaymentEventTopic, "notifications-payment-events", pubsub.SubscriptionConfig[*events.PaymentEvent]{
+	Handler: HandlePaymentEvent,
+	RetryPolicy: &pubsub.RetryPolicy{
+		MaxRetries: 5,
+		MinBackoff: time.Second,
+		MaxBackoff: 5 * time.Minute,
+	},
+})
+
+// HandlePaymentEvent processes payment events and sends notifications.
+func HandlePaymentEvent(ctx context.Context, event *events.PaymentEvent) error {
+	orgID := event.BaseEvent.OrganizationID
+
+	switch event.EventType {
+	case events.EventPaymentSucceeded:
+		if event.PaymentSucceeded != nil {
+			rlog.Info("Payment succeeded — sending receipt notification", "org_id", orgID)
+			return handlePaymentSucceeded(ctx, orgID, event.PaymentSucceeded)
+		}
+	case events.EventPaymentFailed:
+		if event.PaymentFailed != nil {
+			rlog.Info("Payment failed — sending failure notification", "org_id", orgID)
+			return handlePaymentFailed(ctx, orgID, event.PaymentFailed)
+		}
+	}
+	return nil
+}
+
+func handlePaymentSucceeded(ctx context.Context, orgID string, payload *events.PaymentSucceededPayload) error {
+	rlog.Info("Would send payment succeeded notification", "org_id", orgID, "payment_id", payload.PaymentID)
+	return nil
+}
+
+func handlePaymentFailed(ctx context.Context, orgID string, payload *events.PaymentFailedPayload) error {
+	rlog.Info("Would send payment failed notification", "org_id", orgID, "payment_id", payload.PaymentID)
+	return nil
+}
+
 // HandleUsageEvent processes usage events and sends notifications to users.
 func HandleUsageEvent(ctx context.Context, event *events.UsageEvent) error {
 	rlog.Info("received usage event", "event_type", event.EventType, "org_id", event.OrganizationID)
