@@ -747,13 +747,17 @@ func CreateCheckoutSession(ctx context.Context, organizationId string, req *dto.
 		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
 	}
 
-	if err := verifyOrgMembership(ctx, string(userID), organizationId, "admin", "owner"); err != nil {
+	res, err := organizations.CheckMembership(ctx, organizationId, &dto.CheckMembershipRequest{UserId: string(userID), AllowedRoles: []string{"admin", "owner"}})
+	if err != nil {
 		return nil, err
+	}
+	if !res.IsMember {
+		return nil, &errs.Error{Code: errs.PermissionDenied, Message: "forbidden"}
 	}
 
 	// Check for existing active subscription
 	var existingSub string
-	err := databaseManager.QueryRow(ctx, `
+	err = databaseManager.QueryRow(ctx, `
 		SELECT id FROM subscriptions WHERE organization_id = $1 AND status IN ('active', 'trialing') AND deleted_at IS NULL`,
 		organizationId).Scan(&existingSub)
 	if err == nil {
@@ -881,12 +885,16 @@ func CreateCustomerPortalSession(ctx context.Context, organizationId string, req
 		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
 	}
 
-	if err := verifyOrgMembership(ctx, string(userID), organizationId, "admin", "owner"); err != nil {
+	res, err := organizations.CheckMembership(ctx, organizationId, &dto.CheckMembershipRequest{UserId: string(userID), AllowedRoles: []string{"admin", "owner"}})
+	if err != nil {
 		return nil, err
+	}
+	if !res.IsMember {
+		return nil, &errs.Error{Code: errs.PermissionDenied, Message: "forbidden"}
 	}
 
 	var stripeCustomerID *string
-	err := databaseManager.QueryRow(ctx, `
+	err = databaseManager.QueryRow(ctx, `
 		SELECT stripe_customer_id FROM organizations WHERE id = $1 AND deleted_at IS NULL`, organizationId).Scan(&stripeCustomerID)
 	if err != nil {
 		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to fetch organization: %v", err)}
@@ -923,13 +931,17 @@ func UpdateSubscription(ctx context.Context, organizationId string, req *dto.Upd
 		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
 	}
 
-	if err := verifyOrgMembership(ctx, string(userID), organizationId, "admin", "owner"); err != nil {
+	res, err := organizations.CheckMembership(ctx, organizationId, &dto.CheckMembershipRequest{UserId: string(userID), AllowedRoles: []string{"admin", "owner"}})
+	if err != nil {
 		return nil, err
+	}
+	if !res.IsMember {
+		return nil, &errs.Error{Code: errs.PermissionDenied, Message: "forbidden"}
 	}
 
 	var subscription entities.Subscription
 	var subscriptionStatus string
-	err := databaseManager.QueryRow(ctx, `
+	err = databaseManager.QueryRow(ctx, `
 		SELECT id, provider_subscription_id, seats, status FROM subscriptions WHERE organization_id = $1 AND deleted_at IS NULL`,
 		organizationId).Scan(
 		&subscription.Id, &subscription.ProviderSubscriptionId, &subscription.Seats, &subscriptionStatus)
@@ -1052,13 +1064,17 @@ func CancelSubscription(ctx context.Context, organizationId string) (*dto.Cancel
 		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
 	}
 
-	if err := verifyOrgMembership(ctx, string(userID), organizationId, "admin", "owner"); err != nil {
+	res, err := organizations.CheckMembership(ctx, organizationId, &dto.CheckMembershipRequest{UserId: string(userID), AllowedRoles: []string{"admin", "owner"}})
+	if err != nil {
 		return nil, err
+	}
+	if !res.IsMember {
+		return nil, &errs.Error{Code: errs.PermissionDenied, Message: "forbidden"}
 	}
 
 	var stripeSubID string
 	var subscriptionStatus string
-	err := databaseManager.QueryRow(ctx, `
+	err = databaseManager.QueryRow(ctx, `
 		SELECT provider_subscription_id, status FROM subscriptions WHERE organization_id = $1 AND deleted_at IS NULL`,
 		organizationId).Scan(&stripeSubID, &subscriptionStatus)
 	if err == pgx.ErrNoRows {
@@ -1101,12 +1117,16 @@ func PauseSubscription(ctx context.Context, organizationId string, req *dto.Paus
 		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
 	}
 
-	if err := verifyOrgMembership(ctx, string(userID), organizationId, "admin", "owner"); err != nil {
+	res, err := organizations.CheckMembership(ctx, organizationId, &dto.CheckMembershipRequest{UserId: string(userID), AllowedRoles: []string{"admin", "owner"}})
+	if err != nil {
 		return nil, err
+	}
+	if !res.IsMember {
+		return nil, &errs.Error{Code: errs.PermissionDenied, Message: "forbidden"}
 	}
 
 	var subscriptionStatus string
-	err := databaseManager.QueryRow(ctx, `
+	err = databaseManager.QueryRow(ctx, `
 		SELECT status FROM subscriptions WHERE organization_id = $1 AND deleted_at IS NULL`, organizationId).Scan(&subscriptionStatus)
 	if err == pgx.ErrNoRows {
 		return nil, &errs.Error{Code: errs.NotFound, Message: "subscription not found"}
@@ -1144,12 +1164,16 @@ func ResumeSubscription(ctx context.Context, organizationId string, req *dto.Res
 		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
 	}
 
-	if err := verifyOrgMembership(ctx, string(userID), organizationId, "admin", "owner"); err != nil {
+	res, err := organizations.CheckMembership(ctx, organizationId, &dto.CheckMembershipRequest{UserId: string(userID), AllowedRoles: []string{"admin", "owner"}})
+	if err != nil {
 		return nil, err
+	}
+	if !res.IsMember {
+		return nil, &errs.Error{Code: errs.PermissionDenied, Message: "forbidden"}
 	}
 
 	var isPaused bool
-	err := databaseManager.QueryRow(ctx, `
+	err = databaseManager.QueryRow(ctx, `
 		SELECT is_paused FROM subscriptions WHERE organization_id = $1 AND deleted_at IS NULL`, organizationId).Scan(&isPaused)
 	if err == pgx.ErrNoRows {
 		return nil, &errs.Error{Code: errs.NotFound, Message: "subscription not found"}
@@ -1189,14 +1213,18 @@ func GetInvoices(ctx context.Context, organizationId string, req *dto.GetInvoice
 		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
 	}
 
-	if err := verifyOrgMembership(ctx, string(userID), organizationId, "admin", "owner"); err != nil {
+	res, err := organizations.CheckMembership(ctx, organizationId, &dto.CheckMembershipRequest{UserId: string(userID), AllowedRoles: []string{"admin", "owner"}})
+	if err != nil {
 		return nil, err
+	}
+	if !res.IsMember {
+		return nil, &errs.Error{Code: errs.PermissionDenied, Message: "forbidden"}
 	}
 
 	req.Normalize()
 
 	var totalCount int
-	err := databaseManager.QueryRow(ctx, `
+	err = databaseManager.QueryRow(ctx, `
 		SELECT COUNT(*) FROM invoices WHERE organization_id = $1 AND deleted_at IS NULL`, organizationId).Scan(&totalCount)
 	if err != nil {
 		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to count invoices: %v", err)}
@@ -1250,13 +1278,16 @@ func CreateRefund(ctx context.Context, organizationId string, req *dto.RefundReq
 		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
 	}
 
-	// Only owners can issue refunds
-	if err := verifyOrgMembership(ctx, string(userID), organizationId, "owner"); err != nil {
+	res, err := organizations.CheckMembership(ctx, organizationId, &dto.CheckMembershipRequest{UserId: string(userID), AllowedRoles: []string{"owner"}})
+	if err != nil {
 		return nil, err
+	}
+	if !res.IsMember {
+		return nil, &errs.Error{Code: errs.PermissionDenied, Message: "forbidden"}
 	}
 
 	var paymentID string
-	err := databaseManager.QueryRow(ctx, `
+	err = databaseManager.QueryRow(ctx, `
 		SELECT id FROM payments WHERE organization_id = $1 AND stripe_payment_intent_id = $2 AND deleted_at IS NULL`,
 		organizationId, req.PaymentIntentId).Scan(&paymentID)
 	if err == pgx.ErrNoRows {
@@ -1307,13 +1338,17 @@ func GetSubscriptionUsage(ctx context.Context, organizationId string, req *dto.G
 		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
 	}
 
-	if err := verifyOrgMembership(ctx, string(userID), organizationId, "admin", "owner"); err != nil {
+	res, err := organizations.CheckMembership(ctx, organizationId, &dto.CheckMembershipRequest{UserId: string(userID), AllowedRoles: []string{"owner", "admin"}})
+	if err != nil {
 		return nil, err
+	}
+	if !res.IsMember {
+		return nil, &errs.Error{Code: errs.PermissionDenied, Message: "forbidden"}
 	}
 
 	// Get active subscription plan
 	var planID string
-	err := databaseManager.QueryRow(ctx, `
+	err = databaseManager.QueryRow(ctx, `
 		SELECT s.plan_id FROM subscriptions s
 		WHERE s.organization_id = $1 AND s.status IN ('active', 'trialing') AND s.deleted_at IS NULL
 		ORDER BY s.created_at DESC LIMIT 1`, organizationId).Scan(&planID)
@@ -1397,13 +1432,17 @@ func IncrementUsage(ctx context.Context, organizationId string, req *dto.Increme
 		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
 	}
 
-	if err := verifyOrgMembership(ctx, string(userID), organizationId, "admin", "owner"); err != nil {
+	res, err := organizations.CheckMembership(ctx, organizationId, &dto.CheckMembershipRequest{UserId: string(userID), AllowedRoles: []string{"owner", "admin"}})
+	if err != nil {
 		return nil, err
+	}
+	if !res.IsMember {
+		return nil, &errs.Error{Code: errs.PermissionDenied, Message: "forbidden"}
 	}
 
 	// Get active subscription plan
 	var planID string
-	err := databaseManager.QueryRow(ctx, `
+	err = databaseManager.QueryRow(ctx, `
 		SELECT s.plan_id FROM subscriptions s
 		WHERE s.organization_id = $1 AND s.status IN ('active', 'trialing') AND s.deleted_at IS NULL
 		ORDER BY s.created_at DESC LIMIT 1`, organizationId).Scan(&planID)
@@ -1479,8 +1518,12 @@ func CreatePackage(ctx context.Context, organizationId string, req *dto.CreatePa
 		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
 	}
 
-	if err := verifyOrgMembership(ctx, string(userID), organizationId, "admin", "owner"); err != nil {
+	res, err := organizations.CheckMembership(ctx, organizationId, &dto.CheckMembershipRequest{UserId: string(userID), AllowedRoles: []string{"owner", "admin"}})
+	if err != nil {
 		return nil, err
+	}
+	if !res.IsMember {
+		return nil, &errs.Error{Code: errs.PermissionDenied, Message: "forbidden"}
 	}
 
 	id := uuid.New().String()
@@ -1490,7 +1533,7 @@ func CreatePackage(ctx context.Context, organizationId string, req *dto.CreatePa
 		isActive = *req.IsActive
 	}
 
-	_, err := databaseManager.Exec(ctx, `
+	_, err = databaseManager.Exec(ctx, `
 		INSERT INTO packages (id, organization_id, name, description, package_type, total_sessions, valid_days, price, currency, applicable_service_ids, is_active, provider_product_id, provider_price_id, metadata, created_at, updated_at)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)`,
 		id, organizationId, req.Name, req.Description, req.PackageType, req.TotalSessions,
@@ -1513,12 +1556,16 @@ func GetPackage(ctx context.Context, organizationId string, packageId string) (*
 		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
 	}
 
-	if err := verifyOrgMembership(ctx, string(userID), organizationId); err != nil {
+	res, err := organizations.CheckMembership(ctx, organizationId, &dto.CheckMembershipRequest{UserId: string(userID), AllowedRoles: []string{"owner", "admin"}})
+	if err != nil {
 		return nil, err
+	}
+	if !res.IsMember {
+		return nil, &errs.Error{Code: errs.PermissionDenied, Message: "forbidden"}
 	}
 
 	var pkg entities.Package
-	err := databaseManager.QueryRow(ctx, `
+	err = databaseManager.QueryRow(ctx, `
 		SELECT id, organization_id, name, description, package_type, total_sessions, valid_days,
 		       price, currency, applicable_service_ids, is_active, provider_product_id, provider_price_id,
 		       metadata, created_at, updated_at
@@ -1569,8 +1616,12 @@ func GetPackages(ctx context.Context, organizationId string, req *dto.GetPackage
 		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
 	}
 
-	if err := verifyOrgMembership(ctx, string(userID), organizationId); err != nil {
+	res, err := organizations.CheckMembership(ctx, organizationId, &dto.CheckMembershipRequest{UserId: string(userID), AllowedRoles: []string{"owner", "admin"}})
+	if err != nil {
 		return nil, err
+	}
+	if !res.IsMember {
+		return nil, &errs.Error{Code: errs.PermissionDenied, Message: "forbidden"}
 	}
 
 	req.Normalize()
@@ -1586,7 +1637,7 @@ func GetPackages(ctx context.Context, organizationId string, req *dto.GetPackage
 	}
 
 	var total int
-	err := databaseManager.QueryRow(ctx, query, args...).Scan(&total)
+	err = databaseManager.QueryRow(ctx, query, args...).Scan(&total)
 	if err != nil {
 		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to count packages: %v", err)}
 	}
@@ -1654,8 +1705,12 @@ func UpdatePackage(ctx context.Context, organizationId string, packageId string,
 		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
 	}
 
-	if err := verifyOrgMembership(ctx, string(userID), organizationId, "admin", "owner"); err != nil {
+	res, err := organizations.CheckMembership(ctx, organizationId, &dto.CheckMembershipRequest{UserId: string(userID), AllowedRoles: []string{"owner", "admin"}})
+	if err != nil {
 		return nil, err
+	}
+	if !res.IsMember {
+		return nil, &errs.Error{Code: errs.PermissionDenied, Message: "forbidden"}
 	}
 
 	setClauses := []string{"updated_at = NOW()"}
@@ -1748,8 +1803,12 @@ func DeletePackage(ctx context.Context, organizationId string, packageId string)
 		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
 	}
 
-	if err := verifyOrgMembership(ctx, string(userID), organizationId, "admin", "owner"); err != nil {
+	res, err := organizations.CheckMembership(ctx, organizationId, &dto.CheckMembershipRequest{UserId: string(userID), AllowedRoles: []string{"owner", "admin"}})
+	if err != nil {
 		return nil, err
+	}
+	if !res.IsMember {
+		return nil, &errs.Error{Code: errs.PermissionDenied, Message: "forbidden"}
 	}
 
 	result, err := databaseManager.Exec(ctx, `
@@ -1782,14 +1841,18 @@ func CreateCustomerPackage(ctx context.Context, organizationId string, req *dto.
 		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
 	}
 
-	if err := verifyOrgMembership(ctx, string(userID), organizationId, "admin", "owner"); err != nil {
+	res, err := organizations.CheckMembership(ctx, organizationId, &dto.CheckMembershipRequest{UserId: string(userID), AllowedRoles: []string{"owner", "admin"}})
+	if err != nil {
 		return nil, err
+	}
+	if !res.IsMember {
+		return nil, &errs.Error{Code: errs.PermissionDenied, Message: "forbidden"}
 	}
 
 	id := uuid.New().String()
 	now := time.Now()
 
-	_, err := databaseManager.Exec(ctx, `
+	_, err = databaseManager.Exec(ctx, `
 		INSERT INTO customer_packages (id, organization_id, customer_id, package_id, payment_id, status, sessions_total, sessions_used, purchased_at, expires_at, notes, created_at, updated_at)
 		VALUES ($1, $2, $3, $4, $5, 'active', $6, 0, $7, $8, $9, $10, $11)`,
 		id, organizationId, req.CustomerId, req.PackageId, req.PaymentId,
@@ -1811,12 +1874,16 @@ func GetCustomerPackage(ctx context.Context, organizationId string, customerPack
 		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
 	}
 
-	if err := verifyOrgMembership(ctx, string(userID), organizationId); err != nil {
+	res, err := organizations.CheckMembership(ctx, organizationId, &dto.CheckMembershipRequest{UserId: string(userID), AllowedRoles: []string{"owner", "admin"}})
+	if err != nil {
 		return nil, err
+	}
+	if !res.IsMember {
+		return nil, &errs.Error{Code: errs.PermissionDenied, Message: "forbidden"}
 	}
 
 	var cp entities.CustomerPackage
-	err := databaseManager.QueryRow(ctx, `
+	err = databaseManager.QueryRow(ctx, `
 		SELECT id, organization_id, customer_id, package_id, payment_id, status, sessions_total,
 		       sessions_used, sessions_remaining, purchased_at, expires_at, cancelled_at, notes,
 		       created_at, updated_at
@@ -1866,8 +1933,12 @@ func GetCustomerPackages(ctx context.Context, organizationId string, req *dto.Ge
 		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
 	}
 
-	if err := verifyOrgMembership(ctx, string(userID), organizationId); err != nil {
+	res, err := organizations.CheckMembership(ctx, organizationId, &dto.CheckMembershipRequest{UserId: string(userID), AllowedRoles: []string{"owner", "admin"}})
+	if err != nil {
 		return nil, err
+	}
+	if !res.IsMember {
+		return nil, &errs.Error{Code: errs.PermissionDenied, Message: "forbidden"}
 	}
 
 	req.Normalize()
@@ -1888,7 +1959,7 @@ func GetCustomerPackages(ctx context.Context, organizationId string, req *dto.Ge
 	}
 
 	var total int
-	err := databaseManager.QueryRow(ctx, query, args...).Scan(&total)
+	err = databaseManager.QueryRow(ctx, query, args...).Scan(&total)
 	if err != nil {
 		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to count customer packages: %v", err)}
 	}
@@ -1955,8 +2026,12 @@ func UpdateCustomerPackage(ctx context.Context, organizationId string, customerP
 		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
 	}
 
-	if err := verifyOrgMembership(ctx, string(userID), organizationId, "admin", "owner"); err != nil {
+	res, err := organizations.CheckMembership(ctx, organizationId, &dto.CheckMembershipRequest{UserId: string(userID), AllowedRoles: []string{"owner", "admin"}})
+	if err != nil {
 		return nil, err
+	}
+	if !res.IsMember {
+		return nil, &errs.Error{Code: errs.PermissionDenied, Message: "forbidden"}
 	}
 
 	setClauses := []string{"updated_at = NOW()"}
@@ -1999,8 +2074,12 @@ func DeleteCustomerPackage(ctx context.Context, organizationId string, customerP
 		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
 	}
 
-	if err := verifyOrgMembership(ctx, string(userID), organizationId, "admin", "owner"); err != nil {
+	res, err := organizations.CheckMembership(ctx, organizationId, &dto.CheckMembershipRequest{UserId: string(userID), AllowedRoles: []string{"owner", "admin"}})
+	if err != nil {
 		return nil, err
+	}
+	if !res.IsMember {
+		return nil, &errs.Error{Code: errs.PermissionDenied, Message: "forbidden"}
 	}
 
 	result, err := databaseManager.Exec(ctx, `
@@ -2031,8 +2110,12 @@ func RedeemPackageSession(ctx context.Context, organizationId string, customerPa
 		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
 	}
 
-	if err := verifyOrgMembership(ctx, string(userID), organizationId, "admin", "owner"); err != nil {
+	res, err := organizations.CheckMembership(ctx, organizationId, &dto.CheckMembershipRequest{UserId: string(userID), AllowedRoles: []string{"owner", "admin"}})
+	if err != nil {
 		return nil, err
+	}
+	if !res.IsMember {
+		return nil, &errs.Error{Code: errs.PermissionDenied, Message: "forbidden"}
 	}
 
 	// Check package balance and redeem in a transaction
@@ -2107,8 +2190,12 @@ func CreateMembership(ctx context.Context, organizationId string, req *dto.Creat
 		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
 	}
 
-	if err := verifyOrgMembership(ctx, string(userID), organizationId, "admin", "owner"); err != nil {
+	res, err := organizations.CheckMembership(ctx, organizationId, &dto.CheckMembershipRequest{UserId: string(userID), AllowedRoles: []string{"owner", "admin"}})
+	if err != nil {
 		return nil, err
+	}
+	if !res.IsMember {
+		return nil, &errs.Error{Code: errs.PermissionDenied, Message: "forbidden"}
 	}
 
 	id := uuid.New().String()
@@ -2118,7 +2205,7 @@ func CreateMembership(ctx context.Context, organizationId string, req *dto.Creat
 		isActive = *req.IsActive
 	}
 
-	_, err := databaseManager.Exec(ctx, `
+	_, err = databaseManager.Exec(ctx, `
 		INSERT INTO memberships (id, organization_id, name, description, price, billing_cycle, currency, trial_days, is_active, metadata, created_at, updated_at)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
 		id, organizationId, req.Name, req.Description, req.Price, req.BillingCycle,
@@ -2140,12 +2227,16 @@ func GetMembership(ctx context.Context, organizationId string, membershipId stri
 		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
 	}
 
-	if err := verifyOrgMembership(ctx, string(userID), organizationId); err != nil {
+	res, err := organizations.CheckMembership(ctx, organizationId, &dto.CheckMembershipRequest{UserId: string(userID), AllowedRoles: []string{"owner", "admin"}})
+	if err != nil {
 		return nil, err
+	}
+	if !res.IsMember {
+		return nil, &errs.Error{Code: errs.PermissionDenied, Message: "forbidden"}
 	}
 
 	var m entities.Membership
-	err := databaseManager.QueryRow(ctx, `
+	err = databaseManager.QueryRow(ctx, `
 		SELECT id, organization_id, name, description, price, billing_cycle, currency, trial_days,
 		       is_active, metadata, created_at, updated_at
 		FROM memberships WHERE id = $1 AND organization_id = $2 AND deleted_at IS NULL`,
@@ -2189,8 +2280,12 @@ func GetMemberships(ctx context.Context, organizationId string, req *dto.GetMemb
 		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
 	}
 
-	if err := verifyOrgMembership(ctx, string(userID), organizationId); err != nil {
+	res, err := organizations.CheckMembership(ctx, organizationId, &dto.CheckMembershipRequest{UserId: string(userID), AllowedRoles: []string{"owner", "admin"}})
+	if err != nil {
 		return nil, err
+	}
+	if !res.IsMember {
+		return nil, &errs.Error{Code: errs.PermissionDenied, Message: "forbidden"}
 	}
 
 	req.Normalize()
@@ -2206,7 +2301,7 @@ func GetMemberships(ctx context.Context, organizationId string, req *dto.GetMemb
 	}
 
 	var total int
-	err := databaseManager.QueryRow(ctx, query, args...).Scan(&total)
+	err = databaseManager.QueryRow(ctx, query, args...).Scan(&total)
 	if err != nil {
 		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to count memberships: %v", err)}
 	}
@@ -2268,8 +2363,12 @@ func UpdateMembership(ctx context.Context, organizationId string, membershipId s
 		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
 	}
 
-	if err := verifyOrgMembership(ctx, string(userID), organizationId, "admin", "owner"); err != nil {
+	res, err := organizations.CheckMembership(ctx, organizationId, &dto.CheckMembershipRequest{UserId: string(userID), AllowedRoles: []string{"owner", "admin"}})
+	if err != nil {
 		return nil, err
+	}
+	if !res.IsMember {
+		return nil, &errs.Error{Code: errs.PermissionDenied, Message: "forbidden"}
 	}
 
 	setClauses := []string{"updated_at = NOW()"}
@@ -2342,8 +2441,12 @@ func DeleteMembership(ctx context.Context, organizationId string, membershipId s
 		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
 	}
 
-	if err := verifyOrgMembership(ctx, string(userID), organizationId, "admin", "owner"); err != nil {
+	res, err := organizations.CheckMembership(ctx, organizationId, &dto.CheckMembershipRequest{UserId: string(userID), AllowedRoles: []string{"owner", "admin"}})
+	if err != nil {
 		return nil, err
+	}
+	if !res.IsMember {
+		return nil, &errs.Error{Code: errs.PermissionDenied, Message: "forbidden"}
 	}
 
 	result, err := databaseManager.Exec(ctx, `
@@ -2376,13 +2479,17 @@ func CreateMembershipBenefit(ctx context.Context, organizationId string, members
 		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
 	}
 
-	if err := verifyOrgMembership(ctx, string(userID), organizationId, "admin", "owner"); err != nil {
+	res, err := organizations.CheckMembership(ctx, organizationId, &dto.CheckMembershipRequest{UserId: string(userID), AllowedRoles: []string{"owner", "admin"}})
+	if err != nil {
 		return nil, err
+	}
+	if !res.IsMember {
+		return nil, &errs.Error{Code: errs.PermissionDenied, Message: "forbidden"}
 	}
 
 	// Verify membership belongs to org
 	var exists bool
-	err := databaseManager.QueryRow(ctx, `
+	err = databaseManager.QueryRow(ctx, `
 		SELECT EXISTS(SELECT 1 FROM memberships WHERE id = $1 AND organization_id = $2 AND deleted_at IS NULL)`,
 		membershipId, organizationId).Scan(&exists)
 	if err != nil || !exists {
@@ -2414,8 +2521,12 @@ func GetMembershipBenefits(ctx context.Context, organizationId string, membershi
 		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
 	}
 
-	if err := verifyOrgMembership(ctx, string(userID), organizationId); err != nil {
+	res, err := organizations.CheckMembership(ctx, organizationId, &dto.CheckMembershipRequest{UserId: string(userID), AllowedRoles: []string{"owner", "admin"}})
+	if err != nil {
 		return nil, err
+	}
+	if !res.IsMember {
+		return nil, &errs.Error{Code: errs.PermissionDenied, Message: "forbidden"}
 	}
 
 	rows, err := databaseManager.Query(ctx, `
@@ -2471,8 +2582,12 @@ func UpdateMembershipBenefit(ctx context.Context, organizationId string, members
 		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
 	}
 
-	if err := verifyOrgMembership(ctx, string(userID), organizationId, "admin", "owner"); err != nil {
+	res, err := organizations.CheckMembership(ctx, organizationId, &dto.CheckMembershipRequest{UserId: string(userID), AllowedRoles: []string{"owner", "admin"}})
+	if err != nil {
 		return nil, err
+	}
+	if !res.IsMember {
+		return nil, &errs.Error{Code: errs.PermissionDenied, Message: "forbidden"}
 	}
 
 	setClauses := []string{"updated_at = NOW()"}
@@ -2535,8 +2650,12 @@ func DeleteMembershipBenefit(ctx context.Context, organizationId string, members
 		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
 	}
 
-	if err := verifyOrgMembership(ctx, string(userID), organizationId, "admin", "owner"); err != nil {
+	res, err := organizations.CheckMembership(ctx, organizationId, &dto.CheckMembershipRequest{UserId: string(userID), AllowedRoles: []string{"owner", "admin"}})
+	if err != nil {
 		return nil, err
+	}
+	if !res.IsMember {
+		return nil, &errs.Error{Code: errs.PermissionDenied, Message: "forbidden"}
 	}
 
 	result, err := databaseManager.Exec(ctx, `
@@ -2568,14 +2687,18 @@ func CreateCustomerMembership(ctx context.Context, organizationId string, req *d
 		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
 	}
 
-	if err := verifyOrgMembership(ctx, string(userID), organizationId, "admin", "owner"); err != nil {
+	res, err := organizations.CheckMembership(ctx, organizationId, &dto.CheckMembershipRequest{UserId: string(userID), AllowedRoles: []string{"owner", "admin"}})
+	if err != nil {
 		return nil, err
+	}
+	if !res.IsMember {
+		return nil, &errs.Error{Code: errs.PermissionDenied, Message: "forbidden"}
 	}
 
 	id := uuid.New().String()
 	now := time.Now()
 
-	_, err := databaseManager.Exec(ctx, `
+	_, err = databaseManager.Exec(ctx, `
 		INSERT INTO customer_memberships (id, organization_id, customer_id, membership_id, status, metadata, created_at, updated_at)
 		VALUES ($1, $2, $3, $4, 'pending', '{}', $5, $6)`,
 		id, organizationId, req.CustomerId, req.MembershipId, now, now)
@@ -2596,12 +2719,16 @@ func GetCustomerMembership(ctx context.Context, organizationId string, customerM
 		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
 	}
 
-	if err := verifyOrgMembership(ctx, string(userID), organizationId); err != nil {
+	res, err := organizations.CheckMembership(ctx, organizationId, &dto.CheckMembershipRequest{UserId: string(userID), AllowedRoles: []string{"owner", "admin"}})
+	if err != nil {
 		return nil, err
+	}
+	if !res.IsMember {
+		return nil, &errs.Error{Code: errs.PermissionDenied, Message: "forbidden"}
 	}
 
 	var cm entities.CustomerMembership
-	err := databaseManager.QueryRow(ctx, `
+	err = databaseManager.QueryRow(ctx, `
 		SELECT id, organization_id, customer_id, membership_id, status, provider_subscription_id,
 		       provider_payment_method_id, current_period_start, current_period_end, trial_ends_at,
 		       cancelled_at, cancel_reason, metadata, created_at, updated_at
@@ -2651,8 +2778,12 @@ func GetCustomerMemberships(ctx context.Context, organizationId string, req *dto
 		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
 	}
 
-	if err := verifyOrgMembership(ctx, string(userID), organizationId); err != nil {
+	res, err := organizations.CheckMembership(ctx, organizationId, &dto.CheckMembershipRequest{UserId: string(userID), AllowedRoles: []string{"owner", "admin"}})
+	if err != nil {
 		return nil, err
+	}
+	if !res.IsMember {
+		return nil, &errs.Error{Code: errs.PermissionDenied, Message: "forbidden"}
 	}
 
 	req.Normalize()
@@ -2673,7 +2804,7 @@ func GetCustomerMemberships(ctx context.Context, organizationId string, req *dto
 	}
 
 	var total int
-	err := databaseManager.QueryRow(ctx, query, args...).Scan(&total)
+	err = databaseManager.QueryRow(ctx, query, args...).Scan(&total)
 	if err != nil {
 		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to count customer memberships: %v", err)}
 	}
@@ -2740,8 +2871,12 @@ func UpdateCustomerMembership(ctx context.Context, organizationId string, custom
 		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
 	}
 
-	if err := verifyOrgMembership(ctx, string(userID), organizationId, "admin", "owner"); err != nil {
+	res, err := organizations.CheckMembership(ctx, organizationId, &dto.CheckMembershipRequest{UserId: string(userID), AllowedRoles: []string{"owner", "admin"}})
+	if err != nil {
 		return nil, err
+	}
+	if !res.IsMember {
+		return nil, &errs.Error{Code: errs.PermissionDenied, Message: "forbidden"}
 	}
 
 	setClauses := []string{"updated_at = NOW()"}
@@ -2784,8 +2919,12 @@ func DeleteCustomerMembership(ctx context.Context, organizationId string, custom
 		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
 	}
 
-	if err := verifyOrgMembership(ctx, string(userID), organizationId, "admin", "owner"); err != nil {
+	res, err := organizations.CheckMembership(ctx, organizationId, &dto.CheckMembershipRequest{UserId: string(userID), AllowedRoles: []string{"owner", "admin"}})
+	if err != nil {
 		return nil, err
+	}
+	if !res.IsMember {
+		return nil, &errs.Error{Code: errs.PermissionDenied, Message: "forbidden"}
 	}
 
 	result, err := databaseManager.Exec(ctx, `
