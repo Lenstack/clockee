@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -941,6 +942,35 @@ func RemoveMember(ctx context.Context, organizationId string, memberId string) (
 	return &dto.DeleteMemberResponse{Code: 200, Message: "member removed successfully"}, nil
 }
 
+// encore:api auth method=GET path=/organizations/:organizationId/check-membership
+func CheckMembership(ctx context.Context, organizationId string, req *dto.CheckMembershipRequest) (*dto.CheckMembershipResponse, error) {
+	var role string
+	err := db.QueryRow(ctx, `
+		SELECT role FROM members WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL
+	`, req.UserId, organizationId).Scan(&role)
+	if err == sqldb.ErrNoRows {
+		return &dto.CheckMembershipResponse{
+			Code: 200, Message: "membership check complete", IsMember: false,
+		}, nil
+	}
+	if err != nil {
+		return nil, errors.New("failed to verify membership: " + err.Error())
+	}
+	// If allowed roles specified, check role
+	if len(req.AllowedRoles) > 0 {
+		allowed := slices.Contains(req.AllowedRoles, role)
+		if !allowed {
+			return &dto.CheckMembershipResponse{
+				Code: 200, Message: "membership check complete", IsMember: true, Role: role,
+			}, nil
+		}
+	}
+	return &dto.CheckMembershipResponse{
+		Code: 200, Message: "membership check complete", IsMember: true, Role: role,
+	}, nil
+}
+
+//
 // =============================================================================
 // FEATURE FLAGS ENDPOINT
 // =============================================================================

@@ -7,10 +7,10 @@ import (
 	"fmt"
 	"io"
 	"net/http"
-	"slices"
 	"strings"
 	"time"
 
+	"encore.app/server/organizations"
 	"encore.app/server/shared"
 	"encore.app/server/shared/dto"
 	"encore.app/server/shared/entities"
@@ -209,27 +209,6 @@ func formatTimePtr(t *time.Time) *string {
 	}
 	s := t.Format(time.RFC3339)
 	return &s
-}
-
-func verifyOrgMembership(ctx context.Context, userID, organizationId string, allowedRoles ...string) error {
-	var role string
-	err := databaseManager.QueryRow(ctx, `
-		SELECT role FROM members WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL`,
-		userID, organizationId).Scan(&role)
-	if err == pgx.ErrNoRows {
-		return &errs.Error{Code: errs.NotFound, Message: "user is not a member of the organization"}
-	}
-	if err != nil {
-		return &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to verify membership: %v", err)}
-	}
-
-	if len(allowedRoles) > 0 {
-		allowed := slices.Contains(allowedRoles, role)
-		if !allowed {
-			return &errs.Error{Code: errs.PermissionDenied, Message: "insufficient permissions"}
-		}
-	}
-	return nil
 }
 
 // ── Helper: Get plan feature limit ──────────────────────────────────────────
@@ -707,12 +686,16 @@ func GetSubscription(ctx context.Context, organizationId string) (*dto.GetSubscr
 		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
 	}
 
-	if err := verifyOrgMembership(ctx, string(userID), organizationId, "admin", "owner", "manager", "member"); err != nil {
+	res, err := organizations.CheckMembership(ctx, organizationId, &dto.CheckMembershipRequest{UserId: string(userID), AllowedRoles: []string{"admin", "owner", "manager", "member"}})
+	if err != nil {
 		return nil, err
+	}
+	if !res.IsMember {
+		return nil, &errs.Error{Code: errs.PermissionDenied, Message: "forbidden"}
 	}
 
 	var subscription entities.Subscription
-	err := databaseManager.QueryRow(ctx, `
+	err = databaseManager.QueryRow(ctx, `
 		SELECT id, organization_id, plan_id, provider, provider_subscription_id, provider_customer_id,
 		       provider_payment_method_id, status, billing_cycle, period_start, period_end,
 		       cancel_at_period_end, canceled_at, cancel_reason, trial_start, trial_end,
@@ -3020,8 +3003,8 @@ func handleSubscriptionCreated(ctx context.Context, sub *stripe.Subscription) er
 	// Get plan_id and plan_name
 	var planID, planName string
 	_ = databaseManager.QueryRow(ctx, `
-		SELECT p.id, p.name FROM plans p 
-		JOIN subscriptions s ON s.plan_id = p.id 
+		SELECT p.id, p.name FROM plans p
+		JOIN subscriptions s ON s.plan_id = p.id
 		WHERE s.provider_subscription_id = $1`, sub.ID).Scan(&planID, &planName)
 
 	periodStart := time.Unix(sub.Items.Data[0].CurrentPeriodStart, 0)
