@@ -72,6 +72,14 @@ func ProcessOrganizationEvent(ctx context.Context, event *events.OrganizationEve
 			rlog.Error("Failed to cascade delete messaging data for org", "org_id", orgID, "error", err)
 			return err
 		}
+	case events.EventMemberRemoved:
+		if event.MemberRemovedPayload != nil {
+			userID := event.MemberRemovedPayload.UserID
+			rlog.Info("Member removed — cleaning up messaging data", "org_id", orgID, "user_id", userID)
+			if err := handleMemberRemoved(ctx, orgID, userID); err != nil {
+				rlog.Error("Failed to clean up messaging data for removed member", "org_id", orgID, "user_id", userID, "error", err)
+			}
+		}
 	default:
 		rlog.Debug("Received organization event", "event_type", event.EventType, "org_id", orgID)
 	}
@@ -1485,5 +1493,33 @@ func handleOrgDeleted(ctx context.Context, orgID string) error {
 	}
 
 	rlog.Info("Messaging cascade cleanup completed for deleted organization", "org_id", orgID)
+	return nil
+}
+
+// handleMemberRemoved cleans up messaging data for the removed member.
+func handleMemberRemoved(ctx context.Context, orgID, userID string) error {
+	// Archive conversations where the member was a participant
+	_, err := databaseManager.Exec(ctx, `
+		UPDATE conversations SET
+			status = 'archived',
+			updated_at = NOW()
+		WHERE organization_id = $1 AND (customer_id = $2 OR agent_id = $2) AND deleted_at IS NULL`,
+		orgID, userID,
+	)
+	if err != nil {
+		return fmt.Errorf("failed to archive conversations for removed member %s in org %s: %w", userID, orgID, err)
+	}
+
+	// Remove AI booking sessions for the member
+	_, err = databaseManager.Exec(ctx, `
+		UPDATE ai_booking_sessions SET deleted_at = NOW(), updated_at = NOW()
+		WHERE organization_id = $1 AND customer_id = $2 AND deleted_at IS NULL`,
+		orgID, userID,
+	)
+	if err != nil {
+		return fmt.Errorf("failed to delete AI booking sessions for removed member %s in org %s: %w", userID, orgID, err)
+	}
+
+	rlog.Info("Messaging member cleanup completed", "org_id", orgID, "user_id", userID)
 	return nil
 }

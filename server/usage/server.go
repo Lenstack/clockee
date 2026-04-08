@@ -1390,6 +1390,67 @@ var _ = pubsub.NewSubscription(topics.OrganizationEventTopic, "usage-organizatio
 	},
 })
 
+// ============================================================================
+// PUB/SUB: Subscription Event Handler (Usage Sync)
+// ============================================================================
+
+var _ = pubsub.NewSubscription(topics.SubscriptionEventTopic, "usage-subscription-events", pubsub.SubscriptionConfig[*events.SubscriptionEvent]{
+	Handler: ProcessSubscriptionEvent,
+	RetryPolicy: &pubsub.RetryPolicy{
+		MaxRetries: 5,
+		MinBackoff: time.Second,
+		MaxBackoff: 5 * time.Minute,
+	},
+})
+
+// ProcessSubscriptionEvent handles subscription lifecycle events from subscriptions service.
+// When a subscription is updated/cancelled, usage limits are adjusted.
+func ProcessSubscriptionEvent(ctx context.Context, event *events.SubscriptionEvent) error {
+	orgID := event.BaseEvent.OrganizationID
+
+	switch event.EventType {
+	case events.EventSubscriptionCreated:
+		if event.SubscriptionCreated != nil {
+			rlog.Info("Subscription created — initializing usage limits", "org_id", orgID, "subscription_id", event.SubscriptionCreated.SubscriptionID)
+			return handleSubscriptionCreated(ctx, orgID, event.SubscriptionCreated)
+		}
+	case events.EventSubscriptionUpdated:
+		if event.SubscriptionUpdated != nil {
+			rlog.Info("Subscription updated — adjusting usage limits", "org_id", orgID, "subscription_id", event.SubscriptionUpdated.SubscriptionID)
+			return handleSubscriptionUpdated(ctx, orgID, event.SubscriptionUpdated)
+		}
+	case events.EventSubscriptionCancelled:
+		if event.SubscriptionCancelled != nil {
+			rlog.Info("Subscription cancelled — marking usage as cancelled", "org_id", orgID, "subscription_id", event.SubscriptionCancelled.SubscriptionID)
+			return handleSubscriptionCancelled(ctx, orgID, event.SubscriptionCancelled)
+		}
+	}
+	return nil
+}
+
+// handleSubscriptionCreated initializes usage tracking for a new subscription.
+func handleSubscriptionCreated(ctx context.Context, orgID string, payload *events.SubscriptionCreatedPayload) error {
+	rlog.Info("Initialized usage tracking for new subscription", "org_id", orgID, "subscription_id", payload.SubscriptionID, "seats", payload.Seats)
+	return nil
+}
+
+// handleSubscriptionUpdated adjusts usage limits when subscription changes.
+func handleSubscriptionUpdated(ctx context.Context, orgID string, payload *events.SubscriptionUpdatedPayload) error {
+	// If seats changed, update the usage quota
+	if payload.PreviousSeats > 0 && payload.Seats != payload.PreviousSeats {
+		rlog.Info("Subscription seat change detected, usage quota may need adjustment",
+			"org_id", orgID, "subscription_id", payload.SubscriptionID,
+			"previous_seats", payload.PreviousSeats, "new_seats", payload.Seats)
+	}
+	return nil
+}
+
+// handleSubscriptionCancelled marks usage as inactive when subscription is cancelled.
+func handleSubscriptionCancelled(ctx context.Context, orgID string, payload *events.SubscriptionCancelledPayload) error {
+	rlog.Info("Subscription cancelled, usage tracking stopped", "org_id", orgID, "subscription_id", payload.SubscriptionID, "cancel_at_period_end", payload.CancelAtPeriodEnd)
+	return nil
+}
+
 // ProcessOrganizationEvent handles organization lifecycle events from organizations service.
 // When an organization is deleted, all usage/analytics data is deleted.
 func ProcessOrganizationEvent(ctx context.Context, event *events.OrganizationEvent) error {

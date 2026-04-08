@@ -68,6 +68,10 @@ func ProcessOrganizationEvent(ctx context.Context, event *events.OrganizationEve
 			key := fmt.Sprintf("%s:%s", orgID, userID)
 			_, _ = orgMembershipCache.Delete(ctx, key)
 			rlog.Debug("Removed member from cache", "org_id", orgID, "user_id", userID)
+			// Also clean up notification preferences and push tokens for the member
+			if err := handleMemberRemoved(ctx, orgID, userID); err != nil {
+				rlog.Error("Failed to clean up notification data for removed member", "org_id", orgID, "user_id", userID, "error", err)
+			}
 		}
 	case events.EventMemberUpdated:
 		if event.MemberUpdatedPayload != nil {
@@ -109,6 +113,68 @@ var _ = pubsub.NewSubscription(topics.UsageEventTopic, "usage-events", pubsub.Su
 		MaxBackoff: 5 * time.Minute,
 	},
 })
+
+// ============================================================================
+// PUB/SUB: Subscription Event Handler (Notification Triggers)
+// ============================================================================
+
+var _ = pubsub.NewSubscription(topics.SubscriptionEventTopic, "notifications-subscription-events", pubsub.SubscriptionConfig[*events.SubscriptionEvent]{
+	Handler: HandleSubscriptionEvent,
+	RetryPolicy: &pubsub.RetryPolicy{
+		MaxRetries: 5,
+		MinBackoff: time.Second,
+		MaxBackoff: 5 * time.Minute,
+	},
+})
+
+// HandleSubscriptionEvent processes subscription events and sends notifications.
+func HandleSubscriptionEvent(ctx context.Context, event *events.SubscriptionEvent) error {
+	orgID := event.BaseEvent.OrganizationID
+
+	switch event.EventType {
+	case events.EventSubscriptionCreated:
+		if event.SubscriptionCreated != nil {
+			rlog.Info("Subscription created — sending welcome notification", "org_id", orgID)
+			return handleSubscriptionCreated(ctx, orgID, event.SubscriptionCreated)
+		}
+	case events.EventSubscriptionUpdated:
+		if event.SubscriptionUpdated != nil {
+			rlog.Info("Subscription updated — sending update notification", "org_id", orgID)
+			return handleSubscriptionUpdated(ctx, orgID, event.SubscriptionUpdated)
+		}
+	case events.EventSubscriptionCancelled:
+		if event.SubscriptionCancelled != nil {
+			rlog.Info("Subscription cancelled — sending cancellation notification", "org_id", orgID)
+			return handleSubscriptionCancelled(ctx, orgID, event.SubscriptionCancelled)
+		}
+	case events.EventSubscriptionRenewed:
+		if event.SubscriptionRenewed != nil {
+			rlog.Info("Subscription renewed — sending renewal notification", "org_id", orgID)
+			return handleSubscriptionRenewed(ctx, orgID, event.SubscriptionRenewed)
+		}
+	}
+	return nil
+}
+
+func handleSubscriptionCreated(ctx context.Context, orgID string, payload *events.SubscriptionCreatedPayload) error {
+	rlog.Info("Would send subscription welcome notification", "org_id", orgID, "subscription_id", payload.SubscriptionID)
+	return nil
+}
+
+func handleSubscriptionUpdated(ctx context.Context, orgID string, payload *events.SubscriptionUpdatedPayload) error {
+	rlog.Info("Would send subscription update notification", "org_id", orgID, "subscription_id", payload.SubscriptionID)
+	return nil
+}
+
+func handleSubscriptionCancelled(ctx context.Context, orgID string, payload *events.SubscriptionCancelledPayload) error {
+	rlog.Info("Would send subscription cancellation notification", "org_id", orgID, "subscription_id", payload.SubscriptionID)
+	return nil
+}
+
+func handleSubscriptionRenewed(ctx context.Context, orgID string, payload *events.SubscriptionRenewedPayload) error {
+	rlog.Info("Would send subscription renewal notification", "org_id", orgID, "subscription_id", payload.SubscriptionID)
+	return nil
+}
 
 // HandleUsageEvent processes usage events and sends notifications to users.
 func HandleUsageEvent(ctx context.Context, event *events.UsageEvent) error {
@@ -2125,5 +2191,39 @@ func handleOrgDeleted(ctx context.Context, orgID string) error {
 	rlog.Info("Clearing org membership cache for deleted org", "org_id", orgID)
 
 	rlog.Info("Notifications cascade cleanup completed for deleted organization", "org_id", orgID)
+	return nil
+}
+
+// handleMemberRemoved cleans up notification data for the removed member.
+func handleMemberRemoved(ctx context.Context, orgID, userID string) error {
+	// Delete notification preferences for the member
+	_, err := databaseManager.Exec(ctx, `
+		DELETE FROM notification_preferences WHERE organization_id = $1 AND user_id = $2`,
+		orgID, userID,
+	)
+	if err != nil {
+		return fmt.Errorf("failed to delete notification preferences for removed member %s in org %s: %w", userID, orgID, err)
+	}
+
+	// Delete push device tokens for the member
+	_, err = databaseManager.Exec(ctx, `
+		DELETE FROM push_device_tokens WHERE organization_id = $1 AND user_id = $2`,
+		orgID, userID,
+	)
+	if err != nil {
+		return fmt.Errorf("failed to delete push device tokens for removed member %s in org %s: %w", userID, orgID, err)
+	}
+
+	// Cancel scheduled notifications for the member
+	_, err = databaseManager.Exec(ctx, `
+		UPDATE notification_schedules SET deleted_at = NOW(), updated_at = NOW()
+		WHERE organization_id = $1 AND user_id = $2 AND deleted_at IS NULL`,
+		orgID, userID,
+	)
+	if err != nil {
+		return fmt.Errorf("failed to cancel notification schedules for removed member %s in org %s: %w", userID, orgID, err)
+	}
+
+	rlog.Info("Notification member cleanup completed", "org_id", orgID, "user_id", userID)
 	return nil
 }

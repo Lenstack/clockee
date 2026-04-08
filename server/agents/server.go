@@ -590,6 +590,12 @@ func ProcessOrganizationEvent(ctx context.Context, event *events.OrganizationEve
 	case events.EventOrgDeleted:
 		rlog.Info("Organization deleted — cascading agents cleanup", "org_id", orgID, "event_id", event.EventID)
 		return handleOrgDeleted(ctx, orgID)
+	case events.EventMemberRemoved:
+		if event.MemberRemovedPayload != nil {
+			userID := event.MemberRemovedPayload.UserID
+			rlog.Info("Member removed — cleaning up agent data", "org_id", orgID, "user_id", userID)
+			return handleMemberRemoved(ctx, orgID, userID)
+		}
 	}
 	return nil
 }
@@ -669,5 +675,31 @@ func handleOrgDeleted(ctx context.Context, orgID string) error {
 	}
 
 	rlog.Info("Agents cascade cleanup completed for deleted organization", "org_id", orgID)
+	return nil
+}
+
+// handleMemberRemoved cleans up agent data for the removed member.
+func handleMemberRemoved(ctx context.Context, orgID, userID string) error {
+	// Remove agent configurations tied to the member
+	_, err := databaseManager.Exec(ctx, `
+		UPDATE agents SET created_by = 'system', updated_at = NOW()
+		WHERE organization_id = $1 AND created_by = $2`,
+		orgID, userID,
+	)
+	if err != nil {
+		return fmt.Errorf("failed to clean up agents for removed member %s in org %s: %w", userID, orgID, err)
+	}
+
+	// Remove conversation flows tied to the member
+	_, err = databaseManager.Exec(ctx, `
+		UPDATE conversation_flows SET created_by = 'system', updated_at = NOW()
+		WHERE organization_id = $1 AND created_by = $2`,
+		orgID, userID,
+	)
+	if err != nil {
+		return fmt.Errorf("failed to clean up conversation flows for removed member %s in org %s: %w", userID, orgID, err)
+	}
+
+	rlog.Info("Agent member cleanup completed", "org_id", orgID, "user_id", userID)
 	return nil
 }

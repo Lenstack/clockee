@@ -93,6 +93,14 @@ func ProcessOrganizationEvent(ctx context.Context, event *events.OrganizationEve
 			}
 		}
 		rlog.Debug("Member removed - updated cache", "org_id", orgID)
+		// Clean up subscription data for the removed member
+		if event.MemberRemovedPayload != nil {
+			userID := event.MemberRemovedPayload.UserID
+			rlog.Info("Member removed — cleaning up subscription data", "org_id", orgID, "user_id", userID)
+			if err := handleMemberRemoved(ctx, orgID, userID); err != nil {
+				rlog.Error("Failed to clean up subscription data for removed member", "org_id", orgID, "user_id", userID, "error", err)
+			}
+		}
 	case events.EventOrgDeleted:
 		rlog.Info("Organization deleted — cascading subscriptions cleanup", "org_id", orgID, "event_id", event.EventID)
 		if err := handleOrgDeleted(ctx, orgID); err != nil {
@@ -2941,6 +2949,41 @@ func handleSubscriptionCreated(ctx context.Context, sub *stripe.Subscription) er
 		return fmt.Errorf("failed to update subscription: %w", err)
 	}
 
+	// Publish subscription.created event
+	correlationID := uuid.NewString()
+
+	// Get organization_id from subscription record
+	var orgID string
+	_ = databaseManager.QueryRow(ctx, `SELECT organization_id FROM subscriptions WHERE provider_subscription_id = $1`, sub.ID).Scan(&orgID)
+
+	// Get plan_id and plan_name
+	var planID, planName string
+	_ = databaseManager.QueryRow(ctx, `
+		SELECT p.id, p.name FROM plans p 
+		JOIN subscriptions s ON s.plan_id = p.id 
+		WHERE s.provider_subscription_id = $1`, sub.ID).Scan(&planID, &planName)
+
+	periodStart := time.Unix(sub.Items.Data[0].CurrentPeriodStart, 0)
+	periodEnd := time.Unix(sub.Items.Data[0].CurrentPeriodEnd, 0)
+
+	_, _ = topics.SubscriptionEventTopic.Publish(ctx, events.NewSubscriptionCreated(
+		orgID,
+		correlationID,
+		events.SubscriptionCreatedPayload{
+			SubscriptionID: sub.ID,
+			OrganizationID: orgID,
+			PlanID:         planID,
+			PlanName:       planName,
+			StripeSubID:    sub.ID,
+			Status:         string(sub.Status),
+			Seats:          int(sub.Items.Data[0].Quantity),
+			PeriodStart:    periodStart,
+			PeriodEnd:      periodEnd,
+			BillingCycle:   "monthly",
+			CreatedAt:      time.Now(),
+		},
+	))
+
 	return nil
 }
 
@@ -2949,6 +2992,12 @@ func handleSubscriptionUpdated(ctx context.Context, sub *stripe.Subscription) er
 		rlog.Warn("subscription has no items, skipping update", "subscription_id", sub.ID)
 		return nil
 	}
+
+	// Get previous subscription state before update
+	var prevPlanID string
+	var prevSeats int
+	var prevStatus string
+	_ = databaseManager.QueryRow(ctx, `SELECT COALESCE(plan_id, ''), seats, status FROM subscriptions WHERE provider_subscription_id = $1`, sub.ID).Scan(&prevPlanID, &prevSeats, &prevStatus)
 
 	var planID string
 	err := databaseManager.QueryRow(ctx, `SELECT id FROM plans WHERE provider_price_id = $1`, sub.Items.Data[0].Price.ID).Scan(&planID)
@@ -2963,16 +3012,67 @@ func handleSubscriptionUpdated(ctx context.Context, sub *stripe.Subscription) er
 		return fmt.Errorf("failed to update subscription: %w", err)
 	}
 
+	// Publish subscription.updated event
+	correlationID := uuid.NewString()
+	var orgID string
+	_ = databaseManager.QueryRow(ctx, `SELECT organization_id FROM subscriptions WHERE provider_subscription_id = $1`, sub.ID).Scan(&orgID)
+
+	var planName string
+	_ = databaseManager.QueryRow(ctx, `SELECT name FROM plans WHERE id = $1`, planID).Scan(&planName)
+
+	periodStart := time.Unix(sub.Items.Data[0].CurrentPeriodStart, 0)
+	periodEnd := time.Unix(sub.Items.Data[0].CurrentPeriodEnd, 0)
+
+	_, _ = topics.SubscriptionEventTopic.Publish(ctx, events.NewSubscriptionUpdated(
+		orgID,
+		correlationID,
+		events.SubscriptionUpdatedPayload{
+			SubscriptionID: sub.ID,
+			OrganizationID: orgID,
+			PlanID:         planID,
+			PlanName:       planName,
+			PreviousPlanID: prevPlanID,
+			Status:         string(sub.Status),
+			Seats:          int(sub.Items.Data[0].Quantity),
+			PreviousSeats:  prevSeats,
+			PeriodStart:    periodStart,
+			PeriodEnd:      periodEnd,
+			UpdatedAt:      time.Now(),
+			ChangeReason:   "subscription_updated",
+		},
+	))
+
 	return nil
 }
 
 func handleSubscriptionDeleted(ctx context.Context, sub *stripe.Subscription) error {
+	// Get subscription details before updating
+	var orgID, planID string
+	_ = databaseManager.QueryRow(ctx, `SELECT organization_id, COALESCE(plan_id, '') FROM subscriptions WHERE provider_subscription_id = $1`, sub.ID).Scan(&orgID, &planID)
+
 	_, err := databaseManager.Exec(ctx, `
 		UPDATE subscriptions SET status = 'canceled', canceled_at = $1, updated_at = $2 WHERE provider_subscription_id = $3`,
 		time.Now(), time.Now(), sub.ID)
 	if err != nil {
 		return fmt.Errorf("failed to update subscription: %w", err)
 	}
+
+	// Publish subscription.cancelled event
+	correlationID := uuid.NewString()
+	_, _ = topics.SubscriptionEventTopic.Publish(ctx, events.NewSubscriptionCancelled(
+		orgID,
+		correlationID,
+		events.SubscriptionCancelledPayload{
+			SubscriptionID:    sub.ID,
+			OrganizationID:    orgID,
+			PlanID:            planID,
+			Status:            string(sub.Status),
+			CancelAtPeriodEnd: sub.CancelAtPeriodEnd,
+			CanceledAt:        time.Now(),
+			PeriodEnd:         time.Unix(sub.Items.Data[0].CurrentPeriodEnd, 0),
+			Reason:            "subscription_deleted",
+		},
+	))
 
 	return nil
 }
@@ -3208,5 +3308,32 @@ func handleOrgDeleted(ctx context.Context, orgID string) error {
 	}
 
 	rlog.Info("Subscriptions cascade cleanup completed for deleted organization", "org_id", orgID)
+	return nil
+}
+
+// handleMemberRemoved cleans up subscription data for the removed member.
+func handleMemberRemoved(ctx context.Context, orgID, userID string) error {
+	// Cancel customer packages for the removed member
+	_, err := databaseManager.Exec(ctx, `
+		UPDATE customer_packages SET
+			status = 'cancelled',
+			updated_at = NOW()
+		WHERE organization_id = $1 AND customer_id = $2 AND status = 'active'`,
+		orgID, userID,
+	)
+	if err != nil {
+		return fmt.Errorf("failed to cancel customer packages for removed member %s in org %s: %w", userID, orgID, err)
+	}
+
+	// Remove customer memberships for the removed member
+	_, err = databaseManager.Exec(ctx, `
+		DELETE FROM customer_memberships WHERE organization_id = $1 AND customer_id = $2`,
+		orgID, userID,
+	)
+	if err != nil {
+		return fmt.Errorf("failed to delete customer memberships for removed member %s in org %s: %w", userID, orgID, err)
+	}
+
+	rlog.Info("Subscription member cleanup completed", "org_id", orgID, "user_id", userID)
 	return nil
 }

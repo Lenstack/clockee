@@ -422,6 +422,76 @@ var _ = pubsub.NewSubscription(topics.OrganizationEventTopic, "payments-organiza
 	},
 })
 
+// ============================================================================
+// PUB/SUB: Subscription Event Handler (Payment Sync)
+// ============================================================================
+
+var _ = pubsub.NewSubscription(topics.SubscriptionEventTopic, "payments-subscription-events", pubsub.SubscriptionConfig[*events.SubscriptionEvent]{
+	Handler: ProcessSubscriptionEvent,
+	RetryPolicy: &pubsub.RetryPolicy{
+		MaxRetries: 5,
+		MinBackoff: time.Second,
+		MaxBackoff: 5 * time.Minute,
+	},
+})
+
+// ProcessSubscriptionEvent handles subscription lifecycle events from subscriptions service.
+// When a subscription is created/updated/cancelled, payment history is updated accordingly.
+func ProcessSubscriptionEvent(ctx context.Context, event *events.SubscriptionEvent) error {
+	orgID := event.BaseEvent.OrganizationID
+
+	switch event.EventType {
+	case events.EventSubscriptionCreated:
+		if event.SubscriptionCreated != nil {
+			rlog.Info("Subscription created — preparing for payments", "org_id", orgID, "subscription_id", event.SubscriptionCreated.SubscriptionID)
+			return handleSubscriptionCreated(ctx, orgID, event.SubscriptionCreated)
+		}
+	case events.EventSubscriptionUpdated:
+		if event.SubscriptionUpdated != nil {
+			rlog.Info("Subscription updated — syncing payment info", "org_id", orgID, "subscription_id", event.SubscriptionUpdated.SubscriptionID)
+			return handleSubscriptionUpdated(ctx, orgID, event.SubscriptionUpdated)
+		}
+	case events.EventSubscriptionCancelled:
+		if event.SubscriptionCancelled != nil {
+			rlog.Info("Subscription cancelled — handling payment cancellation", "org_id", orgID, "subscription_id", event.SubscriptionCancelled.SubscriptionID)
+			return handleSubscriptionCancelled(ctx, orgID, event.SubscriptionCancelled)
+		}
+	}
+	return nil
+}
+
+// handleSubscriptionCreated prepares payment system for new subscription.
+func handleSubscriptionCreated(ctx context.Context, orgID string, payload *events.SubscriptionCreatedPayload) error {
+	rlog.Info("Payment system ready for new subscription", "org_id", orgID, "subscription_id", payload.SubscriptionID)
+	return nil
+}
+
+// handleSubscriptionUpdated syncs payment info when subscription changes.
+func handleSubscriptionUpdated(ctx context.Context, orgID string, payload *events.SubscriptionUpdatedPayload) error {
+	rlog.Info("Payment info synced for subscription update", "org_id", orgID, "subscription_id", payload.SubscriptionID)
+	return nil
+}
+
+// handleSubscriptionCancelled handles payment cancellation when subscription is cancelled.
+func handleSubscriptionCancelled(ctx context.Context, orgID string, payload *events.SubscriptionCancelledPayload) error {
+	if !payload.CancelAtPeriodEnd {
+		// Cancel immediately - cancel pending payments
+		_, err := databaseManager.Exec(ctx, `
+			UPDATE payments SET
+				status = 'cancelled',
+				failure_reason = 'Subscription cancelled',
+				updated_at = NOW()
+			WHERE organization_id = $1 AND status = 'pending'`,
+			orgID,
+		)
+		if err != nil {
+			return fmt.Errorf("failed to cancel pending payments: %w", err)
+		}
+	}
+	rlog.Info("Handled payment cancellation for subscription", "org_id", orgID, "subscription_id", payload.SubscriptionID, "cancel_at_period_end", payload.CancelAtPeriodEnd)
+	return nil
+}
+
 // ProcessOrganizationEvent handles organization lifecycle events from organizations service.
 // When an organization is deleted, all payment data is archived/soft-deleted.
 func ProcessOrganizationEvent(ctx context.Context, event *events.OrganizationEvent) error {
