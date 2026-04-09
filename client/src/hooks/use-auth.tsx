@@ -1,6 +1,6 @@
-import { PRIVATE_ROUTES } from "@/constants/routes";
+import { PRIVATE_ROUTES, PUBLIC_ROUTES } from "@/constants/routes";
 import { createServerApi } from "@/lib/api";
-import { setAuth } from "@/stores/(auth)/auth";
+import { $auth, clearAuth, setAuth } from "@/stores/(auth)/auth";
 import { useMutation } from "@tanstack/react-query";
 import { useNavigate } from "react-router";
 
@@ -34,6 +34,32 @@ export const useSignInCredentials = () => {
       });
 
       navigate(`${PRIVATE_ROUTES.ORGANIZATIONS}`, {
+        replace: true,
+      });
+    },
+  });
+};
+
+export const useSignOut = () => {
+  const navigate = useNavigate();
+
+  return useMutation({
+    mutationFn: async () => {
+      const api = await createServerApi("private");
+
+      const auth = $auth.get();
+      if (!auth) return;
+
+      return api.authentication.SignOut({
+        access_token: auth.accessToken,
+        refresh_token: auth.refreshToken,
+      });
+    },
+
+    onSuccess: () => {
+      clearAuth();
+
+      navigate(`${PUBLIC_ROUTES.SIGN_IN}`, {
         replace: true,
       });
     },
