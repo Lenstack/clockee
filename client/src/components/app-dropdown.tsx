@@ -8,13 +8,11 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { PUBLIC_ROUTES } from "@/constants/routes";
 import { useSession } from "@/contexts/session-context";
-import { createServerApi } from "@/lib/api";
-import { $auth, clearAuth } from "@/stores/(auth)/auth";
+import { useSignOut } from "@/hooks/use-auth";
 import { LogOut } from "lucide-react";
 import type { ReactNode } from "react";
-import { Link, useNavigate } from "react-router";
+import { Link } from "react-router";
 
 export const AppDropdown = ({
   dropdownItems = [],
@@ -22,29 +20,8 @@ export const AppDropdown = ({
   dropdownItems?: { label: string; href: string; icon?: ReactNode }[];
 }) => {
   const { session } = useSession();
-  const navigate = useNavigate();
+  const { mutate: signOut } = useSignOut();
 
-  const handleSignOut = async () => {
-    const api = await createServerApi("private");
-
-    try {
-      const auth = $auth.get();
-      if (!auth) throw new Error("No auth state");
-
-      const response = await api.authentication.SignOut({
-        access_token: auth.accessToken,
-        refresh_token: auth.refreshToken,
-      });
-
-      if (response.code === 200) {
-        clearAuth();
-        navigate(PUBLIC_ROUTES.SIGN_IN);
-      }
-    } catch (error) {
-      console.error("Error signing out:", error);
-      return null;
-    }
-  };
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -72,7 +49,7 @@ export const AppDropdown = ({
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
         <DropdownMenuGroup>
-          <DropdownMenuItem variant="destructive" onClick={handleSignOut}>
+          <DropdownMenuItem variant="destructive" onClick={() => signOut()}>
             <LogOut className="h-4 w-4" />
             Sign Out
           </DropdownMenuItem>
