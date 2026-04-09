@@ -116,6 +116,33 @@ export const useSignInSocial = () => {
   });
 };
 
+export const useSignInMagicLink = () => {
+  const navigate = useNavigate();
+
+  return useMutation({
+    mutationFn: async ({ email }: { email: string }) => {
+      const api = await createServerApi("public");
+
+      return api.authentication.SignInMagicLink({
+        email: email,
+      });
+    },
+
+    onSuccess: () => {
+      toast.success("Magic link has been sent to your email.", {
+        description: "Please check your inbox and click the link to sign in.",
+      });
+    },
+
+    onError: (err: Error) => {
+      toast.error("Failed", {
+        description: err.message ?? "Something went wrong. Please try again.",
+      });
+      navigate(PUBLIC_ROUTES.SIGN_IN, { replace: true });
+    },
+  });
+};
+
 export const useSignOut = () => {
   const navigate = useNavigate();
 

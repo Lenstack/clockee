@@ -1,27 +1,8 @@
 import { Button } from "@/components/ui/button";
-import { createServerApi } from "@/lib/api";
-import { toast } from "sonner";
+import { useSignInSocial } from "@/hooks/use-auth";
 
 export const SocialForm = () => {
-  const handleSocialSignIn = async (
-    provider: "google" | "microsoft" | "discord",
-  ) => {
-    try {
-      const api = await createServerApi("public");
-      const response = await api.authentication.SignInSocial({
-        provider,
-      });
-      if (response.code === 200) {
-        toast.success("Logged in successfully!");
-        window.location.href = response.redirect_url;
-      } else {
-        toast.error(response.message);
-        console.error(response);
-      }
-    } catch (error) {
-      console.error(error);
-    }
-  };
+  const { mutate: signInSocial } = useSignInSocial();
 
   return (
     <div className="space-y-2">
@@ -29,7 +10,7 @@ export const SocialForm = () => {
         <Button
           variant="outline"
           type="button"
-          onClick={() => handleSocialSignIn("google")}
+          onClick={() => signInSocial({ provider: "google" })}
           disabled={false}
         >
           <svg
@@ -61,7 +42,7 @@ export const SocialForm = () => {
         <Button
           variant="outline"
           type="button"
-          onClick={() => handleSocialSignIn("microsoft")}
+          onClick={() => signInSocial({ provider: "microsoft" })}
           disabled={false}
         >
           <svg
@@ -81,7 +62,7 @@ export const SocialForm = () => {
         <Button
           variant="outline"
           type="button"
-          onClick={() => handleSocialSignIn("discord")}
+          onClick={() => signInSocial({ provider: "discord" })}
           disabled={false}
         >
           <svg
