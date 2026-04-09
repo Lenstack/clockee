@@ -1,7 +1,7 @@
 import { AppLogo } from "@/components/app-logo";
 import { Button } from "@/components/ui/button";
-import { PUBLIC_ROUTES } from "@/constants/routes";
-import { ChartPie, Fingerprint, Menu, X } from "lucide-react";
+import { PRIVATE_ROUTES, PUBLIC_ROUTES } from "@/constants/routes";
+import { Building, Fingerprint, Menu, X } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router";
 import Logo from "@/assets/logo.svg";
@@ -75,14 +75,14 @@ export const HomeHeader = ({
               <div className="flex w-full flex-col space-y-3 sm:flex-row sm:gap-3 sm:space-y-0 md:w-fit">
                 {isAuthenticated ? (
                   <Button asChild variant="outline" size="sm">
-                    <Link to="/orgs">
-                      <ChartPie className="h-4 w-4" />
-                      <span>Dashboard</span>
+                    <Link to={PRIVATE_ROUTES.ORGANIZATIONS}>
+                      <Building className="h-4 w-4" />
+                      <span>Organizations</span>
                     </Link>
                   </Button>
                 ) : (
                   <Button asChild variant="outline" size="sm">
-                    <Link to="/sign-in">
+                    <Link to={PUBLIC_ROUTES.SIGN_IN}>
                       <Fingerprint className="h-4 w-4" />
                       <span>Connect</span>
                     </Link>
