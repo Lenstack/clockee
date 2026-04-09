@@ -17,7 +17,7 @@ import {
   ItemTitle,
 } from "@/components/ui/item";
 import { SheetClose } from "@/components/ui/sheet";
-import { useSession } from "@/contexts/session-context";
+import { useSession } from "@/hooks/use-session";
 import type { entities } from "@/generated/client";
 import {
   useInfiniteGetNotifications,

@@ -14,7 +14,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { useSession } from "@/contexts/session-context";
+import { useSession } from "@/hooks/use-session";
 import { useUpdateOnboarding } from "@/hooks/use-onboarding";
 import { useOnboardingStep } from "@/hooks/use-onboarding-step";
 import { createServerApi } from "@/lib/api";
@@ -48,7 +48,7 @@ type CreateAvailabilityFormValues = z.infer<
 >;
 
 export const CreateAvailabilityForm = () => {
-  const { currentOrganizationId, session } = useSession();
+  const { currentOrganizationId } = useSession();
   const { setStep } = useOnboardingStep({ defaultStep: "business" });
 
   const { mutate: updateOnboarding, isPending } = useUpdateOnboarding(
@@ -225,7 +225,10 @@ export const CreateAvailabilityForm = () => {
           )}
 
           <Field>
-            <Button type="submit" disabled={!form.formState.isValid || isPending}>
+            <Button
+              type="submit"
+              disabled={!form.formState.isValid || isPending}
+            >
               {isPending ? "Setting up..." : "Complete Setup"}
             </Button>
           </Field>

@@ -14,7 +14,7 @@ export const useGetInvitations = ({
     queryKey: ["invitations", page, limit],
     queryFn: async () => {
       const api = await createServerApi("private");
-      return api.authentication.GetInvitations(organizationId, {
+      return api.organizations.GetInvitations(organizationId, {
         page,
         limit,
       });
@@ -28,7 +28,7 @@ export const useInviteMember = (organizationId: string) => {
     mutationFn: async ({ email, role }: { email: string; role: string }) => {
       const api = await createServerApi("private");
 
-      return api.authentication.CreateInvitation(organizationId, {
+      return api.organizations.CreateInvitation(organizationId, {
         email,
         role,
       });
@@ -47,7 +47,7 @@ export const useCancelInvitation = (organizationId: string) => {
     mutationFn: async ({ invitationId }: { invitationId: string }) => {
       const api = await createServerApi("private");
 
-      return api.authentication.CancelInvitation(organizationId, invitationId);
+      return api.organizations.CancelInvitation(organizationId, invitationId);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({
@@ -63,7 +63,7 @@ export const useResendInvitation = (organizationId: string) => {
     mutationFn: async ({ invitationId }: { invitationId: string }) => {
       const api = await createServerApi("private");
 
-      return api.authentication.ResendInvitation(organizationId, invitationId);
+      return api.organizations.ResendInvitation(organizationId, invitationId);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({

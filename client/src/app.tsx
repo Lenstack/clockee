@@ -5,7 +5,6 @@ import { AccountLayout } from "@/layouts/account";
 import { DashboardLayout } from "@/layouts/dashboard";
 import { OnboardingLayout } from "@/layouts/onboarding";
 import { SettingsLayout } from "@/layouts/settings";
-import { SubscribeLayout } from "@/layouts/subscribe";
 import { EmailVerificationPage } from "@/pages/(auth)/email-verification";
 import { ForgotPasswordPage } from "@/pages/(auth)/forgot-password";
 import { MagicLinkPage } from "@/pages/(auth)/magic-link";
@@ -42,7 +41,6 @@ import { MembersPage } from "@/pages/(protected)/(settings)/members";
 import { NotificationsPage } from "@/pages/(protected)/(settings)/notifications";
 import { SettingsPage } from "@/pages/(protected)/(settings)/settings";
 import { WebhooksPage } from "@/pages/(protected)/(settings)/webhooks";
-import { SubscribePage } from "@/pages/(protected)/(subscribe)/subscribe";
 import { HomePage } from "@/pages/(public)/home";
 import { Route, Routes } from "react-router";
 
@@ -68,10 +66,6 @@ export const App = () => {
           <Route path=":organization" element={<OrganizationGuard />}>
             <Route path="onboarding" element={<OnboardingLayout />}>
               <Route index element={<OnboardingPage />} />
-            </Route>
-
-            <Route path="subscribe" element={<SubscribeLayout />}>
-              <Route index element={<SubscribePage />} />
             </Route>
 
             <Route path="dashboard" element={<DashboardLayout />}>

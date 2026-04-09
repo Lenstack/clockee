@@ -8,7 +8,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { useSession } from "@/contexts/session-context";
+import { useSession } from "@/hooks/use-session";
 import { useSignOut } from "@/hooks/use-auth";
 import { LogOut } from "lucide-react";
 import type { ReactNode } from "react";
@@ -19,7 +19,7 @@ export const AppDropdown = ({
 }: {
   dropdownItems?: { label: string; href: string; icon?: ReactNode }[];
 }) => {
-  const { session } = useSession();
+  const { user } = useSession();
   const { mutate: signOut } = useSignOut();
 
   return (
@@ -28,13 +28,11 @@ export const AppDropdown = ({
         <Button variant="ghost" size="icon" className="rounded-full">
           <Avatar>
             <AvatarImage
-              src={session?.user?.image || ""}
-              alt={session?.user?.name || "User"}
+              src={user?.image || ""}
+              alt={user?.name || "User"}
               className="grayscale"
             />
-            <AvatarFallback>
-              {session?.user?.name?.charAt(0) || "U"}
-            </AvatarFallback>
+            <AvatarFallback>{user?.name?.charAt(0) || "U"}</AvatarFallback>
           </Avatar>
         </Button>
       </DropdownMenuTrigger>

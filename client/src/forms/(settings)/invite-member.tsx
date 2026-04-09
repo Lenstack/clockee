@@ -15,7 +15,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { useSession } from "@/contexts/session-context";
+import { useSession } from "@/hooks/use-session";
 import { useInviteMember } from "@/hooks/use-invitations";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Controller, useForm } from "react-hook-form";

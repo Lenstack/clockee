@@ -1,6 +1,7 @@
 export const useSession = () => {
   return {
-    user,
-    currentOrganization:
-  }
+    user: {},
+    subscription: {},
+    currentOrganizationId: "",
+  };
 };

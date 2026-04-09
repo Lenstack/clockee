@@ -1,17 +1,14 @@
 import { Badge } from "@/components/ui/badge";
-import { useSession } from "@/contexts/session-context";
+import { useSession } from "@/hooks/use-session";
 import { Coins } from "lucide-react";
 
 export const AppCredits = () => {
-  const { session } = useSession();
+  const { subscription } = useSession();
 
   return (
     <Badge variant="secondary">
       <Coins data-icon="inline-start" />
-      {
-        session?.organizations.find((org) => org.is_current)?.subscription
-          .plan_name
-      }
+      {subscription?.plan_name}
     </Badge>
   );
 };

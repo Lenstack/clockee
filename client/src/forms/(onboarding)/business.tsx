@@ -14,7 +14,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { useSession } from "@/contexts/session-context";
+import { useSession } from "@/hooks/use-session";
 import { useUpdateOnboarding } from "@/hooks/use-onboarding";
 import { useOnboardingStep } from "@/hooks/use-onboarding-step";
 import { createServerApi } from "@/lib/api";
@@ -58,29 +58,31 @@ export const CreateBusinessForm = () => {
       return;
     }
 
-     try {
-       const api = await createServerApi("private");
+    try {
+      const api = await createServerApi("private");
 
-       // Store business type and country in metadata
-       const metadata = {
-         business_type: data.type,
-         country: data.country,
-       };
+      // Store business type and country in metadata
+      const metadata = {
+        business_type: data.type,
+        country: data.country,
+      };
 
-       await api.organizations.UpdateOrganization(currentOrganizationId, {
-         name: data.name,
-         metadata: metadata as unknown as Record<string, unknown>,
-       });
+      await api.organizations.UpdateOrganization(currentOrganizationId, {
+        name: data.name,
+        metadata: metadata as unknown as Record<string, unknown>,
+      });
 
-       // Update onboarding step to 1 (Services)
-       updateOnboarding({ onboardingStep: 1, onboardingCompleted: false });
-       toast.success("Business details saved");
-       setStep("services");
-     } catch (error) {
-       toast.error(
-         error instanceof Error ? error.message : "Failed to save business details",
-       );
-     }
+      // Update onboarding step to 1 (Services)
+      updateOnboarding({ onboardingStep: 1, onboardingCompleted: false });
+      toast.success("Business details saved");
+      setStep("services");
+    } catch (error) {
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "Failed to save business details",
+      );
+    }
   }
 
   return (
@@ -164,7 +166,10 @@ export const CreateBusinessForm = () => {
           />
 
           <Field>
-            <Button type="submit" disabled={!form.formState.isValid || isPending}>
+            <Button
+              type="submit"
+              disabled={!form.formState.isValid || isPending}
+            >
               {isPending ? "Saving..." : "Continue to Services"}
             </Button>
           </Field>

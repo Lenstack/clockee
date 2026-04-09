@@ -7,7 +7,7 @@ import {
   FieldSet,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { useSession } from "@/contexts/session-context";
+import { useSession } from "@/hooks/use-session";
 import { useUpdateOnboarding } from "@/hooks/use-onboarding";
 import { useOnboardingStep } from "@/hooks/use-onboarding-step";
 import { createServerApi } from "@/lib/api";
@@ -169,7 +169,10 @@ export const CreateServiceForm = () => {
           />
 
           <Field>
-            <Button type="submit" disabled={!form.formState.isValid || isPending}>
+            <Button
+              type="submit"
+              disabled={!form.formState.isValid || isPending}
+            >
               {isPending ? "Creating..." : "Continue to Availability"}
             </Button>
           </Field>
