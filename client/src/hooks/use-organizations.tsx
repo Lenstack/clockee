@@ -6,6 +6,9 @@ import {
 } from "@tanstack/react-query";
 import { createServerApi } from "@/lib/api";
 import type { JSONValue } from "@/generated/client";
+import { $currentOrganizationId } from "@/stores/(organization)/organization.store";
+import { useNavigate } from "react-router";
+import { PRIVATE_ROUTES } from "@/constants/routes";
 
 export const useInfiniteGetOrganizations = (
   limit: number = 20,
@@ -136,14 +139,22 @@ export const useUpdateOrganization = () => {
 };
 
 export const useSwitchOrganization = () => {
+  const queryClient = useQueryClient();
+  const navigate = useNavigate();
+
   return useMutation({
     mutationFn: async (organizationId: string) => {
       const api = await createServerApi("private");
 
       return api.organizations.SwitchOrganization(organizationId);
     },
-    onSuccess: () => {
-      // store the organizationId in nanostore
+    onSuccess: (data) => {
+      $currentOrganizationId.set(data.organization_id);
+      queryClient.invalidateQueries({ queryKey: ["organizations"] });
+
+      navigate(`/${data.organization_id}${PRIVATE_ROUTES.DASHBOARD}`, {
+        replace: true,
+      });
     },
   });
 };
