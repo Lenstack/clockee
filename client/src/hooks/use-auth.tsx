@@ -5,6 +5,34 @@ import { useMutation } from "@tanstack/react-query";
 import { useNavigate } from "react-router";
 import { toast } from "sonner";
 
+export const useSignUp = () => {
+  return useMutation({
+    mutationFn: async ({
+      email,
+      password,
+      name,
+    }: {
+      name: string;
+      email: string;
+      password: string;
+    }) => {
+      const api = await createServerApi("public");
+
+      return api.authentication.SignUp({
+        name,
+        email,
+        password,
+      });
+    },
+
+    onSuccess: () => {
+      toast.success("Sign up has been sent successfully", {
+        description: "A verification link has been sent to your email.",
+      });
+    },
+  });
+};
+
 export const useSignInCredentials = () => {
   const navigate = useNavigate();
 
