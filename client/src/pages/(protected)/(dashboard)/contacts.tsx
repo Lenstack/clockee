@@ -28,7 +28,7 @@ import {
 } from "@/components/ui/item";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ContactDropdown } from "@/containers/contacts/contact-dropdown";
-import { useSession } from "@/contexts/session-context";
+import { useSession } from "@/hooks/use-session";
 import type { entities } from "@/generated/client";
 import { useInfiniteGetContacts } from "@/hooks/use-contacts";
 import { useSearchParam } from "@/hooks/use-search-param";

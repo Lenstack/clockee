@@ -16,7 +16,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { useSession } from "@/contexts/session-context";
+import { useSession } from "@/hooks/use-session";
 import { Calendar, Calendar1, CalendarDays, TrendingUp } from "lucide-react";
 
 export const DashboardPage = () => {

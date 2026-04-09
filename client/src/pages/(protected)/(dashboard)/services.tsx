@@ -22,7 +22,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 
 import { ServiceDropdown } from "@/containers/services/service-dropdown";
-import { useSession } from "@/contexts/session-context";
+import { useSession } from "@/hooks/use-session";
 import { useSearchParam } from "@/hooks/use-search-param";
 import { useInfiniteGetServices } from "@/hooks/use-services";
 
@@ -173,7 +173,7 @@ export const ServicesPage = () => {
             <CardDescription className="text-2xl font-semibold">
               {services.length
                 ? Math.round(
-                    services.reduce((acc, s) => acc + s.duration_minutes, 0) /
+                    services.reduce((acc, s) => acc + s.duration, 0) /
                       services.length,
                   )
                 : 0}{" "}

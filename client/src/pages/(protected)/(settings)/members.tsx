@@ -24,7 +24,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { MemberDropdown } from "@/containers/members/member-dropdown";
-import { useSession } from "@/contexts/session-context";
+import { useSession } from "@/hooks/use-session";
 import type { entities } from "@/generated/client";
 import {
   useCancelInvitation,

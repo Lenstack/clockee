@@ -14,8 +14,8 @@ import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { CircleAlert } from "lucide-react";
-import { useSession } from "@/contexts/session-context";
-import type { entities } from "@/generated/client";
+import { useSession } from "@/hooks/use-session";
+import type { dto, entities } from "@/generated/client";
 import {
   useDeleteOrganization,
   useGetOrganization,
@@ -33,7 +33,7 @@ export const SettingsPage = () => {
 
   const { mutate: deleteOrganization } = useDeleteOrganization();
 
-  const renderOrganizationForm = (org: entities.Organization) => (
+  const renderOrganizationForm = (org: dto.OrganizationResponse) => (
     <Card className="shadow-none">
       <CardContent>
         <FieldSet>
