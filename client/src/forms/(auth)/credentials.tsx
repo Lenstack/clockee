@@ -7,12 +7,9 @@ import {
   FieldSet,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { PRIVATE_ROUTES } from "@/constants/routes";
-import { createServerApi } from "@/lib/api";
-import { setAuth } from "@/stores/(auth)/auth";
+import { useSignInCredentials } from "@/hooks/use-auth";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Controller, useForm } from "react-hook-form";
-import { useNavigate } from "react-router";
 import { toast } from "sonner";
 import * as z from "zod";
 
@@ -22,7 +19,7 @@ const credentialsFormSchema = z.object({
 });
 
 export const CredentialsForm = () => {
-  let navigate = useNavigate();
+  const { mutate: signIn } = useSignInCredentials();
 
   const form = useForm<z.infer<typeof credentialsFormSchema>>({
     resolver: zodResolver(credentialsFormSchema),
@@ -33,27 +30,13 @@ export const CredentialsForm = () => {
   });
 
   async function onSubmit(data: z.infer<typeof credentialsFormSchema>) {
-    try {
-      const api = await createServerApi("public");
-      const response = await api.authentication.SignIn({
-        email: data.email,
-        password: data.password,
-        two_factor_code: "",
-      });
-      if (response.code === 200) {
-        setAuth({
-          accessToken: response.access_token,
-          refreshToken: response.refresh_token,
-          expiresAt: response.expires_at,
+    signIn(data, {
+      onSuccess: () => {
+        toast("Sign in has been successful.", {
+          description: "Please wait while we redirect you...",
         });
-        toast.success("SignIn successfully!");
-        navigate(PRIVATE_ROUTES.ORGS);
-        return;
-      }
-    } catch (error) {
-      toast.error("An error occurred" + error);
-      console.error(error);
-    }
+      },
+    });
   }
 
   return (
