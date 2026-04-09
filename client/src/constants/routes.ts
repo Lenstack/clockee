@@ -22,6 +22,6 @@ export const PRIVATE_ROUTES = {
   REVIEWS: "/reviews",
   STAFF: "/staff",
   WAITLIST: "/waitlist",
-
+  ONBOARDING: "/onboarding",
   SUBSCRIBE: "/subscribe",
 };
