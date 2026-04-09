@@ -7,13 +7,11 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { useSession } from "@/contexts/session-context";
 import { CreateAvailabilityForm } from "@/forms/(onboarding)/availability";
 import { CreateBusinessForm } from "@/forms/(onboarding)/business";
 import { CreateServiceForm } from "@/forms/(onboarding)/services";
 import { useUpdateOnboarding } from "@/hooks/use-onboarding";
 import { useOnboardingStep } from "@/hooks/use-onboarding-step";
-import { useNavigate } from "react-router";
 import {
   Briefcase,
   Building2,
@@ -21,6 +19,8 @@ import {
   CheckCircle2,
   PartyPopper,
 } from "lucide-react";
+import { $currentOrganizationId } from "@/stores/(organization)/organization.store";
+import { useStore } from "@nanostores/react";
 
 export const OnboardingPage = () => {
   const { step, setStep } = useOnboardingStep({
@@ -102,28 +102,10 @@ export const OnboardingPage = () => {
 };
 
 const CompleteStep = () => {
-  const { currentOrganizationId } = useSession();
-  const navigate = useNavigate();
-
-  if (!currentOrganizationId) return null;
-
-  const { mutate: updateOnboarding, isPending } = useUpdateOnboarding(
+  const currentOrganizationId = useStore($currentOrganizationId);
+  const { mutate: updateOnboarding } = useUpdateOnboarding(
     currentOrganizationId,
   );
-
-  const handleComplete = () => {
-    updateOnboarding(
-      { onboardingStep: 0, onboardingCompleted: true },
-      {
-        onSuccess: () => {
-          navigate("/dashboard");
-        },
-        onError: (error) => {
-          console.error("Failed to complete onboarding:", error);
-        },
-      },
-    );
-  };
 
   return (
     <div className="flex flex-col items-center justify-center py-8 text-center">
@@ -136,8 +118,13 @@ const CompleteStep = () => {
         availability. You can now start accepting bookings and manage your
         schedule.
       </p>
-      <Button onClick={handleComplete} disabled={isPending} size="lg">
-        {isPending ? "Completing..." : "Go to Dashboard"}
+      <Button
+        onClick={() =>
+          updateOnboarding({ onboardingCompleted: true, onboardingStep: 0 })
+        }
+        size="lg"
+      >
+        Go to Dashboard
       </Button>
     </div>
   );
