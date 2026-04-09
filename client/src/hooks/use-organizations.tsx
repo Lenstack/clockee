@@ -136,8 +136,6 @@ export const useUpdateOrganization = () => {
 };
 
 export const useSwitchOrganization = () => {
-  const queryClient = useQueryClient();
-
   return useMutation({
     mutationFn: async (organizationId: string) => {
       const api = await createServerApi("private");
@@ -145,7 +143,7 @@ export const useSwitchOrganization = () => {
       return api.organizations.SwitchOrganization(organizationId);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["me"] });
+      // store the organizationId in nanostore
     },
   });
 };
