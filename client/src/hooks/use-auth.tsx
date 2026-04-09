@@ -3,6 +3,7 @@ import { createServerApi } from "@/lib/api";
 import { $auth, clearAuth, setAuth } from "@/stores/(auth)/auth";
 import { useMutation } from "@tanstack/react-query";
 import { useNavigate } from "react-router";
+import { toast } from "sonner";
 
 export const useSignInCredentials = () => {
   const navigate = useNavigate();
@@ -33,7 +34,7 @@ export const useSignInCredentials = () => {
         expiresAt: data.expires_at,
       });
 
-      navigate(`${PRIVATE_ROUTES.ORGANIZATIONS}`, {
+      navigate(PRIVATE_ROUTES.ORGANIZATIONS, {
         replace: true,
       });
     },
@@ -71,9 +72,14 @@ export const useSignInSocialCallback = () => {
         expiresAt: data.expires_at,
       });
 
-      navigate(`${PRIVATE_ROUTES.ORGANIZATIONS}`, {
-        replace: true,
+      navigate(PRIVATE_ROUTES.ORGANIZATIONS, { replace: true });
+    },
+
+    onError: (err: Error) => {
+      toast.error("Sign-in failed", {
+        description: err.message ?? "Something went wrong. Please try again.",
       });
+      navigate(PUBLIC_ROUTES.SIGN_IN, { replace: true });
     },
   });
 };
@@ -97,7 +103,7 @@ export const useSignOut = () => {
     onSuccess: () => {
       clearAuth();
 
-      navigate(`${PUBLIC_ROUTES.SIGN_IN}`, {
+      navigate(PUBLIC_ROUTES.SIGN_IN, {
         replace: true,
       });
     },
