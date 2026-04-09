@@ -80,7 +80,35 @@ export const useSignInSocialCallback = () => {
     },
 
     onError: (err: Error) => {
-      toast.error("Sign-in failed", {
+      toast.error("Failed", {
+        description: err.message ?? "Something went wrong. Please try again.",
+      });
+      navigate(PUBLIC_ROUTES.SIGN_IN, { replace: true });
+    },
+  });
+};
+
+export const useSignInSocial = () => {
+  const navigate = useNavigate();
+
+  return useMutation({
+    mutationFn: async ({ provider }: { provider: string }) => {
+      const api = await createServerApi("public");
+
+      return api.authentication.SignInSocial({
+        provider: provider,
+      });
+    },
+
+    onSuccess: (data) => {
+      toast.success("Redirecting you to your organization", {
+        description: "Please wait while we redirect you.",
+      });
+      window.location.href = data.redirect_url;
+    },
+
+    onError: (err: Error) => {
+      toast.error("Failed", {
         description: err.message ?? "Something went wrong. Please try again.",
       });
       navigate(PUBLIC_ROUTES.SIGN_IN, { replace: true });
