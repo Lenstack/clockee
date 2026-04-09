@@ -18,6 +18,7 @@ import {
   CalendarClock,
   CheckCircle2,
   PartyPopper,
+  Sprout,
 } from "lucide-react";
 import { $currentOrganizationId } from "@/stores/(organization)/organization.store";
 import { useStore } from "@nanostores/react";
@@ -51,14 +52,14 @@ export const OnboardingPage = () => {
     },
     {
       id: "subscription",
-      icon: <PartyPopper className="w-4 h-4" />,
+      icon: <Sprout className="w-4 h-4" />,
       title: "Subscription",
       description: "Choose your subscription plan",
       content: <div />,
     },
     {
       id: "complete",
-      icon: <CheckCircle2 className="w-4 h-4" />,
+      icon: <PartyPopper className="w-4 h-4" />,
       title: "Complete",
       description: "We're all set! You can now start using Clockee.",
       content: <CompleteStep />,
