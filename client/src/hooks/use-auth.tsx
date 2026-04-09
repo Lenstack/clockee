@@ -72,6 +72,10 @@ export const useSignInSocialCallback = () => {
         expiresAt: data.expires_at,
       });
 
+      toast.success("Sign in has been successfuly", {
+        description: "Please wait while we redirect you.",
+      });
+
       navigate(PRIVATE_ROUTES.ORGANIZATIONS, { replace: true });
     },
 
