@@ -1,16 +1,15 @@
 import type { dto } from "@/generated/client";
 import { createServerApi } from "@/lib/api";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 
 export const useGetSubscription = (organizationId: string) => {
-  return useMutation({
-    mutationFn: async () => {
+  return useQuery({
+    queryKey: ["subscription", organizationId],
+    queryFn: async () => {
       const api = await createServerApi("private");
 
       return api.subscriptions.GetSubscription(organizationId);
     },
-    onSuccess: () => {},
-    onError: () => {},
   });
 };
 
