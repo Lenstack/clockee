@@ -34,7 +34,7 @@ import { ServicesPage } from "@/pages/(protected)/(dashboard)/services";
 import { StaffPage } from "@/pages/(protected)/(dashboard)/staff";
 import { WaitlistPage } from "@/pages/(protected)/(dashboard)/waitlist";
 import { OnboardingPage } from "@/pages/(protected)/(onboarding)/onboarding";
-import { OrganizationsPage } from "@/pages/(protected)/(orgs)/orgs";
+import { OrganizationsPage } from "@/pages/(protected)/(organizations)/organizations";
 import { ApiKeysPage } from "@/pages/(protected)/(settings)/api-keys";
 import { BillingPage } from "@/pages/(protected)/(settings)/billing";
 import { BrandingPage } from "@/pages/(protected)/(settings)/branding";
@@ -70,7 +70,7 @@ export const App = () => {
           <Route path="magic-link" element={<MagicLinkPage />} />
 
           <Route element={<ProtectedRouteGuard />}>
-            <Route path=":org" element={<OrganizationGuard />}>
+            <Route path=":organization-slug" element={<OrganizationGuard />}>
               <Route path="onboarding" element={<OnboardingLayout />}>
                 <Route index element={<OnboardingPage />} />
               </Route>
@@ -108,7 +108,7 @@ export const App = () => {
               </Route>
             </Route>
 
-            <Route path="orgs">
+            <Route path="organizations">
               <Route index element={<OrganizationsPage />} />
             </Route>
 

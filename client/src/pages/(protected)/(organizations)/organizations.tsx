@@ -34,10 +34,9 @@ export const OrganizationsPage = () => {
       (resOrganization) => resOrganization.items,
     ) ?? [];
 
-  const { mutateAsync: mutateAsyncSwitchOrganization } =
-    useSwitchOrganization();
+  const { mutate: switchOrganization } = useSwitchOrganization();
 
-  const renderOrganizationItem = (organization: dto.OrganizationListItem) => (
+  const renderOrganizationItem = (organization: dto.OrganizationItem) => (
     <Item variant="outline" className="border-none" key={organization.id}>
       <ItemContent>
         <ItemTitle>{organization.name}</ItemTitle>
@@ -48,9 +47,7 @@ export const OrganizationsPage = () => {
           <Button
             variant="secondary"
             size="icon-sm"
-            onClick={async () =>
-              await mutateAsyncSwitchOrganization(organization.id)
-            }
+            onClick={() => switchOrganization(organization.id)}
           >
             <Forward className="h-4 w-4" />
           </Button>
