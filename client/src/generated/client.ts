@@ -1162,6 +1162,7 @@ export namespace organizations {
             this.RevokeAPIKey = this.RevokeAPIKey.bind(this)
             this.SwitchOrganization = this.SwitchOrganization.bind(this)
             this.UpdateMember = this.UpdateMember.bind(this)
+            this.UpdateOnboarding = this.UpdateOnboarding.bind(this)
             this.UpdateOrganization = this.UpdateOrganization.bind(this)
             this.UpdateWebhook = this.UpdateWebhook.bind(this)
         }
@@ -1350,6 +1351,12 @@ export namespace organizations {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PATCH", `/organizations/${encodeURIComponent(organizationId)}/members/${encodeURIComponent(memberId)}`, JSON.stringify(params))
             return await resp.json() as dto.UpdateMemberRoleResponse
+        }
+
+        public async UpdateOnboarding(organizationId: string, params: dto.UpdateOnboardingRequest): Promise<dto.UpdateOnboardingResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PATCH", `/organizations/${encodeURIComponent(organizationId)}/onboarding`, JSON.stringify(params))
+            return await resp.json() as dto.UpdateOnboardingResponse
         }
 
         public async UpdateOrganization(organizationId: string, params: dto.UpdateOrganizationRequest): Promise<dto.UpdateOrganizationResponse> {
@@ -4318,6 +4325,7 @@ export namespace dto {
         plan: string
         status: string
         "onboarding_completed": boolean
+        "onboarding_step": number
         "stripe_customer_id": string
         "stripe_account_id": string
         "created_at": string
@@ -4341,6 +4349,7 @@ export namespace dto {
         plan: string
         status: string
         "onboarding_completed": boolean
+        "onboarding_step": number
         "stripe_customer_id": string
         "stripe_account_id": string
         metadata: string
@@ -5081,6 +5090,18 @@ export namespace dto {
     export interface UpdateMembershipResponse {
         code: number
         message: string
+    }
+
+    export interface UpdateOnboardingRequest {
+        "onboarding_completed": boolean
+        "onboarding_step": number
+    }
+
+    export interface UpdateOnboardingResponse {
+        code: number
+        message: string
+        "onboarding_completed": boolean
+        "onboarding_step": number
     }
 
     export interface UpdateOrganizationRequest {

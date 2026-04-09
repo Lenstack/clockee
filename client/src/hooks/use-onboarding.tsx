@@ -13,14 +13,14 @@ export const useUpdateOnboarding = (organizationId: string) => {
       onboardingStep: number;
     }) => {
       const api = await createServerApi("private");
-      return api.organizations.UpdateOrganization(organizationId, {
+      return api.organizations.UpdateOnboarding(organizationId, {
         onboarding_completed: onboardingCompleted,
         onboarding_step: onboardingStep,
       });
     },
 
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["me"] });
+      queryClient.invalidateQueries({ queryKey: ["organizations"] });
     },
   });
 };
