@@ -5,9 +5,9 @@ import { Navigate, Outlet, useParams } from "react-router";
 
 export const OrganizationGuard = () => {
   const { organization } = useParams<{ organization: string }>();
-  const currentOrganization = useStore($currentOrganizationId);
+  const currentOrganizationId = useStore($currentOrganizationId);
 
-  if (organization !== currentOrganization) {
+  if (organization !== currentOrganizationId) {
     return <Navigate to={PRIVATE_ROUTES.ORGANIZATIONS} replace />;
   }
 
