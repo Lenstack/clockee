@@ -17,7 +17,6 @@ import {
   useSwitchOrganization,
 } from "@/hooks/use-organizations";
 import { CircleAlert, Forward, Plus, RefreshCcw } from "lucide-react";
-import { Link } from "react-router";
 
 export const OrganizationsPage = () => {
   const {
@@ -43,15 +42,13 @@ export const OrganizationsPage = () => {
         <ItemDescription>{organization.slug}</ItemDescription>
       </ItemContent>
       <ItemActions>
-        <Link to={`/${organization.slug}/dashboard`}>
-          <Button
-            variant="secondary"
-            size="icon-sm"
-            onClick={() => switchOrganization(organization.id)}
-          >
-            <Forward className="h-4 w-4" />
-          </Button>
-        </Link>
+        <Button
+          variant="secondary"
+          size="icon-sm"
+          onClick={() => switchOrganization(organization.id)}
+        >
+          <Forward className="h-4 w-4" />
+        </Button>
       </ItemActions>
     </Item>
   );
