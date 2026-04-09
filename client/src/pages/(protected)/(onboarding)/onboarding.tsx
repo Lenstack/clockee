@@ -49,6 +49,13 @@ export const OnboardingPage = () => {
       content: <CreateAvailabilityForm />,
     },
     {
+      id: "subscription",
+      icon: <CalendarClock className="w-4 h-4" />,
+      title: "Subscription",
+      description: "Choose your subscription plan",
+      content: <div />,
+    },
+    {
       id: "complete",
       icon: <CheckCircle2 className="w-4 h-4" />,
       title: "Complete",
