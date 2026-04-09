@@ -40,6 +40,44 @@ export const useSignInCredentials = () => {
   });
 };
 
+export const useSignInSocialCallback = () => {
+  const navigate = useNavigate();
+
+  return useMutation({
+    mutationFn: async ({
+      provider,
+      code,
+      state,
+      error,
+    }: {
+      provider: string;
+      code: string;
+      state: string;
+      error: string;
+    }) => {
+      const api = await createServerApi("private");
+
+      return api.authentication.SignInSocialCallback(provider, {
+        code,
+        state,
+        error,
+      });
+    },
+
+    onSuccess: (data) => {
+      setAuth({
+        accessToken: data.access_token,
+        refreshToken: data.refresh_token,
+        expiresAt: data.expires_at,
+      });
+
+      navigate(`${PUBLIC_ROUTES.SIGN_IN}`, {
+        replace: true,
+      });
+    },
+  });
+};
+
 export const useSignOut = () => {
   const navigate = useNavigate();
 
