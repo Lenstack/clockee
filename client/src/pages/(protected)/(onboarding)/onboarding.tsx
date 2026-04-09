@@ -19,6 +19,7 @@ import {
   Building2,
   CalendarClock,
   CheckCircle2,
+  PartyPopper,
 } from "lucide-react";
 
 export const OnboardingPage = () => {
@@ -50,7 +51,7 @@ export const OnboardingPage = () => {
     },
     {
       id: "subscription",
-      icon: <CalendarClock className="w-4 h-4" />,
+      icon: <PartyPopper className="w-4 h-4" />,
       title: "Subscription",
       description: "Choose your subscription plan",
       content: <div />,
