@@ -26,8 +26,8 @@ export const useSignUp = () => {
     },
 
     onSuccess: () => {
-      toast.success("Sign up has been sent successfully", {
-        description: "A verification link has been sent to your email.",
+      toast.success("Account has been created successfully!", {
+        description: "Please check your email for a verification link.",
       });
     },
   });
