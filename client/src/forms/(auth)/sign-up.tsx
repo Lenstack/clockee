@@ -7,12 +7,9 @@ import {
   FieldSet,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { PUBLIC_ROUTES } from "@/constants/routes";
-import { createServerApi } from "@/lib/api";
+import { useSignUp } from "@/hooks/use-auth";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Controller, useForm } from "react-hook-form";
-import { useNavigate } from "react-router";
-import { toast } from "sonner";
 import * as z from "zod";
 
 const signUpFormSchema = z.object({
@@ -22,7 +19,7 @@ const signUpFormSchema = z.object({
 });
 
 export const SignUpForm = () => {
-  const navigate = useNavigate();
+  const { mutate: signUp } = useSignUp();
 
   const form = useForm<z.infer<typeof signUpFormSchema>>({
     resolver: zodResolver(signUpFormSchema),
@@ -34,30 +31,11 @@ export const SignUpForm = () => {
   });
 
   async function onSubmit(data: z.infer<typeof signUpFormSchema>) {
-    try {
-      const api = await createServerApi("public");
-      const response = await api.authentication.SignUp({
-        name: data.name,
-        email: data.email,
-        password: data.password,
-      });
-      if (response.code === 200) {
-        toast.success("Account created! Please verify your email.");
-        navigate(`${PUBLIC_ROUTES.EMAIL_VERIFICATION}?email=${encodeURIComponent(data.email)}`);
-        return;
-      }
-      toast.error(response.message);
-    } catch (error) {
-      toast.error("An error occurred: " + String(error));
-      console.error(error);
-    }
+    signUp(data);
   }
 
   return (
-    <form
-      id="form-sign-up"
-      onSubmit={form.handleSubmit(onSubmit)}
-    >
+    <form id="form-sign-up" onSubmit={form.handleSubmit(onSubmit)}>
       <FieldSet>
         <FieldGroup>
           <Controller
