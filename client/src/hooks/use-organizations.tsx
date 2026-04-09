@@ -78,7 +78,6 @@ export const useCreateOrganization = () => {
 
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["organizations"] });
-      queryClient.invalidateQueries({ queryKey: ["me"] });
     },
   });
 };

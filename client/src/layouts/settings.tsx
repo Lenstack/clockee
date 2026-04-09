@@ -14,52 +14,52 @@ import {
 import { Outlet, useParams } from "react-router";
 
 export const SettingsLayout = () => {
-  const { org } = useParams();
+  const { organization } = useParams();
 
   const sidebarItems = [
     {
       label: "Go Back",
-      href: `/${org}/dashboard`,
+      href: `/${organization}/dashboard`,
       icon: <ArrowLeft className="w-5 h-5" />,
     },
     {
       label: "General",
-      href: `/${org}/settings`,
+      href: `/${organization}/settings`,
       icon: <Settings className="w-5 h-5" />,
     },
     {
       label: "Branding",
-      href: `/${org}/settings/branding`,
+      href: `/${organization}/settings/branding`,
       icon: <Palette className="w-5 h-5" />,
     },
     {
       label: "Billing",
-      href: `/${org}/settings/billing`,
+      href: `/${organization}/settings/billing`,
       icon: <CreditCard className="w-5 h-5" />,
     },
     {
       label: "Members",
-      href: `/${org}/settings/members`,
+      href: `/${organization}/settings/members`,
       icon: <Users className="w-5 h-5" />,
     },
     {
       label: "API Keys",
-      href: `/${org}/settings/api-keys`,
+      href: `/${organization}/settings/api-keys`,
       icon: <Key className="w-5 h-5" />,
     },
     {
       label: "Integrations",
-      href: `/${org}/settings/integrations`,
+      href: `/${organization}/settings/integrations`,
       icon: <Puzzle className="w-5 h-5" />,
     },
     {
       label: "Notifications",
-      href: `/${org}/settings/notifications`,
+      href: `/${organization}/settings/notifications`,
       icon: <Bell className="w-5 h-5" />,
     },
     {
       label: "Webhooks",
-      href: `/${org}/settings/webhooks`,
+      href: `/${organization}/settings/webhooks`,
       icon: <Webhook className="w-5 h-5" />,
     },
   ];

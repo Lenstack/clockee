@@ -7,7 +7,7 @@ export const AccountLayout = () => {
   const sidebarItems = [
     {
       label: "Go Back",
-      href: `/orgs`,
+      href: `/organizations`,
       icon: <ArrowLeft className="w-5 h-5" />,
     },
     {

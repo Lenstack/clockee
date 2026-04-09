@@ -70,7 +70,7 @@ export const App = () => {
           <Route path="magic-link" element={<MagicLinkPage />} />
 
           <Route element={<ProtectedRouteGuard />}>
-            <Route path=":organization-slug" element={<OrganizationGuard />}>
+            <Route path=":organization" element={<OrganizationGuard />}>
               <Route path="onboarding" element={<OnboardingLayout />}>
                 <Route index element={<OnboardingPage />} />
               </Route>

@@ -20,82 +20,82 @@ import {
 import { Outlet, useParams } from "react-router";
 
 export const DashboardLayout = () => {
-  const { org } = useParams();
+  const { organization } = useParams();
 
   const sidebarItems = [
     {
       label: "Go Back",
-      href: `/orgs`,
+      href: `/organizations`,
       icon: <ArrowLeft className="w-5 h-5" />,
     },
     {
       label: "Dashboard",
-      href: `/${org}/dashboard`,
+      href: `/${organization}/dashboard`,
       icon: <ChartPie className="w-5 h-5" />,
     },
     {
       label: "Calendar",
-      href: `/${org}/dashboard/calendar`,
+      href: `/${organization}/dashboard/calendar`,
       icon: <Calendar className="w-5 h-5" />,
     },
     {
       label: "Scheduling",
-      href: `/${org}/dashboard/scheduling`,
+      href: `/${organization}/dashboard/scheduling`,
       icon: <Clock className="w-5 h-5" />,
     },
     {
       label: "Conversations",
-      href: `/${org}/dashboard/conversations`,
+      href: `/${organization}/dashboard/conversations`,
       icon: <MessageSquare className="w-5 h-5" />,
     },
     {
       label: "Payments",
-      href: `/${org}/dashboard/payments`,
+      href: `/${organization}/dashboard/payments`,
       icon: <HandCoins className="w-5 h-5" />,
     },
     {
       label: "Services",
-      href: `/${org}/dashboard/services`,
+      href: `/${organization}/dashboard/services`,
       icon: <HandPlatter className="w-5 h-5" />,
     },
     {
       label: "Resources",
-      href: `/${org}/dashboard/resources`,
+      href: `/${organization}/dashboard/resources`,
       icon: <Blocks className="w-5 h-5" />,
     },
     {
       label: "Locations",
-      href: `/${org}/dashboard/locations`,
+      href: `/${organization}/dashboard/locations`,
       icon: <MapIcon className="w-5 h-5" />,
     },
     {
       label: "Contacts",
-      href: `/${org}/dashboard/contacts`,
+      href: `/${organization}/dashboard/contacts`,
       icon: <Users className="w-5 h-5" />,
     },
     {
       label: "Agents",
-      href: `/${org}/dashboard/agents`,
+      href: `/${organization}/dashboard/agents`,
       icon: <Bot className="w-5 h-5" />,
     },
     {
       label: "Reviews",
-      href: `/${org}/dashboard/reviews`,
+      href: `/${organization}/dashboard/reviews`,
       icon: <Star className="w-5 h-5" />,
     },
     {
       label: "Staff",
-      href: `/${org}/dashboard/staff`,
+      href: `/${organization}/dashboard/staff`,
       icon: <Shirt className="w-5 h-5" />,
     },
     {
       label: "Waitlist",
-      href: `/${org}/dashboard/waitlist`,
+      href: `/${organization}/dashboard/waitlist`,
       icon: <List className="w-5 h-5" />,
     },
     {
       label: "Settings",
-      href: `/${org}/settings`,
+      href: `/${organization}/settings`,
       icon: <Cog className="w-5 h-5" />,
     },
   ];
