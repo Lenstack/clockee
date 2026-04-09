@@ -71,7 +71,7 @@ export const useSignInSocialCallback = () => {
         expiresAt: data.expires_at,
       });
 
-      navigate(`${PUBLIC_ROUTES.SIGN_IN}`, {
+      navigate(`${PRIVATE_ROUTES.ORGANIZATIONS}`, {
         replace: true,
       });
     },
