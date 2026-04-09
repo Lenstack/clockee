@@ -1,4 +1,3 @@
-import { SessionProvider } from "@/contexts/session-context";
 import { OrganizationGuard } from "@/helpers/guards/organization";
 import { ProtectedRouteGuard } from "@/helpers/guards/protected";
 import { Providers } from "@/helpers/providers";
@@ -50,82 +49,77 @@ import { Route, Routes } from "react-router";
 export const App = () => {
   return (
     <Providers>
-      <SessionProvider>
-        <Routes>
-          <Route index path="/" element={<HomePage />} />
+      <Routes>
+        <Route index path="/" element={<HomePage />} />
 
-          <Route path="sign-in">
-            <Route index element={<SignInPage />} />
-            <Route path="callback/:provider" element={<SignInCallbackPage />} />
-          </Route>
+        <Route path="sign-in">
+          <Route index element={<SignInPage />} />
+          <Route path="callback/:provider" element={<SignInCallbackPage />} />
+        </Route>
 
-          <Route path="sign-up" element={<SignUpPage />} />
-          <Route
-            path="email-verification"
-            element={<EmailVerificationPage />}
-          />
+        <Route path="sign-up" element={<SignUpPage />} />
+        <Route path="email-verification" element={<EmailVerificationPage />} />
 
-          <Route path="forgot-password" element={<ForgotPasswordPage />} />
-          <Route path="reset-password" element={<ResetPasswordPage />} />
-          <Route path="magic-link" element={<MagicLinkPage />} />
+        <Route path="forgot-password" element={<ForgotPasswordPage />} />
+        <Route path="reset-password" element={<ResetPasswordPage />} />
+        <Route path="magic-link" element={<MagicLinkPage />} />
 
-          <Route element={<ProtectedRouteGuard />}>
-            <Route path=":organization" element={<OrganizationGuard />}>
-              <Route path="onboarding" element={<OnboardingLayout />}>
-                <Route index element={<OnboardingPage />} />
-              </Route>
-
-              <Route path="subscribe" element={<SubscribeLayout />}>
-                <Route index element={<SubscribePage />} />
-              </Route>
-
-              <Route path="dashboard" element={<DashboardLayout />}>
-                <Route index element={<DashboardPage />} />
-                <Route path="calendar" element={<CalendarPage />} />
-                <Route path="scheduling" element={<SchedulingPage />} />
-                <Route path="conversations" element={<ConversationsPage />} />
-                <Route path="payments" element={<PaymentsPage />} />
-                <Route path="services" element={<ServicesPage />} />
-                <Route path="resources" element={<ResourcesPage />} />
-                <Route path="locations" element={<LocationsPage />} />
-                <Route path="contacts" element={<ContactsPage />} />
-                <Route path="agents" element={<AgentsPage />} />
-                <Route path="agents/:agentId" element={<AgentDetailsPage />} />
-                <Route path="reviews" element={<ReviewsPage />} />
-                <Route path="staff" element={<StaffPage />} />
-                <Route path="waitlist" element={<WaitlistPage />} />
-              </Route>
-
-              <Route path="settings" element={<SettingsLayout />}>
-                <Route index element={<SettingsPage />} />
-                <Route path="branding" element={<BrandingPage />} />
-                <Route path="billing" element={<BillingPage />} />
-                <Route path="members" element={<MembersPage />} />
-                <Route path="api-keys" element={<ApiKeysPage />} />
-                <Route path="integrations" element={<IntegrationsPage />} />
-                <Route path="notifications" element={<NotificationsPage />} />
-                <Route path="webhooks" element={<WebhooksPage />} />
-              </Route>
+        <Route element={<ProtectedRouteGuard />}>
+          <Route path=":organization" element={<OrganizationGuard />}>
+            <Route path="onboarding" element={<OnboardingLayout />}>
+              <Route index element={<OnboardingPage />} />
             </Route>
 
-            <Route path="organizations">
-              <Route index element={<OrganizationsPage />} />
+            <Route path="subscribe" element={<SubscribeLayout />}>
+              <Route index element={<SubscribePage />} />
             </Route>
 
-            <Route path="account" element={<AccountLayout />}>
-              <Route index element={<AccountPage />} />
-              <Route path="profile" element={<AccountProfilePage />} />
-              <Route path="security" element={<AccountSecurityPage />} />
-              <Route
-                path="notifications"
-                element={<AccountNotificationsPage />}
-              />
+            <Route path="dashboard" element={<DashboardLayout />}>
+              <Route index element={<DashboardPage />} />
+              <Route path="calendar" element={<CalendarPage />} />
+              <Route path="scheduling" element={<SchedulingPage />} />
+              <Route path="conversations" element={<ConversationsPage />} />
+              <Route path="payments" element={<PaymentsPage />} />
+              <Route path="services" element={<ServicesPage />} />
+              <Route path="resources" element={<ResourcesPage />} />
+              <Route path="locations" element={<LocationsPage />} />
+              <Route path="contacts" element={<ContactsPage />} />
+              <Route path="agents" element={<AgentsPage />} />
+              <Route path="agents/:agentId" element={<AgentDetailsPage />} />
+              <Route path="reviews" element={<ReviewsPage />} />
+              <Route path="staff" element={<StaffPage />} />
+              <Route path="waitlist" element={<WaitlistPage />} />
+            </Route>
+
+            <Route path="settings" element={<SettingsLayout />}>
+              <Route index element={<SettingsPage />} />
+              <Route path="branding" element={<BrandingPage />} />
+              <Route path="billing" element={<BillingPage />} />
+              <Route path="members" element={<MembersPage />} />
+              <Route path="api-keys" element={<ApiKeysPage />} />
+              <Route path="integrations" element={<IntegrationsPage />} />
+              <Route path="notifications" element={<NotificationsPage />} />
+              <Route path="webhooks" element={<WebhooksPage />} />
             </Route>
           </Route>
 
-          <Route path="*" element={<CustomNotFound />} />
-        </Routes>
-      </SessionProvider>
+          <Route path="organizations">
+            <Route index element={<OrganizationsPage />} />
+          </Route>
+
+          <Route path="account" element={<AccountLayout />}>
+            <Route index element={<AccountPage />} />
+            <Route path="profile" element={<AccountProfilePage />} />
+            <Route path="security" element={<AccountSecurityPage />} />
+            <Route
+              path="notifications"
+              element={<AccountNotificationsPage />}
+            />
+          </Route>
+        </Route>
+
+        <Route path="*" element={<CustomNotFound />} />
+      </Routes>
     </Providers>
   );
 };
