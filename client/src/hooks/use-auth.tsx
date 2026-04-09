@@ -18,7 +18,7 @@ export const useSignInCredentials = () => {
       password: string;
       twoFactorCode?: string | "";
     }) => {
-      const api = await createServerApi("private");
+      const api = await createServerApi("public");
 
       return api.authentication.SignIn({
         email,
@@ -56,7 +56,7 @@ export const useSignInSocialCallback = () => {
       state: string;
       error: string;
     }) => {
-      const api = await createServerApi("private");
+      const api = await createServerApi("public");
 
       return api.authentication.SignInSocialCallback(provider, {
         code,
