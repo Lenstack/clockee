@@ -1,4 +1,0 @@
-import { atom } from "/node_modules/.vite/deps/nanostores.js?v=ea95fef6";
-export const $onboardingStep = atom("");
-
-//# sourceMappingURL=data:application/json;base64,eyJtYXBwaW5ncyI6IkFBQUEsU0FBUyxZQUFZO0FBRXJCLE9BQU8sTUFBTSxrQkFBa0IsS0FBYSxHQUFHIiwibmFtZXMiOltdLCJzb3VyY2VzIjpbIm9uYm9hcmRpbmcuc3RvcmUudHMiXSwidmVyc2lvbiI6Mywic291cmNlc0NvbnRlbnQiOlsiaW1wb3J0IHsgYXRvbSB9IGZyb20gXCJuYW5vc3RvcmVzXCI7XG5cbmV4cG9ydCBjb25zdCAkb25ib2FyZGluZ1N0ZXAgPSBhdG9tPHN0cmluZz4oXCJcIik7XG4iXX0=
