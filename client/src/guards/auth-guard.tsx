@@ -96,3 +96,24 @@ export function withAuthGuard<P extends object>(
     );
   };
 }
+
+/**
+ * Auth guard helper for protecting routes
+ * Wraps route elements with AuthGuard
+ */
+export const authGuard = {
+  /**
+   * Protect an array of route objects by wrapping their elements with AuthGuard
+   * @param routes - Array of route objects
+   * @returns Routes with protected elements
+   */
+  protect: (routes: any[]) => {
+    return routes.map(route => ({
+      ...route,
+      element: route.element ? (
+        <AuthGuard requireAuth>{route.element}</AuthGuard>
+      ) : undefined,
+      children: route.children ? authGuard.protect(route.children) : undefined,
+    }));
+  },
+};

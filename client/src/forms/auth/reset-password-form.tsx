@@ -16,10 +16,9 @@ import {
   FieldSet,
 } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import { useAuth } from '@/hooks/use-auth';
+import { useResetPassword } from '@/hooks/use-auth';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Controller, useForm } from 'react-hook-form';
-import { toast } from 'sonner';
 import * as z from 'zod';
 
 const resetPasswordFormSchema = z
@@ -42,7 +41,7 @@ interface ResetPasswordFormProps {
 }
 
 export const ResetPasswordForm = ({ token, onSuccess }: ResetPasswordFormProps) => {
-  const { resetPassword, isAuthenticating } = useAuth();
+  const resetPasswordMutation = useResetPassword();
 
   const form = useForm<ResetPasswordFormValues>({
     resolver: zodResolver(resetPasswordFormSchema),
@@ -54,28 +53,13 @@ export const ResetPasswordForm = ({ token, onSuccess }: ResetPasswordFormProps) 
 
   async function onSubmit(data: ResetPasswordFormValues) {
     if (!token) {
-      toast.error('Invalid reset token', {
-        description: 'Please request a new password reset.',
-      });
+      form.setError('password', { type: 'manual', message: 'Invalid reset token' });
       return;
     }
 
-    // TODO: Replace with real reset password logic
-    try {
-      const message = await resetPassword({
-        token,
-        password: data.password,
-      });
-      toast.success('Password reset successful', {
-        description: message,
-      });
-      form.reset();
-      onSuccess?.();
-    } catch (error) {
-      toast.error('Failed to reset password', {
-        description: error instanceof Error ? error.message : 'Please try again',
-      });
-    }
+    // Call mutation with token and password
+    resetPasswordMutation.mutate({ token, password: data.password });
+    onSuccess?.();
   }
 
   return (
@@ -127,9 +111,9 @@ export const ResetPasswordForm = ({ token, onSuccess }: ResetPasswordFormProps) 
             <Button
               type="submit"
               className="w-full"
-              disabled={isAuthenticating || !form.formState.isValid}
+              disabled={resetPasswordMutation.isPending || !form.formState.isValid}
             >
-              {isAuthenticating ? 'Resetting...' : 'Reset Password'}
+              {resetPasswordMutation.isPending ? 'Resetting...' : 'Reset Password'}
             </Button>
           </Field>
         </FieldGroup>

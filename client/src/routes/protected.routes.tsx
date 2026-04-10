@@ -7,30 +7,32 @@
 import { authGuard } from "@/guards/auth-guard";
 import { DashboardLayout } from "@/layouts/dashboard-layout";
 
-// Pages
-import DashboardPage from "@/pages/protected/dashboard";
-import AgentsPage from "@/pages/protected/agents";
-import ConversationsPage from "@/pages/protected/conversations";
-import CalendarPage from "@/pages/protected/calendar";
-import SchedulingPage from "@/pages/protected/scheduling";
-import ServicesPage from "@/pages/protected/services";
-import CustomersPage from "@/pages/protected/customers";
-import PaymentsPage from "@/pages/protected/payments";
-import LocationsPage from "@/pages/protected/locations";
-import ResourcesPage from "@/pages/protected/resources";
-import ReviewsPage from "@/pages/protected/reviews";
-import StaffPage from "@/pages/protected/staff";
-import WaitlistPage from "@/pages/protected/waitlist";
-import OrganizationsPage from "@/pages/protected/organizations/organizations";
-import CreateOrganizationPage from "@/pages/protected/organizations/create";
-import OnboardingPage from "@/pages/protected/onboarding/onboarding";
+// Dashboard pages
+import { DashboardPage } from "@/pages/(protected)/(dashboard)/dashboard";
+import { AgentsPage } from "@/pages/(protected)/(dashboard)/agents";
+import { ConversationsPage } from "@/pages/(protected)/(dashboard)/conversations";
+import { CalendarPage } from "@/pages/(protected)/(dashboard)/calendar";
+import { SchedulingPage } from "@/pages/(protected)/(dashboard)/scheduling";
+import { ServicesPage } from "@/pages/(protected)/(dashboard)/services";
+import { CustomersPage } from "@/pages/(protected)/(dashboard)/customers";
+import { PaymentsPage } from "@/pages/(protected)/(dashboard)/payments";
+import { LocationsPage } from "@/pages/(protected)/(dashboard)/locations";
+import { ResourcesPage } from "@/pages/(protected)/(dashboard)/resources";
+import { ReviewsPage } from "@/pages/(protected)/(dashboard)/reviews";
+import { StaffPage } from "@/pages/(protected)/(dashboard)/staff";
+import { WaitlistPage } from "@/pages/(protected)/(dashboard)/waitlist";
+
+// Organizations
+import { OrganizationsPage } from "@/pages/(protected)/(organizations)/organizations";
+import { CreateOrganizationPage } from "@/pages/protected/organizations/create";
+
+// Onboarding
+import { OnboardingPage } from "@/pages/protected/onboarding/onboarding";
 
 // Nested routes
 import { settingsRoutes } from "./settings.routes";
 import { accountRoutes } from "./account.routes";
 
-// Demo (development only - remove in production)
-import CustomSheetDemo from "@/pages/demo/custom-sheet-demo";
 
 export const protectedRoutes = authGuard.protect([
   {
@@ -112,15 +114,9 @@ export const protectedRoutes = authGuard.protect([
     children: [{ index: true, element: <OnboardingPage /> }],
   },
   // Settings nested routes
-  ...settingsRoutes,
+  ...[settingsRoutes],
   // Account nested routes
-  ...accountRoutes,
-  // Demo routes (development only - remove before production)
-  {
-    path: "/demo/custom-sheet",
-    element: <DashboardLayout />,
-    children: [{ index: true, element: <CustomSheetDemo /> }],
-  },
+  ...[accountRoutes],
 ]);
 
 export default protectedRoutes;

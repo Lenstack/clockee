@@ -1,9 +1,9 @@
 /**
  * Credentials Sign In Form
- * 
+ *
  * Phase 2: Migrated from /old/src/forms/(auth)/credentials.tsx
  * Uses React Hook Form + Zod for validation
- * 
+ *
  * TODO: Replace mock submission with real API call
  */
 
@@ -16,10 +16,9 @@ import {
   FieldSet,
 } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import { useAuth } from '@/hooks/use-auth';
+import { useSignIn } from '@/hooks/use-auth';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Controller, useForm } from 'react-hook-form';
-import { toast } from 'sonner';
 import * as z from 'zod';
 
 const credentialsFormSchema = z.object({
@@ -30,7 +29,7 @@ const credentialsFormSchema = z.object({
 type CredentialsFormValues = z.infer<typeof credentialsFormSchema>;
 
 export const CredentialsForm = () => {
-  const { signIn, isAuthenticating } = useAuth();
+  const signInMutation = useSignIn();
 
   const form = useForm<CredentialsFormValues>({
     resolver: zodResolver(credentialsFormSchema),
@@ -41,17 +40,8 @@ export const CredentialsForm = () => {
   });
 
   async function onSubmit(data: CredentialsFormValues) {
-    // TODO: Replace with real sign in logic
-    try {
-      await signIn(data);
-      toast.success('Sign in successful!', {
-        description: 'Redirecting you...',
-      });
-    } catch (error) {
-      toast.error('Sign in failed', {
-        description: error instanceof Error ? error.message : 'Please try again',
-      });
-    }
+    // Call mutation with credentials
+    signInMutation.mutate({ email: data.email, password: data.password });
   }
 
   return (
@@ -103,9 +93,9 @@ export const CredentialsForm = () => {
             <Button
               type="submit"
               className="w-full"
-              disabled={isAuthenticating || !form.formState.isValid}
+              disabled={signInMutation.isPending || !form.formState.isValid}
             >
-              {isAuthenticating ? 'Signing in...' : 'Sign In'}
+              {signInMutation.isPending ? 'Signing in...' : 'Sign In'}
             </Button>
           </Field>
         </FieldGroup>

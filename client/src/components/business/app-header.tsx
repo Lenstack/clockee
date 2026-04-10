@@ -35,11 +35,11 @@ interface AppHeaderProps {
   className?: string;
 }
 
-// TODO: Move default nav items to constants/routes.ts
+// User is logged in, so default nav items should go to dashboard
 const DEFAULT_NAV_ITEMS: NavItem[] = [
-  { href: '/', label: 'Home' },
-  { href: '/pricing', label: 'Pricing' },
-  { href: '/about', label: 'About' },
+  { href: '/dashboard', label: 'Dashboard' },
+  { href: '/agents', label: 'Agents' },
+  { href: '/settings', label: 'Settings' },
 ];
 
 export const AppHeader = ({
@@ -51,12 +51,17 @@ export const AppHeader = ({
 }: AppHeaderProps) => {
   const [menuState, setMenuState] = useState(false);
 
-  // TODO: Replace with user data from auth store in Phase 2
+  // User menu items with correct routes
   const userDropdownItems = [
     {
       label: 'Account',
-      href: '/account',
+      href: '/account/profile',
       icon: <User className="h-4 w-4" />,
+    },
+    {
+      label: 'Settings',
+      href: '/settings',
+      icon: null,
     },
   ];
 

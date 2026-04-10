@@ -34,12 +34,12 @@ const BROWSER = typeof globalThis === "object" && ("window" in globalThis);
 export default class Client {
     public readonly agents: agents.ServiceClient
     public readonly authentication: authentication.ServiceClient
+    public readonly customers: customers.ServiceClient
     public readonly integrations: integrations.ServiceClient
-    public readonly invoicing: invoicing.ServiceClient
     public readonly messaging: messaging.ServiceClient
     public readonly notifications: notifications.ServiceClient
+    public readonly organizations: organizations.ServiceClient
     public readonly payments: payments.ServiceClient
-    public readonly reviews: reviews.ServiceClient
     public readonly scheduling: scheduling.ServiceClient
     public readonly subscriptions: subscriptions.ServiceClient
     public readonly usage: usage.ServiceClient
@@ -75,12 +75,12 @@ export default class Client {
         const base = new BaseClient(this.target, this.options)
         this.agents = new agents.ServiceClient(base)
         this.authentication = new authentication.ServiceClient(base)
+        this.customers = new customers.ServiceClient(base)
         this.integrations = new integrations.ServiceClient(base)
-        this.invoicing = new invoicing.ServiceClient(base)
         this.messaging = new messaging.ServiceClient(base)
         this.notifications = new notifications.ServiceClient(base)
+        this.organizations = new organizations.ServiceClient(base)
         this.payments = new payments.ServiceClient(base)
-        this.reviews = new reviews.ServiceClient(base)
         this.scheduling = new scheduling.ServiceClient(base)
         this.subscriptions = new subscriptions.ServiceClient(base)
         this.usage = new usage.ServiceClient(base)
@@ -131,9 +131,14 @@ export namespace agents {
         constructor(baseClient: BaseClient) {
             this.baseClient = baseClient
             this.CreateAgent = this.CreateAgent.bind(this)
+            this.CreateAgentKnowledgeBase = this.CreateAgentKnowledgeBase.bind(this)
+            this.DeleteAgent = this.DeleteAgent.bind(this)
+            this.DeleteAgentKnowledgeBase = this.DeleteAgentKnowledgeBase.bind(this)
             this.GetAgent = this.GetAgent.bind(this)
+            this.GetAgentKnowledgeBase = this.GetAgentKnowledgeBase.bind(this)
             this.GetAgents = this.GetAgents.bind(this)
-            this.UploadAgentKnowledgeBase = this.UploadAgentKnowledgeBase.bind(this)
+            this.UpdateAgent = this.UpdateAgent.bind(this)
+            this.UpdateAgentKnowledgeBase = this.UpdateAgentKnowledgeBase.bind(this)
         }
 
         public async CreateAgent(params: dto.CreateAgentRequest): Promise<dto.CreateAgentResponse> {
@@ -142,20 +147,71 @@ export namespace agents {
             return await resp.json() as dto.CreateAgentResponse
         }
 
-        public async GetAgent(agentId: string, params: dto.GetAgentRequest): Promise<dto.GetAgentResponse> {
+        public async CreateAgentKnowledgeBase(agentId: string, params: dto.CreateAgentKnowledgeBaseRequest): Promise<dto.CreateAgentKnowledgeBaseResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/agents/${encodeURIComponent(agentId)}`)
+            const resp = await this.baseClient.callTypedAPI("POST", `/agents/${encodeURIComponent(agentId)}/knowledge-base`)
+            return await resp.json() as dto.CreateAgentKnowledgeBaseResponse
+        }
+
+        public async DeleteAgent(agentId: string): Promise<dto.DeleteAgentResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/agents/${encodeURIComponent(agentId)}`)
+            return await resp.json() as dto.DeleteAgentResponse
+        }
+
+        public async DeleteAgentKnowledgeBase(agentId: string): Promise<dto.DeleteAgentKnowledgeBaseResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/agents/${encodeURIComponent(agentId)}/knowledge-base`)
+            return await resp.json() as dto.DeleteAgentKnowledgeBaseResponse
+        }
+
+        public async GetAgent(agentId: string, params: dto.GetAgentRequest): Promise<dto.GetAgentResponse> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                "agent_id": params.AgentID,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/agents/${encodeURIComponent(agentId)}`, undefined, {query})
             return await resp.json() as dto.GetAgentResponse
         }
 
-        public async GetAgents(): Promise<dto.GetAgentsResponse> {
+        public async GetAgentKnowledgeBase(agentId: string, params: dto.GetAgentKnowledgeBaseRequest): Promise<dto.GetAgentKnowledgeBaseResponse> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                limit: String(params.limit),
+                page:  String(params.page),
+            })
+
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/agents`)
+            const resp = await this.baseClient.callTypedAPI("GET", `/agents/${encodeURIComponent(agentId)}/knowledge-base`, undefined, {query})
+            return await resp.json() as dto.GetAgentKnowledgeBaseResponse
+        }
+
+        public async GetAgents(params: dto.GetAgentsRequest): Promise<dto.GetAgentsResponse> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                "is_active": params.IsActive,
+                platform:    params.Platform,
+                status:      params.Status,
+                type:        params.Type,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/agents`, undefined, {query})
             return await resp.json() as dto.GetAgentsResponse
         }
 
-        public async UploadAgentKnowledgeBase(method: "POST", agentId: string, body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
-            return this.baseClient.callAPI(method, `/agents/${encodeURIComponent(agentId)}/upload-knowledge-base`, body, options)
+        public async UpdateAgent(agentId: string, params: dto.UpdateAgentRequest): Promise<dto.UpdateAgentResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/agents/${encodeURIComponent(agentId)}`, JSON.stringify(params))
+            return await resp.json() as dto.UpdateAgentResponse
+        }
+
+        public async UpdateAgentKnowledgeBase(agentId: string, params: dto.UpdateAgentKnowledgeBaseRequest): Promise<dto.UpdateAgentKnowledgeBaseResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/agents/${encodeURIComponent(agentId)}/knowledge-base`)
+            return await resp.json() as dto.UpdateAgentKnowledgeBaseResponse
         }
     }
 }
@@ -167,52 +223,51 @@ export namespace authentication {
 
         constructor(baseClient: BaseClient) {
             this.baseClient = baseClient
-            this.AcceptInvitation = this.AcceptInvitation.bind(this)
-            this.CancelInvitation = this.CancelInvitation.bind(this)
+            this.ChangeEmail = this.ChangeEmail.bind(this)
             this.ChangePassword = this.ChangePassword.bind(this)
-            this.CreateInvitation = this.CreateInvitation.bind(this)
-            this.CreateOrganization = this.CreateOrganization.bind(this)
-            this.DeleteMember = this.DeleteMember.bind(this)
-            this.DeleteOrganization = this.DeleteOrganization.bind(this)
-            this.DeleteSession = this.DeleteSession.bind(this)
+            this.ChangePhone = this.ChangePhone.bind(this)
+            this.CreateAPIKey = this.CreateAPIKey.bind(this)
             this.DisableTwoFactor = this.DisableTwoFactor.bind(this)
             this.EnableTwoFactor = this.EnableTwoFactor.bind(this)
             this.ForgetPassword = this.ForgetPassword.bind(this)
             this.GenerateBackupCodes = this.GenerateBackupCodes.bind(this)
-            this.GetInvitations = this.GetInvitations.bind(this)
-            this.GetMembers = this.GetMembers.bind(this)
-            this.GetOrganization = this.GetOrganization.bind(this)
-            this.GetOrganizations = this.GetOrganizations.bind(this)
+            this.GetAPIKeys = this.GetAPIKeys.bind(this)
+            this.GetAccounts = this.GetAccounts.bind(this)
+            this.GetBackupCodes = this.GetBackupCodes.bind(this)
+            this.GetDevices = this.GetDevices.bind(this)
+            this.GetSecurityEvents = this.GetSecurityEvents.bind(this)
+            this.GetSession = this.GetSession.bind(this)
             this.GetSessions = this.GetSessions.bind(this)
             this.MagicLinkVerify = this.MagicLinkVerify.bind(this)
             this.Me = this.Me.bind(this)
             this.RefreshToken = this.RefreshToken.bind(this)
-            this.RejectInvitation = this.RejectInvitation.bind(this)
+            this.RemoveDevice = this.RemoveDevice.bind(this)
             this.ResetPassword = this.ResetPassword.bind(this)
+            this.RevokeAPIKey = this.RevokeAPIKey.bind(this)
+            this.RevokeAllSessions = this.RevokeAllSessions.bind(this)
+            this.RevokeSession = this.RevokeSession.bind(this)
             this.SendEmailVerification = this.SendEmailVerification.bind(this)
+            this.SendPhoneCode = this.SendPhoneCode.bind(this)
             this.SignIn = this.SignIn.bind(this)
             this.SignInMagicLink = this.SignInMagicLink.bind(this)
             this.SignInSocial = this.SignInSocial.bind(this)
             this.SignInSocialCallback = this.SignInSocialCallback.bind(this)
             this.SignOut = this.SignOut.bind(this)
             this.SignUp = this.SignUp.bind(this)
-            this.SwitchOrganization = this.SwitchOrganization.bind(this)
-            this.UpdateMemberRole = this.UpdateMemberRole.bind(this)
-            this.UpdateOrganization = this.UpdateOrganization.bind(this)
+            this.TrustDevice = this.TrustDevice.bind(this)
+            this.UnlinkAccount = this.UnlinkAccount.bind(this)
             this.VerifyEmail = this.VerifyEmail.bind(this)
-            this.VerifyTwoFactor = this.VerifyTwoFactor.bind(this)
+            this.VerifyEmailChange = this.VerifyEmailChange.bind(this)
+            this.VerifyPhone = this.VerifyPhone.bind(this)
+            this.VerifyPhoneChange = this.VerifyPhoneChange.bind(this)
+            this.VerifyTwoFactorCode = this.VerifyTwoFactorCode.bind(this)
+            this.VerifyTwoFactorSetup = this.VerifyTwoFactorSetup.bind(this)
         }
 
-        public async AcceptInvitation(organizationId: string, invitationId: string): Promise<dto.AcceptInvitationResponse> {
+        public async ChangeEmail(params: dto.ChangeEmailRequest): Promise<dto.ChangeEmailResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/auth/organizations/${encodeURIComponent(organizationId)}/invitations/${encodeURIComponent(invitationId)}/accept`)
-            return await resp.json() as dto.AcceptInvitationResponse
-        }
-
-        public async CancelInvitation(organizationId: string, invitationId: string): Promise<dto.CancelInvitationResponse> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/auth/organizations/${encodeURIComponent(organizationId)}/invitations/${encodeURIComponent(invitationId)}/cancel`)
-            return await resp.json() as dto.CancelInvitationResponse
+            const resp = await this.baseClient.callTypedAPI("POST", `/auth/email/change`, JSON.stringify(params))
+            return await resp.json() as dto.ChangeEmailResponse
         }
 
         public async ChangePassword(params: dto.ChangePasswordRequest): Promise<dto.ChangePasswordResponse> {
@@ -221,45 +276,27 @@ export namespace authentication {
             return await resp.json() as dto.ChangePasswordResponse
         }
 
-        public async CreateInvitation(organizationId: string, params: dto.CreateInvitationRequest): Promise<dto.CreateInvitationResponse> {
+        public async ChangePhone(params: dto.ChangePhoneRequest): Promise<dto.ChangePhoneResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/auth/organizations/${encodeURIComponent(organizationId)}/invitations`, JSON.stringify(params))
-            return await resp.json() as dto.CreateInvitationResponse
+            const resp = await this.baseClient.callTypedAPI("POST", `/auth/phone/change`, JSON.stringify(params))
+            return await resp.json() as dto.ChangePhoneResponse
         }
 
-        public async CreateOrganization(params: dto.CreateOrganizationRequest): Promise<dto.CreateOrganizationResponse> {
+        public async CreateAPIKey(params: dto.CreateAPIKeyRequest): Promise<dto.CreateAPIKeyResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/auth/organizations`, JSON.stringify(params))
-            return await resp.json() as dto.CreateOrganizationResponse
+            const resp = await this.baseClient.callTypedAPI("POST", `/auth/api-keys`, JSON.stringify(params))
+            return await resp.json() as dto.CreateAPIKeyResponse
         }
 
-        public async DeleteMember(organizationId: string, memberId: string): Promise<dto.DeleteMemberResponse> {
+        public async DisableTwoFactor(params: dto.DisableTwoFactorRequest): Promise<dto.DisableTwoFactorResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("DELETE", `/auth/organizations/${encodeURIComponent(organizationId)}/members/${encodeURIComponent(memberId)}`)
-            return await resp.json() as dto.DeleteMemberResponse
-        }
-
-        public async DeleteOrganization(organizationId: string): Promise<dto.DeleteOrganizationResponse> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("DELETE", `/auth/organizations/${encodeURIComponent(organizationId)}`)
-            return await resp.json() as dto.DeleteOrganizationResponse
-        }
-
-        public async DeleteSession(sessionId: string): Promise<dto.DeleteSessionResponse> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("DELETE", `/auth/sessions/${encodeURIComponent(sessionId)}`)
-            return await resp.json() as dto.DeleteSessionResponse
-        }
-
-        public async DisableTwoFactor(): Promise<dto.DisableTwoFactorResponse> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/auth/two-factor/disable`)
+            const resp = await this.baseClient.callTypedAPI("POST", `/auth/2fa/disable`, JSON.stringify(params))
             return await resp.json() as dto.DisableTwoFactorResponse
         }
 
         public async EnableTwoFactor(params: dto.EnableTwoFactorRequest): Promise<dto.EnableTwoFactorResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/auth/two-factor/enable`, JSON.stringify(params))
+            const resp = await this.baseClient.callTypedAPI("POST", `/auth/2fa/enable`, JSON.stringify(params))
             return await resp.json() as dto.EnableTwoFactorResponse
         }
 
@@ -269,45 +306,68 @@ export namespace authentication {
             return await resp.json() as dto.ForgetPasswordResponse
         }
 
-        public async GenerateBackupCodes(): Promise<dto.GenerateBackupCodesResponse> {
+        public async GenerateBackupCodes(params: dto.GenerateBackupCodesRequest): Promise<dto.GenerateBackupCodesResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/auth/two-factor/backup-codes`)
+            const resp = await this.baseClient.callTypedAPI("POST", `/auth/2fa/backup-codes/generate`, JSON.stringify(params))
             return await resp.json() as dto.GenerateBackupCodesResponse
         }
 
-        public async GetInvitations(organizationId: string): Promise<dto.GetInvitationsResponse> {
+        public async GetAPIKeys(): Promise<dto.GetAPIKeysResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/auth/organizations/${encodeURIComponent(organizationId)}/invitations`)
-            return await resp.json() as dto.GetInvitationsResponse
+            const resp = await this.baseClient.callTypedAPI("GET", `/auth/api-keys`)
+            return await resp.json() as dto.GetAPIKeysResponse
         }
 
-        public async GetMembers(organizationId: string): Promise<dto.GetMembersResponse> {
+        public async GetAccounts(): Promise<dto.GetAccountsResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/auth/organizations/${encodeURIComponent(organizationId)}/members`)
-            return await resp.json() as dto.GetMembersResponse
+            const resp = await this.baseClient.callTypedAPI("GET", `/auth/accounts`)
+            return await resp.json() as dto.GetAccountsResponse
         }
 
-        public async GetOrganization(organizationId: string): Promise<dto.GetOrganizationResponse> {
+        public async GetBackupCodes(): Promise<dto.GetBackupCodesResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/auth/organizations/${encodeURIComponent(organizationId)}`)
-            return await resp.json() as dto.GetOrganizationResponse
+            const resp = await this.baseClient.callTypedAPI("GET", `/auth/2fa/backup-codes`)
+            return await resp.json() as dto.GetBackupCodesResponse
         }
 
-        public async GetOrganizations(): Promise<dto.GetOrganizationsResponse> {
+        public async GetDevices(): Promise<dto.GetDevicesResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/auth/organizations`)
-            return await resp.json() as dto.GetOrganizationsResponse
+            const resp = await this.baseClient.callTypedAPI("GET", `/auth/devices`)
+            return await resp.json() as dto.GetDevicesResponse
         }
 
-        public async GetSessions(): Promise<dto.GetSessionsResponse> {
+        public async GetSecurityEvents(params: dto.GetSecurityEventsRequest): Promise<dto.GetSecurityEventsResponse> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                cursor: params.cursor,
+                limit:  String(params.limit),
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/auth/security-events`, undefined, {query})
+            return await resp.json() as dto.GetSecurityEventsResponse
+        }
+
+        public async GetSession(id: string): Promise<dto.GetSessionResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/auth/sessions/${encodeURIComponent(id)}`)
+            return await resp.json() as dto.GetSessionResponse
+        }
+
+        public async GetSessions(params: dto.GetSessionsRequest): Promise<dto.GetSessionsResponse> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/auth/sessions`)
             return await resp.json() as dto.GetSessionsResponse
         }
 
         public async MagicLinkVerify(params: dto.MagicLinkVerifyRequest): Promise<dto.MagicLinkVerifyResponse> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                token: params.token,
+            })
+
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/auth/magic-link/verify`, JSON.stringify(params))
+            const resp = await this.baseClient.callTypedAPI("GET", `/auth/magic-link/verify`, undefined, {query})
             return await resp.json() as dto.MagicLinkVerifyResponse
         }
 
@@ -323,10 +383,10 @@ export namespace authentication {
             return await resp.json() as dto.RefreshTokenResponse
         }
 
-        public async RejectInvitation(organizationId: string, invitationId: string): Promise<dto.RejectInvitationResponse> {
+        public async RemoveDevice(id: string): Promise<dto.RemoveDeviceResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/auth/organizations/${encodeURIComponent(organizationId)}/invitations/${encodeURIComponent(invitationId)}/reject`)
-            return await resp.json() as dto.RejectInvitationResponse
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/auth/devices/${encodeURIComponent(id)}`)
+            return await resp.json() as dto.RemoveDeviceResponse
         }
 
         public async ResetPassword(params: dto.ResetPasswordRequest): Promise<dto.ResetPasswordResponse> {
@@ -335,10 +395,34 @@ export namespace authentication {
             return await resp.json() as dto.ResetPasswordResponse
         }
 
+        public async RevokeAPIKey(id: string): Promise<dto.RevokeAPIKeyResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/auth/api-keys/${encodeURIComponent(id)}`)
+            return await resp.json() as dto.RevokeAPIKeyResponse
+        }
+
+        public async RevokeAllSessions(): Promise<dto.RevokeAllSessionsResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/auth/sessions`)
+            return await resp.json() as dto.RevokeAllSessionsResponse
+        }
+
+        public async RevokeSession(id: string): Promise<dto.RevokeSessionResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/auth/sessions/${encodeURIComponent(id)}`)
+            return await resp.json() as dto.RevokeSessionResponse
+        }
+
         public async SendEmailVerification(params: dto.SendEmailVerificationRequest): Promise<dto.SendEmailVerificationResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/auth/send-email-verification`, JSON.stringify(params))
+            const resp = await this.baseClient.callTypedAPI("POST", `/auth/verify-email/send`, JSON.stringify(params))
             return await resp.json() as dto.SendEmailVerificationResponse
+        }
+
+        public async SendPhoneCode(params: dto.SendPhoneCodeRequest): Promise<dto.SendPhoneCodeResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/auth/phone/send-code`, JSON.stringify(params))
+            return await resp.json() as dto.SendPhoneCodeResponse
         }
 
         public async SignIn(params: dto.SignInRequest): Promise<dto.SignInResponse> {
@@ -349,13 +433,13 @@ export namespace authentication {
 
         public async SignInMagicLink(params: dto.SignInMagicLinkRequest): Promise<dto.SignInMagicLinkResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/auth/sign_in/magic-link`, JSON.stringify(params))
+            const resp = await this.baseClient.callTypedAPI("POST", `/auth/magic-link/send`, JSON.stringify(params))
             return await resp.json() as dto.SignInMagicLinkResponse
         }
 
         public async SignInSocial(params: dto.SignInSocialRequest): Promise<dto.SignInSocialResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/auth/sign_in/social`, JSON.stringify(params))
+            const resp = await this.baseClient.callTypedAPI("POST", `/auth/social/auth_url`, JSON.stringify(params))
             return await resp.json() as dto.SignInSocialResponse
         }
 
@@ -368,7 +452,7 @@ export namespace authentication {
             })
 
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/auth/sign_in/social/callback/${encodeURIComponent(provider)}`, undefined, {query})
+            const resp = await this.baseClient.callTypedAPI("GET", `/auth/social/callback/${encodeURIComponent(provider)}`, undefined, {query})
             return await resp.json() as dto.SignInSocialCallbackResponse
         }
 
@@ -384,34 +468,214 @@ export namespace authentication {
             return await resp.json() as dto.SignUpResponse
         }
 
-        public async SwitchOrganization(params: dto.SwitchOrganizationRequest): Promise<dto.SwitchOrganizationResponse> {
+        public async TrustDevice(params: dto.TrustDeviceRequest): Promise<dto.TrustDeviceResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/auth/switch-organization`, JSON.stringify(params))
-            return await resp.json() as dto.SwitchOrganizationResponse
+            const resp = await this.baseClient.callTypedAPI("POST", `/auth/devices/trust`, JSON.stringify(params))
+            return await resp.json() as dto.TrustDeviceResponse
         }
 
-        public async UpdateMemberRole(organizationId: string, memberId: string, params: dto.UpdateMemberRoleRequest): Promise<dto.UpdateMemberRoleResponse> {
+        public async UnlinkAccount(id: string): Promise<dto.UnlinkAccountResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("PATCH", `/auth/organizations/${encodeURIComponent(organizationId)}/members/${encodeURIComponent(memberId)}/role`, JSON.stringify(params))
-            return await resp.json() as dto.UpdateMemberRoleResponse
-        }
-
-        public async UpdateOrganization(organizationId: string, params: dto.UpdateOrganizationRequest): Promise<dto.UpdateOrganizationResponse> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("PUT", `/auth/organizations/${encodeURIComponent(organizationId)}`, JSON.stringify(params))
-            return await resp.json() as dto.UpdateOrganizationResponse
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/auth/accounts/${encodeURIComponent(id)}`)
+            return await resp.json() as dto.UnlinkAccountResponse
         }
 
         public async VerifyEmail(params: dto.VerifyEmailRequest): Promise<dto.VerifyEmailResponse> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                token: params.token,
+            })
+
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/auth/verify-email`, JSON.stringify(params))
+            const resp = await this.baseClient.callTypedAPI("GET", `/auth/verify-email`, undefined, {query})
             return await resp.json() as dto.VerifyEmailResponse
         }
 
-        public async VerifyTwoFactor(params: dto.VerifyTwoFactorRequest): Promise<dto.VerifyTwoFactorResponse> {
+        public async VerifyEmailChange(params: dto.VerifyEmailChangeRequest): Promise<dto.VerifyEmailChangeResponse> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                token: params.token,
+            })
+
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/auth/two-factor/verify`, JSON.stringify(params))
-            return await resp.json() as dto.VerifyTwoFactorResponse
+            const resp = await this.baseClient.callTypedAPI("GET", `/auth/email/verify`, undefined, {query})
+            return await resp.json() as dto.VerifyEmailChangeResponse
+        }
+
+        public async VerifyPhone(params: dto.VerifyPhoneCodeRequest): Promise<dto.VerifyPhoneCodeResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/auth/phone/verify`, JSON.stringify(params))
+            return await resp.json() as dto.VerifyPhoneCodeResponse
+        }
+
+        public async VerifyPhoneChange(params: dto.VerifyPhoneChangeRequest): Promise<dto.VerifyPhoneChangeResponse> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                code:  params.code,
+                token: params.token,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/auth/phone/verify`, undefined, {query})
+            return await resp.json() as dto.VerifyPhoneChangeResponse
+        }
+
+        public async VerifyTwoFactorCode(params: dto.VerifyTwoFactorCodeRequest): Promise<dto.VerifyTwoFactorCodeResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/auth/2fa/verify-code`, JSON.stringify(params))
+            return await resp.json() as dto.VerifyTwoFactorCodeResponse
+        }
+
+        public async VerifyTwoFactorSetup(params: dto.VerifyTwoFactorSetupRequest): Promise<dto.VerifyTwoFactorSetupResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/auth/2fa/verify-setup`, JSON.stringify(params))
+            return await resp.json() as dto.VerifyTwoFactorSetupResponse
+        }
+    }
+}
+
+export namespace customers {
+
+    export class ServiceClient {
+        private baseClient: BaseClient
+
+        constructor(baseClient: BaseClient) {
+            this.baseClient = baseClient
+            this.CreateCustomer = this.CreateCustomer.bind(this)
+            this.CreateCustomerMembership = this.CreateCustomerMembership.bind(this)
+            this.CreateCustomerPackage = this.CreateCustomerPackage.bind(this)
+            this.CreateCustomerPortalSession = this.CreateCustomerPortalSession.bind(this)
+            this.DeleteCustomer = this.DeleteCustomer.bind(this)
+            this.DeleteCustomerMembership = this.DeleteCustomerMembership.bind(this)
+            this.DeleteCustomerPackage = this.DeleteCustomerPackage.bind(this)
+            this.GetCustomer = this.GetCustomer.bind(this)
+            this.GetCustomerMembership = this.GetCustomerMembership.bind(this)
+            this.GetCustomerMemberships = this.GetCustomerMemberships.bind(this)
+            this.GetCustomerPackage = this.GetCustomerPackage.bind(this)
+            this.GetCustomerPackages = this.GetCustomerPackages.bind(this)
+            this.GetCustomers = this.GetCustomers.bind(this)
+            this.UpdateCustomer = this.UpdateCustomer.bind(this)
+            this.UpdateCustomerMembership = this.UpdateCustomerMembership.bind(this)
+            this.UpdateCustomerPackage = this.UpdateCustomerPackage.bind(this)
+        }
+
+        public async CreateCustomer(params: dto.CreateCustomerRequest): Promise<dto.CreateCustomerResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/customers`, JSON.stringify(params))
+            return await resp.json() as dto.CreateCustomerResponse
+        }
+
+        public async CreateCustomerMembership(customerId: string, params: dto.CreateCustomerMembershipRequest): Promise<dto.CreateCustomerMembershipResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/customers/${encodeURIComponent(customerId)}/memberships`, JSON.stringify(params))
+            return await resp.json() as dto.CreateCustomerMembershipResponse
+        }
+
+        public async CreateCustomerPackage(customerId: string, params: dto.CreateCustomerPackageRequest): Promise<dto.CreateCustomerPackageResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/customers/${encodeURIComponent(customerId)}/packages`, JSON.stringify(params))
+            return await resp.json() as dto.CreateCustomerPackageResponse
+        }
+
+        public async CreateCustomerPortalSession(customerId: string, params: dto.CreateCustomerPortalSessionRequest): Promise<dto.CreateCustomerPortalSessionResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/customers/${encodeURIComponent(customerId)}/portal-session`, JSON.stringify(params))
+            return await resp.json() as dto.CreateCustomerPortalSessionResponse
+        }
+
+        public async DeleteCustomer(customerId: string): Promise<dto.DeleteCustomerResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/customers/${encodeURIComponent(customerId)}`)
+            return await resp.json() as dto.DeleteCustomerResponse
+        }
+
+        public async DeleteCustomerMembership(customerId: string, membershipId: string): Promise<dto.DeleteCustomerMembershipResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/customers/${encodeURIComponent(customerId)}/memberships/${encodeURIComponent(membershipId)}`)
+            return await resp.json() as dto.DeleteCustomerMembershipResponse
+        }
+
+        public async DeleteCustomerPackage(customerId: string, packageId: string): Promise<dto.DeleteCustomerPackageResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/customers/${encodeURIComponent(customerId)}/packages/${encodeURIComponent(packageId)}`)
+            return await resp.json() as dto.DeleteCustomerPackageResponse
+        }
+
+        public async GetCustomer(customerId: string): Promise<dto.GetCustomerResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/customers/${encodeURIComponent(customerId)}`)
+            return await resp.json() as dto.GetCustomerResponse
+        }
+
+        public async GetCustomerMembership(customerId: string, membershipId: string): Promise<dto.GetCustomerMembershipResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/customers/${encodeURIComponent(customerId)}/memberships/${encodeURIComponent(membershipId)}`)
+            return await resp.json() as dto.GetCustomerMembershipResponse
+        }
+
+        public async GetCustomerMemberships(customerId: string, params: dto.GetCustomerMembershipsRequest): Promise<dto.GetCustomerMembershipsResponse> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                "customer_id":     params["customer_id"],
+                "organization_id": params["organization_id"],
+                status:            params.status,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/customers/${encodeURIComponent(customerId)}/memberships`, undefined, {query})
+            return await resp.json() as dto.GetCustomerMembershipsResponse
+        }
+
+        public async GetCustomerPackage(customerId: string, packageId: string): Promise<dto.GetCustomerPackageResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/customers/${encodeURIComponent(customerId)}/packages/${encodeURIComponent(packageId)}`)
+            return await resp.json() as dto.GetCustomerPackageResponse
+        }
+
+        public async GetCustomerPackages(customerId: string, params: dto.GetCustomerPackagesRequest): Promise<dto.GetCustomerPackagesResponse> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                "customer_id":     params["customer_id"],
+                "organization_id": params["organization_id"],
+                status:            params.status,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/customers/${encodeURIComponent(customerId)}/packages`, undefined, {query})
+            return await resp.json() as dto.GetCustomerPackagesResponse
+        }
+
+        public async GetCustomers(params: dto.GetCustomersRequest): Promise<dto.GetCustomersResponse> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                limit:          String(params.limit),
+                organizationId: params.organizationId,
+                page:           String(params.page),
+                search:         params.search,
+                segment:        params.segment,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/customers`, undefined, {query})
+            return await resp.json() as dto.GetCustomersResponse
+        }
+
+        public async UpdateCustomer(customerId: string, params: dto.UpdateCustomerRequest): Promise<dto.UpdateCustomerResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/customers/${encodeURIComponent(customerId)}`, JSON.stringify(params))
+            return await resp.json() as dto.UpdateCustomerResponse
+        }
+
+        public async UpdateCustomerMembership(customerId: string, membershipId: string, params: dto.UpdateCustomerMembershipRequest): Promise<dto.UpdateCustomerMembershipResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/customers/${encodeURIComponent(customerId)}/memberships/${encodeURIComponent(membershipId)}`, JSON.stringify(params))
+            return await resp.json() as dto.UpdateCustomerMembershipResponse
+        }
+
+        public async UpdateCustomerPackage(customerId: string, packageId: string, params: dto.UpdateCustomerPackageRequest): Promise<dto.UpdateCustomerPackageResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/customers/${encodeURIComponent(customerId)}/packages/${encodeURIComponent(packageId)}`, JSON.stringify(params))
+            return await resp.json() as dto.UpdateCustomerPackageResponse
         }
     }
 }
@@ -426,9 +690,7 @@ export namespace integrations {
             this.CreateIntegration = this.CreateIntegration.bind(this)
             this.DeleteIntegration = this.DeleteIntegration.bind(this)
             this.GetIntegration = this.GetIntegration.bind(this)
-            this.GetIntegrationLogs = this.GetIntegrationLogs.bind(this)
             this.GetIntegrations = this.GetIntegrations.bind(this)
-            this.SyncIntegration = this.SyncIntegration.bind(this)
             this.UpdateIntegration = this.UpdateIntegration.bind(this)
         }
 
@@ -450,46 +712,16 @@ export namespace integrations {
             return await resp.json() as dto.GetIntegrationResponse
         }
 
-        public async GetIntegrationLogs(id: string, params: dto.GetIntegrationLogsRequest): Promise<dto.GetIntegrationLogsResponse> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/integrations/${encodeURIComponent(id)}/logs`)
-            return await resp.json() as dto.GetIntegrationLogsResponse
-        }
-
         public async GetIntegrations(params: dto.GetIntegrationsRequest): Promise<dto.GetIntegrationsResponse> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/integrations`)
             return await resp.json() as dto.GetIntegrationsResponse
         }
 
-        public async SyncIntegration(id: string, params: dto.SyncIntegrationRequest): Promise<dto.SyncIntegrationResponse> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/integrations/${encodeURIComponent(id)}/sync`)
-            return await resp.json() as dto.SyncIntegrationResponse
-        }
-
         public async UpdateIntegration(id: string, params: dto.UpdateIntegrationRequest): Promise<dto.UpdateIntegrationResponse> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/integrations/${encodeURIComponent(id)}`)
             return await resp.json() as dto.UpdateIntegrationResponse
-        }
-    }
-}
-
-export namespace invoicing {
-
-    export class ServiceClient {
-        private baseClient: BaseClient
-
-        constructor(baseClient: BaseClient) {
-            this.baseClient = baseClient
-            this.GetInvoices = this.GetInvoices.bind(this)
-        }
-
-        public async GetInvoices(): Promise<dto.GetInvoicesResponse> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/invoices`)
-            return await resp.json() as dto.GetInvoicesResponse
         }
     }
 }
@@ -501,16 +733,105 @@ export namespace messaging {
 
         constructor(baseClient: BaseClient) {
             this.baseClient = baseClient
+            this.GetBookingSession = this.GetBookingSession.bind(this)
+            this.GetBookingSessions = this.GetBookingSessions.bind(this)
+            this.GetConversation = this.GetConversation.bind(this)
+            this.GetConversations = this.GetConversations.bind(this)
+            this.GetMessage = this.GetMessage.bind(this)
+            this.GetMessages = this.GetMessages.bind(this)
             this.ReceiveWebhook = this.ReceiveWebhook.bind(this)
+            this.UpdateConversation = this.UpdateConversation.bind(this)
             this.VerifyWebhook = this.VerifyWebhook.bind(this)
+        }
+
+        public async GetBookingSession(sessionId: string, params: dto.GetBookingSessionRequest): Promise<dto.GetBookingSessionResponse> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                "session_id": params.SessionID,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/messaging/booking-sessions/${encodeURIComponent(sessionId)}`, undefined, {query})
+            return await resp.json() as dto.GetBookingSessionResponse
+        }
+
+        public async GetBookingSessions(params: dto.GetBookingSessionsRequest): Promise<dto.GetBookingSessionsResponse> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                "conversation_id": params.ConversationID,
+                "customer_id":     params.CustomerID,
+                status:            params.Status,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/messaging/booking-sessions`, undefined, {query})
+            return await resp.json() as dto.GetBookingSessionsResponse
+        }
+
+        public async GetConversation(conversationId: string, params: dto.GetConversationRequest): Promise<dto.GetConversationResponse> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                "conversation_id": params.ConversationID,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/messaging/conversations/${encodeURIComponent(conversationId)}`, undefined, {query})
+            return await resp.json() as dto.GetConversationResponse
+        }
+
+        public async GetConversations(params: dto.GetConversationsRequest): Promise<dto.GetConversationsResponse> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                "agent_id":       params.AgentID,
+                "assigned_to":    params.AssignedTo,
+                channel:          params.Channel,
+                "customer_id":    params.CustomerID,
+                escalated:        params.Escalated,
+                "integration_id": params.IntegrationID,
+                status:           params.Status,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/messaging/conversations`, undefined, {query})
+            return await resp.json() as dto.GetConversationsResponse
+        }
+
+        public async GetMessage(messageId: string, params: dto.GetMessageRequest): Promise<dto.GetMessageResponse> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                "message_id": params.MessageID,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/messaging/messages/${encodeURIComponent(messageId)}`, undefined, {query})
+            return await resp.json() as dto.GetMessageResponse
+        }
+
+        public async GetMessages(params: dto.GetMessagesRequest): Promise<dto.GetMessagesResponse> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                "conversation_id": params.ConversationID,
+                role:              params.Role,
+                "sender_type":     params.SenderType,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/messaging/messages`, undefined, {query})
+            return await resp.json() as dto.GetMessagesResponse
         }
 
         public async ReceiveWebhook(method: "POST", platform: string, organizationId: string, body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
             return this.baseClient.callAPI(method, `/messaging/${encodeURIComponent(platform)}/webhook/${encodeURIComponent(organizationId)}`, body, options)
         }
 
+        public async UpdateConversation(conversationId: string, params: dto.UpdateConversationRequest): Promise<dto.UpdateConversationResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/messaging/conversations/${encodeURIComponent(conversationId)}`, JSON.stringify(params))
+            return await resp.json() as dto.UpdateConversationResponse
+        }
+
         public async VerifyWebhook(method: "GET", platform: string, organizationId: string, body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
-            return this.baseClient.callAPI(method, `/messaging/${encodeURIComponent(platform)}/webhook/${encodeURIComponent(organizationId)}`, body, options)
+            return this.baseClient.callAPI(method, `/messaging/webhooks/${encodeURIComponent(platform)}/${encodeURIComponent(organizationId)}`, body, options)
         }
     }
 }
@@ -522,12 +843,41 @@ export namespace notifications {
 
         constructor(baseClient: BaseClient) {
             this.baseClient = baseClient
+            this.CancelSchedule = this.CancelSchedule.bind(this)
             this.CreateNotification = this.CreateNotification.bind(this)
+            this.CreatePreference = this.CreatePreference.bind(this)
+            this.CreateSchedule = this.CreateSchedule.bind(this)
+            this.CreateTemplate = this.CreateTemplate.bind(this)
             this.DeleteNotifications = this.DeleteNotifications.bind(this)
+            this.DeletePreference = this.DeletePreference.bind(this)
+            this.DeletePushToken = this.DeletePushToken.bind(this)
+            this.DeleteSchedule = this.DeleteSchedule.bind(this)
+            this.DeleteTemplate = this.DeleteTemplate.bind(this)
+            this.GetDeliveryStats = this.GetDeliveryStats.bind(this)
+            this.GetNotification = this.GetNotification.bind(this)
             this.GetNotifications = this.GetNotifications.bind(this)
+            this.GetPreference = this.GetPreference.bind(this)
+            this.GetPreferences = this.GetPreferences.bind(this)
+            this.GetPushTokens = this.GetPushTokens.bind(this)
+            this.GetSchedule = this.GetSchedule.bind(this)
+            this.GetSchedules = this.GetSchedules.bind(this)
+            this.GetTemplate = this.GetTemplate.bind(this)
+            this.GetTemplates = this.GetTemplates.bind(this)
+            this.GetUnreadCount = this.GetUnreadCount.bind(this)
             this.MarkAllNotificationRead = this.MarkAllNotificationRead.bind(this)
             this.MarkNotificationRead = this.MarkNotificationRead.bind(this)
             this.NotificationStream = this.NotificationStream.bind(this)
+            this.RegisterPushToken = this.RegisterPushToken.bind(this)
+            this.UpdatePreference = this.UpdatePreference.bind(this)
+            this.UpdatePushToken = this.UpdatePushToken.bind(this)
+            this.UpdateSchedule = this.UpdateSchedule.bind(this)
+            this.UpdateTemplate = this.UpdateTemplate.bind(this)
+        }
+
+        public async CancelSchedule(scheduleId: string, params: dto.CancelScheduleRequest): Promise<dto.CancelScheduleResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PATCH", `/notifications/schedules/${encodeURIComponent(scheduleId)}/cancel`, JSON.stringify(params))
+            return await resp.json() as dto.CancelScheduleResponse
         }
 
         public async CreateNotification(params: dto.CreateNotificationRequest): Promise<dto.CreateNotificationResponse> {
@@ -536,24 +886,199 @@ export namespace notifications {
             return await resp.json() as dto.CreateNotificationResponse
         }
 
+        public async CreatePreference(params: dto.CreatePreferenceRequest): Promise<dto.CreatePreferenceResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/notifications/preferences`, JSON.stringify(params))
+            return await resp.json() as dto.CreatePreferenceResponse
+        }
+
+        public async CreateSchedule(params: dto.CreateScheduleRequest): Promise<dto.CreateScheduleResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/notifications/schedules`, JSON.stringify(params))
+            return await resp.json() as dto.CreateScheduleResponse
+        }
+
+        public async CreateTemplate(params: dto.CreateTemplateRequest): Promise<dto.CreateTemplateResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/notifications/templates`, JSON.stringify(params))
+            return await resp.json() as dto.CreateTemplateResponse
+        }
+
         public async DeleteNotifications(): Promise<dto.DeleteNotificationsResponse> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("DELETE", `/notifications`)
             return await resp.json() as dto.DeleteNotificationsResponse
         }
 
+        public async DeletePreference(preferenceId: string, params: dto.DeletePreferenceRequest): Promise<dto.DeletePreferenceResponse> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                "organization_id": params["organization_id"],
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/notifications/preferences/${encodeURIComponent(preferenceId)}`, undefined, {query})
+            return await resp.json() as dto.DeletePreferenceResponse
+        }
+
+        public async DeletePushToken(pushTokenId: string, params: dto.DeletePushTokenRequest): Promise<dto.DeletePushTokenResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/notifications/push-tokens/${encodeURIComponent(pushTokenId)}`)
+            return await resp.json() as dto.DeletePushTokenResponse
+        }
+
+        public async DeleteSchedule(scheduleId: string, params: dto.DeleteScheduleRequest): Promise<dto.DeleteScheduleResponse> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                "organization_id": params["organization_id"],
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/notifications/schedules/${encodeURIComponent(scheduleId)}`, undefined, {query})
+            return await resp.json() as dto.DeleteScheduleResponse
+        }
+
+        public async DeleteTemplate(templateId: string, params: dto.DeleteTemplateRequest): Promise<dto.DeleteTemplateResponse> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                "organization_id": params["organization_id"],
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/notifications/templates/${encodeURIComponent(templateId)}`, undefined, {query})
+            return await resp.json() as dto.DeleteTemplateResponse
+        }
+
+        public async GetDeliveryStats(params: dto.GetDeliveryStatsRequest): Promise<dto.GetDeliveryStatsResponse> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                "organization_id": params["organization_id"],
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/notifications/delivery-stats`, undefined, {query})
+            return await resp.json() as dto.GetDeliveryStatsResponse
+        }
+
+        public async GetNotification(notificationId: string): Promise<dto.GetNotificationResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/notifications/get/${encodeURIComponent(notificationId)}`)
+            return await resp.json() as dto.GetNotificationResponse
+        }
+
         public async GetNotifications(params: dto.GetNotificationsRequest): Promise<dto.GetNotificationsResponse> {
             // Convert our params into the objects we need for the request
             const query = makeRecord<string, string | string[]>({
-                category:      params.category,
-                priority:      String(params.priority),
-                type:          params.type,
-                "unread_only": String(params["unread_only"]),
+                limit:             String(params.limit),
+                "organization_id": params["organization_id"],
+                page:              String(params.page),
             })
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/notifications`, undefined, {query})
             return await resp.json() as dto.GetNotificationsResponse
+        }
+
+        public async GetPreference(preferenceId: string, params: dto.GetPreferenceRequest): Promise<dto.GetPreferenceResponse> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                "organization_id": params["organization_id"],
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/notifications/preferences/${encodeURIComponent(preferenceId)}`, undefined, {query})
+            return await resp.json() as dto.GetPreferenceResponse
+        }
+
+        public async GetPreferences(params: dto.GetPreferencesRequest): Promise<dto.GetPreferencesResponse> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                channel:           params.channel,
+                "entity_id":       params["entity_id"],
+                "entity_type":     params["entity_type"],
+                "event_type":      params["event_type"],
+                limit:             String(params.limit),
+                "organization_id": params["organization_id"],
+                page:              String(params.page),
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/notifications/preferences`, undefined, {query})
+            return await resp.json() as dto.GetPreferencesResponse
+        }
+
+        public async GetPushTokens(params: dto.GetPushTokensRequest): Promise<dto.GetPushTokensResponse> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                limit:             String(params.limit),
+                "organization_id": params["organization_id"],
+                page:              String(params.page),
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/notifications/push-tokens`, undefined, {query})
+            return await resp.json() as dto.GetPushTokensResponse
+        }
+
+        public async GetSchedule(scheduleId: string, params: dto.GetScheduleRequest): Promise<dto.GetScheduleResponse> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                "organization_id": params["organization_id"],
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/notifications/schedules/${encodeURIComponent(scheduleId)}`, undefined, {query})
+            return await resp.json() as dto.GetScheduleResponse
+        }
+
+        public async GetSchedules(params: dto.GetSchedulesRequest): Promise<dto.GetSchedulesResponse> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                channel:           params.channel,
+                "entity_id":       params["entity_id"],
+                "entity_type":     params["entity_type"],
+                limit:             String(params.limit),
+                "organization_id": params["organization_id"],
+                page:              String(params.page),
+                status:            params.status,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/notifications/schedules`, undefined, {query})
+            return await resp.json() as dto.GetSchedulesResponse
+        }
+
+        public async GetTemplate(templateId: string, params: dto.GetTemplateRequest): Promise<dto.GetTemplateResponse> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                "organization_id": params["organization_id"],
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/notifications/templates/${encodeURIComponent(templateId)}`, undefined, {query})
+            return await resp.json() as dto.GetTemplateResponse
+        }
+
+        public async GetTemplates(params: dto.GetTemplatesRequest): Promise<dto.GetTemplatesResponse> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                channel:           params.channel,
+                limit:             String(params.limit),
+                locale:            params.locale,
+                "organization_id": params["organization_id"],
+                page:              String(params.page),
+                "template_type":   params["template_type"],
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/notifications/templates`, undefined, {query})
+            return await resp.json() as dto.GetTemplatesResponse
+        }
+
+        public async GetUnreadCount(): Promise<dto.GetUnreadCountResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/notifications/unread-count`)
+            return await resp.json() as dto.GetUnreadCountResponse
         }
 
         public async MarkAllNotificationRead(): Promise<dto.MarkAllNotificationReadResponse> {
@@ -562,14 +1087,288 @@ export namespace notifications {
             return await resp.json() as dto.MarkAllNotificationReadResponse
         }
 
-        public async MarkNotificationRead(id: string): Promise<dto.MarkNotificationReadResponse> {
+        public async MarkNotificationRead(notificationId: string): Promise<dto.MarkNotificationReadResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("PATCH", `/notifications/mark-read/${encodeURIComponent(id)}`)
+            const resp = await this.baseClient.callTypedAPI("PATCH", `/notifications/get/${encodeURIComponent(notificationId)}/mark-read`)
             return await resp.json() as dto.MarkNotificationReadResponse
         }
 
         public async NotificationStream(method: "GET", body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
             return this.baseClient.callAPI(method, `/sse/notifications`, body, options)
+        }
+
+        public async RegisterPushToken(params: dto.RegisterPushTokenRequest): Promise<dto.RegisterPushTokenResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/notifications/push-tokens`, JSON.stringify(params))
+            return await resp.json() as dto.RegisterPushTokenResponse
+        }
+
+        public async UpdatePreference(preferenceId: string, params: dto.UpdatePreferenceRequest): Promise<dto.UpdatePreferenceResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/notifications/preferences/${encodeURIComponent(preferenceId)}`, JSON.stringify(params))
+            return await resp.json() as dto.UpdatePreferenceResponse
+        }
+
+        public async UpdatePushToken(pushTokenId: string, params: dto.UpdatePushTokenRequest): Promise<dto.UpdatePushTokenResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/notifications/push-tokens/${encodeURIComponent(pushTokenId)}`, JSON.stringify(params))
+            return await resp.json() as dto.UpdatePushTokenResponse
+        }
+
+        public async UpdateSchedule(scheduleId: string, params: dto.UpdateScheduleRequest): Promise<dto.UpdateScheduleResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/notifications/schedules/${encodeURIComponent(scheduleId)}`, JSON.stringify(params))
+            return await resp.json() as dto.UpdateScheduleResponse
+        }
+
+        public async UpdateTemplate(templateId: string, params: dto.UpdateTemplateRequest): Promise<dto.UpdateTemplateResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/notifications/templates/${encodeURIComponent(templateId)}`, JSON.stringify(params))
+            return await resp.json() as dto.UpdateTemplateResponse
+        }
+    }
+}
+
+export namespace organizations {
+
+    export class ServiceClient {
+        private baseClient: BaseClient
+
+        constructor(baseClient: BaseClient) {
+            this.baseClient = baseClient
+            this.AcceptInvitation = this.AcceptInvitation.bind(this)
+            this.CancelInvitation = this.CancelInvitation.bind(this)
+            this.CheckMembership = this.CheckMembership.bind(this)
+            this.CreateAPIKey = this.CreateAPIKey.bind(this)
+            this.CreateInvitation = this.CreateInvitation.bind(this)
+            this.CreateOrganization = this.CreateOrganization.bind(this)
+            this.CreateWebhook = this.CreateWebhook.bind(this)
+            this.DeclineInvitation = this.DeclineInvitation.bind(this)
+            this.DeleteOrganization = this.DeleteOrganization.bind(this)
+            this.DeleteWebhook = this.DeleteWebhook.bind(this)
+            this.DisableFeatureFlag = this.DisableFeatureFlag.bind(this)
+            this.EnableFeatureFlag = this.EnableFeatureFlag.bind(this)
+            this.GetAPIKeys = this.GetAPIKeys.bind(this)
+            this.GetAuditLogs = this.GetAuditLogs.bind(this)
+            this.GetFeatureFlags = this.GetFeatureFlags.bind(this)
+            this.GetInvitations = this.GetInvitations.bind(this)
+            this.GetMembers = this.GetMembers.bind(this)
+            this.GetOrganization = this.GetOrganization.bind(this)
+            this.GetOrganizations = this.GetOrganizations.bind(this)
+            this.GetWebhook = this.GetWebhook.bind(this)
+            this.GetWebhookDeliveries = this.GetWebhookDeliveries.bind(this)
+            this.GetWebhooks = this.GetWebhooks.bind(this)
+            this.RemoveMember = this.RemoveMember.bind(this)
+            this.RevokeAPIKey = this.RevokeAPIKey.bind(this)
+            this.SwitchOrganization = this.SwitchOrganization.bind(this)
+            this.UpdateMember = this.UpdateMember.bind(this)
+            this.UpdateOnboarding = this.UpdateOnboarding.bind(this)
+            this.UpdateOrganization = this.UpdateOrganization.bind(this)
+            this.UpdateWebhook = this.UpdateWebhook.bind(this)
+        }
+
+        public async AcceptInvitation(organizationId: string, inviteId: string, params: dto.AcceptInvitationRequest): Promise<dto.AcceptInvitationResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/organizations/${encodeURIComponent(organizationId)}/invites/${encodeURIComponent(inviteId)}/accept`, JSON.stringify(params))
+            return await resp.json() as dto.AcceptInvitationResponse
+        }
+
+        public async CancelInvitation(organizationId: string, inviteId: string): Promise<dto.CancelInvitationResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/organizations/${encodeURIComponent(organizationId)}/invites/${encodeURIComponent(inviteId)}`)
+            return await resp.json() as dto.CancelInvitationResponse
+        }
+
+        public async CheckMembership(organizationId: string, params: dto.CheckMembershipRequest): Promise<dto.CheckMembershipResponse> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                "allowed_roles": params["allowed_roles"].map((v) => v),
+                "user_id":       params["user_id"],
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/organizations/${encodeURIComponent(organizationId)}/check-membership`, undefined, {query})
+            return await resp.json() as dto.CheckMembershipResponse
+        }
+
+        public async CreateAPIKey(organizationId: string, params: dto.CreateAPIKeyRequest): Promise<dto.CreateAPIKeyResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/organizations/${encodeURIComponent(organizationId)}/api-keys`, JSON.stringify(params))
+            return await resp.json() as dto.CreateAPIKeyResponse
+        }
+
+        public async CreateInvitation(organizationId: string, params: dto.CreateInvitationRequest): Promise<dto.CreateInvitationResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/organizations/${encodeURIComponent(organizationId)}/invite`, JSON.stringify(params))
+            return await resp.json() as dto.CreateInvitationResponse
+        }
+
+        public async CreateOrganization(params: dto.CreateOrganizationRequest): Promise<dto.CreateOrganizationResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/organizations`, JSON.stringify(params))
+            return await resp.json() as dto.CreateOrganizationResponse
+        }
+
+        public async CreateWebhook(organizationId: string, params: dto.CreateWebhookRequest): Promise<dto.CreateWebhookResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/organizations/${encodeURIComponent(organizationId)}/webhooks`, JSON.stringify(params))
+            return await resp.json() as dto.CreateWebhookResponse
+        }
+
+        public async DeclineInvitation(organizationId: string, inviteId: string, params: dto.DeclineInvitationRequest): Promise<dto.DeclineInvitationResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/organizations/${encodeURIComponent(organizationId)}/invites/${encodeURIComponent(inviteId)}/decline`, JSON.stringify(params))
+            return await resp.json() as dto.DeclineInvitationResponse
+        }
+
+        public async DeleteOrganization(organizationId: string): Promise<dto.DeleteOrganizationResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/organizations/${encodeURIComponent(organizationId)}`)
+            return await resp.json() as dto.DeleteOrganizationResponse
+        }
+
+        public async DeleteWebhook(organizationId: string, webhookId: string): Promise<dto.DeleteWebhookResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/organizations/${encodeURIComponent(organizationId)}/webhooks/${encodeURIComponent(webhookId)}`)
+            return await resp.json() as dto.DeleteWebhookResponse
+        }
+
+        public async DisableFeatureFlag(organizationId: string, flagId: string): Promise<dto.DisableFeatureFlagResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/organizations/${encodeURIComponent(organizationId)}/feature-flags/${encodeURIComponent(flagId)}`)
+            return await resp.json() as dto.DisableFeatureFlagResponse
+        }
+
+        public async EnableFeatureFlag(organizationId: string, params: dto.EnableFeatureFlagRequest): Promise<dto.EnableFeatureFlagResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/organizations/${encodeURIComponent(organizationId)}/feature-flags/enable`, JSON.stringify(params))
+            return await resp.json() as dto.EnableFeatureFlagResponse
+        }
+
+        public async GetAPIKeys(organizationId: string): Promise<dto.GetAPIKeysResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/organizations/${encodeURIComponent(organizationId)}/api-keys`)
+            return await resp.json() as dto.GetAPIKeysResponse
+        }
+
+        public async GetAuditLogs(organizationId: string, params: dto.GetAuditLogsRequest): Promise<dto.GetAuditLogsResponse> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                limit: String(params.limit),
+                page:  String(params.page),
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/organizations/${encodeURIComponent(organizationId)}/audit-logs`, undefined, {query})
+            return await resp.json() as dto.GetAuditLogsResponse
+        }
+
+        public async GetFeatureFlags(organizationId: string): Promise<dto.GetFeatureFlagsResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/organizations/${encodeURIComponent(organizationId)}/feature-flags`)
+            return await resp.json() as dto.GetFeatureFlagsResponse
+        }
+
+        public async GetInvitations(organizationId: string, params: dto.GetInvitationsRequest): Promise<dto.GetInvitationsResponse> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                limit: String(params.limit),
+                page:  String(params.page),
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/organizations/${encodeURIComponent(organizationId)}/invites`, undefined, {query})
+            return await resp.json() as dto.GetInvitationsResponse
+        }
+
+        public async GetMembers(organizationId: string, params: dto.GetMembersRequest): Promise<dto.GetMembersResponse> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                limit: String(params.limit),
+                page:  String(params.page),
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/organizations/${encodeURIComponent(organizationId)}/members`, undefined, {query})
+            return await resp.json() as dto.GetMembersResponse
+        }
+
+        public async GetOrganization(organizationId: string): Promise<dto.GetOrganizationResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/organizations/${encodeURIComponent(organizationId)}`)
+            return await resp.json() as dto.GetOrganizationResponse
+        }
+
+        public async GetOrganizations(params: dto.GetOrganizationsRequest): Promise<dto.GetOrganizationsResponse> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                limit: String(params.limit),
+                page:  String(params.page),
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/organizations`, undefined, {query})
+            return await resp.json() as dto.GetOrganizationsResponse
+        }
+
+        public async GetWebhook(organizationId: string, webhookId: string): Promise<dto.GetWebhookResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/organizations/${encodeURIComponent(organizationId)}/webhooks/${encodeURIComponent(webhookId)}`)
+            return await resp.json() as dto.GetWebhookResponse
+        }
+
+        public async GetWebhookDeliveries(organizationId: string, webhookId: string, params: dto.GetWebhookDeliveriesRequest): Promise<dto.GetWebhookDeliveriesResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/organizations/${encodeURIComponent(organizationId)}/webhooks/${encodeURIComponent(webhookId)}/deliveries`)
+            return await resp.json() as dto.GetWebhookDeliveriesResponse
+        }
+
+        public async GetWebhooks(organizationId: string): Promise<dto.GetWebhooksResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/organizations/${encodeURIComponent(organizationId)}/webhooks`)
+            return await resp.json() as dto.GetWebhooksResponse
+        }
+
+        public async RemoveMember(organizationId: string, memberId: string): Promise<dto.DeleteMemberResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/organizations/${encodeURIComponent(organizationId)}/members/${encodeURIComponent(memberId)}`)
+            return await resp.json() as dto.DeleteMemberResponse
+        }
+
+        public async RevokeAPIKey(organizationId: string, keyId: string): Promise<dto.RevokeAPIKeyResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/organizations/${encodeURIComponent(organizationId)}/api-keys/${encodeURIComponent(keyId)}`)
+            return await resp.json() as dto.RevokeAPIKeyResponse
+        }
+
+        public async SwitchOrganization(organizationId: string): Promise<dto.SwitchOrganizationResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/organizations/${encodeURIComponent(organizationId)}/switch`)
+            return await resp.json() as dto.SwitchOrganizationResponse
+        }
+
+        public async UpdateMember(organizationId: string, memberId: string, params: dto.UpdateMemberRoleRequest): Promise<dto.UpdateMemberRoleResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PATCH", `/organizations/${encodeURIComponent(organizationId)}/members/${encodeURIComponent(memberId)}`, JSON.stringify(params))
+            return await resp.json() as dto.UpdateMemberRoleResponse
+        }
+
+        public async UpdateOnboarding(organizationId: string, params: dto.UpdateOnboardingRequest): Promise<dto.UpdateOnboardingResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PATCH", `/organizations/${encodeURIComponent(organizationId)}/onboarding`, JSON.stringify(params))
+            return await resp.json() as dto.UpdateOnboardingResponse
+        }
+
+        public async UpdateOrganization(organizationId: string, params: dto.UpdateOrganizationRequest): Promise<dto.UpdateOrganizationResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PATCH", `/organizations/${encodeURIComponent(organizationId)}`, JSON.stringify(params))
+            return await resp.json() as dto.UpdateOrganizationResponse
+        }
+
+        public async UpdateWebhook(organizationId: string, webhookId: string, params: dto.UpdateWebhookRequest): Promise<dto.UpdateWebhookResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PATCH", `/organizations/${encodeURIComponent(organizationId)}/webhooks/${encodeURIComponent(webhookId)}`, JSON.stringify(params))
+            return await resp.json() as dto.UpdateWebhookResponse
         }
     }
 }
@@ -582,35 +1381,54 @@ export namespace payments {
         constructor(baseClient: BaseClient) {
             this.baseClient = baseClient
             this.CreatePayment = this.CreatePayment.bind(this)
+            this.GetPayment = this.GetPayment.bind(this)
             this.GetPayments = this.GetPayments.bind(this)
+            this.HandleStripeWebhook = this.HandleStripeWebhook.bind(this)
+            this.HealthCheck = this.HealthCheck.bind(this)
+            this.RefundPayment = this.RefundPayment.bind(this)
+            this.UpdatePaymentStatus = this.UpdatePaymentStatus.bind(this)
         }
 
         public async CreatePayment(params: dto.CreatePaymentRequest): Promise<dto.CreatePaymentResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/payments`)
+            const resp = await this.baseClient.callTypedAPI("POST", `/payments`, JSON.stringify(params))
             return await resp.json() as dto.CreatePaymentResponse
         }
 
-        public async GetPayments(): Promise<dto.GetPaymentsResponse> {
+        public async GetPayment(paymentId: string): Promise<dto.GetPaymentResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/payments/${encodeURIComponent(paymentId)}`)
+            return await resp.json() as dto.GetPaymentResponse
+        }
+
+        public async GetPayments(params: dto.GetPaymentsRequest): Promise<dto.GetPaymentsResponse> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/payments`)
             return await resp.json() as dto.GetPaymentsResponse
         }
-    }
-}
 
-export namespace reviews {
-
-    export class ServiceClient {
-        private baseClient: BaseClient
-
-        constructor(baseClient: BaseClient) {
-            this.baseClient = baseClient
-            this.GetReviews = this.GetReviews.bind(this)
+        public async HandleStripeWebhook(params: dto.StripeWebhookRequest): Promise<dto.StripeWebhookResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/payments/stripe-webhook`, JSON.stringify(params))
+            return await resp.json() as dto.StripeWebhookResponse
         }
 
-        public async GetReviews(): Promise<void> {
-            await this.baseClient.callTypedAPI("GET", `/reviews`)
+        public async HealthCheck(): Promise<dto.HealthCheckResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/payments-svc/health/check`)
+            return await resp.json() as dto.HealthCheckResponse
+        }
+
+        public async RefundPayment(params: dto.RefundPaymentRequest): Promise<dto.RefundPaymentResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/refunds`, JSON.stringify(params))
+            return await resp.json() as dto.RefundPaymentResponse
+        }
+
+        public async UpdatePaymentStatus(paymentId: string, params: dto.UpdatePaymentStatusRequest): Promise<dto.UpdatePaymentStatusResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/payments/${encodeURIComponent(paymentId)}/status`, JSON.stringify(params))
+            return await resp.json() as dto.UpdatePaymentStatusResponse
         }
     }
 }
@@ -622,167 +1440,34 @@ export namespace scheduling {
 
         constructor(baseClient: BaseClient) {
             this.baseClient = baseClient
-            this.AddAppointmentAttendee = this.AddAppointmentAttendee.bind(this)
-            this.AddBookingPageService = this.AddBookingPageService.bind(this)
-            this.AddMeetingPollParticipant = this.AddMeetingPollParticipant.bind(this)
-            this.AddStaffPoolMember = this.AddStaffPoolMember.bind(this)
-            this.AppointmentStream = this.AppointmentStream.bind(this)
-            this.AssignForm = this.AssignForm.bind(this)
-            this.AssignServiceRule = this.AssignServiceRule.bind(this)
-            this.AssignServiceStaff = this.AssignServiceStaff.bind(this)
+            this.AddToWaitlist = this.AddToWaitlist.bind(this)
             this.CreateAppointment = this.CreateAppointment.bind(this)
             this.CreateAvailability = this.CreateAvailability.bind(this)
-            this.CreateAvailabilityException = this.CreateAvailabilityException.bind(this)
-            this.CreateBookingPage = this.CreateBookingPage.bind(this)
-            this.CreateBusinessRule = this.CreateBusinessRule.bind(this)
-            this.CreateCustomer = this.CreateCustomer.bind(this)
-            this.CreateForm = this.CreateForm.bind(this)
-            this.CreateFormSubmission = this.CreateFormSubmission.bind(this)
-            this.CreateMeetingPoll = this.CreateMeetingPoll.bind(this)
-            this.CreateMeetingPollOption = this.CreateMeetingPollOption.bind(this)
-            this.CreatePromoCode = this.CreatePromoCode.bind(this)
-            this.CreateRecurringPattern = this.CreateRecurringPattern.bind(this)
-            this.CreateResource = this.CreateResource.bind(this)
+            this.CreateLocation = this.CreateLocation.bind(this)
             this.CreateService = this.CreateService.bind(this)
             this.CreateStaff = this.CreateStaff.bind(this)
-            this.CreateStaffPool = this.CreateStaffPool.bind(this)
-            this.CreateWaitlist = this.CreateWaitlist.bind(this)
-            this.CreateWaitlistEntry = this.CreateWaitlistEntry.bind(this)
-            this.CreateWebhook = this.CreateWebhook.bind(this)
             this.DeleteAppointment = this.DeleteAppointment.bind(this)
-            this.DeleteAppointmentAttendee = this.DeleteAppointmentAttendee.bind(this)
-            this.DeleteAvailability = this.DeleteAvailability.bind(this)
-            this.DeleteAvailabilityException = this.DeleteAvailabilityException.bind(this)
-            this.DeleteBookingPage = this.DeleteBookingPage.bind(this)
-            this.DeleteBookingPageService = this.DeleteBookingPageService.bind(this)
-            this.DeleteBusinessRule = this.DeleteBusinessRule.bind(this)
-            this.DeleteCustomer = this.DeleteCustomer.bind(this)
-            this.DeleteForm = this.DeleteForm.bind(this)
-            this.DeleteMeetingPoll = this.DeleteMeetingPoll.bind(this)
-            this.DeleteMeetingPollOption = this.DeleteMeetingPollOption.bind(this)
-            this.DeleteMeetingPollParticipant = this.DeleteMeetingPollParticipant.bind(this)
-            this.DeletePromoCode = this.DeletePromoCode.bind(this)
-            this.DeleteRecurringPattern = this.DeleteRecurringPattern.bind(this)
-            this.DeleteResource = this.DeleteResource.bind(this)
-            this.DeleteService = this.DeleteService.bind(this)
-            this.DeleteServiceRule = this.DeleteServiceRule.bind(this)
-            this.DeleteServiceStaff = this.DeleteServiceStaff.bind(this)
-            this.DeleteStaff = this.DeleteStaff.bind(this)
-            this.DeleteStaffPool = this.DeleteStaffPool.bind(this)
-            this.DeleteStaffPoolMember = this.DeleteStaffPoolMember.bind(this)
-            this.DeleteWaitlist = this.DeleteWaitlist.bind(this)
-            this.DeleteWaitlistEntry = this.DeleteWaitlistEntry.bind(this)
-            this.DeleteWebhook = this.DeleteWebhook.bind(this)
-            this.FinalizeMeetingPoll = this.FinalizeMeetingPoll.bind(this)
+            this.DeleteLocation = this.DeleteLocation.bind(this)
             this.GetAppointment = this.GetAppointment.bind(this)
-            this.GetAppointmentAttendees = this.GetAppointmentAttendees.bind(this)
-            this.GetAppointmentHistory = this.GetAppointmentHistory.bind(this)
             this.GetAppointments = this.GetAppointments.bind(this)
             this.GetAvailabilities = this.GetAvailabilities.bind(this)
-            this.GetAvailability = this.GetAvailability.bind(this)
-            this.GetAvailabilityException = this.GetAvailabilityException.bind(this)
-            this.GetAvailabilityExceptions = this.GetAvailabilityExceptions.bind(this)
-            this.GetAvailableTimes = this.GetAvailableTimes.bind(this)
-            this.GetBookingPage = this.GetBookingPage.bind(this)
-            this.GetBookingPages = this.GetBookingPages.bind(this)
-            this.GetBusinessRule = this.GetBusinessRule.bind(this)
-            this.GetBusinessRules = this.GetBusinessRules.bind(this)
-            this.GetBusyTimes = this.GetBusyTimes.bind(this)
-            this.GetCustomer = this.GetCustomer.bind(this)
-            this.GetCustomers = this.GetCustomers.bind(this)
-            this.GetForm = this.GetForm.bind(this)
-            this.GetFormSubmissions = this.GetFormSubmissions.bind(this)
-            this.GetForms = this.GetForms.bind(this)
-            this.GetMeetingPoll = this.GetMeetingPoll.bind(this)
-            this.GetMeetingPollOptions = this.GetMeetingPollOptions.bind(this)
-            this.GetMeetingPollParticipants = this.GetMeetingPollParticipants.bind(this)
-            this.GetMeetingPollVotes = this.GetMeetingPollVotes.bind(this)
-            this.GetMeetingPolls = this.GetMeetingPolls.bind(this)
-            this.GetPromoCode = this.GetPromoCode.bind(this)
-            this.GetPromoCodeUsage = this.GetPromoCodeUsage.bind(this)
-            this.GetPromoCodes = this.GetPromoCodes.bind(this)
-            this.GetResource = this.GetResource.bind(this)
-            this.GetResources = this.GetResources.bind(this)
-            this.GetService = this.GetService.bind(this)
+            this.GetLocation = this.GetLocation.bind(this)
+            this.GetLocations = this.GetLocations.bind(this)
             this.GetServices = this.GetServices.bind(this)
             this.GetStaff = this.GetStaff.bind(this)
-            this.GetStaffPool = this.GetStaffPool.bind(this)
-            this.GetStaffPools = this.GetStaffPools.bind(this)
-            this.GetStaffs = this.GetStaffs.bind(this)
             this.GetWaitlist = this.GetWaitlist.bind(this)
-            this.GetWaitlistEntries = this.GetWaitlistEntries.bind(this)
-            this.GetWaitlists = this.GetWaitlists.bind(this)
-            this.GetWebhook = this.GetWebhook.bind(this)
-            this.GetWebhooks = this.GetWebhooks.bind(this)
-            this.SubmitMeetingPollVote = this.SubmitMeetingPollVote.bind(this)
+            this.HealthCheck = this.HealthCheck.bind(this)
             this.UpdateAppointment = this.UpdateAppointment.bind(this)
-            this.UpdateAvailability = this.UpdateAvailability.bind(this)
-            this.UpdateAvailabilityException = this.UpdateAvailabilityException.bind(this)
-            this.UpdateBookingPage = this.UpdateBookingPage.bind(this)
-            this.UpdateBusinessRule = this.UpdateBusinessRule.bind(this)
-            this.UpdateCustomer = this.UpdateCustomer.bind(this)
-            this.UpdateForm = this.UpdateForm.bind(this)
-            this.UpdateMeetingPoll = this.UpdateMeetingPoll.bind(this)
-            this.UpdateMeetingPollOption = this.UpdateMeetingPollOption.bind(this)
-            this.UpdatePromoCode = this.UpdatePromoCode.bind(this)
-            this.UpdateRecurringPattern = this.UpdateRecurringPattern.bind(this)
-            this.UpdateResource = this.UpdateResource.bind(this)
-            this.UpdateService = this.UpdateService.bind(this)
-            this.UpdateStaff = this.UpdateStaff.bind(this)
-            this.UpdateStaffPool = this.UpdateStaffPool.bind(this)
-            this.UpdateWaitlist = this.UpdateWaitlist.bind(this)
-            this.UpdateWebhook = this.UpdateWebhook.bind(this)
+            this.UpdateAppointmentStatus = this.UpdateAppointmentStatus.bind(this)
+            this.UpdateLocation = this.UpdateLocation.bind(this)
         }
 
-        public async AddAppointmentAttendee(id: string, params: dto.AddAppointmentAttendeeRequest): Promise<dto.AddAppointmentAttendeeResponse> {
+        public async AddToWaitlist(params: dto.AddToWaitlistRequest): Promise<dto.AddToWaitlistResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/appointments/${encodeURIComponent(id)}/attendees`)
-            return await resp.json() as dto.AddAppointmentAttendeeResponse
+            const resp = await this.baseClient.callTypedAPI("POST", `/waitlist`, JSON.stringify(params))
+            return await resp.json() as dto.AddToWaitlistResponse
         }
 
-        public async AddBookingPageService(id: string, params: dto.AddBookingPageServiceRequest): Promise<dto.AddBookingPageServiceResponse> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/booking-pages/${encodeURIComponent(id)}/services`)
-            return await resp.json() as dto.AddBookingPageServiceResponse
-        }
-
-        public async AddMeetingPollParticipant(id: string, params: dto.AddMeetingPollParticipantRequest): Promise<dto.AddMeetingPollParticipantResponse> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/meeting-polls/${encodeURIComponent(id)}/participants`)
-            return await resp.json() as dto.AddMeetingPollParticipantResponse
-        }
-
-        public async AddStaffPoolMember(id: string, params: dto.AddStaffPoolMemberRequest): Promise<dto.AddStaffPoolMemberResponse> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/staff-pools/${encodeURIComponent(id)}/members`)
-            return await resp.json() as dto.AddStaffPoolMemberResponse
-        }
-
-        public async AppointmentStream(method: "GET", body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
-            return this.baseClient.callAPI(method, `/ws/appointments`, body, options)
-        }
-
-        public async AssignForm(id: string, params: dto.AssignFormRequest): Promise<dto.AssignFormResponse> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/forms/${encodeURIComponent(id)}/assignments`)
-            return await resp.json() as dto.AssignFormResponse
-        }
-
-        public async AssignServiceRule(id: string, params: dto.AssignServiceRuleRequest): Promise<dto.AssignServiceRuleResponse> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/services/${encodeURIComponent(id)}/rules`)
-            return await resp.json() as dto.AssignServiceRuleResponse
-        }
-
-        public async AssignServiceStaff(id: string, params: dto.AssignServiceStaffRequest): Promise<dto.AssignServiceStaffResponse> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/services/${encodeURIComponent(id)}/staff`)
-            return await resp.json() as dto.AssignServiceStaffResponse
-        }
-
-        /**
-         * CreateAppointment by One on One, Group, Round Robin, Collective, One off meeting, Meeting poll.
-         */
         public async CreateAppointment(params: dto.CreateAppointmentRequest): Promise<dto.CreateAppointmentResponse> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/appointments`, JSON.stringify(params))
@@ -791,74 +1476,14 @@ export namespace scheduling {
 
         public async CreateAvailability(params: dto.CreateAvailabilityRequest): Promise<dto.CreateAvailabilityResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/availability`, JSON.stringify(params))
+            const resp = await this.baseClient.callTypedAPI("POST", `/availabilities`, JSON.stringify(params))
             return await resp.json() as dto.CreateAvailabilityResponse
         }
 
-        public async CreateAvailabilityException(params: dto.CreateAvailabilityExceptionRequest): Promise<dto.CreateAvailabilityExceptionResponse> {
+        public async CreateLocation(params: dto.CreateLocationRequest): Promise<dto.CreateLocationResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/availability-exceptions`, JSON.stringify(params))
-            return await resp.json() as dto.CreateAvailabilityExceptionResponse
-        }
-
-        public async CreateBookingPage(params: dto.CreateBookingPageRequest): Promise<dto.CreateBookingPageResponse> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/booking-pages`)
-            return await resp.json() as dto.CreateBookingPageResponse
-        }
-
-        public async CreateBusinessRule(params: dto.CreateBusinessRuleRequest): Promise<dto.CreateBusinessRuleResponse> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/business-rules`)
-            return await resp.json() as dto.CreateBusinessRuleResponse
-        }
-
-        public async CreateCustomer(params: dto.CreateCustomerRequest): Promise<dto.CreateCustomerResponse> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/customers`)
-            return await resp.json() as dto.CreateCustomerResponse
-        }
-
-        public async CreateForm(params: dto.CreateFormRequest): Promise<dto.CreateFormResponse> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/forms`)
-            return await resp.json() as dto.CreateFormResponse
-        }
-
-        public async CreateFormSubmission(id: string, params: dto.CreateFormSubmissionRequest): Promise<dto.CreateFormSubmissionResponse> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/appointments/${encodeURIComponent(id)}/submissions`)
-            return await resp.json() as dto.CreateFormSubmissionResponse
-        }
-
-        public async CreateMeetingPoll(params: dto.CreateMeetingPollRequest): Promise<dto.CreateMeetingPollResponse> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/meeting-polls`)
-            return await resp.json() as dto.CreateMeetingPollResponse
-        }
-
-        public async CreateMeetingPollOption(id: string, params: dto.CreateMeetingPollOptionRequest): Promise<dto.CreateMeetingPollOptionResponse> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/meeting-polls/${encodeURIComponent(id)}/options`)
-            return await resp.json() as dto.CreateMeetingPollOptionResponse
-        }
-
-        public async CreatePromoCode(params: dto.CreatePromoCodeRequest): Promise<dto.CreatePromoCodeResponse> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/promo-code`)
-            return await resp.json() as dto.CreatePromoCodeResponse
-        }
-
-        public async CreateRecurringPattern(id: string, params: dto.CreateRecurringPatternRequest): Promise<dto.CreateRecurringPatternResponse> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/appointments/${encodeURIComponent(id)}/recurring`)
-            return await resp.json() as dto.CreateRecurringPatternResponse
-        }
-
-        public async CreateResource(params: dto.CreateResourceRequest): Promise<dto.CreateResourceResponse> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/resources`, JSON.stringify(params))
-            return await resp.json() as dto.CreateResourceResponse
+            const resp = await this.baseClient.callTypedAPI("POST", `/locations`, JSON.stringify(params))
+            return await resp.json() as dto.CreateLocationResponse
         }
 
         public async CreateService(params: dto.CreateServiceRequest): Promise<dto.CreateServiceResponse> {
@@ -869,211 +1494,36 @@ export namespace scheduling {
 
         public async CreateStaff(params: dto.CreateStaffRequest): Promise<dto.CreateStaffResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/staffs`, JSON.stringify(params))
+            const resp = await this.baseClient.callTypedAPI("POST", `/staff`, JSON.stringify(params))
             return await resp.json() as dto.CreateStaffResponse
         }
 
-        public async CreateStaffPool(params: dto.CreateStaffPoolRequest): Promise<dto.CreateStaffPoolResponse> {
+        public async DeleteAppointment(appointmentId: string): Promise<dto.DeleteAppointmentResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/staff-pools`)
-            return await resp.json() as dto.CreateStaffPoolResponse
-        }
-
-        public async CreateWaitlist(params: dto.CreateWaitlistRequest): Promise<dto.CreateWaitlistResponse> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/waitlist`)
-            return await resp.json() as dto.CreateWaitlistResponse
-        }
-
-        public async CreateWaitlistEntry(id: string, params: dto.CreateWaitlistEntryRequest): Promise<dto.CreateWaitlistEntryResponse> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/waitlists/${encodeURIComponent(id)}/entries`)
-            return await resp.json() as dto.CreateWaitlistEntryResponse
-        }
-
-        public async CreateWebhook(params: dto.CreateWebhookRequest): Promise<dto.CreateWebhookResponse> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/webhooks`)
-            return await resp.json() as dto.CreateWebhookResponse
-        }
-
-        public async DeleteAppointment(id: string, params: dto.DeleteAppointmentRequest): Promise<dto.DeleteAppointmentResponse> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("DELETE", `/appointments/${encodeURIComponent(id)}`)
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/appointments/${encodeURIComponent(appointmentId)}`)
             return await resp.json() as dto.DeleteAppointmentResponse
         }
 
-        public async DeleteAppointmentAttendee(id: string, customer_id: string, params: dto.DeleteAppointmentAttendeeRequest): Promise<dto.DeleteAppointmentAttendeeResponse> {
+        public async DeleteLocation(locationId: string): Promise<dto.DeleteLocationResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("DELETE", `/appointments/${encodeURIComponent(id)}/attendees/${encodeURIComponent(customer_id)}`)
-            return await resp.json() as dto.DeleteAppointmentAttendeeResponse
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/locations/${encodeURIComponent(locationId)}`)
+            return await resp.json() as dto.DeleteLocationResponse
         }
 
-        public async DeleteAvailability(id: string, params: dto.DeleteAvailabilityRequest): Promise<dto.DeleteAvailabilityResponse> {
+        public async GetAppointment(appointmentId: string): Promise<dto.GetAppointmentResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("DELETE", `/availability/${encodeURIComponent(id)}`)
-            return await resp.json() as dto.DeleteAvailabilityResponse
-        }
-
-        public async DeleteAvailabilityException(id: string, params: dto.DeleteAvailabilityExceptionRequest): Promise<dto.DeleteAvailabilityExceptionResponse> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("DELETE", `/availability-exceptions/${encodeURIComponent(id)}`)
-            return await resp.json() as dto.DeleteAvailabilityExceptionResponse
-        }
-
-        public async DeleteBookingPage(id: string, params: dto.DeleteBookingPageRequest): Promise<dto.DeleteBookingPageResponse> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("DELETE", `/booking-pages/${encodeURIComponent(id)}`)
-            return await resp.json() as dto.DeleteBookingPageResponse
-        }
-
-        public async DeleteBookingPageService(id: string, service_id: string, params: dto.DeleteBookingPageServiceRequest): Promise<dto.DeleteBookingPageServiceResponse> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("DELETE", `/booking-pages/${encodeURIComponent(id)}/services/${encodeURIComponent(service_id)}`)
-            return await resp.json() as dto.DeleteBookingPageServiceResponse
-        }
-
-        public async DeleteBusinessRule(id: string, params: dto.DeleteBusinessRuleRequest): Promise<dto.DeleteBusinessRuleResponse> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("DELETE", `/business-rules/${encodeURIComponent(id)}`)
-            return await resp.json() as dto.DeleteBusinessRuleResponse
-        }
-
-        public async DeleteCustomer(id: string, params: dto.DeleteCustomerRequest): Promise<dto.DeleteCustomerResponse> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("DELETE", `/customers/${encodeURIComponent(id)}`)
-            return await resp.json() as dto.DeleteCustomerResponse
-        }
-
-        public async DeleteForm(id: string, params: dto.DeleteFormRequest): Promise<dto.DeleteFormResponse> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("DELETE", `/forms/${encodeURIComponent(id)}`)
-            return await resp.json() as dto.DeleteFormResponse
-        }
-
-        public async DeleteMeetingPoll(id: string, params: dto.DeleteMeetingPollRequest): Promise<dto.DeleteMeetingPollResponse> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("DELETE", `/meeting-polls/${encodeURIComponent(id)}`)
-            return await resp.json() as dto.DeleteMeetingPollResponse
-        }
-
-        public async DeleteMeetingPollOption(id: string, option_id: string, params: dto.DeleteMeetingPollOptionRequest): Promise<dto.DeleteMeetingPollOptionResponse> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("DELETE", `/meeting-polls/${encodeURIComponent(id)}/options/${encodeURIComponent(option_id)}`)
-            return await resp.json() as dto.DeleteMeetingPollOptionResponse
-        }
-
-        public async DeleteMeetingPollParticipant(id: string, email: string, params: dto.DeleteMeetingPollParticipantRequest): Promise<dto.DeleteMeetingPollParticipantResponse> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("DELETE", `/meeting-polls/${encodeURIComponent(id)}/participants/${encodeURIComponent(email)}`)
-            return await resp.json() as dto.DeleteMeetingPollParticipantResponse
-        }
-
-        public async DeletePromoCode(id: string, params: dto.DeletePromoCodeRequest): Promise<dto.DeletePromoCodeResponse> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("DELETE", `/promo-code/${encodeURIComponent(id)}`)
-            return await resp.json() as dto.DeletePromoCodeResponse
-        }
-
-        public async DeleteRecurringPattern(id: string, params: dto.DeleteRecurringPatternRequest): Promise<dto.DeleteRecurringPatternResponse> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("DELETE", `/appointments/${encodeURIComponent(id)}/recurring`)
-            return await resp.json() as dto.DeleteRecurringPatternResponse
-        }
-
-        public async DeleteResource(id: string, params: dto.DeleteResourceRequest): Promise<dto.DeleteResourceResponse> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("DELETE", `/resources/${encodeURIComponent(id)}`)
-            return await resp.json() as dto.DeleteResourceResponse
-        }
-
-        public async DeleteService(id: string, params: dto.DeleteServiceRequest): Promise<dto.DeleteServiceResponse> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("DELETE", `/services/${encodeURIComponent(id)}`)
-            return await resp.json() as dto.DeleteServiceResponse
-        }
-
-        public async DeleteServiceRule(id: string, rule_id: string, params: dto.DeleteServiceRuleRequest): Promise<dto.DeleteServiceRuleResponse> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("DELETE", `/services/${encodeURIComponent(id)}/rules/${encodeURIComponent(rule_id)}`)
-            return await resp.json() as dto.DeleteServiceRuleResponse
-        }
-
-        public async DeleteServiceStaff(id: string, staff_id: string, params: dto.DeleteServiceStaffRequest): Promise<dto.DeleteServiceStaffResponse> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("DELETE", `/services/${encodeURIComponent(id)}/staff/${encodeURIComponent(staff_id)}`)
-            return await resp.json() as dto.DeleteServiceStaffResponse
-        }
-
-        public async DeleteStaff(id: string, params: dto.DeleteStaffRequest): Promise<dto.DeleteStaffResponse> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("DELETE", `/staffs/${encodeURIComponent(id)}`)
-            return await resp.json() as dto.DeleteStaffResponse
-        }
-
-        public async DeleteStaffPool(id: string, params: dto.DeleteStaffPoolRequest): Promise<dto.DeleteStaffPoolResponse> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("DELETE", `/staff-pools/${encodeURIComponent(id)}`)
-            return await resp.json() as dto.DeleteStaffPoolResponse
-        }
-
-        public async DeleteStaffPoolMember(id: string, staff_id: string, params: dto.DeleteStaffPoolMemberRequest): Promise<dto.DeleteStaffPoolMemberResponse> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("DELETE", `/staff-pools/${encodeURIComponent(id)}/members/${encodeURIComponent(staff_id)}`)
-            return await resp.json() as dto.DeleteStaffPoolMemberResponse
-        }
-
-        public async DeleteWaitlist(id: string, params: dto.DeleteWaitlistRequest): Promise<dto.DeleteWaitlistResponse> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("DELETE", `/waitlist/${encodeURIComponent(id)}`)
-            return await resp.json() as dto.DeleteWaitlistResponse
-        }
-
-        public async DeleteWaitlistEntry(id: string, entry_id: string, params: dto.DeleteWaitlistEntryRequest): Promise<dto.DeleteWaitlistEntryResponse> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("DELETE", `/waitlists/${encodeURIComponent(id)}/entries/${encodeURIComponent(entry_id)}`)
-            return await resp.json() as dto.DeleteWaitlistEntryResponse
-        }
-
-        public async DeleteWebhook(id: string, params: dto.DeleteWebhookRequest): Promise<dto.DeleteWebhookResponse> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("DELETE", `/webhooks/${encodeURIComponent(id)}`)
-            return await resp.json() as dto.DeleteWebhookResponse
-        }
-
-        public async FinalizeMeetingPoll(id: string, params: dto.FinalizeMeetingPollRequest): Promise<dto.FinalizeMeetingPollResponse> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/meeting-polls/${encodeURIComponent(id)}/finalize`)
-            return await resp.json() as dto.FinalizeMeetingPollResponse
-        }
-
-        public async GetAppointment(id: string, params: dto.GetAppointmentRequest): Promise<dto.GetAppointmentResponse> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/appointments/${encodeURIComponent(id)}`)
+            const resp = await this.baseClient.callTypedAPI("GET", `/appointments/${encodeURIComponent(appointmentId)}`)
             return await resp.json() as dto.GetAppointmentResponse
-        }
-
-        public async GetAppointmentAttendees(id: string, params: dto.GetAppointmentAttendeesRequest): Promise<dto.GetAppointmentAttendeesResponse> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/appointments/${encodeURIComponent(id)}/attendees`)
-            return await resp.json() as dto.GetAppointmentAttendeesResponse
-        }
-
-        public async GetAppointmentHistory(id: string, params: dto.GetAppointmentHistoryRequest): Promise<dto.GetAppointmentHistoryResponse> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/appointments/${encodeURIComponent(id)}/history`)
-            return await resp.json() as dto.GetAppointmentHistoryResponse
         }
 
         public async GetAppointments(params: dto.GetAppointmentsRequest): Promise<dto.GetAppointmentsResponse> {
             // Convert our params into the objects we need for the request
             const query = makeRecord<string, string | string[]>({
                 "customer_id":     params.CustomerId,
-                "end_date":        params.EndDate,
+                limit:             String(params.Limit),
                 "organization_id": params.OrganizationId,
-                "service_id":      params.ServiceId,
+                page:              String(params.Page),
                 "staff_id":        params.StaffId,
-                "start_date":      params.StartDate,
                 status:            params.Status,
             })
 
@@ -1083,170 +1533,41 @@ export namespace scheduling {
         }
 
         public async GetAvailabilities(params: dto.GetAvailabilitiesRequest): Promise<dto.GetAvailabilitiesResponse> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/availabilities`)
-            return await resp.json() as dto.GetAvailabilitiesResponse
-        }
-
-        public async GetAvailability(id: string, params: dto.GetAvailabilityRequest): Promise<dto.GetAvailabilityResponse> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/availability/${encodeURIComponent(id)}`)
-            return await resp.json() as dto.GetAvailabilityResponse
-        }
-
-        public async GetAvailabilityException(id: string, params: dto.GetAvailabilityExceptionRequest): Promise<dto.GetAvailabilityExceptionResponse> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/availability-exceptions/${encodeURIComponent(id)}`)
-            return await resp.json() as dto.GetAvailabilityExceptionResponse
-        }
-
-        public async GetAvailabilityExceptions(params: dto.GetAvailabilityExceptionsRequest): Promise<dto.GetAvailabilityExceptionsResponse> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/availability-exceptions`)
-            return await resp.json() as dto.GetAvailabilityExceptionsResponse
-        }
-
-        public async GetAvailableTimes(params: dto.GetAvailableTimesRequest): Promise<dto.GetAvailableTimesResponse> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/availabilities/available-times`)
-            return await resp.json() as dto.GetAvailableTimesResponse
-        }
-
-        public async GetBookingPage(id: string, params: dto.GetBookingPageRequest): Promise<dto.GetBookingPageResponse> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/booking-pages/${encodeURIComponent(id)}`)
-            return await resp.json() as dto.GetBookingPageResponse
-        }
-
-        public async GetBookingPages(params: dto.GetBookingPagesRequest): Promise<dto.GetBookingPagesResponse> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/booking-pages`)
-            return await resp.json() as dto.GetBookingPagesResponse
-        }
-
-        public async GetBusinessRule(id: string, params: dto.GetBusinessRuleRequest): Promise<dto.GetBusinessRuleResponse> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/business-rules/${encodeURIComponent(id)}`)
-            return await resp.json() as dto.GetBusinessRuleResponse
-        }
-
-        public async GetBusinessRules(params: dto.GetBusinessRulesRequest): Promise<dto.GetBusinessRulesResponse> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/business-rules`)
-            return await resp.json() as dto.GetBusinessRulesResponse
-        }
-
-        public async GetBusyTimes(id: string, params: dto.GetBusyTimesRequest): Promise<dto.GetBusyTimesResponse> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/staff/${encodeURIComponent(id)}/busy-times`)
-            return await resp.json() as dto.GetBusyTimesResponse
-        }
-
-        public async GetCustomer(id: string, params: dto.GetCustomerRequest): Promise<dto.GetCustomerResponse> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/customers/${encodeURIComponent(id)}`)
-            return await resp.json() as dto.GetCustomerResponse
-        }
-
-        public async GetCustomers(params: dto.GetCustomersRequest): Promise<dto.GetCustomersResponse> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/customers`)
-            return await resp.json() as dto.GetCustomersResponse
-        }
-
-        public async GetForm(id: string, params: dto.GetFormRequest): Promise<dto.GetFormResponse> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/forms/${encodeURIComponent(id)}`)
-            return await resp.json() as dto.GetFormResponse
-        }
-
-        public async GetFormSubmissions(id: string, params: dto.GetFormSubmissionsRequest): Promise<dto.GetFormSubmissionsResponse> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/appointments/${encodeURIComponent(id)}/submissions`)
-            return await resp.json() as dto.GetFormSubmissionsResponse
-        }
-
-        public async GetForms(params: dto.GetFormsRequest): Promise<dto.GetFormsResponse> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/forms`)
-            return await resp.json() as dto.GetFormsResponse
-        }
-
-        public async GetMeetingPoll(id: string, params: dto.GetMeetingPollRequest): Promise<dto.GetMeetingPollResponse> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/meeting-polls/${encodeURIComponent(id)}`)
-            return await resp.json() as dto.GetMeetingPollResponse
-        }
-
-        public async GetMeetingPollOptions(id: string, params: dto.GetMeetingPollOptionsRequest): Promise<dto.GetMeetingPollOptionsResponse> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/meeting-polls/${encodeURIComponent(id)}/options`)
-            return await resp.json() as dto.GetMeetingPollOptionsResponse
-        }
-
-        public async GetMeetingPollParticipants(id: string, params: dto.GetMeetingPollParticipantsRequest): Promise<dto.GetMeetingPollParticipantsResponse> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/meeting-polls/${encodeURIComponent(id)}/participants`)
-            return await resp.json() as dto.GetMeetingPollParticipantsResponse
-        }
-
-        public async GetMeetingPollVotes(id: string, params: dto.GetMeetingPollVotesRequest): Promise<dto.GetMeetingPollVotesResponse> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/meeting-polls/${encodeURIComponent(id)}/votes`)
-            return await resp.json() as dto.GetMeetingPollVotesResponse
-        }
-
-        public async GetMeetingPolls(params: dto.GetMeetingPollsRequest): Promise<dto.GetMeetingPollsResponse> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/meeting-polls`)
-            return await resp.json() as dto.GetMeetingPollsResponse
-        }
-
-        public async GetPromoCode(id: string, params: dto.GetPromoCodeRequest): Promise<dto.GetPromoCodeResponse> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/promo-code/${encodeURIComponent(id)}`)
-            return await resp.json() as dto.GetPromoCodeResponse
-        }
-
-        public async GetPromoCodeUsage(id: string, params: dto.GetPromoCodeUsageRequest): Promise<dto.GetPromoCodeUsageResponse> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/promo-codes/${encodeURIComponent(id)}/usage`)
-            return await resp.json() as dto.GetPromoCodeUsageResponse
-        }
-
-        public async GetPromoCodes(params: dto.GetPromoCodesRequest): Promise<dto.GetPromoCodesResponse> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/promo-codes`)
-            return await resp.json() as dto.GetPromoCodesResponse
-        }
-
-        public async GetResource(id: string, params: dto.GetResourceRequest): Promise<dto.GetResourceResponse> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/resources/${encodeURIComponent(id)}`)
-            return await resp.json() as dto.GetResourceResponse
-        }
-
-        public async GetResources(params: dto.GetResourcesRequest): Promise<dto.GetResourcesResponse> {
             // Convert our params into the objects we need for the request
             const query = makeRecord<string, string | string[]>({
-                "organization_id": params["organization_id"],
+                "staff_id": params.StaffId,
             })
 
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/resources`, undefined, {query})
-            return await resp.json() as dto.GetResourcesResponse
+            const resp = await this.baseClient.callTypedAPI("GET", `/availabilities`, undefined, {query})
+            return await resp.json() as dto.GetAvailabilitiesResponse
         }
 
-        public async GetService(id: string, params: dto.GetServiceRequest): Promise<dto.GetServiceResponse> {
+        public async GetLocation(locationId: string): Promise<dto.GetLocationResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/services/${encodeURIComponent(id)}`)
-            return await resp.json() as dto.GetServiceResponse
+            const resp = await this.baseClient.callTypedAPI("GET", `/locations/${encodeURIComponent(locationId)}`)
+            return await resp.json() as dto.GetLocationResponse
+        }
+
+        public async GetLocations(params: dto.GetLocationsRequest): Promise<dto.GetLocationsResponse> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                limit:             String(params.Limit),
+                "organization_id": params.OrganizationId,
+                page:              String(params.Page),
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/locations`, undefined, {query})
+            return await resp.json() as dto.GetLocationsResponse
         }
 
         public async GetServices(params: dto.GetServicesRequest): Promise<dto.GetServicesResponse> {
             // Convert our params into the objects we need for the request
             const query = makeRecord<string, string | string[]>({
-                "organization_id": params["organization_id"],
+                limit:             String(params.Limit),
+                "organization_id": params.OrganizationId,
+                page:              String(params.Page),
             })
 
             // Now make the actual call to the API
@@ -1254,171 +1575,52 @@ export namespace scheduling {
             return await resp.json() as dto.GetServicesResponse
         }
 
-        public async GetStaff(id: string, params: dto.GetStaffRequest): Promise<dto.GetStaffResponse> {
+        public async GetStaff(params: dto.GetStaffRequest): Promise<dto.GetStaffResponse> {
             // Convert our params into the objects we need for the request
             const query = makeRecord<string, string | string[]>({
-                "organization_id": params["organization_id"],
+                limit:             String(params.Limit),
+                "organization_id": params.OrganizationId,
+                page:              String(params.Page),
             })
 
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/staffs/${encodeURIComponent(id)}`, undefined, {query})
+            const resp = await this.baseClient.callTypedAPI("GET", `/staff`, undefined, {query})
             return await resp.json() as dto.GetStaffResponse
         }
 
-        public async GetStaffPool(id: string, params: dto.GetStaffPoolRequest): Promise<dto.GetStaffPoolResponse> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/staff-pools/${encodeURIComponent(id)}`)
-            return await resp.json() as dto.GetStaffPoolResponse
-        }
+        public async GetWaitlist(params: dto.GetWaitlistRequest): Promise<dto.GetWaitlistResponse> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                "organization_id": params.OrganizationId,
+            })
 
-        public async GetStaffPools(params: dto.GetStaffPoolsRequest): Promise<dto.GetStaffPoolsResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/staff-pools`)
-            return await resp.json() as dto.GetStaffPoolsResponse
-        }
-
-        public async GetStaffs(params: dto.GetStaffsRequest): Promise<dto.GetStaffsResponse> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/staffs`)
-            return await resp.json() as dto.GetStaffsResponse
-        }
-
-        public async GetWaitlist(id: string, params: dto.GetWaitlistRequest): Promise<dto.GetWaitlistResponse> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/waitlist/${encodeURIComponent(id)}`)
+            const resp = await this.baseClient.callTypedAPI("GET", `/waitlist`, undefined, {query})
             return await resp.json() as dto.GetWaitlistResponse
         }
 
-        public async GetWaitlistEntries(id: string, params: dto.GetWaitlistEntriesRequest): Promise<dto.GetWaitlistEntriesResponse> {
+        public async HealthCheck(): Promise<dto.HealthCheckResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/waitlists/${encodeURIComponent(id)}/entries`)
-            return await resp.json() as dto.GetWaitlistEntriesResponse
+            const resp = await this.baseClient.callTypedAPI("GET", `/scheduling/health/check`)
+            return await resp.json() as dto.HealthCheckResponse
         }
 
-        public async GetWaitlists(params: dto.GetWaitlistsRequest): Promise<dto.GetWaitlistsResponse> {
+        public async UpdateAppointment(appointmentId: string, params: dto.UpdateAppointmentRequest): Promise<dto.UpdateAppointmentResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/waitlists`)
-            return await resp.json() as dto.GetWaitlistsResponse
-        }
-
-        public async GetWebhook(id: string, params: dto.GetWebhookRequest): Promise<dto.GetWebhookResponse> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/webhooks/${encodeURIComponent(id)}`)
-            return await resp.json() as dto.GetWebhookResponse
-        }
-
-        public async GetWebhooks(params: dto.GetWebhooksRequest): Promise<dto.GetWebhooksResponse> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/webhooks`)
-            return await resp.json() as dto.GetWebhooksResponse
-        }
-
-        public async SubmitMeetingPollVote(id: string, params: dto.SubmitMeetingPollVoteRequest): Promise<dto.SubmitMeetingPollVoteResponse> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/meeting-polls/${encodeURIComponent(id)}/votes`)
-            return await resp.json() as dto.SubmitMeetingPollVoteResponse
-        }
-
-        public async UpdateAppointment(id: string, params: dto.UpdateAppointmentRequest): Promise<dto.UpdateAppointmentResponse> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("PUT", `/appointments/${encodeURIComponent(id)}`, JSON.stringify(params))
+            const resp = await this.baseClient.callTypedAPI("PUT", `/appointments/${encodeURIComponent(appointmentId)}`, JSON.stringify(params))
             return await resp.json() as dto.UpdateAppointmentResponse
         }
 
-        public async UpdateAvailability(id: string, params: dto.UpdateAvailabilityRequest): Promise<dto.UpdateAvailabilityResponse> {
+        public async UpdateAppointmentStatus(appointmentId: string, params: dto.UpdateAppointmentStatusRequest): Promise<dto.UpdateAppointmentStatusResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("PUT", `/availability/${encodeURIComponent(id)}`, JSON.stringify(params))
-            return await resp.json() as dto.UpdateAvailabilityResponse
+            const resp = await this.baseClient.callTypedAPI("PUT", `/appointments/${encodeURIComponent(appointmentId)}/status`, JSON.stringify(params))
+            return await resp.json() as dto.UpdateAppointmentStatusResponse
         }
 
-        public async UpdateAvailabilityException(id: string, params: dto.UpdateAvailabilityExceptionRequest): Promise<dto.UpdateAvailabilityExceptionResponse> {
+        public async UpdateLocation(locationId: string, params: dto.UpdateLocationRequest): Promise<dto.UpdateLocationResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("PUT", `/availability-exceptions/${encodeURIComponent(id)}`)
-            return await resp.json() as dto.UpdateAvailabilityExceptionResponse
-        }
-
-        public async UpdateBookingPage(id: string, params: dto.UpdateBookingPageRequest): Promise<dto.UpdateBookingPageResponse> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("PUT", `/booking-pages/${encodeURIComponent(id)}`)
-            return await resp.json() as dto.UpdateBookingPageResponse
-        }
-
-        public async UpdateBusinessRule(id: string, params: dto.UpdateBusinessRuleRequest): Promise<dto.UpdateBusinessRuleResponse> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("PUT", `/business-rules/${encodeURIComponent(id)}`)
-            return await resp.json() as dto.UpdateBusinessRuleResponse
-        }
-
-        public async UpdateCustomer(id: string, params: dto.UpdateCustomerRequest): Promise<dto.UpdateCustomerResponse> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("PUT", `/customers/${encodeURIComponent(id)}`)
-            return await resp.json() as dto.UpdateCustomerResponse
-        }
-
-        public async UpdateForm(id: string, params: dto.UpdateFormRequest): Promise<dto.UpdateFormResponse> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("PUT", `/forms/${encodeURIComponent(id)}`)
-            return await resp.json() as dto.UpdateFormResponse
-        }
-
-        public async UpdateMeetingPoll(id: string, params: dto.UpdateMeetingPollRequest): Promise<dto.UpdateMeetingPollResponse> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("PUT", `/meeting-polls/${encodeURIComponent(id)}`)
-            return await resp.json() as dto.UpdateMeetingPollResponse
-        }
-
-        public async UpdateMeetingPollOption(id: string, option_id: string, params: dto.UpdateMeetingPollOptionRequest): Promise<dto.UpdateMeetingPollOptionResponse> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("PUT", `/meeting-polls/${encodeURIComponent(id)}/options/${encodeURIComponent(option_id)}`)
-            return await resp.json() as dto.UpdateMeetingPollOptionResponse
-        }
-
-        public async UpdatePromoCode(id: string, params: dto.UpdatePromoCodeRequest): Promise<dto.UpdatePromoCodeResponse> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("PUT", `/promo-code/${encodeURIComponent(id)}`)
-            return await resp.json() as dto.UpdatePromoCodeResponse
-        }
-
-        public async UpdateRecurringPattern(id: string, params: dto.UpdateRecurringPatternRequest): Promise<dto.UpdateRecurringPatternResponse> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("PUT", `/appointments/${encodeURIComponent(id)}/recurring`)
-            return await resp.json() as dto.UpdateRecurringPatternResponse
-        }
-
-        public async UpdateResource(id: string, params: dto.UpdateResourceRequest): Promise<dto.UpdateResourceResponse> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("PUT", `/resources/${encodeURIComponent(id)}`, JSON.stringify(params))
-            return await resp.json() as dto.UpdateResourceResponse
-        }
-
-        public async UpdateService(id: string, params: dto.UpdateServiceRequest): Promise<dto.UpdateServiceResponse> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("PUT", `/services/${encodeURIComponent(id)}`, JSON.stringify(params))
-            return await resp.json() as dto.UpdateServiceResponse
-        }
-
-        public async UpdateStaff(id: string, params: dto.UpdateStaffRequest): Promise<dto.UpdateStaffResponse> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("PUT", `/staffs/${encodeURIComponent(id)}`)
-            return await resp.json() as dto.UpdateStaffResponse
-        }
-
-        public async UpdateStaffPool(id: string, params: dto.UpdateStaffPoolRequest): Promise<dto.UpdateStaffPoolResponse> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("PUT", `/staff-pools/${encodeURIComponent(id)}`)
-            return await resp.json() as dto.UpdateStaffPoolResponse
-        }
-
-        public async UpdateWaitlist(id: string, params: dto.UpdateWaitlistRequest): Promise<dto.UpdateWaitlistResponse> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("PUT", `/waitlist/${encodeURIComponent(id)}`)
-            return await resp.json() as dto.UpdateWaitlistResponse
-        }
-
-        public async UpdateWebhook(id: string, params: dto.UpdateWebhookRequest): Promise<dto.UpdateWebhookResponse> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("PUT", `/webhooks/${encodeURIComponent(id)}`)
-            return await resp.json() as dto.UpdateWebhookResponse
+            const resp = await this.baseClient.callTypedAPI("PUT", `/locations/${encodeURIComponent(locationId)}`, JSON.stringify(params))
+            return await resp.json() as dto.UpdateLocationResponse
         }
     }
 }
@@ -1432,12 +1634,48 @@ export namespace subscriptions {
             this.baseClient = baseClient
             this.CancelSubscription = this.CancelSubscription.bind(this)
             this.CreateCheckoutSession = this.CreateCheckoutSession.bind(this)
+            this.CreateCustomerMembership = this.CreateCustomerMembership.bind(this)
+            this.CreateCustomerPackage = this.CreateCustomerPackage.bind(this)
             this.CreateCustomerPortalSession = this.CreateCustomerPortalSession.bind(this)
+            this.CreateMembership = this.CreateMembership.bind(this)
+            this.CreateMembershipBenefit = this.CreateMembershipBenefit.bind(this)
+            this.CreatePackage = this.CreatePackage.bind(this)
+            this.CreatePlan = this.CreatePlan.bind(this)
+            this.CreatePlanFeature = this.CreatePlanFeature.bind(this)
             this.CreateRefund = this.CreateRefund.bind(this)
+            this.DeleteCustomerMembership = this.DeleteCustomerMembership.bind(this)
+            this.DeleteCustomerPackage = this.DeleteCustomerPackage.bind(this)
+            this.DeleteMembership = this.DeleteMembership.bind(this)
+            this.DeleteMembershipBenefit = this.DeleteMembershipBenefit.bind(this)
+            this.DeletePackage = this.DeletePackage.bind(this)
+            this.DeletePlan = this.DeletePlan.bind(this)
+            this.DeletePlanFeature = this.DeletePlanFeature.bind(this)
+            this.GetCustomerMembership = this.GetCustomerMembership.bind(this)
+            this.GetCustomerMemberships = this.GetCustomerMemberships.bind(this)
+            this.GetCustomerPackage = this.GetCustomerPackage.bind(this)
+            this.GetCustomerPackages = this.GetCustomerPackages.bind(this)
             this.GetInvoices = this.GetInvoices.bind(this)
+            this.GetMembership = this.GetMembership.bind(this)
+            this.GetMembershipBenefits = this.GetMembershipBenefits.bind(this)
+            this.GetMemberships = this.GetMemberships.bind(this)
+            this.GetPackage = this.GetPackage.bind(this)
+            this.GetPackages = this.GetPackages.bind(this)
+            this.GetPlan = this.GetPlan.bind(this)
             this.GetPlans = this.GetPlans.bind(this)
             this.GetSubscription = this.GetSubscription.bind(this)
+            this.GetSubscriptionUsage = this.GetSubscriptionUsage.bind(this)
+            this.IncrementUsage = this.IncrementUsage.bind(this)
+            this.PauseSubscription = this.PauseSubscription.bind(this)
+            this.RedeemPackageSession = this.RedeemPackageSession.bind(this)
+            this.ResumeSubscription = this.ResumeSubscription.bind(this)
             this.StripeWebhook = this.StripeWebhook.bind(this)
+            this.UpdateCustomerMembership = this.UpdateCustomerMembership.bind(this)
+            this.UpdateCustomerPackage = this.UpdateCustomerPackage.bind(this)
+            this.UpdateMembership = this.UpdateMembership.bind(this)
+            this.UpdateMembershipBenefit = this.UpdateMembershipBenefit.bind(this)
+            this.UpdatePackage = this.UpdatePackage.bind(this)
+            this.UpdatePlan = this.UpdatePlan.bind(this)
+            this.UpdatePlanFeature = this.UpdatePlanFeature.bind(this)
             this.UpdateSubscription = this.UpdateSubscription.bind(this)
         }
 
@@ -1453,10 +1691,52 @@ export namespace subscriptions {
             return await resp.json() as dto.CreateCheckoutSessionResponse
         }
 
+        public async CreateCustomerMembership(organizationId: string, params: dto.CreateCustomerMembershipRequest): Promise<dto.CreateCustomerMembershipResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/organizations/${encodeURIComponent(organizationId)}/customer-memberships`, JSON.stringify(params))
+            return await resp.json() as dto.CreateCustomerMembershipResponse
+        }
+
+        public async CreateCustomerPackage(organizationId: string, params: dto.CreateCustomerPackageRequest): Promise<dto.CreateCustomerPackageResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/organizations/${encodeURIComponent(organizationId)}/customer-packages`, JSON.stringify(params))
+            return await resp.json() as dto.CreateCustomerPackageResponse
+        }
+
         public async CreateCustomerPortalSession(organizationId: string, params: dto.CreateCustomerPortalSessionRequest): Promise<dto.CreateCustomerPortalSessionResponse> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/organizations/${encodeURIComponent(organizationId)}/subscriptions/portal`, JSON.stringify(params))
             return await resp.json() as dto.CreateCustomerPortalSessionResponse
+        }
+
+        public async CreateMembership(organizationId: string, params: dto.CreateMembershipRequest): Promise<dto.CreateMembershipResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/organizations/${encodeURIComponent(organizationId)}/memberships`, JSON.stringify(params))
+            return await resp.json() as dto.CreateMembershipResponse
+        }
+
+        public async CreateMembershipBenefit(organizationId: string, membershipId: string, params: dto.CreateMembershipBenefitRequest): Promise<dto.CreateMembershipBenefitResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/organizations/${encodeURIComponent(organizationId)}/memberships/${encodeURIComponent(membershipId)}/benefits`, JSON.stringify(params))
+            return await resp.json() as dto.CreateMembershipBenefitResponse
+        }
+
+        public async CreatePackage(organizationId: string, params: dto.CreatePackageRequest): Promise<dto.CreatePackageResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/organizations/${encodeURIComponent(organizationId)}/packages`, JSON.stringify(params))
+            return await resp.json() as dto.CreatePackageResponse
+        }
+
+        public async CreatePlan(params: dto.CreatePlanRequest): Promise<dto.CreatePlanResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/plans`, JSON.stringify(params))
+            return await resp.json() as dto.CreatePlanResponse
+        }
+
+        public async CreatePlanFeature(planId: string, params: dto.CreatePlanFeatureRequest): Promise<dto.CreatePlanFeatureResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/plans/${encodeURIComponent(planId)}/features`, JSON.stringify(params))
+            return await resp.json() as dto.CreatePlanFeatureResponse
         }
 
         public async CreateRefund(organizationId: string, params: dto.RefundRequest): Promise<dto.RefundResponse> {
@@ -1465,10 +1745,136 @@ export namespace subscriptions {
             return await resp.json() as dto.RefundResponse
         }
 
-        public async GetInvoices(organizationId: string): Promise<dto.GetInvoicesResponse> {
+        public async DeleteCustomerMembership(organizationId: string, customerMembershipId: string): Promise<dto.DeleteCustomerMembershipResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/organizations/${encodeURIComponent(organizationId)}/customer-memberships/${encodeURIComponent(customerMembershipId)}`)
+            return await resp.json() as dto.DeleteCustomerMembershipResponse
+        }
+
+        public async DeleteCustomerPackage(organizationId: string, customerPackageId: string): Promise<dto.DeleteCustomerPackageResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/organizations/${encodeURIComponent(organizationId)}/customer-packages/${encodeURIComponent(customerPackageId)}`)
+            return await resp.json() as dto.DeleteCustomerPackageResponse
+        }
+
+        public async DeleteMembership(organizationId: string, membershipId: string): Promise<dto.DeleteMembershipResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/organizations/${encodeURIComponent(organizationId)}/memberships/${encodeURIComponent(membershipId)}`)
+            return await resp.json() as dto.DeleteMembershipResponse
+        }
+
+        public async DeleteMembershipBenefit(organizationId: string, membershipId: string, benefitId: string): Promise<dto.DeleteMembershipBenefitResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/organizations/${encodeURIComponent(organizationId)}/memberships/${encodeURIComponent(membershipId)}/benefits/${encodeURIComponent(benefitId)}`)
+            return await resp.json() as dto.DeleteMembershipBenefitResponse
+        }
+
+        public async DeletePackage(organizationId: string, packageId: string): Promise<dto.DeletePackageResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/organizations/${encodeURIComponent(organizationId)}/packages/${encodeURIComponent(packageId)}`)
+            return await resp.json() as dto.DeletePackageResponse
+        }
+
+        public async DeletePlan(planId: string): Promise<dto.DeletePlanResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/plans/${encodeURIComponent(planId)}`)
+            return await resp.json() as dto.DeletePlanResponse
+        }
+
+        public async DeletePlanFeature(planId: string, featureKey: string): Promise<dto.DeletePlanFeatureResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/plans/${encodeURIComponent(planId)}/features/${encodeURIComponent(featureKey)}`)
+            return await resp.json() as dto.DeletePlanFeatureResponse
+        }
+
+        public async GetCustomerMembership(organizationId: string, customerMembershipId: string): Promise<dto.GetCustomerMembershipResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/organizations/${encodeURIComponent(organizationId)}/customer-memberships/${encodeURIComponent(customerMembershipId)}`)
+            return await resp.json() as dto.GetCustomerMembershipResponse
+        }
+
+        public async GetCustomerMemberships(organizationId: string, params: dto.GetCustomerMembershipsRequest): Promise<dto.GetCustomerMembershipsResponse> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                "customer_id":     params["customer_id"],
+                "organization_id": params["organization_id"],
+                status:            params.status,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/organizations/${encodeURIComponent(organizationId)}/customer-memberships`, undefined, {query})
+            return await resp.json() as dto.GetCustomerMembershipsResponse
+        }
+
+        public async GetCustomerPackage(organizationId: string, customerPackageId: string): Promise<dto.GetCustomerPackageResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/organizations/${encodeURIComponent(organizationId)}/customer-packages/${encodeURIComponent(customerPackageId)}`)
+            return await resp.json() as dto.GetCustomerPackageResponse
+        }
+
+        public async GetCustomerPackages(organizationId: string, params: dto.GetCustomerPackagesRequest): Promise<dto.GetCustomerPackagesResponse> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                "customer_id":     params["customer_id"],
+                "organization_id": params["organization_id"],
+                status:            params.status,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/organizations/${encodeURIComponent(organizationId)}/customer-packages`, undefined, {query})
+            return await resp.json() as dto.GetCustomerPackagesResponse
+        }
+
+        public async GetInvoices(organizationId: string, params: dto.GetInvoicesRequest): Promise<dto.GetInvoicesResponse> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/organizations/${encodeURIComponent(organizationId)}/invoices`)
             return await resp.json() as dto.GetInvoicesResponse
+        }
+
+        public async GetMembership(organizationId: string, membershipId: string): Promise<dto.GetMembershipResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/organizations/${encodeURIComponent(organizationId)}/memberships/${encodeURIComponent(membershipId)}`)
+            return await resp.json() as dto.GetMembershipResponse
+        }
+
+        public async GetMembershipBenefits(organizationId: string, membershipId: string): Promise<dto.GetMembershipBenefitsResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/organizations/${encodeURIComponent(organizationId)}/memberships/${encodeURIComponent(membershipId)}/benefits`)
+            return await resp.json() as dto.GetMembershipBenefitsResponse
+        }
+
+        public async GetMemberships(organizationId: string, params: dto.GetMembershipsRequest): Promise<dto.GetMembershipsResponse> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                "is_active": String(params.IsActive),
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/organizations/${encodeURIComponent(organizationId)}/memberships`, undefined, {query})
+            return await resp.json() as dto.GetMembershipsResponse
+        }
+
+        public async GetPackage(organizationId: string, packageId: string): Promise<dto.GetPackageResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/organizations/${encodeURIComponent(organizationId)}/packages/${encodeURIComponent(packageId)}`)
+            return await resp.json() as dto.GetPackageResponse
+        }
+
+        public async GetPackages(organizationId: string, params: dto.GetPackagesRequest): Promise<dto.GetPackagesResponse> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                "is_active": String(params.IsActive),
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/organizations/${encodeURIComponent(organizationId)}/packages`, undefined, {query})
+            return await resp.json() as dto.GetPackagesResponse
+        }
+
+        public async GetPlan(planId: string): Promise<dto.GetPlanResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/plans/${encodeURIComponent(planId)}`)
+            return await resp.json() as dto.GetPlanResponse
         }
 
         public async GetPlans(): Promise<dto.GetPlansResponse> {
@@ -1477,14 +1883,92 @@ export namespace subscriptions {
             return await resp.json() as dto.GetPlansResponse
         }
 
-        public async GetSubscription(): Promise<dto.GetSubscriptionResponse> {
+        public async GetSubscription(organizationId: string): Promise<dto.GetSubscriptionResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/subscription`)
+            const resp = await this.baseClient.callTypedAPI("GET", `/organizations/${encodeURIComponent(organizationId)}/subscription`)
             return await resp.json() as dto.GetSubscriptionResponse
+        }
+
+        public async GetSubscriptionUsage(organizationId: string, params: dto.GetSubscriptionUsageRequest): Promise<dto.GetSubscriptionUsageResponse> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                "metric_key":      params.MetricKey,
+                "organization_id": params.OrganizationId,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/organizations/${encodeURIComponent(organizationId)}/subscription/usage`, undefined, {query})
+            return await resp.json() as dto.GetSubscriptionUsageResponse
+        }
+
+        public async IncrementUsage(organizationId: string, params: dto.IncrementUsageRequest): Promise<dto.IncrementUsageResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/organizations/${encodeURIComponent(organizationId)}/subscription/usage/increment`, JSON.stringify(params))
+            return await resp.json() as dto.IncrementUsageResponse
+        }
+
+        public async PauseSubscription(organizationId: string, params: dto.PauseSubscriptionRequest): Promise<dto.PauseSubscriptionResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/organizations/${encodeURIComponent(organizationId)}/subscriptions/pause`, JSON.stringify(params))
+            return await resp.json() as dto.PauseSubscriptionResponse
+        }
+
+        public async RedeemPackageSession(organizationId: string, customerPackageId: string, params: dto.RedeemPackageSessionRequest): Promise<dto.RedeemPackageSessionResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/organizations/${encodeURIComponent(organizationId)}/customer-packages/${encodeURIComponent(customerPackageId)}/redeem`, JSON.stringify(params))
+            return await resp.json() as dto.RedeemPackageSessionResponse
+        }
+
+        public async ResumeSubscription(organizationId: string, params: dto.ResumeSubscriptionRequest): Promise<dto.ResumeSubscriptionResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/organizations/${encodeURIComponent(organizationId)}/subscriptions/resume`, JSON.stringify(params))
+            return await resp.json() as dto.ResumeSubscriptionResponse
         }
 
         public async StripeWebhook(method: "POST", body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
             return this.baseClient.callAPI(method, `/stripe/webhook`, body, options)
+        }
+
+        public async UpdateCustomerMembership(organizationId: string, customerMembershipId: string, params: dto.UpdateCustomerMembershipRequest): Promise<dto.UpdateCustomerMembershipResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/organizations/${encodeURIComponent(organizationId)}/customer-memberships/${encodeURIComponent(customerMembershipId)}`, JSON.stringify(params))
+            return await resp.json() as dto.UpdateCustomerMembershipResponse
+        }
+
+        public async UpdateCustomerPackage(organizationId: string, customerPackageId: string, params: dto.UpdateCustomerPackageRequest): Promise<dto.UpdateCustomerPackageResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/organizations/${encodeURIComponent(organizationId)}/customer-packages/${encodeURIComponent(customerPackageId)}`, JSON.stringify(params))
+            return await resp.json() as dto.UpdateCustomerPackageResponse
+        }
+
+        public async UpdateMembership(organizationId: string, membershipId: string, params: dto.UpdateMembershipRequest): Promise<dto.UpdateMembershipResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/organizations/${encodeURIComponent(organizationId)}/memberships/${encodeURIComponent(membershipId)}`, JSON.stringify(params))
+            return await resp.json() as dto.UpdateMembershipResponse
+        }
+
+        public async UpdateMembershipBenefit(organizationId: string, membershipId: string, benefitId: string, params: dto.UpdateMembershipBenefitRequest): Promise<dto.UpdateMembershipBenefitResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/organizations/${encodeURIComponent(organizationId)}/memberships/${encodeURIComponent(membershipId)}/benefits/${encodeURIComponent(benefitId)}`, JSON.stringify(params))
+            return await resp.json() as dto.UpdateMembershipBenefitResponse
+        }
+
+        public async UpdatePackage(organizationId: string, packageId: string, params: dto.UpdatePackageRequest): Promise<dto.UpdatePackageResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/organizations/${encodeURIComponent(organizationId)}/packages/${encodeURIComponent(packageId)}`, JSON.stringify(params))
+            return await resp.json() as dto.UpdatePackageResponse
+        }
+
+        public async UpdatePlan(planId: string, params: dto.UpdatePlanRequest): Promise<dto.UpdatePlanResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/plans/${encodeURIComponent(planId)}`, JSON.stringify(params))
+            return await resp.json() as dto.UpdatePlanResponse
+        }
+
+        public async UpdatePlanFeature(planId: string, featureKey: string, params: dto.UpdatePlanFeatureRequest): Promise<dto.UpdatePlanFeatureResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/plans/${encodeURIComponent(planId)}/features/${encodeURIComponent(featureKey)}`, JSON.stringify(params))
+            return await resp.json() as dto.UpdatePlanFeatureResponse
         }
 
         public async UpdateSubscription(organizationId: string, params: dto.UpdateSubscriptionRequest): Promise<dto.UpdateSubscriptionResponse> {
@@ -1502,70 +1986,414 @@ export namespace usage {
 
         constructor(baseClient: BaseClient) {
             this.baseClient = baseClient
-            this.GetUsage = this.GetUsage.bind(this)
+            this.CreateAuditLog = this.CreateAuditLog.bind(this)
+            this.GetAiBookingAnalytics = this.GetAiBookingAnalytics.bind(this)
+            this.GetAnalyticsEvents = this.GetAnalyticsEvents.bind(this)
+            this.GetDailyMetrics = this.GetDailyMetrics.bind(this)
+            this.GetFeatureUsage = this.GetFeatureUsage.bind(this)
+            this.GetHealthSnapshots = this.GetHealthSnapshots.bind(this)
+            this.GetSubscriptionUsage = this.GetSubscriptionUsage.bind(this)
+            this.GetUsageAuditLogs = this.GetUsageAuditLogs.bind(this)
+            this.HealthCheck = this.HealthCheck.bind(this)
+            this.IncrementUsage = this.IncrementUsage.bind(this)
+            this.RecordHealthSnapshot = this.RecordHealthSnapshot.bind(this)
+            this.TrackAnalyticsEvent = this.TrackAnalyticsEvent.bind(this)
+            this.TrackFeatureUsage = this.TrackFeatureUsage.bind(this)
+            this.UpsertAiBookingAnalytics = this.UpsertAiBookingAnalytics.bind(this)
+            this.UpsertDailyMetric = this.UpsertDailyMetric.bind(this)
         }
 
-        public async GetUsage(): Promise<void> {
-            await this.baseClient.callTypedAPI("GET", `/usage`)
+        public async CreateAuditLog(params: dto.CreateAuditLogRequest): Promise<dto.CreateAuditLogResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/usage/audit-logs`, JSON.stringify(params))
+            return await resp.json() as dto.CreateAuditLogResponse
+        }
+
+        public async GetAiBookingAnalytics(params: dto.GetAiBookingAnalyticsRequest): Promise<dto.GetAiBookingAnalyticsResponse> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                channel:           params.Channel,
+                "date_from":       params.DateFrom,
+                "date_to":         params.DateTo,
+                limit:             String(params.Limit),
+                "organization_id": params.OrganizationId,
+                page:              String(params.Page),
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/usage/analytics/ai-bookings`, undefined, {query})
+            return await resp.json() as dto.GetAiBookingAnalyticsResponse
+        }
+
+        public async GetAnalyticsEvents(params: dto.GetAnalyticsEventsRequest): Promise<dto.GetAnalyticsEventsResponse> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                "actor_id":        params.ActorId,
+                "actor_type":      params.ActorType,
+                "date_from":       params.DateFrom,
+                "date_to":         params.DateTo,
+                "entity_id":       params.EntityId,
+                "entity_type":     params.EntityType,
+                "event_category":  params.EventCategory,
+                "event_type":      params.EventType,
+                limit:             String(params.Limit),
+                "organization_id": params.OrganizationId,
+                page:              String(params.Page),
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/usage/analytics/events`, undefined, {query})
+            return await resp.json() as dto.GetAnalyticsEventsResponse
+        }
+
+        public async GetDailyMetrics(params: dto.GetDailyMetricsRequest): Promise<dto.GetDailyMetricsResponse> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                "date_from":       params.DateFrom,
+                "date_to":         params.DateTo,
+                limit:             String(params.Limit),
+                "location_id":     params.LocationId,
+                "organization_id": params.OrganizationId,
+                page:              String(params.Page),
+                "service_id":      params.ServiceId,
+                "staff_id":        params.StaffId,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/usage/analytics/daily-metrics`, undefined, {query})
+            return await resp.json() as dto.GetDailyMetricsResponse
+        }
+
+        public async GetFeatureUsage(params: dto.GetFeatureUsageRequest): Promise<dto.GetFeatureUsageResponse> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                "feature_key":     params.FeatureKey,
+                limit:             String(params.Limit),
+                "organization_id": params.OrganizationId,
+                page:              String(params.Page),
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/usage/features`, undefined, {query})
+            return await resp.json() as dto.GetFeatureUsageResponse
+        }
+
+        public async GetHealthSnapshots(params: dto.GetHealthSnapshotsRequest): Promise<dto.GetHealthSnapshotsResponse> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                "date_from":    params.DateFrom,
+                "date_to":      params.DateTo,
+                limit:          String(params.Limit),
+                page:           String(params.Page),
+                "service_name": params.ServiceName,
+                status:         params.Status,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/usage/health/snapshots`, undefined, {query})
+            return await resp.json() as dto.GetHealthSnapshotsResponse
+        }
+
+        public async GetSubscriptionUsage(params: dto.GetSubscriptionUsageRequest): Promise<dto.GetSubscriptionUsageResponse> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                "metric_key":      params.MetricKey,
+                "organization_id": params.OrganizationId,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/usage/subscription`, undefined, {query})
+            return await resp.json() as dto.GetSubscriptionUsageResponse
+        }
+
+        public async GetUsageAuditLogs(params: dto.GetUsageAuditLogsRequest): Promise<dto.GetUsageAuditLogsResponse> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                action:            params.Action,
+                "date_from":       params.DateFrom,
+                "date_to":         params.DateTo,
+                "entity_id":       params.EntityId,
+                "entity_type":     params.EntityType,
+                limit:             String(params.Limit),
+                "organization_id": params.OrganizationId,
+                page:              String(params.Page),
+                "user_id":         params.UserId,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/usage/audit-logs`, undefined, {query})
+            return await resp.json() as dto.GetUsageAuditLogsResponse
+        }
+
+        public async HealthCheck(): Promise<dto.HealthCheckResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/usage/health/check`)
+            return await resp.json() as dto.HealthCheckResponse
+        }
+
+        public async IncrementUsage(params: dto.IncrementUsageRequest): Promise<dto.IncrementUsageResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/usage/subscription/increment`, JSON.stringify(params))
+            return await resp.json() as dto.IncrementUsageResponse
+        }
+
+        public async RecordHealthSnapshot(params: dto.RecordHealthSnapshotRequest): Promise<dto.RecordHealthSnapshotResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/usage/health/snapshots`, JSON.stringify(params))
+            return await resp.json() as dto.RecordHealthSnapshotResponse
+        }
+
+        public async TrackAnalyticsEvent(params: dto.TrackAnalyticsEventRequest): Promise<dto.TrackAnalyticsEventResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/usage/analytics/events`, JSON.stringify(params))
+            return await resp.json() as dto.TrackAnalyticsEventResponse
+        }
+
+        public async TrackFeatureUsage(params: dto.TrackFeatureUsageRequest): Promise<dto.TrackFeatureUsageResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/usage/features/track`, JSON.stringify(params))
+            return await resp.json() as dto.TrackFeatureUsageResponse
+        }
+
+        public async UpsertAiBookingAnalytics(params: dto.UpsertAiBookingAnalyticsRequest): Promise<dto.UpsertAiBookingAnalyticsResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/usage/analytics/ai-bookings`, JSON.stringify(params))
+            return await resp.json() as dto.UpsertAiBookingAnalyticsResponse
+        }
+
+        public async UpsertDailyMetric(params: dto.UpsertDailyMetricRequest): Promise<dto.UpsertDailyMetricResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/usage/analytics/daily-metrics`, JSON.stringify(params))
+            return await resp.json() as dto.UpsertDailyMetricResponse
         }
     }
 }
 
 export namespace dto {
+    /**
+     * OrgAPIKeyItem - API key item for list response (without raw key)
+     */
+    export interface APIKeyItem {
+        id: string
+        name: string
+        prefix: string
+        permissions: string[]
+        "last_used_at": string
+        "expires_at": string
+        "created_at": string
+    }
+
+    export interface AcceptInvitationRequest {
+        token: string
+    }
+
     export interface AcceptInvitationResponse {
         code: number
         message: string
     }
 
-    export type AddAppointmentAttendeeRequest = {}
-
-    export interface AddAppointmentAttendeeResponse {
-        code: number
-        message: string
+    /**
+     * AccountItem represents an OAuth account without sensitive data
+     */
+    export interface AccountItem {
+        id: string
+        provider: string
+        "provider_account_id": string
+        "created_at": string
     }
 
-    export type AddBookingPageServiceRequest = {}
-
-    export interface AddBookingPageServiceResponse {
-        code: number
-        message: string
+    export interface AddToWaitlistRequest {
+        "organization_id": string
+        "customer_id": string
+        "service_id": string
+        "location_id": string
+        "staff_id": string
+        "preferred_date": string
+        "preferred_time_start": string
+        "preferred_time_end": string
+        priority: number
+        notes: string
     }
 
-    export type AddMeetingPollParticipantRequest = {}
-
-    export interface AddMeetingPollParticipantResponse {
+    export interface AddToWaitlistResponse {
         code: number
         message: string
+        "waitlist_entry_id": string
     }
 
-    export type AddStaffPoolMemberRequest = {}
-
-    export interface AddStaffPoolMemberResponse {
-        code: number
-        message: string
+    export interface AgentResponse {
+        id: string
+        "organization_id": string
+        name: string
+        description: string
+        type: string
+        status: string
+        platform: string
+        provider: string
+        "model_name": string
+        "api_key_hint": string
+        temperature: number
+        "max_tokens": number
+        "max_context_messages": number
+        "system_prompt": string
+        "greeting_message": string
+        "fallback_message": string
+        "out_of_scope_message": string
+        "allowed_tool_names": string[]
+        "primary_language": string
+        "additional_languages": string[]
+        "auto_detect_language": boolean
+        "allowed_service_ids": string[]
+        "allowed_location_ids": string[]
+        timezone: string
+        "handoff_enabled": boolean
+        "handoff_after_turns": number
+        "handoff_on_keywords": string[]
+        "is_active": boolean
+        "is_default": boolean
+        "is_configured": boolean
+        version: number
+        metadata: JSONValue
+        "created_at": string
+        "updated_at": string
     }
 
-    export type AppointmentType = string
-
-    export type AssignFormRequest = {}
-
-    export interface AssignFormResponse {
-        code: number
-        message: string
+    export interface AiBookingAnalyticsResponse {
+        id: string
+        "organization_id": string
+        channel: string
+        "metric_date": string
+        "conversations_started": number
+        "booking_intents_detected": number
+        "sessions_started": number
+        "sessions_confirmed": number
+        "sessions_abandoned": number
+        "sessions_escalated": number
+        "avg_steps_to_booking": number
+        "avg_session_duration_sec": number
+        "avg_ai_confidence": number
+        "total_tool_calls": number
+        "failed_tool_calls": number
+        "created_at": string
+        "updated_at": string
     }
 
-    export type AssignServiceRuleRequest = {}
-
-    export interface AssignServiceRuleResponse {
-        code: number
-        message: string
+    export interface AnalyticsEventResponse {
+        id: string
+        "organization_id": string
+        "event_type": string
+        "event_category": string
+        "entity_type": string
+        "entity_id": string
+        "actor_type": string
+        "actor_id": string
+        "session_id": string
+        "ip_address": string
+        "user_agent": string
+        properties: JSONValue
+        "created_at": string
     }
 
-    export type AssignServiceStaffRequest = {}
+    export interface AppointmentResponse {
+        id: string
+        "organization_id": string
+        "booking_page_id": string
+        "service_id": string
+        "staff_id": string
+        "location_id": string
+        "customer_id": string
+        "start_time": string
+        "end_time": string
+        timezone: string
+        "duration_minutes": number
+        "location_type": string
+        status: string
+        source: string
+        "confirmation_code": string
+        price: number
+        "deposit_paid": number
+        currency: string
+        notes: string
+        "confirmed_at": string
+        "checked_in_at": string
+        "completed_at": string
+        "cancelled_at": string
+    }
 
-    export interface AssignServiceStaffResponse {
-        code: number
-        message: string
+    export interface AuditLogItem {
+        id: string
+        "organization_id": string
+        "user_id": string
+        action: string
+        "entity_type": string
+        "entity_id": string
+        "old_data": JSONValue
+        "new_data": JSONValue
+        changes: JSONValue
+        "ip_address": string
+        "user_agent": string
+        "created_at": string
+    }
+
+    export interface AuditLogResponse {
+        id: string
+        "organization_id": string
+        "user_id": string
+        action: string
+        "entity_type": string
+        "entity_id": string
+        "old_data": JSONValue
+        "new_data": JSONValue
+        changes: JSONValue
+        "ip_address": string
+        "user_agent": string
+        "session_id": string
+        "request_id": string
+        "created_at": string
+    }
+
+    export interface AvailabilityResponse {
+        id: string
+        "staff_id": string
+        "location_id": string
+        "day_of_week": number
+        "start_time": string
+        "end_time": string
+        "is_available": boolean
+    }
+
+    export interface BookingSessionResponse {
+        id: string
+        "organization_id": string
+        "conversation_id": string
+        "customer_id": string
+        status: string
+        "current_step": number
+        "selected_service_id": string
+        "selected_staff_id": string
+        "selected_location_id": string
+        "selected_start_time": string
+        "selected_end_time": string
+        "selected_timezone": string
+        "collected_name": string
+        "collected_email": string
+        "collected_phone": string
+        "custom_fields": JSONValue
+        "promo_code": string
+        "promo_discount_amount": number
+        "slots_offered": JSONValue
+        "confirmation_sent_at": string
+        "confirmation_expires_at": string
+        "confirmed_at": string
+        "resulting_entity_id": string
+        "resulting_entity_type": string
+        "ai_confidence": number
+        "attempt_count": number
+        "last_error": string
+        "abandon_reason": string
+        "expires_at": string
+        "created_at": string
+        "updated_at": string
     }
 
     export interface CancelInvitationResponse {
@@ -1573,7 +2401,32 @@ export namespace dto {
         message: string
     }
 
+    export interface CancelScheduleRequest {
+        "organization_id": string
+    }
+
+    export interface CancelScheduleResponse {
+        code: number
+        message: string
+    }
+
     export interface CancelSubscriptionResponse {
+        code: number
+        message: string
+    }
+
+    /**
+     * ChangeEmailRequest - Request to change email address
+     */
+    export interface ChangeEmailRequest {
+        "new_email": string
+        password: string
+    }
+
+    /**
+     * ChangeEmailResponse - Response after email change request
+     */
+    export interface ChangeEmailResponse {
         code: number
         message: string
     }
@@ -1588,89 +2441,200 @@ export namespace dto {
         message: string
     }
 
+    /**
+     * ChangePhoneRequest - Request to change phone number
+     */
+    export interface ChangePhoneRequest {
+        "new_phone": string
+        code: string
+    }
+
+    /**
+     * ChangePhoneResponse - Response after phone change request
+     */
+    export interface ChangePhoneResponse {
+        code: number
+        message: string
+    }
+
+    export interface CheckMembershipRequest {
+        "user_id": string
+        "allowed_roles": string[]
+    }
+
+    export interface CheckMembershipResponse {
+        code: number
+        message: string
+        "is_member": boolean
+        role: string
+    }
+
+    export interface ConversationResponse {
+        id: string
+        "organization_id": string
+        "customer_id": string
+        "integration_id": string
+        "agent_id": string
+        channel: string
+        platform: string
+        "external_id": string
+        "external_thread_id": string
+        "external_user_id": string
+        "external_user_name": string
+        status: string
+        "ai_enabled": boolean
+        "escalated_to_human": boolean
+        "escalated_at": string
+        "escalation_reason": string
+        "assigned_to": string
+        "last_message_at": string
+        "last_ai_response_at": string
+        "resolved_at": string
+        "handed_off_at": string
+        "message_count": number
+        "turn_count": number
+        intent: string
+        "active_booking_session_id": string
+        "resulting_entity_type": string
+        "resulting_entity_id": string
+        context: JSONValue
+        metadata: JSONValue
+        "created_at": string
+        "updated_at": string
+    }
+
+    /**
+     * CreateAPIKeyRequest - request to create an API key
+     */
+    export interface CreateAPIKeyRequest {
+        name: string
+        permissions: string[]
+        "expires_at": string
+    }
+
+    /**
+     * CreateAPIKeyResponse - response with the created API key (key shown only once)
+     */
+    export interface CreateAPIKeyResponse {
+        code: number
+        message: string
+        /**
+         * Only shown once!
+         */
+        key: string
+
+        name: string
+        prefix: string
+    }
+
+    export interface CreateAgentKnowledgeBaseRequest {
+    }
+
+    export interface CreateAgentKnowledgeBaseResponse {
+        code: number
+        message: string
+    }
+
     export interface CreateAgentRequest {
-        instructions: string
-        "first_message": string
-        languages: string[]
-        tools: string[]
-        "knowledge_base": string[]
-        voices: string[]
+        "organization_id": string
+        name: string
+        description: string
+        type: string
+        status: string
+        platform: string
+        provider: string
+        "model_name": string
+        "api_key": string
+        temperature: number
+        "max_tokens": number
+        "max_context_messages": number
+        "system_prompt": string
+        "greeting_message": string
+        "fallback_message": string
+        "out_of_scope_message": string
+        "allowed_tool_names": string[]
+        "primary_language": string
+        "additional_languages": string[]
+        "auto_detect_language": boolean
+        "allowed_service_ids": string[]
+        "allowed_location_ids": string[]
+        timezone: string
+        "handoff_enabled": boolean
+        "handoff_after_turns": number
+        "handoff_on_keywords": string[]
+        "is_active": boolean
+        "is_default": boolean
+        "is_configured": boolean
+        metadata: JSONValue
     }
 
     export interface CreateAgentResponse {
         code: number
         message: string
+        "agent_id": string
     }
 
     export interface CreateAppointmentRequest {
         "organization_id": string
-        type: AppointmentType
-        "customer_id": string
-        "staff_id": string
-        "service_id": string
-        "resource_id": string
         "booking_page_id": string
-        title: string
-        description: string
+        "service_id": string
+        "staff_id": string
+        "location_id": string
+        "customer_id": string
         "start_time": string
         "end_time": string
         timezone: string
-        location: string
+        "duration_minutes": number
         "location_type": string
+        source: string
+        price: number
+        "deposit_paid": number
+        currency: string
         notes: string
-        "internal_notes": string
         "custom_fields": JSONValue
         metadata: JSONValue
-        "max_attendees": number
-        "allow_waitlist": boolean
-        "recurring_pattern": RecurringPattern
     }
 
     export interface CreateAppointmentResponse {
         code: number
         message: string
+        "appointment_id": string
     }
 
-    export interface CreateAvailabilityExceptionRequest {
-        "staff_id": string
-        date: string
-        "start_time": string
-        "end_time": string
-        "is_available": boolean
-        reason: string
+    export interface CreateAuditLogRequest {
+        "organization_id": string
+        "user_id": string
+        action: string
+        "entity_type": string
+        "entity_id": string
+        "old_data": JSONValue
+        "new_data": JSONValue
+        changes: JSONValue
+        "ip_address": string
+        "user_agent": string
+        "session_id": string
+        "request_id": string
     }
 
-    export interface CreateAvailabilityExceptionResponse {
+    export interface CreateAuditLogResponse {
         code: number
         message: string
+        "log_id": string
     }
 
     export interface CreateAvailabilityRequest {
         "staff_id": string
-        date: string
+        "location_id": string
+        "day_of_week": number
         "start_time": string
         "end_time": string
         "is_available": boolean
-        reason: string
     }
 
     export interface CreateAvailabilityResponse {
         code: number
         message: string
-    }
-
-    export type CreateBookingPageRequest = {}
-
-    export interface CreateBookingPageResponse {
-        code: number
-        message: string
-    }
-
-    export type CreateBusinessRuleRequest = {}
-
-    export interface CreateBusinessRuleResponse {
-        code: number
-        message: string
+        "availability_id": string
     }
 
     export interface CreateCheckoutSessionRequest {
@@ -1686,38 +2650,77 @@ export namespace dto {
         "redirect_url": string
     }
 
+    export interface CreateCustomerMembershipRequest {
+        "organization_id": string
+        "customer_id": string
+        "membership_id": string
+    }
+
+    export interface CreateCustomerMembershipResponse {
+        code: number
+        message: string
+    }
+
+    export interface CreateCustomerPackageRequest {
+        "organization_id": string
+        "customer_id": string
+        "package_id": string
+        "payment_id": string
+        "sessions_total": number
+        "expires_at": string
+        notes: string
+    }
+
+    export interface CreateCustomerPackageResponse {
+        code: number
+        message: string
+    }
+
     export interface CreateCustomerPortalSessionRequest {
         "return_url": string
+        /**
+         * hours, default 24
+         */
+        "expires_in": number
     }
 
     export interface CreateCustomerPortalSessionResponse {
         code: number
         message: string
-        "redirect_url": string
+        "raw_token": string
+        "portal_url": string
+        "expires_at": string
     }
 
-    export type CreateCustomerRequest = {}
+    export interface CreateCustomerRequest {
+        "organization_id": string
+        "user_id": string
+        name: string
+        email: string
+        phone: string
+        gender: string
+        "date_of_birth": string
+        "avatar_url": string
+        segment: string
+        tags: string
+        "preferred_locale": string
+        "preferred_timezone": string
+        source: string
+        "referral_code": string
+        "referred_by_id": string
+        "stripe_customer_id": string
+        "custom_fields": string
+        address: string
+    }
 
     export interface CreateCustomerResponse {
         code: number
         message: string
+        customer: entities.Customer
     }
 
-    export type CreateFormRequest = {}
-
-    export interface CreateFormResponse {
-        code: number
-        message: string
+    export interface CreateIntegrationRequest {
     }
-
-    export type CreateFormSubmissionRequest = {}
-
-    export interface CreateFormSubmissionResponse {
-        code: number
-        message: string
-    }
-
-    export type CreateIntegrationRequest = {}
 
     export interface CreateIntegrationResponse {
         code: number
@@ -1732,20 +2735,64 @@ export namespace dto {
     export interface CreateInvitationResponse {
         code: number
         message: string
-        invitation: entities.Invitation
+        token: string
     }
 
-    export type CreateMeetingPollOptionRequest = {}
+    export interface CreateLocationRequest {
+        "organization_id": string
+        name: string
+        slug: string
+        type: string
+        address: JSONValue
+        city: string
+        state: string
+        country: string
+        "postal_code": string
+        lat: number
+        lng: number
+        timezone: string
+        phone: string
+        email: string
+        "is_active": boolean
+        "is_primary": boolean
+        "max_concurrent_bookings": number
+        metadata: JSONValue
+    }
 
-    export interface CreateMeetingPollOptionResponse {
+    export interface CreateLocationResponse {
         code: number
         message: string
-        "meeting_poll_option": entities.MeetingPollOption
+        "location_id": string
     }
 
-    export type CreateMeetingPollRequest = {}
+    export interface CreateMembershipBenefitRequest {
+        "membership_id": string
+        type: string
+        "service_id": string
+        "discount_percentage": number
+        "credits_per_period": number
+        "sessions_per_period": number
+        description: string
+    }
 
-    export interface CreateMeetingPollResponse {
+    export interface CreateMembershipBenefitResponse {
+        code: number
+        message: string
+    }
+
+    export interface CreateMembershipRequest {
+        "organization_id": string
+        name: string
+        description: string
+        price: number
+        "billing_cycle": string
+        currency: string
+        "trial_days": number
+        "is_active": boolean
+        metadata: JSONValue
+    }
+
+    export interface CreateMembershipResponse {
         code: number
         message: string
     }
@@ -1775,48 +2822,133 @@ export namespace dto {
     export interface CreateOrganizationResponse {
         code: number
         message: string
+        id: string
     }
 
-    export type CreatePaymentRequest = {}
+    export interface CreatePackageRequest {
+        "organization_id": string
+        name: string
+        description: string
+        "package_type": string
+        "total_sessions": number
+        "valid_days": number
+        price: number
+        currency: string
+        "applicable_service_ids": string[]
+        "is_active": boolean
+        "provider_product_id": string
+        "provider_price_id": string
+        metadata: JSONValue
+    }
+
+    export interface CreatePackageResponse {
+        code: number
+        message: string
+    }
+
+    export interface CreatePaymentRequest {
+        "organization_id": string
+        "order_id": string
+        "customer_id": string
+        "payment_method_id": string
+        "entity_type": string
+        "entity_id": string
+        provider: string
+        "provider_payment_id": string
+        type: string
+        "payment_type": string
+        currency: string
+        amount: number
+        "tip_amount": number
+        metadata: JSONValue
+    }
 
     export interface CreatePaymentResponse {
         code: number
         message: string
+        "payment_id": string
     }
 
-    export type CreatePromoCodeRequest = {}
+    export interface CreatePlanFeatureRequest {
+        "plan_id": string
+        "feature_key": string
+        "value_type": string
+        "int_value": number
+        "bool_value": boolean
+        "is_hard_limit": boolean
+    }
 
-    export interface CreatePromoCodeResponse {
+    export interface CreatePlanFeatureResponse {
         code: number
         message: string
     }
 
-    export type CreateRecurringPatternRequest = {}
-
-    export interface CreateRecurringPatternResponse {
-        code: number
-        message: string
-    }
-
-    export interface CreateResourceRequest {
-        "organization_id": string
+    export interface CreatePlanRequest {
+        "product_id": string
+        "price_id": string
         name: string
-        type: string
         description: string
-        capacity: number
-        location: string
+        price: number
+        currency: string
+        interval: string
+        "interval_count": number
+        features: JSONValue
+        "free_trial_days": number
         "is_active": boolean
+        "is_popular": boolean
+        "sort_order": number
         metadata: JSONValue
     }
 
-    export interface CreateResourceResponse {
+    export interface CreatePlanResponse {
         code: number
         message: string
-        resource: entities.Resource
+    }
+
+    export interface CreatePreferenceRequest {
+        "organization_id": string
+        "entity_type": string
+        "entity_id": string
+        "event_type": string
+        channel: string
+        "timing_type": string
+        "timing_minutes": number
+        "template_id": string
+        "is_active": boolean
+    }
+
+    export interface CreatePreferenceResponse {
+        code: number
+        message: string
+        preference: PreferenceResponse
+    }
+
+    export interface CreateScheduleRequest {
+        "organization_id": string
+        "entity_type": string
+        "entity_id": string
+        "recipient_type": string
+        "recipient_id": string
+        "recipient_contact": string
+        channel: string
+        "template_id": string
+        "timing_minutes": number
+        subject: string
+        body: string
+        "template_vars": JSONValue
+        "scheduled_for": string
+        "max_attempts": number
+    }
+
+    export interface CreateScheduleResponse {
+        code: number
+        message: string
+        schedule: ScheduleResponse
     }
 
     export interface CreateServiceRequest {
         "organization_id": string
+        "category_id": string
         name: string
         slug: string
         description: string
@@ -1825,160 +2957,219 @@ export namespace dto {
         "buffer_after": number
         price: number
         currency: string
-        "deposit_amount": number
+        "is_free": boolean
+        "deposit_required": boolean
         "deposit_type": string
-        color: string
-        image: string
-        category: string
+        "deposit_amount": number
+        "max_attendees": number
+        "is_group": boolean
+        "is_virtual": boolean
         "is_active": boolean
         "is_public": boolean
-        "requires_confirmation": boolean
+        "confirmation_type": string
         "max_advance_booking_days": number
         "min_booking_notice_hours": number
-        "max_bookings_per_day": number
-        "max_attendees": number
         "location_type": string
-        "location_details": string
-        "staff_pool_id": string
+        color: string
+        "image_url": string
+        tags: string[]
         metadata: JSONValue
     }
 
     export interface CreateServiceResponse {
         code: number
         message: string
-    }
-
-    export type CreateStaffPoolRequest = {}
-
-    export interface CreateStaffPoolResponse {
-        code: number
-        message: string
+        "service_id": string
     }
 
     export interface CreateStaffRequest {
         "organization_id": string
+        "user_id": string
+        "primary_location_id": string
+        "display_name": string
+        title: string
+        bio: string
+        "avatar_url": string
+        email: string
+        phone: string
+        color: string
+        "is_active": boolean
+        "is_bookable": boolean
+        "booking_priority": number
+        "sort_order": number
+        metadata: JSONValue
     }
 
     export interface CreateStaffResponse {
         code: number
         message: string
+        "staff_id": string
     }
 
-    export type CreateWaitlistEntryRequest = {}
+    export interface CreateTemplateRequest {
+        "organization_id": string
+        name: string
+        "template_type": string
+        channel: string
+        subject: string
+        "body_html": string
+        "body_text": string
+        variables: JSONValue
+        locale: string
+        "is_active": boolean
+        "is_default": boolean
+        metadata: JSONValue
+    }
 
-    export interface CreateWaitlistEntryResponse {
+    export interface CreateTemplateResponse {
         code: number
         message: string
-        "waitlist_entries": entities.Waitlist[]
+        template: TemplateResponse
     }
 
-    export type CreateWaitlistRequest = {}
-
-    export interface CreateWaitlistResponse {
-        code: number
-        message: string
-        waitlist: entities.Waitlist
+    export interface CreateWebhookRequest {
+        url: string
+        "event_types": string[]
+        description: string
+        secret: string
+        "is_active": boolean
     }
-
-    export type CreateWebhookRequest = {}
 
     export interface CreateWebhookResponse {
         code: number
         message: string
+        secret: string
+        webhook: entities.Webhook
     }
 
-    export type DeleteAppointmentAttendeeRequest = {}
+    export interface CustomerMembershipResponse {
+        id: string
+        "organization_id": string
+        "customer_id": string
+        "membership_id": string
+        status: string
+        "provider_subscription_id": string
+        "provider_payment_method_id": string
+        "current_period_start": string
+        "current_period_end": string
+        "trial_ends_at": string
+        "cancelled_at": string
+        "cancel_reason": string
+        "created_at": string
+        "updated_at": string
+    }
 
-    export interface DeleteAppointmentAttendeeResponse {
+    export interface CustomerPackageResponse {
+        id: string
+        "organization_id": string
+        "customer_id": string
+        "package_id": string
+        "payment_id": string
+        status: string
+        "sessions_total": number
+        "sessions_used": number
+        "sessions_remaining": number
+        "purchased_at": string
+        "expires_at": string
+        "cancelled_at": string
+        notes: string
+        "created_at": string
+        "updated_at": string
+    }
+
+    export interface DailyMetricResponse {
+        id: string
+        "organization_id": string
+        "location_id": string
+        "staff_id": string
+        "service_id": string
+        "metric_date": string
+        "total_bookings": number
+        "completed_bookings": number
+        "cancelled_bookings": number
+        "no_show_bookings": number
+        "rescheduled_bookings": number
+        "gross_revenue": number
+        "refunded_amount": number
+        "net_revenue": number
+        "new_customers": number
+        "returning_customers": number
+        "booking_page_views": number
+        "booking_page_conversions": number
+        "booking_conversion_rate": number
+        "ai_conversations": number
+        "ai_bookings": number
+        "ai_escalations": number
+        "ai_avg_confidence": number
+        "waitlist_joins": number
+        "waitlist_conversions": number
+        "created_at": string
+        "updated_at": string
+    }
+
+    export interface DeclineInvitationRequest {
+        token: string
+    }
+
+    export interface DeclineInvitationResponse {
         code: number
         message: string
     }
 
-    export type DeleteAppointmentRequest = {}
+    export interface DeleteAgentKnowledgeBaseResponse {
+        code: number
+        message: string
+    }
+
+    export interface DeleteAgentResponse {
+        code: number
+        message: string
+    }
 
     export interface DeleteAppointmentResponse {
         code: number
         message: string
     }
 
-    export type DeleteAvailabilityExceptionRequest = {}
-
-    export interface DeleteAvailabilityExceptionResponse {
+    export interface DeleteCustomerMembershipResponse {
         code: number
         message: string
     }
 
-    export type DeleteAvailabilityRequest = {}
-
-    export interface DeleteAvailabilityResponse {
+    export interface DeleteCustomerPackageResponse {
         code: number
         message: string
     }
-
-    export type DeleteBookingPageRequest = {}
-
-    export interface DeleteBookingPageResponse {
-        code: number
-        message: string
-    }
-
-    export type DeleteBookingPageServiceRequest = {}
-
-    export interface DeleteBookingPageServiceResponse {
-        code: number
-        message: string
-    }
-
-    export type DeleteBusinessRuleRequest = {}
-
-    export interface DeleteBusinessRuleResponse {
-        code: number
-        message: string
-    }
-
-    export type DeleteCustomerRequest = {}
 
     export interface DeleteCustomerResponse {
         code: number
         message: string
     }
 
-    export type DeleteFormRequest = {}
-
-    export interface DeleteFormResponse {
-        code: number
-        message: string
+    export interface DeleteIntegrationRequest {
     }
-
-    export type DeleteIntegrationRequest = {}
 
     export interface DeleteIntegrationResponse {
         code: number
         message: string
     }
 
-    export type DeleteMeetingPollOptionRequest = {}
-
-    export interface DeleteMeetingPollOptionResponse {
-        code: number
-        message: string
-    }
-
-    export type DeleteMeetingPollParticipantRequest = {}
-
-    export interface DeleteMeetingPollParticipantResponse {
-        code: number
-        message: string
-    }
-
-    export type DeleteMeetingPollRequest = {}
-
-    export interface DeleteMeetingPollResponse {
+    export interface DeleteLocationResponse {
         code: number
         message: string
     }
 
     export interface DeleteMemberResponse {
+        code: number
+        message: string
+    }
+
+    export interface DeleteMembershipBenefitResponse {
+        code: number
+        message: string
+    }
+
+    export interface DeleteMembershipResponse {
         code: number
         message: string
     }
@@ -1993,116 +3184,157 @@ export namespace dto {
         message: string
     }
 
-    export type DeletePromoCodeRequest = {}
-
-    export interface DeletePromoCodeResponse {
+    export interface DeletePackageResponse {
         code: number
         message: string
     }
 
-    export type DeleteRecurringPatternRequest = {}
-
-    export interface DeleteRecurringPatternResponse {
+    export interface DeletePlanFeatureResponse {
         code: number
         message: string
     }
 
-    export type DeleteResourceRequest = {}
-
-    export interface DeleteResourceResponse {
+    export interface DeletePlanResponse {
         code: number
         message: string
     }
 
-    export type DeleteServiceRequest = {}
+    export interface DeletePreferenceRequest {
+        "organization_id": string
+    }
 
-    export interface DeleteServiceResponse {
+    export interface DeletePreferenceResponse {
         code: number
         message: string
     }
 
-    export type DeleteServiceRuleRequest = {}
+    export interface DeletePushTokenRequest {
+    }
 
-    export interface DeleteServiceRuleResponse {
+    export interface DeletePushTokenResponse {
         code: number
         message: string
     }
 
-    export type DeleteServiceStaffRequest = {}
+    export interface DeleteScheduleRequest {
+        "organization_id": string
+    }
 
-    export interface DeleteServiceStaffResponse {
+    export interface DeleteScheduleResponse {
         code: number
         message: string
     }
 
-    export interface DeleteSessionResponse {
+    export interface DeleteTemplateRequest {
+        "organization_id": string
+    }
+
+    export interface DeleteTemplateResponse {
         code: number
         message: string
     }
-
-    export type DeleteStaffPoolMemberRequest = {}
-
-    export interface DeleteStaffPoolMemberResponse {
-        code: number
-        message: string
-    }
-
-    export type DeleteStaffPoolRequest = {}
-
-    export interface DeleteStaffPoolResponse {
-        code: number
-        message: string
-    }
-
-    export type DeleteStaffRequest = {}
-
-    export interface DeleteStaffResponse {
-        code: number
-        message: string
-    }
-
-    export type DeleteWaitlistEntryRequest = {}
-
-    export interface DeleteWaitlistEntryResponse {
-        code: number
-        message: string
-    }
-
-    export type DeleteWaitlistRequest = {}
-
-    export interface DeleteWaitlistResponse {
-        code: number
-        message: string
-    }
-
-    export type DeleteWebhookRequest = {}
 
     export interface DeleteWebhookResponse {
         code: number
         message: string
     }
 
+    export interface DeliveryStat {
+        channel: string
+        "total_sent": number
+        "total_delivered": number
+        "total_failed": number
+        "delivery_rate_pct": number
+    }
+
+    /**
+     * DeviceItem represents a trusted device
+     */
+    export interface DeviceItem {
+        id: string
+        name: string
+        type: string
+        "is_trusted": boolean
+        "first_seen_at": string
+        "last_seen_at": string
+    }
+
+    export interface DisableFeatureFlagResponse {
+        code: number
+        message: string
+    }
+
+    /**
+     * DisableTwoFactorRequest request to disable 2FA
+     */
+    export interface DisableTwoFactorRequest {
+        code: string
+        password: string
+    }
+
+    /**
+     * DisableTwoFactorResponse response for disabling 2FA
+     */
     export interface DisableTwoFactorResponse {
         code: number
         message: string
     }
 
-    export interface EnableTwoFactorRequest {
-        code: string
+    export interface EnableFeatureFlagRequest {
+        "flag_key": string
     }
 
+    export interface EnableFeatureFlagResponse {
+        code: number
+        message: string
+    }
+
+    /**
+     * EnableTwoFactorRequest request to enable 2FA
+     */
+    export interface EnableTwoFactorRequest {
+        password: string
+    }
+
+    /**
+     * EnableTwoFactorResponse response for enabling 2FA
+     */
     export interface EnableTwoFactorResponse {
         code: number
         message: string
+        /**
+         * TOTP secret (only returned once)
+         */
         secret: string
+
+        /**
+         * Only shown once
+         */
         "backup_codes": string[]
+
+        "qr_code_url": string
     }
 
-    export type FinalizeMeetingPollRequest = {}
+    export interface FeatureFlagItem {
+        id: string
+        "flag_key": string
+        name: string
+        description: string
+        "is_enabled": boolean
+        "rollout_percentage": number
+        "effective_enabled": boolean
+        "effective_config": JSONValue
+    }
 
-    export interface FinalizeMeetingPollResponse {
-        code: number
-        message: string
+    export interface FeatureUsageResponse {
+        id: string
+        "organization_id": string
+        "feature_key": string
+        "first_used_at": string
+        "last_used_at": string
+        "use_count": number
+        "created_at": string
+        "updated_at": string
     }
 
     export interface ForgetPasswordRequest {
@@ -2114,147 +3346,258 @@ export namespace dto {
         message: string
     }
 
+    /**
+     * GenerateBackupCodesRequest request to generate new backup codes
+     */
+    export interface GenerateBackupCodesRequest {
+        password: string
+    }
+
+    /**
+     * GenerateBackupCodesResponse response with new backup codes
+     */
     export interface GenerateBackupCodesResponse {
         code: number
         message: string
         "backup_codes": string[]
     }
 
-    export type GetAgentRequest = {}
+    /**
+     * GetAPIKeysResponse - response with list of API keys
+     */
+    export interface GetAPIKeysResponse {
+        code: number
+        message: string
+        "api_keys": APIKeyItem[]
+    }
+
+    /**
+     * GetAccountsResponse returns the list of linked OAuth accounts
+     */
+    export interface GetAccountsResponse {
+        code: number
+        message: string
+        accounts: AccountItem[]
+    }
+
+    export interface GetAgentKnowledgeBaseRequest {
+        page: number
+        limit: number
+    }
+
+    export interface GetAgentKnowledgeBaseResponse {
+        code: number
+        message: string
+        pagination: shared.PageResponse
+    }
+
+    /**
+     * GetAgentRequest re-uses common request
+     */
+    export interface GetAgentRequest {
+        AgentID: string
+    }
 
     export interface GetAgentResponse {
         code: number
         message: string
-        agent: entities.Agent
+        agent: AgentResponse
+    }
+
+    export interface GetAgentsRequest {
+        Platform: string
+        Type: string
+        IsActive: string
+        Status: string
     }
 
     export interface GetAgentsResponse {
         code: number
         message: string
-        agents: entities.Agent[]
+        agents: AgentResponse[]
+        pagination: shared.PageResponse
     }
 
-    export type GetAppointmentAttendeesRequest = {}
+    export interface GetAiBookingAnalyticsRequest {
+        OrganizationId: string
+        Channel: string
+        DateFrom: string
+        DateTo: string
+        Page: number
+        Limit: number
+    }
 
-    export interface GetAppointmentAttendeesResponse {
+    export interface GetAiBookingAnalyticsResponse {
         code: number
         message: string
-        attendees: entities.AppointmentAttendee[]
+        analytics: AiBookingAnalyticsResponse[]
+        pagination: shared.PageResponse
     }
 
-    export type GetAppointmentHistoryRequest = {}
+    export interface GetAnalyticsEventsRequest {
+        OrganizationId: string
+        EventType: string
+        EventCategory: string
+        EntityType: string
+        EntityId: string
+        ActorType: string
+        ActorId: string
+        DateFrom: string
+        DateTo: string
+        Page: number
+        Limit: number
+    }
 
-    export interface GetAppointmentHistoryResponse {
+    export interface GetAnalyticsEventsResponse {
         code: number
         message: string
-        "appointment_history": entities.AppointmentHistory[]
+        events: AnalyticsEventResponse[]
+        pagination: shared.PageResponse
     }
-
-    export type GetAppointmentRequest = {}
 
     export interface GetAppointmentResponse {
         code: number
         message: string
-        appointment: entities.Appointment
+        appointment: AppointmentResponse
     }
 
     export interface GetAppointmentsRequest {
         OrganizationId: string
-        StaffId: string
-        CustomerId: string
-        ServiceId: string
         Status: string
-        StartDate: string
-        EndDate: string
+        CustomerId: string
+        StaffId: string
+        Page: number
+        Limit: number
     }
 
     export interface GetAppointmentsResponse {
         code: number
         message: string
-        appointments: entities.Appointment[]
+        appointments: AppointmentResponse[]
+        pagination: shared.PageResponse
     }
 
-    export type GetAvailabilitiesRequest = {}
+    export interface GetAuditLogsRequest {
+        page: number
+        limit: number
+    }
+
+    export interface GetAuditLogsResponse {
+        code: number
+        message: string
+        "audit_logs": AuditLogItem[]
+        /**
+         * Use shared.PageResponse in actual implementation
+         */
+        pagination: shared.PageResponse
+    }
+
+    export interface GetAvailabilitiesRequest {
+        StaffId: string
+    }
 
     export interface GetAvailabilitiesResponse {
         code: number
         message: string
-        availabilities: entities.Availability[]
+        availabilities: AvailabilityResponse[]
     }
 
-    export type GetAvailabilityExceptionRequest = {}
-
-    export interface GetAvailabilityExceptionResponse {
+    /**
+     * GetBackupCodesResponse response with remaining backup codes count
+     */
+    export interface GetBackupCodesResponse {
         code: number
         message: string
-        "availability_exception": entities.AvailabilityException
+        "remaining_code": number
     }
 
-    export type GetAvailabilityExceptionsRequest = {}
+    export interface GetBookingSessionRequest {
+        SessionID: string
+    }
 
-    export interface GetAvailabilityExceptionsResponse {
+    export interface GetBookingSessionResponse {
         code: number
         message: string
-        "availability_exceptions": entities.AvailabilityException[]
+        session: BookingSessionResponse
     }
 
-    export type GetAvailabilityRequest = {}
+    export interface GetBookingSessionsRequest {
+        ConversationID: string
+        CustomerID: string
+        Status: string
+    }
 
-    export interface GetAvailabilityResponse {
+    export interface GetBookingSessionsResponse {
         code: number
         message: string
-        availability: entities.Availability
+        sessions: BookingSessionResponse[]
+        total: number
     }
 
-    export type GetAvailableTimesRequest = {}
+    export interface GetConversationRequest {
+        ConversationID: string
+    }
 
-    export interface GetAvailableTimesResponse {
+    export interface GetConversationResponse {
         code: number
         message: string
-        "available_times": entities.AvailableTime[]
+        conversation: ConversationResponse
     }
 
-    export type GetBookingPageRequest = {}
+    export interface GetConversationsRequest {
+        CustomerID: string
+        IntegrationID: string
+        AgentID: string
+        Channel: string
+        Status: string
+        Escalated: string
+        AssignedTo: string
+    }
 
-    export interface GetBookingPageResponse {
+    export interface GetConversationsResponse {
         code: number
         message: string
-        "booking_page": entities.BookingPage
+        conversations: ConversationResponse[]
+        pagination: shared.PageResponse
     }
 
-    export type GetBookingPagesRequest = {}
-
-    export interface GetBookingPagesResponse {
+    export interface GetCustomerMembershipResponse {
         code: number
         message: string
-        "booking_pages": entities.BookingPage[]
+        "customer_membership": CustomerMembershipResponse
     }
 
-    export type GetBusinessRuleRequest = {}
+    export interface GetCustomerMembershipsRequest {
+        "organization_id": string
+        "customer_id": string
+        status: string
+    }
 
-    export interface GetBusinessRuleResponse {
+    export interface GetCustomerMembershipsResponse {
         code: number
         message: string
-        "business_rule": entities.BusinessRule
+        "customer_memberships": CustomerMembershipResponse[]
+        pagination: shared.PageResponse
     }
 
-    export type GetBusinessRulesRequest = {}
-
-    export interface GetBusinessRulesResponse {
+    export interface GetCustomerPackageResponse {
         code: number
         message: string
-        "business_rules": entities.BusinessRule[]
+        "customer_package": CustomerPackageResponse
     }
 
-    export type GetBusyTimesRequest = {}
+    export interface GetCustomerPackagesRequest {
+        "organization_id": string
+        "customer_id": string
+        status: string
+    }
 
-    export interface GetBusyTimesResponse {
+    export interface GetCustomerPackagesResponse {
         code: number
         message: string
-        "busy_times": entities.BusyTime[]
+        "customer_packages": CustomerPackageResponse[]
+        pagination: shared.PageResponse
     }
-
-    export type GetCustomerRequest = {}
 
     export interface GetCustomerResponse {
         code: number
@@ -2262,47 +3605,96 @@ export namespace dto {
         customer: entities.Customer
     }
 
-    export type GetCustomersRequest = {}
+    export interface GetCustomersRequest {
+        organizationId: string
+        page: number
+        limit: number
+        segment: string
+        search: string
+    }
 
     export interface GetCustomersResponse {
         code: number
         message: string
         customers: entities.Customer[]
+        pagination: shared.PageResponse
     }
 
-    export type GetFormRequest = {}
+    export interface GetDailyMetricsRequest {
+        OrganizationId: string
+        DateFrom: string
+        DateTo: string
+        LocationId: string
+        StaffId: string
+        ServiceId: string
+        Page: number
+        Limit: number
+    }
 
-    export interface GetFormResponse {
+    export interface GetDailyMetricsResponse {
         code: number
         message: string
-        form: entities.Form
+        metrics: DailyMetricResponse[]
+        pagination: shared.PageResponse
     }
 
-    export type GetFormSubmissionsRequest = {}
+    export interface GetDeliveryStatsRequest {
+        "organization_id": string
+    }
 
-    export interface GetFormSubmissionsResponse {
+    export interface GetDeliveryStatsResponse {
         code: number
         message: string
-        "form_submissions": entities.FormSubmission[]
+        stats: DeliveryStat[]
     }
 
-    export type GetFormsRequest = {}
-
-    export interface GetFormsResponse {
+    /**
+     * GetDevicesResponse returns the list of trusted devices
+     */
+    export interface GetDevicesResponse {
         code: number
         message: string
-        forms: entities.Form[]
+        devices: DeviceItem[]
     }
 
-    export type GetIntegrationLogsRequest = {}
-
-    export interface GetIntegrationLogsResponse {
+    export interface GetFeatureFlagsResponse {
         code: number
         message: string
-        "integration_logs": entities.IntegrationLog[]
+        "feature_flags": FeatureFlagItem[]
     }
 
-    export type GetIntegrationRequest = {}
+    export interface GetFeatureUsageRequest {
+        OrganizationId: string
+        FeatureKey: string
+        Page: number
+        Limit: number
+    }
+
+    export interface GetFeatureUsageResponse {
+        code: number
+        message: string
+        features: FeatureUsageResponse[]
+        pagination: shared.PageResponse
+    }
+
+    export interface GetHealthSnapshotsRequest {
+        ServiceName: string
+        Status: string
+        DateFrom: string
+        DateTo: string
+        Page: number
+        Limit: number
+    }
+
+    export interface GetHealthSnapshotsResponse {
+        code: number
+        message: string
+        snapshots: HealthSnapshotResponse[]
+        pagination: shared.PageResponse
+    }
+
+    export interface GetIntegrationRequest {
+    }
 
     export interface GetIntegrationResponse {
         code: number
@@ -2310,7 +3702,8 @@ export namespace dto {
         integration: entities.Integration
     }
 
-    export type GetIntegrationsRequest = {}
+    export interface GetIntegrationsRequest {
+    }
 
     export interface GetIntegrationsResponse {
         code: number
@@ -2318,93 +3711,179 @@ export namespace dto {
         integrations: entities.Integration[]
     }
 
+    export interface GetInvitationsRequest {
+        page: number
+        limit: number
+    }
+
     export interface GetInvitationsResponse {
         code: number
         message: string
         invitations: entities.Invitation[]
+        pagination: shared.PageResponse
+    }
+
+    export interface GetInvoicesRequest {
     }
 
     export interface GetInvoicesResponse {
         code: number
         message: string
         invoices: entities.Invoice[]
+        pagination: shared.PageResponse
     }
 
-    export type GetMeetingPollOptionsRequest = {}
-
-    export interface GetMeetingPollOptionsResponse {
+    export interface GetLocationResponse {
         code: number
         message: string
-        "poll_options": entities.MeetingPollOption[]
+        location: LocationResponse
     }
 
-    export type GetMeetingPollParticipantsRequest = {}
-
-    export interface GetMeetingPollParticipantsResponse {
-        code: number
-        message: string
-        "meeting_poll_participants": entities.MeetingPollParticipant[]
+    export interface GetLocationsRequest {
+        OrganizationId: string
+        Page: number
+        Limit: number
     }
 
-    export type GetMeetingPollRequest = {}
-
-    export interface GetMeetingPollResponse {
+    export interface GetLocationsResponse {
         code: number
         message: string
-        "meeting_poll": entities.MeetingPoll
+        locations: LocationResponse[]
+        pagination: shared.PageResponse
     }
 
-    export type GetMeetingPollVotesRequest = {}
-
-    export interface GetMeetingPollVotesResponse {
-        code: number
-        message: string
-        "meeting_poll_votes": entities.PollVote[]
-    }
-
-    export type GetMeetingPollsRequest = {}
-
-    export interface GetMeetingPollsResponse {
-        code: number
-        message: string
-        "meeting_polls": entities.MeetingPoll[]
+    export interface GetMembersRequest {
+        page: number
+        limit: number
     }
 
     export interface GetMembersResponse {
         code: number
         message: string
         members: entities.Member[]
+        pagination: shared.PageResponse
+    }
+
+    export interface GetMembershipBenefitsResponse {
+        code: number
+        message: string
+        benefits: MembershipBenefitResponse[]
+    }
+
+    export interface GetMembershipResponse {
+        code: number
+        message: string
+        membership: MembershipResponse
+    }
+
+    export interface GetMembershipsRequest {
+        IsActive: boolean
+    }
+
+    export interface GetMembershipsResponse {
+        code: number
+        message: string
+        memberships: MembershipResponse[]
+        pagination: shared.PageResponse
+    }
+
+    export interface GetMessageRequest {
+        MessageID: string
+    }
+
+    export interface GetMessageResponse {
+        code: number
+        message: string
+        result: MessageResponse
+    }
+
+    export interface GetMessagesRequest {
+        ConversationID: string
+        SenderType: string
+        Role: string
+    }
+
+    export interface GetMessagesResponse {
+        code: number
+        message: string
+        messages: MessageResponse[]
+        total: number
+    }
+
+    export interface GetNotificationResponse {
+        code: number
+        message: string
+        notification: NotificationDetail
     }
 
     export interface GetNotificationsRequest {
-        type: string
-        category: string
-        priority: number
-        "unread_only": boolean
+        "organization_id": string
+        page: number
+        limit: number
     }
 
     export interface GetNotificationsResponse {
         code: number
         message: string
         notifications: entities.Notification[]
+        pagination: shared.PageResponse
     }
 
     export interface GetOrganizationResponse {
         code: number
         message: string
-        organization: entities.Organization
+        organization: OrganizationResponse
+    }
+
+    export interface GetOrganizationsRequest {
+        page: number
+        limit: number
     }
 
     export interface GetOrganizationsResponse {
         code: number
         message: string
-        organizations: entities.Organization[]
+        organizations: OrganizationItem[]
+        pagination: shared.PageResponse
+    }
+
+    export interface GetPackageResponse {
+        code: number
+        message: string
+        package: PackageResponse
+    }
+
+    export interface GetPackagesRequest {
+        IsActive: boolean
+    }
+
+    export interface GetPackagesResponse {
+        code: number
+        message: string
+        packages: PackageResponse[]
+        pagination: shared.PageResponse
+    }
+
+    export interface GetPaymentResponse {
+        code: number
+        message: string
+        payment: PaymentResponse
+    }
+
+    export interface GetPaymentsRequest {
     }
 
     export interface GetPaymentsResponse {
         code: number
         message: string
-        payments: entities.Payment[]
+        payments: PaymentResponse[]
+        pagination: shared.PageResponse
+    }
+
+    export interface GetPlanResponse {
+        code: number
+        message: string
+        plan: PlanResponse
     }
 
     export interface GetPlansResponse {
@@ -2413,64 +3892,112 @@ export namespace dto {
         plans: entities.Plan[]
     }
 
-    export type GetPromoCodeRequest = {}
-
-    export interface GetPromoCodeResponse {
-        code: number
-        message: string
-        "promo_code": entities.PromoCode
-    }
-
-    export type GetPromoCodeUsageRequest = {}
-
-    export interface GetPromoCodeUsageResponse {
-        code: number
-        message: string
-        "promo_code_usage": entities.PromoCodeUsage
-    }
-
-    export type GetPromoCodesRequest = {}
-
-    export interface GetPromoCodesResponse {
-        code: number
-        message: string
-        "promo_codes": entities.PromoCode[]
-    }
-
-    export type GetResourceRequest = {}
-
-    export interface GetResourceResponse {
-        code: number
-        message: string
-        resource: entities.Resource
-    }
-
-    export interface GetResourcesRequest {
+    export interface GetPreferenceRequest {
         "organization_id": string
     }
 
-    export interface GetResourcesResponse {
+    export interface GetPreferenceResponse {
         code: number
         message: string
-        resources: entities.Resource[]
+        preference: PreferenceResponse
     }
 
-    export type GetServiceRequest = {}
+    export interface GetPreferencesRequest {
+        "organization_id": string
+        "entity_type": string
+        "entity_id": string
+        "event_type": string
+        channel: string
+        page: number
+        limit: number
+    }
 
-    export interface GetServiceResponse {
+    export interface GetPreferencesResponse {
         code: number
         message: string
-        service: entities.Service
+        preferences: PreferenceResponse[]
+        pagination: shared.PageResponse
+    }
+
+    export interface GetPushTokensRequest {
+        "organization_id": string
+        page: number
+        limit: number
+    }
+
+    export interface GetPushTokensResponse {
+        code: number
+        message: string
+        tokens: PushTokenResponse[]
+        pagination: shared.PageResponse
+    }
+
+    export interface GetScheduleRequest {
+        "organization_id": string
+    }
+
+    export interface GetScheduleResponse {
+        code: number
+        message: string
+        schedule: ScheduleResponse
+    }
+
+    export interface GetSchedulesRequest {
+        "organization_id": string
+        "entity_type": string
+        "entity_id": string
+        status: string
+        channel: string
+        page: number
+        limit: number
+    }
+
+    export interface GetSchedulesResponse {
+        code: number
+        message: string
+        schedules: ScheduleResponse[]
+        pagination: shared.PageResponse
+    }
+
+    /**
+     * GetSecurityEventsRequest request for getting security events
+     */
+    export interface GetSecurityEventsRequest {
+        cursor: string
+        limit: number
+    }
+
+    /**
+     * GetSecurityEventsResponse response with security events
+     */
+    export interface GetSecurityEventsResponse {
+        code: number
+        message: string
+        events: SecurityEventItem[]
+        "next_cursor": string
+        "has_more": boolean
     }
 
     export interface GetServicesRequest {
-        "organization_id": string
+        OrganizationId: string
+        Page: number
+        Limit: number
     }
 
     export interface GetServicesResponse {
         code: number
         message: string
-        services: entities.Service[]
+        services: ServiceResponse[]
+        pagination: shared.PageResponse
+    }
+
+    export interface GetSessionResponse {
+        code: number
+        message: string
+        session: entities.Session
+    }
+
+    export interface GetSessionsRequest {
     }
 
     export interface GetSessionsResponse {
@@ -2479,84 +4006,190 @@ export namespace dto {
         sessions: entities.Session[]
     }
 
-    export type GetStaffPoolRequest = {}
-
-    export interface GetStaffPoolResponse {
-        code: number
-        message: string
-        "staff_pool": entities.StaffPool
-    }
-
-    export type GetStaffPoolsRequest = {}
-
-    export interface GetStaffPoolsResponse {
-        code: number
-        message: string
-        "staff_pools": entities.StaffPool[]
-    }
-
     export interface GetStaffRequest {
-        "organization_id": string
+        OrganizationId: string
+        Page: number
+        Limit: number
     }
 
     export interface GetStaffResponse {
         code: number
         message: string
-        staff: entities.Staff
-    }
-
-    export type GetStaffsRequest = {}
-
-    export interface GetStaffsResponse {
-        code: number
-        message: string
-        staffs: entities.Staff[]
+        staff: StaffResponse[]
+        pagination: shared.PageResponse
     }
 
     export interface GetSubscriptionResponse {
         code: number
         message: string
-        subscription: entities.Subscription
+        subscription: SubscriptionResponse
     }
 
-    export type GetWaitlistEntriesRequest = {}
+    export interface GetSubscriptionUsageRequest {
+        OrganizationId: string
+        MetricKey: string
+    }
 
-    export interface GetWaitlistEntriesResponse {
+    export interface GetSubscriptionUsageResponse {
         code: number
         message: string
-        "waitlist_entries": entities.Waitlist[]
+        usage: UsageMetricResponse[]
     }
 
-    export type GetWaitlistRequest = {}
+    export interface GetTemplateRequest {
+        "organization_id": string
+    }
+
+    export interface GetTemplateResponse {
+        code: number
+        message: string
+        template: TemplateResponse
+    }
+
+    export interface GetTemplatesRequest {
+        "organization_id": string
+        "template_type": string
+        channel: string
+        locale: string
+        page: number
+        limit: number
+    }
+
+    export interface GetTemplatesResponse {
+        code: number
+        message: string
+        templates: TemplateResponse[]
+        pagination: shared.PageResponse
+    }
+
+    export interface GetUnreadCountResponse {
+        code: number
+        message: string
+        "unread_count": number
+    }
+
+    export interface GetUsageAuditLogsRequest {
+        OrganizationId: string
+        UserId: string
+        Action: string
+        EntityType: string
+        EntityId: string
+        DateFrom: string
+        DateTo: string
+        Page: number
+        Limit: number
+    }
+
+    export interface GetUsageAuditLogsResponse {
+        code: number
+        message: string
+        logs: AuditLogResponse[]
+        pagination: shared.PageResponse
+    }
+
+    export interface GetWaitlistRequest {
+        OrganizationId: string
+    }
 
     export interface GetWaitlistResponse {
         code: number
         message: string
-        waitlist: entities.Waitlist
+        entries: WaitlistEntryResponse[]
     }
 
-    export type GetWaitlistsRequest = {}
+    /**
+     * GetWebhookDeliveriesRequest - request for listing webhook deliveries
+     */
+    export interface GetWebhookDeliveriesRequest {
+    }
 
-    export interface GetWaitlistsResponse {
+    /**
+     * GetWebhookDeliveriesResponse - response for getting webhook deliveries
+     */
+    export interface GetWebhookDeliveriesResponse {
         code: number
         message: string
-        waitlists: entities.Waitlist[]
+        deliveries: WebhookDeliveryItem[]
+        pagination: shared.PageResponse
     }
 
-    export type GetWebhookRequest = {}
-
+    /**
+     * GetWebhookResponse is response for getting webhook (used by scheduling service)
+     */
     export interface GetWebhookResponse {
         code: number
         message: string
         webhook: entities.Webhook
     }
 
-    export type GetWebhooksRequest = {}
-
+    /**
+     * GetWebhooksResponse - response for getting webhooks
+     */
     export interface GetWebhooksResponse {
         code: number
         message: string
         webhooks: entities.Webhook[]
+    }
+
+    export interface HealthCheckItem {
+        "check_name": string
+        status: string
+        details: string
+    }
+
+    export interface HealthCheckResponse {
+        code: number
+        message: string
+        checks: HealthCheckItem[]
+    }
+
+    export interface HealthSnapshotResponse {
+        id: string
+        "service_name": string
+        status: string
+        "latency_p50_ms": number
+        "latency_p95_ms": number
+        "latency_p99_ms": number
+        "error_rate_pct": number
+        "active_conns": number
+        details: JSONValue
+        "measured_at": string
+    }
+
+    export interface IncrementUsageRequest {
+        "organization_id": string
+        "metric_key": string
+        increment: number
+    }
+
+    export interface IncrementUsageResponse {
+        code: number
+        message: string
+        "new_value": number
+        "plan_limit": number
+        "is_hard_limit": boolean
+        allowed: boolean
+    }
+
+    export interface LocationResponse {
+        id: string
+        "organization_id": string
+        name: string
+        slug: string
+        type: string
+        address: JSONValue
+        city: string
+        state: string
+        country: string
+        "postal_code": string
+        lat: number
+        lng: number
+        timezone: string
+        phone: string
+        email: string
+        "is_active": boolean
+        "is_primary": boolean
+        "max_concurrent_bookings": number
     }
 
     export interface MagicLinkVerifyRequest {
@@ -2581,37 +4214,10 @@ export namespace dto {
         message: string
     }
 
-    export interface MeOrganization {
-        id: string
-        name: string
-        slug: string
-        image: string
-        timezone: string
-        locale: string
-        "onboarding_completed": boolean
-        "stripe_connect_status": string
-    }
-
     export interface MeResponse {
         code: number
         message: string
-        session: MeSession
-    }
-
-    export interface MeSession {
         user: MeUser
-        organization: MeOrganization
-        subscription: MeSubscription
-    }
-
-    export interface MeSubscription {
-        "plan_name": string
-        status: string
-        "current_period_start": string
-        "current_period_end": string
-        seats: number
-        "trial_end": string
-        "cancel_at_period_end": boolean
     }
 
     export interface MeUser {
@@ -2621,7 +4227,6 @@ export namespace dto {
         "email_verified": boolean
         image: string
         role: string
-        permissions: string[]
         "two_factor_enabled": boolean
         timezone: string
         locale: string
@@ -2629,22 +4234,260 @@ export namespace dto {
         "created_at": string
     }
 
-    export interface RecurringPattern {
-        /**
-         * "daily", "weekly", "monthly", "yearly"
-         */
-        frequency: string
+    export interface MembershipBenefitResponse {
+        id: string
+        "membership_id": string
+        type: string
+        "service_id": string
+        "discount_percentage": number
+        "credits_per_period": number
+        "sessions_per_period": number
+        description: string
+        "created_at": string
+        "updated_at": string
+    }
 
-        interval: number
-        "days_of_week": number[]
-        "day_of_month": number
-        /**
-         * "date", "count", "never"
-         */
-        "end_type": string
+    export interface MembershipResponse {
+        id: string
+        "organization_id": string
+        name: string
+        description: string
+        price: number
+        "billing_cycle": string
+        currency: string
+        "trial_days": number
+        "is_active": boolean
+        "created_at": string
+        "updated_at": string
+    }
 
-        "end_date": string
-        "occurrence_count": number
+    export interface MessageResponse {
+        id: string
+        "conversation_id": string
+        "organization_id": string
+        role: string
+        "sender_type": string
+        "sender_id": string
+        content: string
+        "message_type": string
+        "media_url": string
+        "media_urls": string[]
+        "media_type": string
+        "external_id": string
+        "external_message_id": string
+        status: string
+        "delivered_at": string
+        "read_at": string
+        "error_message": string
+        "ai_intent": string
+        "ai_entities": JSONValue
+        "ai_confidence": number
+        "ai_processed_at": string
+        "requires_human": boolean
+        "function_call": JSONValue
+        "function_result": JSONValue
+        "tokens_used": number
+        "latency_ms": number
+        metadata: JSONValue
+        "created_at": string
+        "updated_at": string
+    }
+
+    export interface NotificationDetail {
+        id: string
+        "user_id": string
+        "organization_id": string
+        type: string
+        category: string
+        title: string
+        message: string
+        data: JSONValue
+        priority: number
+        "read_at": string
+        "sent_at": string
+        "created_at": string
+        "updated_at": string
+    }
+
+    /**
+     * OrganizationItem is used for listing organizations with member info
+     */
+    export interface OrganizationItem {
+        id: string
+        name: string
+        slug: string
+        "logo_url": string
+        website: string
+        phone: string
+        email: string
+        timezone: string
+        locale: string
+        plan: string
+        status: string
+        "onboarding_completed": boolean
+        "onboarding_step": number
+        "stripe_customer_id": string
+        "stripe_account_id": string
+        "created_at": string
+        "updated_at": string
+        role: string
+        permissions: string[]
+    }
+
+    /**
+     * OrganizationResponse is used for single organization responses
+     */
+    export interface OrganizationResponse {
+        id: string
+        name: string
+        slug: string
+        "logo_url": string
+        website: string
+        phone: string
+        timezone: string
+        locale: string
+        plan: string
+        status: string
+        "onboarding_completed": boolean
+        "onboarding_step": number
+        "stripe_customer_id": string
+        "stripe_account_id": string
+        metadata: string
+        settings: string
+        "created_at": string
+        "updated_at": string
+    }
+
+    export interface PackageResponse {
+        id: string
+        "organization_id": string
+        name: string
+        description: string
+        "package_type": string
+        "total_sessions": number
+        "valid_days": number
+        price: number
+        currency: string
+        "applicable_service_ids": string[]
+        "is_active": boolean
+        "provider_product_id": string
+        "provider_price_id": string
+        "created_at": string
+        "updated_at": string
+    }
+
+    export interface PauseSubscriptionRequest {
+        "organization_id": string
+        "pause_reason": string
+    }
+
+    export interface PauseSubscriptionResponse {
+        code: number
+        message: string
+    }
+
+    export interface PaymentResponse {
+        id: string
+        "organization_id": string
+        "order_id": string
+        "customer_id": string
+        "payment_method_id": string
+        "entity_type": string
+        "entity_id": string
+        provider: string
+        "provider_payment_id": string
+        "provider_charge_id": string
+        type: string
+        "payment_type": string
+        status: string
+        currency: string
+        amount: number
+        "tip_amount": number
+        "refunded_amount": number
+        "failure_reason": string
+        "error_code": string
+        metadata: JSONValue
+        "created_at": string
+        "updated_at": string
+    }
+
+    export interface PlanResponse {
+        id: string
+        provider: string
+        "provider_product_id": string
+        "provider_price_id": string
+        name: string
+        description: string
+        price: number
+        currency: string
+        "billing_cycle": string
+        "interval_count": number
+        "free_trial_days": number
+        "is_active": boolean
+        "is_popular": boolean
+        "sort_order": number
+        metadata: JSONValue
+        "created_at": string
+        "updated_at": string
+    }
+
+    export interface PreferenceResponse {
+        id: string
+        "organization_id": string
+        "entity_type": string
+        "entity_id": string
+        "event_type": string
+        channel: string
+        "timing_type": string
+        "timing_minutes": number
+        "template_id": string
+        "is_active": boolean
+        "created_at": string
+        "updated_at": string
+    }
+
+    export interface PushTokenResponse {
+        id: string
+        "user_id": string
+        "organization_id": string
+        platform: string
+        provider: string
+        token: string
+        "device_name": string
+        "is_active": boolean
+        "last_used_at": string
+        "created_at": string
+        "updated_at": string
+    }
+
+    export interface RecordHealthSnapshotRequest {
+        "service_name": string
+        status: string
+        "latency_p50_ms": number
+        "latency_p95_ms": number
+        "latency_p99_ms": number
+        "error_rate_pct": number
+        "active_conns": number
+        details: JSONValue
+    }
+
+    export interface RecordHealthSnapshotResponse {
+        code: number
+        message: string
+    }
+
+    export interface RedeemPackageSessionRequest {
+        "organization_id": string
+        "customer_package_id": string
+        "entity_type": string
+        "entity_id": string
+        "sessions_consumed": number
+    }
+
+    export interface RedeemPackageSessionResponse {
+        code: number
+        message: string
+        "sessions_remaining": number
     }
 
     export interface RefreshTokenRequest {
@@ -2659,6 +4502,19 @@ export namespace dto {
         "expires_at": number
     }
 
+    export interface RefundPaymentRequest {
+        "payment_id": string
+        amount: number
+        "stripe_refund_id": string
+        reason: string
+    }
+
+    export interface RefundPaymentResponse {
+        code: number
+        message: string
+        "refund_id": string
+    }
+
     export interface RefundRequest {
         "payment_intent_id": string
         amount: number
@@ -2671,7 +4527,24 @@ export namespace dto {
         message: string
     }
 
-    export interface RejectInvitationResponse {
+    export interface RegisterPushTokenRequest {
+        "organization_id": string
+        platform: string
+        provider: string
+        token: string
+        "device_name": string
+    }
+
+    export interface RegisterPushTokenResponse {
+        code: number
+        message: string
+        token: PushTokenResponse
+    }
+
+    /**
+     * RemoveDeviceResponse response for removing a device
+     */
+    export interface RemoveDeviceResponse {
         code: number
         message: string
     }
@@ -2686,13 +4559,126 @@ export namespace dto {
         message: string
     }
 
+    export interface ResumeSubscriptionRequest {
+        "organization_id": string
+    }
+
+    export interface ResumeSubscriptionResponse {
+        code: number
+        message: string
+    }
+
+    /**
+     * RevokeAPIKeyResponse - response for revoking an API key
+     */
+    export interface RevokeAPIKeyResponse {
+        code: number
+        message: string
+    }
+
+    export interface RevokeAllSessionsResponse {
+        code: number
+        message: string
+    }
+
+    export interface RevokeSessionResponse {
+        code: number
+        message: string
+    }
+
+    export interface ScheduleResponse {
+        id: string
+        "organization_id": string
+        "entity_type": string
+        "entity_id": string
+        "recipient_type": string
+        "recipient_id": string
+        "recipient_contact": string
+        channel: string
+        "template_id": string
+        "timing_minutes": number
+        subject: string
+        body: string
+        "template_vars": JSONValue
+        "scheduled_for": string
+        status: string
+        "sent_at": string
+        "error_message": string
+        attempts: number
+        "max_attempts": number
+        "created_at": string
+        "updated_at": string
+    }
+
+    /**
+     * SecurityEventItem represents a security event
+     */
+    export interface SecurityEventItem {
+        id: string
+        type: string
+        "ip_address": string
+        "device_fingerprint": string
+        "created_at": string
+    }
+
+    /**
+     * SendEmailVerificationRequest - Request to send email verification link
+     */
     export interface SendEmailVerificationRequest {
         email: string
     }
 
+    /**
+     * SendEmailVerificationResponse - Response after sending verification email
+     */
     export interface SendEmailVerificationResponse {
         code: number
         message: string
+    }
+
+    /**
+     * SendPhoneCodeRequest - Request to send phone verification SMS
+     */
+    export interface SendPhoneCodeRequest {
+        phone: string
+    }
+
+    /**
+     * SendPhoneCodeResponse - Response after sending verification code
+     */
+    export interface SendPhoneCodeResponse {
+        code: number
+        message: string
+    }
+
+    export interface ServiceResponse {
+        id: string
+        "organization_id": string
+        "category_id": string
+        name: string
+        slug: string
+        description: string
+        duration: number
+        "buffer_before": number
+        "buffer_after": number
+        price: number
+        currency: string
+        "is_free": boolean
+        "deposit_required": boolean
+        "deposit_type": string
+        "deposit_amount": number
+        "max_attendees": number
+        "is_group": boolean
+        "is_virtual": boolean
+        "is_active": boolean
+        "is_public": boolean
+        "confirmation_type": string
+        "max_advance_booking_days": number
+        "min_booking_notice_hours": number
+        "location_type": string
+        color: string
+        "image_url": string
+        tags: string[]
     }
 
     export interface SignInMagicLinkRequest {
@@ -2763,44 +4749,192 @@ export namespace dto {
         message: string
     }
 
-    export type SubmitMeetingPollVoteRequest = {}
+    export interface StaffResponse {
+        id: string
+        "organization_id": string
+        "user_id": string
+        "primary_location_id": string
+        "display_name": string
+        title: string
+        bio: string
+        "avatar_url": string
+        email: string
+        phone: string
+        color: string
+        "is_active": boolean
+        "is_bookable": boolean
+        "booking_priority": number
+        "sort_order": number
+    }
 
-    export interface SubmitMeetingPollVoteResponse {
+    export interface StripeWebhookRequest {
+        "event_id": string
+        "event_type": string
+        "raw_payload": string
+        "account_id": string
+    }
+
+    export interface StripeWebhookResponse {
         code: number
         message: string
     }
 
-    export interface SwitchOrganizationRequest {
+    export interface SubscriptionResponse {
+        id: string
         "organization_id": string
+        "plan_id": string
+        provider: string
+        "provider_subscription_id": string
+        "provider_customer_id": string
+        status: string
+        "billing_cycle": string
+        "period_start": string
+        "period_end": string
+        "cancel_at_period_end": boolean
+        "canceled_at": string
+        "cancel_reason": string
+        "trial_start": string
+        "trial_end": string
+        seats: number
+        "is_paused": boolean
+        "paused_at": string
+        "pause_expires_at": string
+        "resumed_at": string
+        "pause_reason": string
+        "created_at": string
+        "updated_at": string
     }
 
     export interface SwitchOrganizationResponse {
         code: number
         message: string
+        "organization_id": string
     }
 
-    export type SyncIntegrationRequest = {}
+    export interface TemplateResponse {
+        id: string
+        "organization_id": string
+        name: string
+        "template_type": string
+        channel: string
+        subject: string
+        "body_html": string
+        "body_text": string
+        variables: JSONValue
+        locale: string
+        "is_active": boolean
+        "is_default": boolean
+        metadata: JSONValue
+        "created_at": string
+        "updated_at": string
+    }
 
-    export interface SyncIntegrationResponse {
+    export interface TrackAnalyticsEventRequest {
+        "organization_id": string
+        "event_type": string
+        "event_category": string
+        "entity_type": string
+        "entity_id": string
+        "actor_type": string
+        "actor_id": string
+        "session_id": string
+        "ip_address": string
+        "user_agent": string
+        properties: JSONValue
+    }
+
+    export interface TrackAnalyticsEventResponse {
+        code: number
+        message: string
+        "event_id": string
+    }
+
+    export interface TrackFeatureUsageRequest {
+        "organization_id": string
+        "feature_key": string
+    }
+
+    export interface TrackFeatureUsageResponse {
+        code: number
+        message: string
+    }
+
+    /**
+     * TrustDeviceRequest request to trust current device
+     */
+    export interface TrustDeviceRequest {
+        "device_fingerprint": string
+    }
+
+    /**
+     * TrustDeviceResponse response for trusting a device
+     */
+    export interface TrustDeviceResponse {
+        code: number
+        message: string
+    }
+
+    /**
+     * UnlinkAccountResponse response for unlinking an account
+     */
+    export interface UnlinkAccountResponse {
+        code: number
+        message: string
+    }
+
+    export interface UpdateAgentKnowledgeBaseRequest {
+    }
+
+    export interface UpdateAgentKnowledgeBaseResponse {
+        code: number
+        message: string
+    }
+
+    export interface UpdateAgentRequest {
+        "agent_id": string
+        name: string
+        description: string
+        type: string
+        status: string
+        platform: string
+        provider: string
+        "model_name": string
+        "api_key": string
+        temperature: number
+        "max_tokens": number
+        "max_context_messages": number
+        "system_prompt": string
+        "greeting_message": string
+        "fallback_message": string
+        "out_of_scope_message": string
+        "allowed_tool_names": string[]
+        "primary_language": string
+        "additional_languages": string[]
+        "auto_detect_language": boolean
+        "allowed_service_ids": string[]
+        "allowed_location_ids": string[]
+        timezone: string
+        "handoff_enabled": boolean
+        "handoff_after_turns": number
+        "handoff_on_keywords": string[]
+        "is_active": boolean
+        "is_default": boolean
+        "is_configured": boolean
+        metadata: JSONValue
+    }
+
+    export interface UpdateAgentResponse {
         code: number
         message: string
     }
 
     export interface UpdateAppointmentRequest {
-        "customer_id": string
-        "staff_id": string
-        "service_id": string
-        "resource_id": string
-        "booking_page_id": string
-        title: string
-        description: string
+        "organization_id": string
         "start_time": string
         "end_time": string
-        timezone: string
-        location: string
-        "location_type": string
+        "staff_id": string
+        "location_id": string
         notes: string
-        "internal_notes": string
         "custom_fields": JSONValue
         metadata: JSONValue
     }
@@ -2810,68 +4944,111 @@ export namespace dto {
         message: string
     }
 
-    export type UpdateAvailabilityExceptionRequest = {}
+    export interface UpdateAppointmentStatusRequest {
+        "organization_id": string
+        status: string
+        "cancellation_reason": string
+        "refund_eligible": boolean
+    }
 
-    export interface UpdateAvailabilityExceptionResponse {
+    export interface UpdateAppointmentStatusResponse {
         code: number
         message: string
     }
 
-    export interface UpdateAvailabilityRequest {
-        "start_time": string
-        "end_time": string
+    export interface UpdateConversationRequest {
+        "conversation_id": string
+        "agent_id": string
+        status: string
+        "ai_enabled": boolean
+        "escalated_to_human": boolean
+        "escalation_reason": string
+        "assigned_to": string
+        intent: string
+        context: JSONValue
+        metadata: JSONValue
     }
 
-    export interface UpdateAvailabilityResponse {
+    export interface UpdateConversationResponse {
         code: number
         message: string
     }
 
-    export type UpdateBookingPageRequest = {}
+    export interface UpdateCustomerMembershipRequest {
+        status: string
+        "cancel_reason": string
+    }
 
-    export interface UpdateBookingPageResponse {
+    export interface UpdateCustomerMembershipResponse {
         code: number
         message: string
     }
 
-    export type UpdateBusinessRuleRequest = {}
+    export interface UpdateCustomerPackageRequest {
+        status: string
+        notes: string
+    }
 
-    export interface UpdateBusinessRuleResponse {
+    export interface UpdateCustomerPackageResponse {
         code: number
         message: string
     }
 
-    export type UpdateCustomerRequest = {}
+    export interface UpdateCustomerRequest {
+        name: string
+        email: string
+        phone: string
+        gender: string
+        "date_of_birth": string
+        "avatar_url": string
+        segment: string
+        tags: string[]
+        "is_blocked": boolean
+        "block_reason": string
+        "preferred_locale": string
+        "preferred_timezone": string
+        source: string
+        "referral_code": string
+        "referred_by_id": string
+        "stripe_customer_id": string
+        "custom_fields": JSONValue
+        address: JSONValue
+        metadata: JSONValue
+    }
 
     export interface UpdateCustomerResponse {
         code: number
         message: string
     }
 
-    export type UpdateFormRequest = {}
-
-    export interface UpdateFormResponse {
-        code: number
-        message: string
+    export interface UpdateIntegrationRequest {
     }
-
-    export type UpdateIntegrationRequest = {}
 
     export interface UpdateIntegrationResponse {
         code: number
         message: string
     }
 
-    export type UpdateMeetingPollOptionRequest = {}
-
-    export interface UpdateMeetingPollOptionResponse {
-        code: number
-        message: string
+    export interface UpdateLocationRequest {
+        name: string
+        slug: string
+        type: string
+        address: JSONValue
+        city: string
+        state: string
+        "postal_code": string
+        lat: number
+        lng: number
+        timezone: string
+        phone: string
+        email: string
+        "is_active": boolean
+        "is_primary": boolean
+        "max_concurrent_bookings": number
+        metadata: JSONValue
     }
 
-    export type UpdateMeetingPollRequest = {}
-
-    export interface UpdateMeetingPollResponse {
+    export interface UpdateLocationResponse {
         code: number
         message: string
     }
@@ -2883,6 +5060,48 @@ export namespace dto {
     export interface UpdateMemberRoleResponse {
         code: number
         message: string
+    }
+
+    export interface UpdateMembershipBenefitRequest {
+        type: string
+        "service_id": string
+        "discount_percentage": number
+        "credits_per_period": number
+        "sessions_per_period": number
+        description: string
+    }
+
+    export interface UpdateMembershipBenefitResponse {
+        code: number
+        message: string
+    }
+
+    export interface UpdateMembershipRequest {
+        name: string
+        description: string
+        price: number
+        "billing_cycle": string
+        currency: string
+        "trial_days": number
+        "is_active": boolean
+        metadata: JSONValue
+    }
+
+    export interface UpdateMembershipResponse {
+        code: number
+        message: string
+    }
+
+    export interface UpdateOnboardingRequest {
+        "onboarding_completed": boolean
+        "onboarding_step": number
+    }
+
+    export interface UpdateOnboardingResponse {
+        code: number
+        message: string
+        "onboarding_completed": boolean
+        "onboarding_step": number
     }
 
     export interface UpdateOrganizationRequest {
@@ -2903,80 +5122,113 @@ export namespace dto {
         message: string
     }
 
-    export type UpdatePromoCodeRequest = {}
-
-    export interface UpdatePromoCodeResponse {
-        code: number
-        message: string
-    }
-
-    export type UpdateRecurringPatternRequest = {}
-
-    export interface UpdateRecurringPatternResponse {
-        code: number
-        message: string
-    }
-
-    export interface UpdateResourceRequest {
-        id: string
-        "organization_id": string
+    export interface UpdatePackageRequest {
         name: string
         description: string
-        capacity: number
-        type: string
-        location: string
-        "is_active": boolean
-    }
-
-    export interface UpdateResourceResponse {
-        code: number
-        message: string
-    }
-
-    export interface UpdateServiceRequest {
-        name: string
-        slug: string
-        description: string
-        duration: number
-        "buffer_before": number
-        "buffer_after": number
+        "package_type": string
+        "total_sessions": number
+        "valid_days": number
         price: number
         currency: string
-        "deposit_amount": number
-        "deposit_type": string
-        color: string
-        image: string
-        category: string
+        "applicable_service_ids": string[]
         "is_active": boolean
-        "is_public": boolean
-        "requires_confirmation": boolean
-        "max_advance_booking_days": number
-        "min_booking_notice_hours": number
-        "max_bookings_per_day": number
-        "max_attendees": number
-        "location_type": string
-        "location_details": string
-        "staff_pool_id": string
+        "provider_product_id": string
+        "provider_price_id": string
         metadata: JSONValue
     }
 
-    export interface UpdateServiceResponse {
+    export interface UpdatePackageResponse {
         code: number
         message: string
     }
 
-    export type UpdateStaffPoolRequest = {}
+    export interface UpdatePaymentStatusRequest {
+        "organization_id": string
+        status: string
+        "failure_reason": string
+        "error_code": string
+        "error_message": string
+        "retry_count": number
+    }
 
-    export interface UpdateStaffPoolResponse {
+    export interface UpdatePaymentStatusResponse {
         code: number
         message: string
     }
 
-    export type UpdateStaffRequest = {}
+    export interface UpdatePlanFeatureRequest {
+        "feature_key": string
+        "value_type": string
+        "int_value": number
+        "bool_value": boolean
+        "is_hard_limit": boolean
+    }
 
-    export interface UpdateStaffResponse {
+    export interface UpdatePlanFeatureResponse {
         code: number
         message: string
+    }
+
+    export interface UpdatePlanRequest {
+        name: string
+        description: string
+        price: number
+        currency: string
+        "billing_cycle": string
+        "interval_count": number
+        "free_trial_days": number
+        "is_active": boolean
+        "is_popular": boolean
+        "sort_order": number
+        metadata: JSONValue
+    }
+
+    export interface UpdatePlanResponse {
+        code: number
+        message: string
+    }
+
+    export interface UpdatePreferenceRequest {
+        "organization_id": string
+        "event_type": string
+        channel: string
+        "timing_type": string
+        "timing_minutes": number
+        "template_id": string
+        "is_active": boolean
+    }
+
+    export interface UpdatePreferenceResponse {
+        code: number
+        message: string
+        preference: PreferenceResponse
+    }
+
+    export interface UpdatePushTokenRequest {
+        "is_active": boolean
+        "device_name": string
+    }
+
+    export interface UpdatePushTokenResponse {
+        code: number
+        message: string
+        token: PushTokenResponse
+    }
+
+    export interface UpdateScheduleRequest {
+        "organization_id": string
+        "recipient_contact": string
+        subject: string
+        body: string
+        "template_vars": JSONValue
+        "scheduled_for": string
+        "max_attempts": number
+    }
+
+    export interface UpdateScheduleResponse {
+        code: number
+        message: string
+        schedule: ScheduleResponse
     }
 
     export interface UpdateSubscriptionRequest {
@@ -2989,171 +5241,209 @@ export namespace dto {
         message: string
     }
 
-    export type UpdateWaitlistRequest = {}
-
-    export interface UpdateWaitlistResponse {
-        code: number
-        message: string
+    export interface UpdateTemplateRequest {
+        "organization_id": string
+        name: string
+        "template_type": string
+        channel: string
+        subject: string
+        "body_html": string
+        "body_text": string
+        variables: JSONValue
+        locale: string
+        "is_active": boolean
+        "is_default": boolean
+        metadata: JSONValue
     }
 
-    export type UpdateWebhookRequest = {}
+    export interface UpdateTemplateResponse {
+        code: number
+        message: string
+        template: TemplateResponse
+    }
+
+    export interface UpdateWebhookRequest {
+        url: string
+        "event_types": string[]
+        description: string
+        "is_active": boolean
+        "retry_count": number
+    }
 
     export interface UpdateWebhookResponse {
         code: number
         message: string
     }
 
+    export interface UpsertAiBookingAnalyticsRequest {
+        "organization_id": string
+        channel: string
+        "metric_date": string
+        "conversations_started": number
+        "booking_intents_detected": number
+        "sessions_started": number
+        "sessions_confirmed": number
+        "sessions_abandoned": number
+        "sessions_escalated": number
+        "avg_steps_to_booking": number
+        "avg_session_duration_sec": number
+        "avg_ai_confidence": number
+        "total_tool_calls": number
+        "failed_tool_calls": number
+    }
+
+    export interface UpsertAiBookingAnalyticsResponse {
+        code: number
+        message: string
+    }
+
+    export interface UpsertDailyMetricRequest {
+        "organization_id": string
+        "metric_date": string
+        "location_id": string
+        "staff_id": string
+        "service_id": string
+        metrics: JSONValue
+    }
+
+    export interface UpsertDailyMetricResponse {
+        code: number
+        message: string
+    }
+
+    export interface UsageMetricResponse {
+        "metric_key": string
+        "current_value": number
+        "plan_limit": number
+        "is_hard_limit": boolean
+        "utilization_pct": number
+        "period_start": string
+        "period_end": string
+    }
+
+    /**
+     * VerifyEmailChangeRequest - Request to verify email change with token
+     */
+    export interface VerifyEmailChangeRequest {
+        token: string
+    }
+
+    /**
+     * VerifyEmailChangeResponse - Response after email change verification
+     */
+    export interface VerifyEmailChangeResponse {
+        code: number
+        message: string
+    }
+
+    /**
+     * VerifyEmailRequest - Request to verify email with token
+     */
     export interface VerifyEmailRequest {
         token: string
     }
 
+    /**
+     * VerifyEmailResponse - Response after email verification
+     */
     export interface VerifyEmailResponse {
         code: number
         message: string
+        email: string
     }
 
-    export interface VerifyTwoFactorRequest {
+    /**
+     * VerifyPhoneChangeRequest - Request to verify phone change with token
+     */
+    export interface VerifyPhoneChangeRequest {
+        token: string
         code: string
     }
 
-    export interface VerifyTwoFactorResponse {
+    /**
+     * VerifyPhoneChangeResponse - Response after phone change verification
+     */
+    export interface VerifyPhoneChangeResponse {
         code: number
         message: string
+    }
+
+    /**
+     * VerifyPhoneCodeRequest - Request to verify phone with code
+     */
+    export interface VerifyPhoneCodeRequest {
+        phone: string
+        code: string
+    }
+
+    /**
+     * VerifyPhoneCodeResponse - Response after phone verification
+     */
+    export interface VerifyPhoneCodeResponse {
+        code: number
+        message: string
+        phone: string
+    }
+
+    /**
+     * VerifyTwoFactorCodeRequest request to verify TOTP code during login
+     */
+    export interface VerifyTwoFactorCodeRequest {
+        code: string
+    }
+
+    /**
+     * VerifyTwoFactorCodeResponse response for verifying TOTP code
+     */
+    export interface VerifyTwoFactorCodeResponse {
+        code: number
+        message: string
+        valid: boolean
+    }
+
+    /**
+     * VerifyTwoFactorSetupRequest request to verify 2FA setup
+     */
+    export interface VerifyTwoFactorSetupRequest {
+        code: string
+    }
+
+    /**
+     * VerifyTwoFactorSetupResponse response for verifying 2FA setup
+     */
+    export interface VerifyTwoFactorSetupResponse {
+        code: number
+        message: string
+    }
+
+    export interface WaitlistEntryResponse {
+        id: string
+        "organization_id": string
+        "customer_id": string
+        "service_id": string
+        position: number
+        priority: number
+        "is_active": boolean
+        "created_at": string
+    }
+
+    /**
+     * WebhookDeliveryItem - individual webhook delivery item
+     */
+    export interface WebhookDeliveryItem {
+        id: string
+        "event_type": string
+        payload: JSONValue
+        "response_code": number
+        attempts: number
+        status: string
+        "delivered_at": string
+        "next_retry_at": string
+        "created_at": string
     }
 }
 
 export namespace entities {
-    export type Agent = {}
-
-    export interface Appointment {
-        id: string
-        "organization_id": string
-        "customer_id": string
-        "staff_id": string
-        "service_id": string
-        "resource_id": string
-        "booking_page_id": string
-        title: string
-        description: string
-        "start_time": string
-        "end_time": string
-        timezone: string
-        location: string
-        "location_type": string
-        status: AppointmentStatus
-        "cancellation_reason": string
-        "cancelled_by": string
-        "cancelled_at": string
-        "confirmed_at": string
-        "checked_in_at": string
-        "completed_at": string
-        "meeting_url": string
-        "calendar_event_id": string
-        notes: string
-        "internal_notes": string
-        "custom_fields": JSONValue
-        metadata: JSONValue
-        "created_at": string
-        "updated_at": string
-        "deleted_at": string
-    }
-
-    export interface AppointmentAttendee {
-        id: string
-        "appointment_id": string
-        "customer_id": string
-        status: AppointmentStatus
-        "checked_in": boolean
-        "checked_in_at": string
-        "created_at": string
-        "updated_at": string
-    }
-
-    export interface AppointmentHistory {
-        id: string
-        "appointment_id": string
-        action: AppointmentStatus
-        "performed_by": string
-        "previous_start_time": string
-        "previous_end_time": string
-        "previous_staff_id": string
-        reason: string
-        metadata: JSONValue
-        "created_at": string
-    }
-
-    export type AppointmentStatus = string
-
-    export interface Availability {
-        id: string
-        "staff_id": string
-        /**
-         * 0 = Sunday, 6 = Saturday
-         */
-        "day_of_week": number
-
-        "start_time": string
-        "end_time": string
-        "is_available": boolean
-        "created_at": string
-        "updated_at": string
-    }
-
-    export interface AvailabilityException {
-        id: string
-        "staff_id": string
-        date: string
-        "start_time": string
-        "end_time": string
-        "is_available": boolean
-        reason: string
-        "created_at": string
-        "updated_at": string
-    }
-
-    export interface AvailableTime {
-        id: string
-        start: string
-        end: string
-        "meeting_id": string
-    }
-
-    export interface BookingPage {
-        id: string
-        "organization_id": string
-        "staff_id": string
-        "staff_pool_id": string
-        name: string
-        slug: string
-        description: string
-        "welcome_message": string
-        "thank_you_message": string
-        "is_active": boolean
-        "is_public": boolean
-        "requires_login": boolean
-        "custom_branding": JSONValue
-        "seo_settings": JSONValue
-        "redirect_url": string
-        "created_at": string
-        "updated_at": string
-    }
-
-    export interface BusinessRule {
-        id: string
-        name: string
-        description: string
-        "created_at": string
-        "updated_at": string
-    }
-
-    export interface BusyTime {
-        id: string
-        start: string
-        end: string
-        "created_at": string
-        "updated_at": string
-    }
-
     export interface Customer {
         id: string
         "organization_id": string
@@ -3161,56 +5451,48 @@ export namespace entities {
         name: string
         email: string
         phone: string
-        avatar: string
-        notes: string
+        gender: string
+        "date_of_birth": string
+        "avatar_url": string
+        segment: string
         tags: string[]
-        "custom_fields": JSONValue
+        "is_blocked": boolean
+        "block_reason": string
+        "preferred_locale": string
+        "preferred_timezone": string
+        source: string
+        "referral_code": string
+        "referred_by_id": string
         "stripe_customer_id": string
+        "custom_fields": JSONValue
+        address: JSONValue
         "total_bookings": number
         "total_no_shows": number
         "total_cancellations": number
         "total_spent": number
-        "last_booking_at": string
+        "loyalty_points": number
+        "last_activity_at": string
         metadata: JSONValue
+        "deleted_at": string
         "created_at": string
         "updated_at": string
     }
 
-    export interface Form {
-        id: string
-        "organization_id": string
-        name: string
-        description: string
-        fields: JSONValue
-        "is_active": boolean
-        "created_at": string
-        "updated_at": string
+    export interface Integration {
     }
-
-    export interface FormSubmission {
-        id: string
-        "form_id": string
-        "appointment_id": string
-        "customer_id": string
-        responses: JSONValue
-        "submitted_at": string
-        "updated_at": string
-    }
-
-    export type Integration = {}
-
-    export type IntegrationLog = {}
 
     export interface Invitation {
-        Id: string
-        OrganizationId: string
-        InviterId: string
+        ID: string
+        OrganizationID: string
+        InviterID: string
         Email: string
         Role: string
         Status: string
-        Token: string
+        TokenHash: string
         ExpiresAt: string
         AcceptedAt: string
+        DeclinedAt: string
+        Metadata: string
         CreatedAt: string
         UpdatedAt: string
         DeletedAt: string
@@ -3235,352 +5517,106 @@ export namespace entities {
         DeletedAt: string
     }
 
-    export interface MeetingPoll {
-        id: string
-        "organization_id": string
-        "created_by": string
-        title: string
-        description: string
-        "service_id": string
-        duration: number
-        "location_type": string
-        deadline: string
-        /**
-         * active, finalized, cancelled, expired
-         */
-        status: string
-
-        "created_appointment_id": string
-        "finalized_at": string
-        "finalized_option_id": string
-        "created_at": string
-        "updated_at": string
-    }
-
-    export interface MeetingPollOption {
-        id: string
-        "poll_id": string
-        "start_time": string
-        "end_time": string
-        "created_at": string
-        "updated_at": string
-    }
-
-    export interface MeetingPollParticipant {
-        id: string
-        "poll_id": string
-        email: string
-        name: string
-        "is_required": boolean
-        "invited_at": string
-        "reminder_sent_at": string
-        "created_at": string
-        "updated_at": string
-    }
-
     export interface Member {
-        Id: string
-        OrganizationId: string
-        UserId: string
+        ID: string
+        OrganizationID: string
+        UserID: string
         Role: string
-        Permissions: JSONValue
+        Permissions: string
+        InvitedBy: string
+        JoinedAt: string
         CreatedAt: string
         UpdatedAt: string
         DeletedAt: string
     }
 
     export interface Notification {
-        id: string
-        "user_id": string
-        "organization_id": string
-        type: string
-        category: string
-        title: string
-        message: string
-        data: JSONValue
-        priority: number
-        "read_at": string
-        "sent_at": string
-        "created_at": string
-        "updated_at": string
-        "deleted_at": string
-    }
-
-    export interface Organization {
         Id: string
-        Name: string
-        Slug: string
-        Image: string
-        Website: string
-        Phone: string
-        Address: string
-        Timezone: string
-        Locale: string
-        StripeCustomerId: string
-        StripeAccountId: string
-        StripeConnectStatus: string
-        StripeConnectDetailsSubmitted: boolean
-        StripeConnectChargesEnabled: boolean
-        StripeConnectPayoutsEnabled: boolean
-        StripeConnectOnboardedAt: string
-        OnboardingCompleted: boolean
-        OnboardingStep: number
-        Metadata: JSONValue
-        Settings: JSONValue
+        UserId: string
+        OrganizationId: string
+        Type: string
+        Category: string
+        Title: string
+        Message: string
+        Data: JSONValue
+        Priority: number
+        ReadAt: string
+        SentAt: string
         CreatedAt: string
         UpdatedAt: string
         DeletedAt: string
-    }
-
-    export interface Payment {
-        id: string
-        "organization_id": string
-        "appointment_id": string
-        "customer_id": string
-        "stripe_payment_intent_id": string
-        "stripe_charge_id": string
-        "stripe_account_id": string
-        amount: number
-        currency: string
-        /**
-         * full, deposit, fee, subscription
-         */
-        "payment_type": string
-
-        "payment_method": string
-        /**
-         * pending, processing, succeeded, failed, cancelled, refunded, partially_refunded, requires_action
-         */
-        status: string
-
-        "failure_reason": string
-        "refund_amount": number
-        "application_fee_amount": number
-        "transfer_id": string
-        metadata: JSONValue
-        "created_at": string
-        "updated_at": string
     }
 
     export interface Plan {
         Id: string
-        ProductId: string
-        PriceId: string
+        Provider: string
+        ProviderProductId: string
+        ProviderPriceId: string
         Name: string
         Description: string
         Price: number
         Currency: string
-        Interval: string
+        BillingCycle: string
         IntervalCount: number
-        Features: JSONValue
         FreeTrialDays: number
         IsActive: boolean
         IsPopular: boolean
         SortOrder: number
-        CreatedAt: string
-        UpdatedAt: string
-        DeletedAt: string
-    }
-
-    export interface PollVote {
-        id: string
-        "poll_id": string
-        "user_id": string
-        vote: string
-        "created_at": string
-        "updated_at": string
-    }
-
-    export interface PromoCode {
-        id: string
-        "organization_id": string
-        code: string
-        /**
-         * percentage, fixed, free
-         */
-        "discount_type": string
-
-        "discount_value": number
-        "max_uses": number
-        "used_count": number
-        "valid_from": string
-        "valid_until": string
-        "min_purchase_amount": number
-        "applicable_services": string[]
-        "is_active": boolean
-        "is_public": boolean
-        description: string
-        "created_at": string
-        "updated_at": string
-    }
-
-    export interface PromoCodeUsage {
-        id: string
-        "promo_code_id": string
-        "appointment_id": string
-        "customer_id": string
-        "original_amount": number
-        "discount_amount": number
-        "final_amount": number
-        "created_at": string
-        "updated_at": string
-    }
-
-    export interface Resource {
-        id: string
-        "organization_id": string
-        name: string
-        /**
-         * room, equipment, vehicle, other
-         */
-        type: string
-
-        description: string
-        capacity: number
-        location: string
-        "is_active": boolean
-        metadata: JSONValue
-        "created_at": string
-        "updated_at": string
-    }
-
-    export interface Service {
-        id: string
-        "organization_id": string
-        name: string
-        slug: string
-        description: string
-        /**
-         * minutes
-         */
-        duration: number
-
-        "buffer_before": number
-        "buffer_after": number
-        price: number
-        currency: string
-        "deposit_amount": number
-        /**
-         * fixed, percentage
-         */
-        "deposit_type": string
-
-        color: string
-        image: string
-        category: string
-        "is_active": boolean
-        "is_public": boolean
-        "requires_confirmation": boolean
-        "max_advance_booking_days": number
-        "min_booking_notice_hours": number
-        "max_bookings_per_day": number
-        "max_attendees": number
-        /**
-         * physical, phone, video, custom
-         */
-        "location_type": string
-
-        "location_details": string
-        "staff_pool_id": string
-        metadata: JSONValue
-        "created_at": string
-        "updated_at": string
-    }
-
-    export interface Session {
-        Id: string
-        UserId: string
-        AccessTokenJti: string
-        RefreshTokenHash: string
-        IpAddress: string
-        UserAgent: string
-        ImpersonatedBy: string
-        ActiveOrganizationId: string
-        DeviceFingerprint: string
-        TokenFamily: string
-        RotationCount: number
-        AccessTokenExpiresAt: string
-        RefreshTokenExpiresAt: string
-        LastActivityAt: string
-        CreatedAt: string
-        UpdatedAt: string
-        DeletedAt: string
-    }
-
-    export interface Staff {
-        id: string
-        "organization_id": string
-        "user_id": string
-        "display_name": string
-        title: string
-        bio: string
-        avatar: string
-        email: string
-        phone: string
-        color: string
-        "is_active": boolean
-        "accepts_bookings": boolean
-        "booking_priority": number
-        metadata: JSONValue
-        "created_at": string
-        "updated_at": string
-    }
-
-    export interface StaffPool {
-        id: string
-        "organization_id": string
-        name: string
-        /**
-         * round_robin, least_busy, priority, random, skill_based
-         */
-        "assignment_strategy": string
-
-        "max_bookings_per_staff": number
-        "created_at": string
-        "updated_at": string
-    }
-
-    export interface Subscription {
-        Id: string
-        OrganizationId: string
-        PlanId: string
-        StripeSubscriptionId: string
-        StripeCustomerId: string
-        Status: string
-        PeriodStart: string
-        PeriodEnd: string
-        CancelAtPeriodEnd: boolean
-        CanceledAt: string
-        CancelReason: string
-        TrialStart: string
-        TrialEnd: string
-        Seats: number
         Metadata: JSONValue
         CreatedAt: string
         UpdatedAt: string
+        Features: JSONValue
         DeletedAt: string
     }
 
-    export interface Waitlist {
-        id: string
-        "organization_id": string
-        "customer_id": string
-        "service_id": string
-        "preferred_date": string
-        "preferred_time_start": string
-        "preferred_time_end": string
-        "preferred_staff_id": string
-        notified: boolean
-        "notified_at": string
-        "appointment_created_id": string
-        "expires_at": string
-        priority: number
-        notes: string
-        "created_at": string
-        "updated_at": string
+    export interface Session {
+        ID: string
+        UserID: string
+        AccessTokenJTI: string
+        RefreshTokenHash: string
+        IpAddress: string
+        UserAgent: string
+        DeviceFingerprint: string
+        TokenFamily: string
+        ActiveOrganizationID: string
+        AccessTokenExpiresAt: string
+        RefreshTokenExpiresAt: string
+        CreatedAt: string
+        UpdatedAt: string
+        DeletedAt: string
     }
 
-    export type Webhook = {}
+    export interface Webhook {
+        ID: string
+        OrganizationID: string
+        URL: string
+        EventTypes: string[]
+        SecretHash: string
+        Description: string
+        IsActive: boolean
+        RetryCount: number
+        LastTriggeredAt: string
+        SuccessCount: number
+        FailureCount: number
+        Metadata: string
+        CreatedAt: string
+        UpdatedAt: string
+        DeletedAt: string
+    }
+}
+
+export namespace shared {
+    /**
+     * PageResponse provides pagination metadata
+     */
+    export interface PageResponse {
+        page: number
+        limit: number
+        "total_rows": number
+        "total_pages": number
+        "has_next": boolean
+        "has_prev": boolean
+    }
 }
 
 // JSONValue represents an arbitrary JSON value.
@@ -3600,7 +5636,7 @@ function encodeQuery(parts: Record<string, string | string[]>): string {
 
 // makeRecord takes a record and strips any undefined values from it,
 // and returns the same record with a narrower type.
-// @ts-expect-error - TS ignore because makeRecord is not always used
+// @ts-ignore - TS ignore because makeRecord is not always used
 function makeRecord<K extends string | number | symbol, V>(record: Record<K, V | undefined>): Record<K, V> {
     for (const key in record) {
         if (record[key] === undefined) {
@@ -3625,7 +5661,7 @@ class WebSocketConnection {
     private hasUpdateHandlers: (() => void)[] = [];
 
     constructor(url: string, headers?: Record<string, string>) {
-        const protocols = ["encore-ws"];
+        let protocols = ["encore-ws"];
         if (headers) {
             protocols.push(encodeWebSocketHeaders(headers))
         }

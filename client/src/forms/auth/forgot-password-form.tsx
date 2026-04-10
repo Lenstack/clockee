@@ -16,10 +16,9 @@ import {
   FieldSet,
 } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import { useAuth } from '@/hooks/use-auth';
+import { useForgotPassword } from '@/hooks/use-auth';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Controller, useForm } from 'react-hook-form';
-import { toast } from 'sonner';
 import * as z from 'zod';
 
 const forgotPasswordFormSchema = z.object({
@@ -29,7 +28,7 @@ const forgotPasswordFormSchema = z.object({
 type ForgotPasswordFormValues = z.infer<typeof forgotPasswordFormSchema>;
 
 export const ForgotPasswordForm = () => {
-  const { forgotPassword, isAuthenticating } = useAuth();
+  const forgotPasswordMutation = useForgotPassword();
 
   const form = useForm<ForgotPasswordFormValues>({
     resolver: zodResolver(forgotPasswordFormSchema),
@@ -39,18 +38,8 @@ export const ForgotPasswordForm = () => {
   });
 
   async function onSubmit(data: ForgotPasswordFormValues) {
-    // TODO: Replace with real forgot password logic
-    try {
-      const message = await forgotPassword({ email: data.email });
-      toast.success('Reset link sent', {
-        description: message,
-      });
-      form.reset();
-    } catch (error) {
-      toast.error('Failed to send reset link', {
-        description: error instanceof Error ? error.message : 'Please try again',
-      });
-    }
+    // Call mutation with email
+    forgotPasswordMutation.mutate(data.email);
   }
 
   return (
@@ -83,9 +72,9 @@ export const ForgotPasswordForm = () => {
             <Button
               type="submit"
               className="w-full"
-              disabled={isAuthenticating}
+              disabled={forgotPasswordMutation.isPending}
             >
-              {isAuthenticating ? 'Sending...' : 'Send Reset Link'}
+              {forgotPasswordMutation.isPending ? 'Sending...' : 'Send Reset Link'}
             </Button>
           </Field>
         </FieldGroup>

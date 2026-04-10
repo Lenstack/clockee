@@ -1,9 +1,9 @@
 /**
  * App Providers
- * 
+ *
  * Phase 8: Root providers wrapper
  * Combines all context providers for the application
- * 
+ *
  * TODO: Add error boundary provider
  * TODO: Add analytics provider
  */
@@ -44,7 +44,7 @@ export interface AppProvidersProps {
 
 /**
  * Root providers wrapper
- * 
+ *
  * Wraps the app with all necessary providers:
  * - QueryClientProvider (TanStack Query)
  * - ThemeProvider (next-themes)
@@ -52,7 +52,7 @@ export interface AppProvidersProps {
  * - SubscriptionProvider (Subscription context)
  * - FeatureGateProvider (Feature flags)
  * - Toaster (Notifications)
- * 
+ *
  * @param props - Provider props
  * @returns Wrapped children
  */
@@ -60,15 +60,14 @@ export function AppProviders({
   children,
   organizationId,
   userId,
-  enableDevtools = false, // eslint-disable-line @typescript-eslint/no-unused-vars
 }: AppProvidersProps) {
   return (
     <QueryClientProvider client={queryClient}>
       <ThemeProvider defaultTheme="dark" storageKey="clockee-theme">
         <CurrentOrgProvider>
           <SubscriptionProvider organizationId={organizationId}>
-            <FeatureGateProvider 
-              organizationId={organizationId} 
+            <FeatureGateProvider
+              organizationId={organizationId}
               userId={userId}
             >
               {children}

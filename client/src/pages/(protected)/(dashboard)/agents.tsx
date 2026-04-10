@@ -39,7 +39,6 @@ import {
   RefreshCcw,
   Search,
 } from 'lucide-react';
-import { Link } from 'react-router';
 
 /**
  * Agents page component

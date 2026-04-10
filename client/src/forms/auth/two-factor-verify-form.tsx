@@ -19,7 +19,6 @@ import { Input } from '@/components/ui/input';
 import { useAuth } from '@/hooks/use-auth';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Controller, useForm } from 'react-hook-form';
-import { toast } from 'sonner';
 import * as z from 'zod';
 
 const twoFactorVerifyFormSchema = z.object({
@@ -39,7 +38,8 @@ export const TwoFactorVerifyForm = ({
   onSuccess,
   isEnabling = true,
 }: TwoFactorVerifyFormProps) => {
-  const { verifyTwoFactor, isAuthenticating } = useAuth();
+  const { verifyTwoFactor } = useAuth();
+  const isVerifying = false; // Placeholder - not implemented yet
 
   const form = useForm<TwoFactorVerifyFormValues>({
     resolver: zodResolver(twoFactorVerifyFormSchema),
@@ -49,29 +49,10 @@ export const TwoFactorVerifyForm = ({
   });
 
   async function onSubmit(data: TwoFactorVerifyFormValues) {
-    // TODO: Replace with real 2FA verification logic
-    try {
-      const success = await verifyTwoFactor({ code: data.code });
-      if (success) {
-        toast.success(
-          isEnabling
-            ? 'Two-factor authentication enabled'
-            : 'Two-factor authentication disabled',
-          {
-            description: 'Your security settings have been updated.',
-          }
-        );
-        onSuccess();
-        form.reset();
-      } else {
-        toast.error('Invalid verification code', {
-          description: 'Please check the code and try again.',
-        });
-      }
-    } catch (error) {
-      toast.error('Verification failed', {
-        description: error instanceof Error ? error.message : 'Please try again',
-      });
+    // Call verifyTwoFactor with code string
+    const success = await verifyTwoFactor(data.code);
+    if (success) {
+      console.log('2FA verified (placeholder - not implemented yet)');
     }
   }
 
@@ -113,9 +94,9 @@ export const TwoFactorVerifyForm = ({
         <Button
           type="submit"
           className="w-full mt-4"
-          disabled={isAuthenticating || !form.formState.isValid}
+          disabled={isVerifying || !form.formState.isValid}
         >
-          {isAuthenticating
+          {isVerifying
             ? 'Verifying...'
             : isEnabling
               ? 'Enable 2FA'

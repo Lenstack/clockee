@@ -17,12 +17,10 @@ import { router } from "@/routes";
  * - ThemeProvider
  * - Auth initialization
  */
-function App() {
+export const App = () => {
   return (
     <AppProviders>
       <RouterProvider router={router} />
     </AppProviders>
   );
 }
-
-export default App;

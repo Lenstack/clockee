@@ -1,6 +1,6 @@
 /**
  * App Providers with Auth Initialization
- * 
+ *
  * Wraps app providers with auth state initialization.
  * Validates token on app load and refreshes user data.
  */
@@ -33,7 +33,7 @@ export function AppProviders({ children }: AppProvidersProps) {
   useEffect(() => {
     async function initializeAuth() {
       const token = authToken.get();
-      
+
       if (!token) {
         setIsAuthInitialized(true);
         return;

@@ -6,6 +6,7 @@
  */
 
 import { createServerApi } from '@/lib/encore-client';
+import type { Service } from '@/types';
 
 export interface Agent {
   id: string;
@@ -198,3 +199,29 @@ export const dashboardService = {
 };
 
 export default dashboardService;
+
+// ============================================================================
+// Standalone Function Exports (for hooks)
+// ============================================================================
+
+export async function getDashboardStats(dateRange?: { start: string; end: string }) {
+  return dashboardStatsService.getStats(dateRange);
+}
+
+export async function getRecentActivity(limit = 10) {
+  return dashboardStatsService.getRecentActivity(limit);
+}
+
+export async function getServices(): Promise<Service[]> {
+  // TODO: Implement when services service is available
+  // This is a placeholder - services would come from a different service
+  return [];
+}
+
+export async function getScheduleSlots(date: string, serviceId?: string) {
+  return schedulingService.getAvailableSlots(date, serviceId);
+}
+
+export async function getCustomers(limit = 100) {
+  return await import('@/services/other-services.service').then(m => m.customersService.getCustomers(limit));
+}

@@ -8,7 +8,7 @@
 "use client";
 
 import { useState, useCallback } from 'react';
-import { toast } from 'sonner";
+import { toast } from 'sonner';
 import type { PlanName } from '@/components/business/plan-badge';
 
 export interface PlanDetails {

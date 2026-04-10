@@ -1,13 +1,38 @@
 /**
  * Organizations Hooks - Real Implementation
- * 
+ *
  * TanStack Query hooks using organizations service.
  */
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient, useInfiniteQuery } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { organizationsService } from '@/services/organizations.service';
 import { authStore } from '@/stores/auth.store';
+
+/**
+ * Infinite organizations list hook with pagination
+ */
+export function useInfiniteGetOrganizations(limit = 20) {
+  return useInfiniteQuery({
+    queryKey: ['organizations', 'infinite', limit],
+    queryFn: async ({ pageParam }) => {
+      const orgs = await organizationsService.getOrganizations();
+      // Simulate pagination on client side
+      const page = pageParam as number;
+      const start = (page ?? 0) * limit;
+      const end = start + limit;
+      const hasMore = end < orgs.length;
+      return {
+        data: orgs.slice(start, end),
+        nextPage: hasMore ? (page ?? 0) + 1 : undefined,
+      };
+    },
+    getNextPageParam: (lastPage) => lastPage.nextPage,
+    initialPageParam: 0,
+    staleTime: 5 * 60 * 1000,
+    retry: 1,
+  });
+}
 
 export function useOrganizationsList() {
   return useQuery({
@@ -199,4 +224,5 @@ export default {
   useCancelInvitation,
   useDeleteMember,
   useUpdateMemberRole,
+  useInfiniteGetOrganizations,
 };

@@ -1,12 +1,12 @@
 /**
  * Authentication Hooks
- * 
+ *
  * React hooks for authentication using TanStack Query.
  * Integrated with real Encore API via auth service.
  */
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router';
 import { toast } from 'sonner';
 import { authService } from '@/services/auth.service';
 import { authStore } from '@/stores/auth.store';
@@ -24,10 +24,10 @@ export interface SignInParams {
 
 /**
  * Hook for signing in users
- * 
+ *
  * @example
  * const signIn = useSignIn();
- * 
+ *
  * signIn.mutate({
  *   email: 'user@example.com',
  *   password: 'password123',
@@ -39,29 +39,29 @@ export function useSignIn() {
 
   return useMutation({
     mutationFn: authService.signIn,
-    
+
     onSuccess: (data) => {
       // Store auth token
       authStore.setToken(data.token);
-      
+
       // Store user data
-      authStore.setUser(data.user);
-      
+      authStore.setUser({ id: data.user.id, email: data.user.email, name: data.user.name ?? '', avatarUrl: data.user.avatarUrl ?? null, emailVerified: data.user.emailVerified });
+
       // Invalidate auth queries
       queryClient.invalidateQueries({ queryKey: ['auth'] });
-      
+
       // Show success message
       toast.success('Welcome back!', {
         description: `Signed in as ${data.user.email}`,
       });
-      
+
       // Redirect to dashboard
       navigate('/dashboard', { replace: true });
     },
-    
+
     onError: (error: any) => {
       console.error('Sign in failed:', error);
-      
+
       // Show error message
       toast.error('Sign in failed', {
         description: error.message || 'Invalid email or password',
@@ -90,31 +90,37 @@ export function useSignUp() {
 
   return useMutation({
     mutationFn: authService.signUp,
-    
+
     onSuccess: (data) => {
       // Store auth token
       authStore.setToken(data.token);
-      
+
       // Store user data
-      authStore.setUser(data.user);
-      
+      authStore.setUser({
+        id: data.user.id,
+        email: data.user.email,
+        name: data.user.name ?? '',
+        avatarUrl: data.user.avatarUrl ?? null,
+        emailVerified: data.user.emailVerified,
+      });
+
       // Invalidate auth queries
       queryClient.invalidateQueries({ queryKey: ['auth'] });
-      
+
       // Show success message
       toast.success('Account created!', {
         description: 'Welcome to Clockee',
       });
-      
+
       // Redirect to onboarding or dashboard
-      navigate(data.organizations?.length ? '/dashboard' : '/onboarding', { 
-        replace: true 
+      navigate(data.organizations?.length ? '/dashboard' : '/onboarding', {
+        replace: true
       });
     },
-    
+
     onError: (error: any) => {
       console.error('Sign up failed:', error);
-      
+
       // Show error message
       toast.error('Sign up failed', {
         description: error.message || 'Please try again',
@@ -136,21 +142,21 @@ export function useSignOut() {
 
   return useMutation({
     mutationFn: authService.signOut,
-    
+
     onSuccess: () => {
       // Clear auth state
       authStore.clear();
-      
+
       // Clear query cache
       queryClient.clear();
-      
+
       // Show success message
       toast.success('Signed out successfully');
-      
+
       // Redirect to sign in
       navigate('/auth/sign-in', { replace: true });
     },
-    
+
     onError: (error) => {
       console.error('Sign out failed:', error);
       // Clear state anyway
@@ -166,13 +172,13 @@ export function useSignOut() {
 
 /**
  * Hook for getting current user
- * 
+ *
  * @example
  * const { data: user, isLoading } = useMe();
- * 
+ *
  * if (isLoading) return <LoadingSpinner />;
  * if (!user) return <Navigate to="/auth/sign-in" />;
- * 
+ *
  * return <div>Hello {user.name}</div>;
  */
 export function useMe() {
@@ -197,13 +203,13 @@ export function useMagicLink() {
     mutationFn: async (email: string) => {
       return authService.signInMagicLink(email);
     },
-    
+
     onSuccess: () => {
       toast.success('Magic link sent!', {
         description: 'Check your email for the sign-in link',
       });
     },
-    
+
     onError: (error: any) => {
       console.error('Magic link failed:', error);
       toast.error('Failed to send magic link', {
@@ -225,13 +231,13 @@ export function useForgotPassword() {
     mutationFn: async (email: string) => {
       return authService.forgotPassword(email);
     },
-    
+
     onSuccess: () => {
       toast.success('Password reset email sent!', {
         description: 'Check your email for reset instructions',
       });
     },
-    
+
     onError: (error: any) => {
       console.error('Forgot password failed:', error);
       toast.error('Failed to send reset email', {
@@ -260,16 +266,16 @@ export function useResetPassword() {
     mutationFn: async (params: ResetPasswordParams) => {
       return authService.resetPassword(params.token, params.password);
     },
-    
+
     onSuccess: () => {
       toast.success('Password reset successful!', {
         description: 'You can now sign in with your new password',
       });
-      
+
       // Redirect to sign in
       navigate('/auth/sign-in', { replace: true });
     },
-    
+
     onError: (error: any) => {
       console.error('Reset password failed:', error);
       toast.error('Failed to reset password', {
@@ -300,10 +306,10 @@ export function useOrganizations() {
 
 /**
  * Hook for checking authentication status
- * 
+ *
  * @example
  * const { isAuthenticated, isLoading } = useAuthStatus();
- * 
+ *
  * if (isLoading) return <LoadingSpinner />;
  * if (!isAuthenticated) return <Navigate to="/auth/sign-in" />;
  */
@@ -324,10 +330,10 @@ export function useAuthStatus() {
 
 /**
  * Hook for protecting routes
- * 
+ *
  * @example
  * const { requireAuth } = useRequireAuth();
- * 
+ *
  * function ProtectedComponent() {
  *   const user = requireAuth();
  *   return <div>Hello {user.name}</div>;
@@ -341,16 +347,75 @@ export function useRequireAuth() {
     if (isLoading) {
       return null;
     }
-    
+
     if (error || !user) {
       navigate('/auth/sign-in', { replace: true });
       return null;
     }
-    
+
     return user;
   };
 
   return { requireAuth, isAuthenticated: !!user, isLoading, user };
+}
+
+/**
+ * useAuth Hook
+ * Combined authentication hook with all auth methods
+ * 
+ * @example
+ * const { sendMagicLink, forgotPassword, resetPassword, verifyTwoFactor, signUp, isAuthenticating } = useAuth();
+ */
+export function useAuth() {
+  const signIn = useSignIn();
+  const signUpMutation = useSignUp();
+  const signOut = useSignOut();
+  const magicLink = useMagicLink();
+  const forgotPasswordMutation = useForgotPassword();
+  const resetPasswordMutation = useResetPassword();
+  const authStatus = useAuthStatus();
+
+  return {
+    // Sign in
+    signIn: signIn.mutate,
+    isSigningIn: signIn.isPending,
+    
+    // Sign up
+    signUp: signUpMutation.mutate,
+    isSigningUp: signUpMutation.isPending,
+    
+    // Sign out
+    signOut: signOut.mutate,
+    isSigningOut: signOut.isPending,
+    
+    // Magic link
+    sendMagicLink: magicLink.mutate,
+    isSendingMagicLink: magicLink.isPending,
+    
+    // Forgot password
+    forgotPassword: forgotPasswordMutation.mutate,
+    isSendingForgotPassword: forgotPasswordMutation.isPending,
+    
+    // Reset password
+    resetPassword: resetPasswordMutation.mutate,
+    isResettingPassword: resetPasswordMutation.isPending,
+    
+    // Two-factor (placeholder)
+    verifyTwoFactor: async (_code: string) => {
+      // TODO: Implement when backend supports 2FA
+      console.warn('2FA not yet implemented');
+      return true;
+    },
+    isVerifyingTwoFactor: false,
+    
+    // Auth status
+    ...authStatus,
+    
+    // Combined loading state
+    isAuthenticating: signIn.isPending || signUpMutation.isPending || 
+                      magicLink.isPending || forgotPasswordMutation.isPending ||
+                      resetPasswordMutation.isPending,
+  };
 }
 
 export default {
@@ -364,4 +429,5 @@ export default {
   useOrganizations,
   useAuthStatus,
   useRequireAuth,
+  useAuth,
 };

@@ -1,15 +1,15 @@
 /**
  * Organizations Page
- * 
+ *
  * Phase 6: Organizations - List of organizations with create and switch functionality
  * Migrated from old/src/pages/(protected)/(organizations)/organizations.tsx
- * 
+ *
  * Features:
  * - Display list of organizations with pagination
  * - Create new organization via CustomSheet
  * - Switch between organizations
  * - Loading skeletons and error states
- * 
+ *
  * TODO: Replace mock data with real API calls in Phase 7
  * TODO: Implement infinite scroll pagination
  */
@@ -30,11 +30,11 @@ import {
   useInfiniteGetOrganizations,
   useSwitchOrganization,
 } from '@/hooks/use-organizations';
-import { CircleAlert, Forward, Plus, RefreshCcw } from 'lucide-react';
+import { Forward, Plus, RefreshCcw } from 'lucide-react';
 
 /**
  * Organizations page component
- * 
+ *
  * Displays list of organizations with ability to create and switch
  */
 export const OrganizationsPage = () => {

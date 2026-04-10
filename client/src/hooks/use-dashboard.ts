@@ -1,6 +1,6 @@
 /**
  * Dashboard Hooks - Real Implementation
- * 
+ *
  * TanStack Query hooks for dashboard features.
  */
 
@@ -35,7 +35,8 @@ export function useCreateAgent() {
       toast.success('Agent created successfully');
     },
     onError: (error: unknown) => {
-      toast.error('Failed to create agent', { description: error.message });
+      const message = error instanceof Error ? error.message : 'An unexpected error occurred';
+      toast.error('Failed to create agent', { description: message });
     },
   });
 }
@@ -63,7 +64,8 @@ export function useSendMessage() {
       queryClient.invalidateQueries({ queryKey: ['dashboard', 'conversations'] });
     },
     onError: (error: unknown) => {
-      toast.error('Failed to send message', { description: error.message });
+      const message = error instanceof Error ? error.message : 'An unexpected error occurred';
+      toast.error('Failed to send message', { description: message });
     },
   });
 }
@@ -74,7 +76,7 @@ export function useMarkConversationAsRead() {
   return useMutation({
     mutationFn: (conversationId: string) =>
       conversationsService.markAsRead(conversationId),
-    onSuccess: (_, conversationId) => {
+    onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['dashboard', 'conversations'] });
     },
   });
@@ -105,7 +107,8 @@ export function useCreateAppointment() {
       toast.success('Appointment scheduled successfully');
     },
     onError: (error: unknown) => {
-      toast.error('Failed to schedule appointment', { description: error.message });
+      const message = error instanceof Error ? error.message : 'An unexpected error occurred';
+      toast.error('Failed to schedule appointment', { description: message });
     },
   });
 }
@@ -121,7 +124,8 @@ export function useCancelAppointment() {
       toast.success('Appointment cancelled');
     },
     onError: (error: unknown) => {
-      toast.error('Failed to cancel appointment', { description: error.message });
+      const message = error instanceof Error ? error.message : 'An unexpected error occurred';
+      toast.error('Failed to cancel appointment', { description: message });
     },
   });
 }

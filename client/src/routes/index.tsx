@@ -1,12 +1,12 @@
 /**
  * Routes Index
- * 
+ *
  * Main router configuration using React Router v6.
  * Composes all route configurations from separate files:
  * - public.routes.tsx - Public routes (home, terms, privacy)
  * - auth.routes.tsx - Auth routes (sign-in, sign-up, etc.)
  * - protected.routes.tsx - Protected routes (dashboard, settings, etc.)
- * 
+ *
  * Uses createBrowserRouter for:
  * - Better TypeScript support
  * - Built-in error boundaries
@@ -44,7 +44,7 @@ export const routes: RouteObject[] = [
 
 /**
  * Create browser router instance
- * 
+ *
  * Using createBrowserRouter for better TypeScript support and
  * built-in error handling capabilities.
  */

@@ -1,46 +1,22 @@
 /**
  * Authentication Service
- * 
+ *
  * Real implementation using Encore-generated TypeScript client.
  * Replaces mock implementation from Phase 2.
  */
 
-import Client, { Local } from '@/generated/client';
-import type { 
-  SignInRequest,
-  SignUpRequest,
-  ForgetPasswordRequest,
-  ResetPasswordRequest,
-  ChangePasswordRequest,
-  EnableTwoFactorRequest,
-  MagicLinkVerifyRequest,
-} from '@/generated/client';
+import Client, { Local, type dto } from '@/generated/client';
 
 // Initialize Encore client
-const encoreClient = new Client(Local);
+const encoreClient = new Client(Local, {});
 
 /**
  * Authentication response type
  */
 export interface AuthResult {
-  user: {
-    id: string;
-    email: string;
-    name?: string;
-    avatarUrl?: string;
-    emailVerified: boolean;
-    twoFactorEnabled: boolean;
-    createdAt: string;
-  };
-  token: string;
+  accessToken: string;
   refreshToken?: string;
-  expiresAt?: string;
-  organizations?: Array<{
-    id: string;
-    name: string;
-    slug: string;
-    role: string;
-  }>;
+  expiresAt?: number;
 }
 
 /**
@@ -71,32 +47,18 @@ export const authService = {
    * Sign in with email/password
    */
   async signIn(credentials: SignInCredentials): Promise<AuthResult> {
-    const request: SignInRequest = {
+    const request: dto.SignInRequest = {
       email: credentials.email,
       password: credentials.password,
+      two_factor_code: credentials.twoFactorCode,
     };
-    
+
     const response = await encoreClient.authentication.SignIn(request);
-    
+
     return {
-      user: {
-        id: response.user.id,
-        email: response.user.email,
-        name: response.user.name,
-        avatarUrl: response.user.avatar_url,
-        emailVerified: response.user.email_verified,
-        twoFactorEnabled: response.user.two_factor_enabled,
-        createdAt: response.user.created_at,
-      },
-      token: response.token,
+      accessToken: response.access_token,
       refreshToken: response.refresh_token,
       expiresAt: response.expires_at,
-      organizations: response.organizations?.map(org => ({
-        id: org.id,
-        name: org.name,
-        slug: org.slug,
-        role: org.role,
-      })),
     };
   },
 
@@ -110,9 +72,9 @@ export const authService = {
       name: data.name,
       organization_name: data.organizationName,
     };
-    
+
     const response = await encoreClient.authentication.SignUp(request);
-    
+
     return {
       user: {
         id: response.user.id,
@@ -165,7 +127,7 @@ export const authService = {
   async verifyMagicLink(token: string): Promise<AuthResult> {
     const request: MagicLinkVerifyRequest = { token };
     const response = await encoreClient.authentication.MagicLinkVerify(request);
-    
+
     return {
       user: {
         id: response.user.id,
@@ -230,7 +192,7 @@ export const authService = {
   }> {
     const request: EnableTwoFactorRequest = {};
     const response = await encoreClient.authentication.EnableTwoFactor(request);
-    
+
     return {
       qrCodeUrl: response.qr_code_url,
       secret: response.secret,
@@ -280,7 +242,7 @@ export const authService = {
   } | null> {
     try {
       const response = await encoreClient.authentication.Me();
-      
+
       return {
         id: response.user.id,
         email: response.user.email,
@@ -312,7 +274,7 @@ export const authService = {
     avatarUrl?: string;
   }>> {
     const response = await encoreClient.authentication.GetOrganizations();
-    
+
     return response.organizations.map(org => ({
       id: org.id,
       name: org.name,
@@ -334,7 +296,7 @@ export const authService = {
       name,
       slug,
     });
-    
+
     return {
       id: response.organization.id,
       name: response.organization.name,

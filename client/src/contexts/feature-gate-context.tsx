@@ -1,14 +1,14 @@
 /**
  * Feature Gate Context
- * 
+ *
  * Phase 8: Feature flag provider
  * Provides feature gate/flag functionality for conditional features
- * 
+ *
  * TODO: Connect to real feature flag service
  * TODO: Add A/B testing support
  */
 
-import React, { createContext, useContext, useState, useCallback, type ReactNode } from "react";
+import { createContext, useContext, useState, useCallback, type ReactNode } from "react";
 
 export interface FeatureGate {
   /** Feature identifier */
@@ -55,13 +55,13 @@ export interface FeatureGateProviderProps {
 
 /**
  * Feature gate provider component
- * 
+ *
  * @param props - Provider props
  * @returns Context provider
  */
 export function FeatureGateProvider({ children, organizationId, userId }: FeatureGateProviderProps) {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const [features, setFeatures] = useState<Record<string, FeatureGate>>(MOCK_FEATURES);
+  const [features,] = useState<Record<string, FeatureGate>>(MOCK_FEATURES);
   const [isLoading, setIsLoading] = useState(false);
 
   // Load feature gates on mount
@@ -73,10 +73,10 @@ export function FeatureGateProvider({ children, organizationId, userId }: Featur
       // const api = await createServerApi("private");
       // const gates = await api.features.GetFeatureGates({ organizationId, userId });
       // setFeatures(gates);
-      
+
       // Mock delay
       await new Promise((resolve) => setTimeout(resolve, 100));
-      
+
       console.log("[MOCK] Refreshing feature gates");
     } catch (error) {
       console.error("Failed to refresh feature gates:", error);
@@ -114,7 +114,7 @@ export function FeatureGateProvider({ children, organizationId, userId }: Featur
 
 /**
  * Use feature gate context hook
- * 
+ *
  * @returns Feature gate context value
  */
 export function useFeatureGate(): FeatureGateContextValue {
@@ -127,7 +127,7 @@ export function useFeatureGate(): FeatureGateContextValue {
 
 /**
  * Feature gate component
- * 
+ *
  * @param props - Gate props
  * @returns Children if feature enabled, null otherwise
  */

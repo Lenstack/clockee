@@ -66,9 +66,11 @@ export const AppDropdown = ({ dropdownItems = [] }: AppDropdownProps) => {
       <DropdownMenuContent className="mr-4 mt-4 w-32">
         <DropdownMenuGroup>
           {dropdownItems.map((item) => (
-            <DropdownMenuItem key={item.href}>
-              {item.icon && <span className="mr-2">{item.icon}</span>}
-              <Link to={item.href}>{item.label}</Link>
+            <DropdownMenuItem key={item.href} asChild>
+              <Link to={item.href} className="flex w-full items-center">
+                {item.icon && <span className="mr-2">{item.icon}</span>}
+                {item.label}
+              </Link>
             </DropdownMenuItem>
           ))}
         </DropdownMenuGroup>

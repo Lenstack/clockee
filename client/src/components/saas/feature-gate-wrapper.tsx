@@ -1,9 +1,9 @@
 /**
  * Feature Gate Wrapper
- * 
+ *
  * Wraps premium features with automatic gating and upgrade CTA.
  * Shows feature if enabled, otherwise shows upgrade prompt.
- * 
+ *
  * Usage:
  *   <FeatureGateWrapper
  *     feature="ai_agents"
@@ -11,7 +11,7 @@
  *   >
  *     <AIAgentsPanel />
  *   </FeatureGateWrapper>
- * 
+ *
  * Phase 7 Task P7-T09 - Migrated from /old/src/components/saas/feature-gate-wrapper.tsx
  * TODO: Connect to real feature flag and subscription services
  */
@@ -135,7 +135,7 @@ export function FeatureLockedBadge({ feature }: { feature: string }) {
   return (
     <Badge variant="secondary" className="gap-1">
       <Lock className="w-3 h-3" />
-      Upgrade Required
+      {feature} Upgrade Required
     </Badge>
   );
 }

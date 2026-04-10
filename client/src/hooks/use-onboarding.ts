@@ -1,9 +1,9 @@
 /**
  * useOnboarding Hook
- * 
+ *
  * Phase 5: Placeholder implementation
  * Connects to onboarding store and provides step navigation
- * 
+ *
  * TODO: Replace mock implementation with real onboarding logic
  * TODO: Add API integration for saving progress
  */
@@ -63,11 +63,11 @@ export interface UseOnboardingReturn {
 
 /**
  * Onboarding hook
- * 
+ *
  * Provides onboarding state and navigation methods
- * 
+ *
  * @returns Onboarding state and methods
- * 
+ *
  * TODO: Implement real onboarding flow
  * TODO: Add error handling and retry logic
  */

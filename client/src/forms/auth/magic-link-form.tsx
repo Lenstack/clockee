@@ -16,10 +16,9 @@ import {
   FieldSet,
 } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import { useAuth } from '@/hooks/use-auth';
+import { useMagicLink } from '@/hooks/use-auth';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Controller, useForm } from 'react-hook-form';
-import { toast } from 'sonner';
 import * as z from 'zod';
 
 const magicLinkFormSchema = z.object({
@@ -29,7 +28,7 @@ const magicLinkFormSchema = z.object({
 type MagicLinkFormValues = z.infer<typeof magicLinkFormSchema>;
 
 export const MagicLinkForm = () => {
-  const { sendMagicLink, isAuthenticating } = useAuth();
+  const sendMagicLinkMutation = useMagicLink();
 
   const form = useForm<MagicLinkFormValues>({
     resolver: zodResolver(magicLinkFormSchema),
@@ -39,18 +38,8 @@ export const MagicLinkForm = () => {
   });
 
   async function onSubmit(data: MagicLinkFormValues) {
-    // TODO: Replace with real magic link logic
-    try {
-      const message = await sendMagicLink(data.email);
-      toast.success('Magic link sent', {
-        description: message,
-      });
-      form.reset();
-    } catch (error) {
-      toast.error('Failed to send magic link', {
-        description: error instanceof Error ? error.message : 'Please try again',
-      });
-    }
+    // Call mutation with email
+    sendMagicLinkMutation.mutate(data.email);
   }
 
   return (
@@ -80,9 +69,9 @@ export const MagicLinkForm = () => {
             <Button
               type="submit"
               className="w-full"
-              disabled={isAuthenticating}
+              disabled={sendMagicLinkMutation.isPending}
             >
-              {isAuthenticating ? 'Sending...' : 'Send Magic Link'}
+              {sendMagicLinkMutation.isPending ? 'Sending...' : 'Send Magic Link'}
             </Button>
           </Field>
         </FieldGroup>
