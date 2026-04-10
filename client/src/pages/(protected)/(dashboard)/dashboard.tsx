@@ -1,15 +1,21 @@
 /**
  * Dashboard Main Page
- * 
+ *
  * Phase 3: Migrated from old/src/pages/(protected)/(dashboard)/dashboard.tsx
  * Main dashboard view with stats and activity feed
- * 
+ *
  * TODO: Replace with real data from dashboard service
  */
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { ButtonGroup } from '@/components/ui/button-group';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { ButtonGroup } from "@/components/ui/button-group";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -17,13 +23,25 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
-import { Calendar, Calendar1, CalendarDays, TrendingUp, Users, MessageSquare, Clock, DollarSign } from 'lucide-react';
-import { useDashboardStats, useDashboardActivity } from '@/hooks/use-dashboard-stats';
+} from "@/components/ui/dropdown-menu";
+import {
+  Calendar,
+  Calendar1,
+  CalendarDays,
+  TrendingUp,
+  Users,
+  MessageSquare,
+  Clock,
+  DollarSign,
+} from "lucide-react";
+import {
+  useDashboardStats,
+  useDashboardActivity,
+} from "@/hooks/use-dashboard-stats";
 
 /**
  * Dashboard main page component
- * 
+ *
  * Shows overview statistics and recent activity
  */
 export const DashboardPage = () => {
@@ -31,7 +49,7 @@ export const DashboardPage = () => {
   const { activity, isLoading: activityLoading } = useDashboardActivity(5);
 
   // Mock user session - TODO: Replace with real auth
-  const userName = 'User';
+  const userName = "User";
 
   return (
     <div className="p-4 space-y-4">
@@ -47,7 +65,7 @@ export const DashboardPage = () => {
 
         <ButtonGroup>
           <DropdownMenu>
-            <DropdownMenuTrigger asChild>
+            <DropdownMenuTrigger>
               <Button variant="outline" className="pl-2">
                 <Calendar />
                 Choose Range
@@ -89,27 +107,25 @@ export const DashboardPage = () => {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
-              {statsLoading ? '...' : stats?.totalConversations ?? 0}
+              {statsLoading ? "..." : (stats?.totalConversations ?? 0)}
             </div>
             <p className="text-xs text-muted-foreground">
-              {statsLoading ? 'Loading...' : '+20% from last month'}
+              {statsLoading ? "Loading..." : "+20% from last month"}
             </p>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">
-              Active Agents
-            </CardTitle>
+            <CardTitle className="text-sm font-medium">Active Agents</CardTitle>
             <Users className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
-              {statsLoading ? '...' : stats?.activeAgents ?? 0}
+              {statsLoading ? "..." : (stats?.activeAgents ?? 0)}
             </div>
             <p className="text-xs text-muted-foreground">
-              {statsLoading ? 'Loading...' : '+2 new this week'}
+              {statsLoading ? "Loading..." : "+2 new this week"}
             </p>
           </CardContent>
         </Card>
@@ -123,27 +139,27 @@ export const DashboardPage = () => {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
-              {statsLoading ? '...' : `${stats?.avgResponseTime ?? 0}m`}
+              {statsLoading ? "..." : `${stats?.avgResponseTime ?? 0}m`}
             </div>
             <p className="text-xs text-muted-foreground">
-              {statsLoading ? 'Loading...' : '-15% improvement'}
+              {statsLoading ? "Loading..." : "-15% improvement"}
             </p>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">
-              Revenue
-            </CardTitle>
+            <CardTitle className="text-sm font-medium">Revenue</CardTitle>
             <DollarSign className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
-              {statsLoading ? '...' : `$${stats?.revenue?.toFixed(2) ?? '0.00'}`}
+              {statsLoading
+                ? "..."
+                : `$${stats?.revenue?.toFixed(2) ?? "0.00"}`}
             </div>
             <p className="text-xs text-muted-foreground">
-              {statsLoading ? 'Loading...' : '+12% from last month'}
+              {statsLoading ? "Loading..." : "+12% from last month"}
             </p>
           </CardContent>
         </Card>
@@ -154,11 +170,15 @@ export const DashboardPage = () => {
         <Card>
           <CardHeader>
             <CardTitle>Recent Activity</CardTitle>
-            <CardDescription>Latest updates from your organization</CardDescription>
+            <CardDescription>
+              Latest updates from your organization
+            </CardDescription>
           </CardHeader>
           <CardContent>
             {activityLoading ? (
-              <div className="text-center text-muted-foreground">Loading...</div>
+              <div className="text-center text-muted-foreground">
+                Loading...
+              </div>
             ) : (
               <ul className="space-y-4">
                 {activity.map((item) => (
@@ -166,7 +186,9 @@ export const DashboardPage = () => {
                     <div className="h-2 w-2 mt-2 rounded-full bg-primary" />
                     <div className="flex-1">
                       <p className="text-sm font-medium">{item.title}</p>
-                      <p className="text-xs text-muted-foreground">{item.description}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {item.description}
+                      </p>
                       <p className="text-xs text-muted-foreground mt-1">
                         {new Date(item.createdAt).toLocaleDateString()}
                       </p>
