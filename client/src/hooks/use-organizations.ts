@@ -15,20 +15,20 @@ import { authStore } from '@/stores/auth.store';
 export function useInfiniteGetOrganizations(limit = 20) {
   return useInfiniteQuery({
     queryKey: ['organizations', 'infinite', limit],
-    queryFn: async ({ pageParam }) => {
-      const orgs = await organizationsService.getOrganizations();
-      // Simulate pagination on client side
+    queryFn: async ({ pageParam = 1 }) => {
       const page = pageParam as number;
-      const start = (page ?? 0) * limit;
-      const end = start + limit;
-      const hasMore = end < orgs.length;
+      const orgs = await organizationsService.getOrganizations(page, limit);
       return {
-        data: orgs.slice(start, end),
-        nextPage: hasMore ? (page ?? 0) + 1 : undefined,
+        data: orgs,
+        page,
+        hasMore: orgs.length === limit,
       };
     },
-    getNextPageParam: (lastPage) => lastPage.nextPage,
-    initialPageParam: 0,
+    getNextPageParam: (lastPage) => {
+      if (!lastPage.hasMore) return undefined;
+      return lastPage.page + 1;
+    },
+    initialPageParam: 1,
     staleTime: 5 * 60 * 1000,
     retry: 1,
   });
@@ -37,7 +37,7 @@ export function useInfiniteGetOrganizations(limit = 20) {
 export function useOrganizationsList() {
   return useQuery({
     queryKey: ['organizations', 'list'],
-    queryFn: organizationsService.getOrganizations,
+    queryFn: () => organizationsService.getOrganizations(1, 100),
     staleTime: 10 * 60 * 1000,
     retry: 1,
   });

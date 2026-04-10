@@ -1,11 +1,8 @@
 /**
  * Reviews Service
  * 
- * Phase 8: Reviews management service
- * Provides review operations for services/agents
- * 
- * TODO: Connect to real reviews API
- * TODO: Add review validation
+ * Mock implementation - reviews may not have a dedicated namespace in the generated client.
+ * Provides review operations for services/agents.
  */
 
 export interface Review {
@@ -37,25 +34,15 @@ export interface ReviewsResponse {
 }
 
 /**
- * Get reviews
- * 
- * @param filters - Review filters
- * @param page - Page number
- * @param limit - Items per page
- * @returns Reviews list
- * 
- * TODO: Replace with real API call
+ * Get reviews - MOCK IMPLEMENTATION
+ * Note: Reviews endpoint may not exist in the Encore-generated client
  */
 export async function getReviews(
   _filters: { serviceId?: string; agentId?: string } = {},
   _page: number = 1,
   _limit: number = 20,
 ): Promise<ReviewsResponse> {
-  // TODO: Replace with real API call
-  // const api = await createServerApi("private");
-  // return await api.reviews.GetReviews(filters, { page, limit });
-  
-  console.log("[MOCK] Getting reviews");
+  console.log('[Reviews] Getting reviews (mock - endpoint may not exist)');
   
   return {
     reviews: [],
@@ -66,38 +53,20 @@ export async function getReviews(
 }
 
 /**
- * Get review by ID
- * 
- * @param reviewId - Review ID
- * @returns Review data
- * 
- * TODO: Replace with real API call
+ * Get review by ID - MOCK IMPLEMENTATION
  */
 export async function getReview(reviewId: string): Promise<Review | null> {
-  // TODO: Replace with real API call
-  // const api = await createServerApi("private");
-  // return await api.reviews.GetReview(reviewId);
-  
-  console.log("[MOCK] Getting review:", reviewId);
+  console.log('[Reviews] Getting review (mock):', reviewId);
   return null;
 }
 
 /**
- * Create review
- * 
- * @param data - Review data
- * @returns Created review
- * 
- * TODO: Replace with real API call
+ * Create review - MOCK IMPLEMENTATION
  */
 export async function createReview(
   data: CreateReviewRequest,
 ): Promise<Review> {
-  // TODO: Replace with real API call
-  // const api = await createServerApi("private");
-  // return await api.reviews.CreateReview(data);
-  
-  console.log("[MOCK] Creating review:", data);
+  console.log('[Reviews] Creating review (mock):', data);
   
   return {
     id: `review-${Date.now()}`,
@@ -110,23 +79,13 @@ export async function createReview(
 }
 
 /**
- * Update review
- * 
- * @param reviewId - Review ID
- * @param data - Updated data
- * @returns Updated review
- * 
- * TODO: Replace with real API call
+ * Update review - MOCK IMPLEMENTATION
  */
 export async function updateReview(
   reviewId: string,
   data: Partial<CreateReviewRequest>,
 ): Promise<Review> {
-  // TODO: Replace with real API call
-  // const api = await createServerApi("private");
-  // return await api.reviews.UpdateReview(reviewId, data);
-  
-  console.log("[MOCK] Updating review:", reviewId, data);
+  console.log('[Reviews] Updating review (mock):', reviewId, data);
   
   return {
     id: reviewId,
@@ -142,58 +101,30 @@ export async function updateReview(
 }
 
 /**
- * Delete review
- * 
- * @param reviewId - Review ID
- * @returns Success status
- * 
- * TODO: Replace with real API call
+ * Delete review - MOCK IMPLEMENTATION
  */
 export async function deleteReview(reviewId: string): Promise<{ success: boolean }> {
-  // TODO: Replace with real API call
-  // const api = await createServerApi("private");
-  // await api.reviews.DeleteReview(reviewId);
-  
-  console.log("[MOCK] Deleting review:", reviewId);
-  return { success: true };
+  console.log('[Reviews] Deleting review (mock):', reviewId);
+  return { success: false };
 }
 
 /**
- * Approve review
- * 
- * @param reviewId - Review ID
- * @returns Success status
- * 
- * TODO: Replace with real API call
+ * Approve review - MOCK IMPLEMENTATION
  */
 export async function approveReview(reviewId: string): Promise<{ success: boolean }> {
-  // TODO: Replace with real API call
-  // const api = await createServerApi("private");
-  // return await api.reviews.ApproveReview(reviewId);
-  
-  console.log("[MOCK] Approving review:", reviewId);
-  return { success: true };
+  console.log('[Reviews] Approving review (mock):', reviewId);
+  return { success: false };
 }
 
 /**
- * Reject review
- * 
- * @param reviewId - Review ID
- * @param reason - Rejection reason
- * @returns Success status
- * 
- * TODO: Replace with real API call
+ * Reject review - MOCK IMPLEMENTATION
  */
 export async function rejectReview(
   reviewId: string,
-  reason?: string,
+  _reason?: string,
 ): Promise<{ success: boolean }> {
-  // TODO: Replace with real API call
-  // const api = await createServerApi("private");
-  // return await api.reviews.RejectReview(reviewId, reason);
-  
-  console.log("[MOCK] Rejecting review:", reviewId, reason);
-  return { success: true };
+  console.log('[Reviews] Rejecting review (mock):', reviewId);
+  return { success: false };
 }
 
 /**
@@ -208,3 +139,5 @@ export const reviewsService = {
   approveReview,
   rejectReview,
 };
+
+export default reviewsService;

@@ -1,206 +1,130 @@
 /**
  * Agents Service
  * 
- * Phase 3: Placeholder implementation with mock data
- * All functions return mock data for UI testing
- * 
- * TODO: Replace with actual API calls to agents endpoints
+ * Real implementation using Encore-generated TypeScript client.
  */
 
+import { createServerApi } from '@/lib/encore-client';
 import type { Agent } from '@/types';
+import type { dto } from '@/generated/client';
 
 /**
  * Get all agents
- * 
- * @param limit - Maximum number of agents to return
- * @param search - Search query for filtering
- * @returns Promise resolving to array of agents
- * 
- * TODO: Implement API call to /agents endpoint
  */
 export async function getAgents(limit?: number, search?: string): Promise<Agent[]> {
-  // TODO: Replace with actual API call
-  // const api = getApiClient();
-  // return api.agents.list({ limit, search });
+  const api = await createServerApi('private');
+  const request: dto.GetAgentsRequest = {};
+  const response = await api.agents.GetAgents(request);
   
-  console.log('[AgentsService] Mock getAgents', { limit, search });
-  
-  // Simulate network delay
-  await new Promise((resolve) => setTimeout(resolve, 300));
-  
-  // Mock agents data
-  const mockAgents: Agent[] = [
-    {
-      id: 'agent-1',
-      name: 'Customer Support Bot',
-      status: 'active',
-      type: 'custom',
-      organizationId: 'org-1',
-      createdAt: '2024-01-15T10:00:00Z',
-    },
-    {
-      id: 'agent-2',
-      name: 'Sales Assistant',
-      status: 'active',
-      type: 'template',
-      organizationId: 'org-1',
-      createdAt: '2024-02-20T14:30:00Z',
-    },
-    {
-      id: 'agent-3',
-      name: 'Appointment Scheduler',
-      status: 'inactive',
-      type: 'custom',
-      organizationId: 'org-1',
-      createdAt: '2024-03-10T09:15:00Z',
-    },
-    {
-      id: 'agent-4',
-      name: 'FAQ Bot',
-      status: 'pending',
-      type: 'template',
-      organizationId: 'org-1',
-      createdAt: '2024-04-01T16:45:00Z',
-    },
-    {
-      id: 'agent-5',
-      name: 'Lead Qualifier',
-      status: 'active',
-      type: 'custom',
-      organizationId: 'org-1',
-      createdAt: '2024-04-05T11:20:00Z',
-    },
-  ];
-  
+  let agents = response.agents.map(a => ({
+    id: a.id,
+    name: a.name,
+    status: (a.status as Agent['status']) || 'active',
+    type: (a.type as Agent['type']) || 'custom',
+    organizationId: a.organization_id,
+    description: a.description,
+    createdAt: a.created_at,
+  }));
+
   // Filter by search if provided
-  let filtered = mockAgents;
   if (search) {
     const searchLower = search.toLowerCase();
-    filtered = mockAgents.filter(agent => 
+    agents = agents.filter(agent => 
       agent.name.toLowerCase().includes(searchLower)
     );
   }
-  
+
   // Apply limit
   if (limit) {
-    filtered = filtered.slice(0, limit);
+    agents = agents.slice(0, limit);
   }
-  
-  return filtered;
+
+  return agents;
 }
 
 /**
  * Get agent by ID
- * 
- * @param id - Agent identifier
- * @returns Promise resolving to agent or undefined
- * 
- * TODO: Implement API call to /agents/:id endpoint
  */
-export async function getAgentById(id: string): Promise<Agent | undefined> {
-  // TODO: Replace with actual API call
-  // const api = getApiClient();
-  // return api.agents.get(id);
+export async function getAgentById(id: string): Promise<Agent | null> {
+  const api = await createServerApi('private');
+  const request: dto.GetAgentRequest = { agent_id: id };
+  const response = await api.agents.GetAgent(id, request);
   
-  console.log('[AgentsService] Mock getAgentById', id);
-  
-  // Simulate network delay
-  await new Promise((resolve) => setTimeout(resolve, 300));
-  
-  const mockAgents: Agent[] = [
-    {
-      id: 'agent-1',
-      name: 'Customer Support Bot',
-      status: 'active',
-      type: 'custom',
-      organizationId: 'org-1',
-      createdAt: '2024-01-15T10:00:00Z',
-    },
-    {
-      id: 'agent-2',
-      name: 'Sales Assistant',
-      status: 'active',
-      type: 'template',
-      organizationId: 'org-1',
-      createdAt: '2024-02-20T14:30:00Z',
-    },
-  ];
-  
-  return mockAgents.find(agent => agent.id === id);
+  return {
+    id: response.agent.id,
+    name: response.agent.name,
+    status: (response.agent.status as Agent['status']) || 'active',
+    type: (response.agent.type as Agent['type']) || 'custom',
+    organizationId: response.agent.organization_id,
+    description: response.agent.description,
+    createdAt: response.agent.created_at,
+  };
 }
 
 /**
  * Create a new agent
- * 
- * @param data - Agent creation data
- * @returns Promise resolving to created agent
- * 
- * TODO: Implement API call to POST /agents endpoint
  */
-export async function createAgent(data: Partial<Agent>): Promise<Agent> {
-  // TODO: Replace with actual API call
-  // const api = getApiClient();
-  // return api.agents.create(data);
-  
-  console.log('[AgentsService] Mock createAgent', data);
-  
-  // Simulate network delay
-  await new Promise((resolve) => setTimeout(resolve, 500));
+export async function createAgent(data: { name: string; description?: string; type?: string }): Promise<Agent> {
+  const api = await createServerApi('private');
+  const request: dto.CreateAgentRequest = {
+    name: data.name,
+    ...(data.description && { description: data.description }),
+    ...(data.type && { type: data.type }),
+  };
+  const response = await api.agents.CreateAgent(request);
   
   return {
-    id: `agent-${Date.now()}`,
-    name: data.name || 'New Agent',
-    status: data.status || 'pending',
-    type: data.type || 'custom',
-    organizationId: data.organizationId || 'org-1',
-    createdAt: new Date().toISOString(),
+    id: response.agent.id,
+    name: response.agent.name,
+    status: (response.agent.status as Agent['status']) || 'pending',
+    type: (response.agent.type as Agent['type']) || 'custom',
+    organizationId: response.agent.organization_id,
+    description: response.agent.description,
+    createdAt: response.agent.created_at,
   };
 }
 
 /**
  * Update an agent
- * 
- * @param id - Agent identifier
- * @param data - Agent update data
- * @returns Promise resolving to updated agent
- * 
- * TODO: Implement API call to PUT /agents/:id endpoint
  */
 export async function updateAgent(id: string, data: Partial<Agent>): Promise<Agent> {
-  // TODO: Replace with actual API call
-  // const api = getApiClient();
-  // return api.agents.update(id, data);
-  
-  console.log('[AgentsService] Mock updateAgent', { id, data });
-  
-  // Simulate network delay
-  await new Promise((resolve) => setTimeout(resolve, 500));
+  const api = await createServerApi('private');
+  const request: dto.UpdateAgentRequest = {
+    ...(data.name && { name: data.name }),
+    ...(data.description && { description: data.description }),
+    ...(data.status && { status: data.status }),
+    ...(data.type && { type: data.type }),
+  };
+  const response = await api.agents.UpdateAgent(id, request);
   
   return {
-    id,
-    name: data.name || 'Updated Agent',
-    status: data.status || 'active',
-    type: data.type || 'custom',
-    organizationId: data.organizationId || 'org-1',
-    createdAt: '2024-01-15T10:00:00Z',
+    id: response.agent.id,
+    name: response.agent.name,
+    status: (response.agent.status as Agent['status']) || 'active',
+    type: (response.agent.type as Agent['type']) || 'custom',
+    organizationId: response.agent.organization_id,
+    description: response.agent.description,
+    createdAt: response.agent.created_at,
   };
 }
 
 /**
  * Delete an agent
- * 
- * @param id - Agent identifier
- * @returns Promise resolving when deletion is complete
- * 
- * TODO: Implement API call to DELETE /agents/:id endpoint
  */
 export async function deleteAgent(id: string): Promise<void> {
-  // TODO: Replace with actual API call
-  // const api = getApiClient();
-  // await api.agents.delete(id);
-  
-  console.log('[AgentsService] Mock deleteAgent', id);
-  
-  // Simulate network delay
-  await new Promise((resolve) => setTimeout(resolve, 300));
+  const api = await createServerApi('private');
+  await api.agents.DeleteAgent(id);
 }
+
+/**
+ * Agents service singleton
+ */
+export const agentsService = {
+  getAgents,
+  getAgentById,
+  createAgent,
+  updateAgent,
+  deleteAgent,
+};
+
+export default agentsService;

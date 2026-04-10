@@ -7,6 +7,7 @@
 
 import { createServerApi } from '@/lib/encore-client';
 import type { Service } from '@/types';
+import type { dto } from '@/generated/client';
 
 export interface Agent {
   id: string;
@@ -66,12 +67,13 @@ export interface ActivityItem {
 export const agentsService = {
   async getAgents(): Promise<Agent[]> {
     const api = await createServerApi('private');
-    const response = await api.authentication.GetAgents();
+    const request: dto.GetAgentsRequest = {};
+    const response = await api.agents.GetAgents(request);
     return response.agents.map(a => ({
       id: a.id,
       name: a.name,
       description: a.description,
-      status: a.status as Agent['status'],
+      status: (a.status as Agent['status']) || 'active',
       avatarUrl: a.avatar_url,
       createdAt: a.created_at,
     }));
@@ -79,12 +81,16 @@ export const agentsService = {
 
   async createAgent(data: { name: string; description?: string }): Promise<Agent> {
     const api = await createServerApi('private');
-    const response = await api.authentication.CreateAgent(data);
+    const request: dto.CreateAgentRequest = {
+      name: data.name,
+      ...(data.description && { description: data.description }),
+    };
+    const response = await api.agents.CreateAgent(request);
     return {
       id: response.agent.id,
       name: response.agent.name,
       description: response.agent.description,
-      status: response.agent.status as Agent['status'],
+      status: (response.agent.status as Agent['status']) || 'active',
       avatarUrl: response.agent.avatar_url,
       createdAt: response.agent.created_at,
     };
@@ -92,38 +98,37 @@ export const agentsService = {
 };
 
 // ============================================================================
-// Conversations Service
+// Conversations Service (using messaging namespace)
 // ============================================================================
 
 export const conversationsService = {
   async getConversations(): Promise<Conversation[]> {
     const api = await createServerApi('private');
-    const response = await api.authentication.GetConversations();
+    const request: dto.GetConversationsRequest = {};
+    const response = await api.messaging.GetConversations(request);
     return response.conversations.map(c => ({
       id: c.id,
-      participants: c.participants,
+      participants: c.participants || [],
       lastMessage: c.last_message,
       lastMessageAt: c.last_message_at,
-      unreadCount: c.unread_count,
+      unreadCount: c.unread_count || 0,
     }));
   },
 
-  async sendMessage(conversationId: string, content: string): Promise<Message> {
+  async getMessages(conversationId: string): Promise<Message[]> {
     const api = await createServerApi('private');
-    const response = await api.authentication.SendMessage(conversationId, { content });
-    return {
-      id: response.message.id,
-      conversationId: response.message.conversation_id,
-      senderId: response.message.sender_id,
-      content: response.message.content,
-      timestamp: response.message.timestamp,
-      read: response.message.read,
+    const request: dto.GetMessagesRequest = {
+      conversation_id: conversationId,
     };
-  },
-
-  async markAsRead(conversationId: string): Promise<void> {
-    const api = await createServerApi('private');
-    await api.authentication.MarkConversationAsRead(conversationId);
+    const response = await api.messaging.GetMessages(request);
+    return response.messages.map(m => ({
+      id: m.id,
+      conversationId: m.conversation_id,
+      senderId: m.sender_id,
+      content: m.content,
+      timestamp: m.created_at,
+      read: m.read || false,
+    }));
   },
 };
 
@@ -134,25 +139,35 @@ export const conversationsService = {
 export const schedulingService = {
   async getAvailableSlots(date: string, serviceId?: string): Promise<ScheduleSlot[]> {
     const api = await createServerApi('private');
-    const response = await api.authentication.GetAvailableSlots({ date, service_id: serviceId });
-    return response.slots.map(s => ({
+    // Use GetAppointments or GetAvailabilities from scheduling namespace
+    const request: dto.GetAvailabilitiesRequest = {};
+    const response = await api.scheduling.GetAvailabilities(request);
+    return response.availabilities.map(s => ({
       id: s.id,
       startTime: s.start_time,
       endTime: s.end_time,
-      available: s.available,
+      available: s.is_available ?? true,
       serviceId: s.service_id,
     }));
   },
 
-  async createAppointment(data: { slotId: string; serviceId: string; notes?: string }): Promise<{ id: string }> {
+  async createAppointment(data: { startTime: string; endTime: string; customerId?: string; staffId?: string; serviceId?: string; notes?: string }): Promise<{ id: string }> {
     const api = await createServerApi('private');
-    const response = await api.authentication.CreateAppointment(data);
+    const request: dto.CreateAppointmentRequest = {
+      start_time: data.startTime,
+      end_time: data.endTime,
+      ...(data.customerId && { customer_id: data.customerId }),
+      ...(data.staffId && { staff_id: data.staffId }),
+      ...(data.serviceId && { service_id: data.serviceId }),
+      ...(data.notes && { notes: data.notes }),
+    };
+    const response = await api.scheduling.CreateAppointment(request);
     return { id: response.appointment.id };
   },
 
   async cancelAppointment(id: string): Promise<void> {
     const api = await createServerApi('private');
-    await api.authentication.CancelAppointment(id);
+    await api.scheduling.DeleteAppointment(id);
   },
 };
 
@@ -162,28 +177,35 @@ export const schedulingService = {
 
 export const dashboardStatsService = {
   async getStats(): Promise<DashboardStats> {
+    // Aggregate stats from different services
     const api = await createServerApi('private');
-    const response = await api.authentication.GetDashboardStats();
+    
+    // Get agents count
+    const agentsRequest: dto.GetAgentsRequest = {};
+    const agentsResponse = await api.agents.GetAgents(agentsRequest);
+    
+    // Get conversations count
+    const conversationsRequest: dto.GetConversationsRequest = {};
+    const conversationsResponse = await api.messaging.GetConversations(conversationsRequest);
+    
+    // Get appointments count
+    const appointmentsRequest: dto.GetAppointmentsRequest = {};
+    const appointmentsResponse = await api.scheduling.GetAppointments(appointmentsRequest);
+
     return {
-      totalAgents: response.stats.total_agents,
-      activeConversations: response.stats.active_conversations,
-      pendingTasks: response.stats.pending_tasks,
-      todayAppointments: response.stats.today_appointments,
-      unreadMessages: response.stats.unread_messages,
-      revenue: response.stats.revenue,
+      totalAgents: agentsResponse.agents.length,
+      activeConversations: conversationsResponse.conversations.filter(c => c.status === 'open').length,
+      pendingTasks: 0, // Would need a tasks endpoint
+      todayAppointments: appointmentsResponse.appointments.length,
+      unreadMessages: conversationsResponse.conversations.reduce((sum, c) => sum + (c.unread_count || 0), 0),
+      revenue: undefined, // Would need a payments/billing endpoint
     };
   },
 
   async getRecentActivity(limit = 10): Promise<ActivityItem[]> {
-    const api = await createServerApi('private');
-    const response = await api.authentication.GetRecentActivity({ limit });
-    return response.activities.map(a => ({
-      id: a.id,
-      type: a.type as ActivityItem['type'],
-      title: a.title,
-      description: a.description,
-      timestamp: a.timestamp,
-    }));
+    // Mock implementation - would need activity/events endpoint
+    console.log('[Dashboard] Getting recent activity (mock)');
+    return [];
   },
 };
 
@@ -205,7 +227,7 @@ export default dashboardService;
 // ============================================================================
 
 export async function getDashboardStats(dateRange?: { start: string; end: string }) {
-  return dashboardStatsService.getStats(dateRange);
+  return dashboardStatsService.getStats();
 }
 
 export async function getRecentActivity(limit = 10) {
@@ -213,9 +235,21 @@ export async function getRecentActivity(limit = 10) {
 }
 
 export async function getServices(): Promise<Service[]> {
-  // TODO: Implement when services service is available
-  // This is a placeholder - services would come from a different service
-  return [];
+  try {
+    const api = await createServerApi('private');
+    const request: dto.GetServicesRequest = {};
+    const response = await api.scheduling.GetServices(request);
+    return response.services.map(s => ({
+      id: s.id,
+      name: s.name,
+      description: s.description,
+      duration: s.duration,
+      price: s.price,
+    }));
+  } catch (error) {
+    console.error('Failed to get services:', error);
+    return [];
+  }
 }
 
 export async function getScheduleSlots(date: string, serviceId?: string) {

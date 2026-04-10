@@ -33,7 +33,6 @@ import { OnboardingPage } from "@/pages/protected/onboarding/onboarding";
 import { settingsRoutes } from "./settings.routes";
 import { accountRoutes } from "./account.routes";
 
-
 export const protectedRoutes = authGuard.protect([
   {
     path: "/dashboard",

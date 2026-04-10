@@ -6,8 +6,9 @@
  */
 
 import Client, { Local, type dto } from '@/generated/client';
+import { createServerApi } from '@/lib/encore-client';
 
-// Initialize Encore client
+// Initialize Encore client (public only - use createServerApi for private calls)
 const encoreClient = new Client(Local, {});
 
 /**
@@ -50,7 +51,7 @@ export const authService = {
     const request: dto.SignInRequest = {
       email: credentials.email,
       password: credentials.password,
-      two_factor_code: credentials.twoFactorCode,
+      ...(credentials.twoFactorCode && { two_factor_code: credentials.twoFactorCode }),
     };
 
     const response = await encoreClient.authentication.SignIn(request);
@@ -64,36 +65,21 @@ export const authService = {
 
   /**
    * Sign up with email/password
+   * Note: SignUp returns only code/message, user must sign in separately to get tokens
    */
-  async signUp(data: SignUpData): Promise<AuthResult> {
-    const request: SignUpRequest = {
+  async signUp(data: SignUpData): Promise<{ code: number; message: string }> {
+    const request: dto.SignUpRequest = {
       email: data.email,
       password: data.password,
-      name: data.name,
-      organization_name: data.organizationName,
+      ...(data.name && { name: data.name }),
+      ...(data.organizationName && { organization_name: data.organizationName }),
     };
 
     const response = await encoreClient.authentication.SignUp(request);
 
     return {
-      user: {
-        id: response.user.id,
-        email: response.user.email,
-        name: response.user.name,
-        avatarUrl: response.user.avatar_url,
-        emailVerified: response.user.email_verified,
-        twoFactorEnabled: response.user.two_factor_enabled,
-        createdAt: response.user.created_at,
-      },
-      token: response.token,
-      refreshToken: response.refresh_token,
-      expiresAt: response.expires_at,
-      organizations: response.organizations?.map(org => ({
-        id: org.id,
-        name: org.name,
-        slug: org.slug,
-        role: org.role,
-      })),
+      code: response.code,
+      message: response.message,
     };
   },
 
@@ -102,12 +88,8 @@ export const authService = {
    */
   async signOut(): Promise<void> {
     try {
-      const sessions = await encoreClient.authentication.GetSessions();
-      await Promise.all(
-        sessions.sessions.map(session =>
-          encoreClient.authentication.DeleteSession(session.id)
-        )
-      );
+      const api = await createServerApi('private');
+      await api.authentication.SignOut({});
     } catch (error) {
       console.error('SignOut failed:', error);
     }
@@ -125,20 +107,11 @@ export const authService = {
    * Verify magic link
    */
   async verifyMagicLink(token: string): Promise<AuthResult> {
-    const request: MagicLinkVerifyRequest = { token };
+    const request: dto.MagicLinkVerifyRequest = { token };
     const response = await encoreClient.authentication.MagicLinkVerify(request);
 
     return {
-      user: {
-        id: response.user.id,
-        email: response.user.email,
-        name: response.user.name,
-        avatarUrl: response.user.avatar_url,
-        emailVerified: response.user.email_verified,
-        twoFactorEnabled: response.user.two_factor_enabled,
-        createdAt: response.user.created_at,
-      },
-      token: response.token,
+      accessToken: response.access_token,
       refreshToken: response.refresh_token,
       expiresAt: response.expires_at,
     };
@@ -148,14 +121,14 @@ export const authService = {
    * Get OAuth URL for social sign-in
    */
   getSocialSignInUrl(provider: 'google' | 'microsoft' | 'discord' | 'apple'): string {
-    return `${Local}/auth/oauth/${provider}`;
+    return `${Local}/auth/social/${provider}`;
   },
 
   /**
    * Request password reset
    */
   async forgotPassword(email: string): Promise<{ success: boolean }> {
-    const request: ForgetPasswordRequest = { email };
+    const request: dto.ForgetPasswordRequest = { email };
     await encoreClient.authentication.ForgetPassword(request);
     return { success: true };
   },
@@ -164,7 +137,7 @@ export const authService = {
    * Reset password with token
    */
   async resetPassword(token: string, newPassword: string): Promise<void> {
-    const request: ResetPasswordRequest = {
+    const request: dto.ResetPasswordRequest = {
       token,
       password: newPassword,
     };
@@ -175,11 +148,17 @@ export const authService = {
    * Change password (authenticated)
    */
   async changePassword(currentPassword: string, newPassword: string): Promise<void> {
-    const request: ChangePasswordRequest = {
-      current_password: currentPassword,
-      password: newPassword,
-    };
-    await encoreClient.authentication.ChangePassword(request);
+    try {
+      const api = await createServerApi('private');
+      const request: dto.ChangePasswordRequest = {
+        current_password: currentPassword,
+        password: newPassword,
+      };
+      await api.authentication.ChangePassword(request);
+    } catch (error) {
+      console.error('ChangePassword failed:', error);
+      throw error;
+    }
   },
 
   /**
@@ -190,7 +169,7 @@ export const authService = {
     secret: string;
     backupCodes: string[];
   }> {
-    const request: EnableTwoFactorRequest = {};
+    const request: dto.EnableTwoFactorRequest = {};
     const response = await encoreClient.authentication.EnableTwoFactor(request);
 
     return {
@@ -204,7 +183,8 @@ export const authService = {
    * Verify two-factor code
    */
   async verifyTwoFactor(code: string): Promise<{ success: boolean }> {
-    await encoreClient.authentication.VerifyTwoFactor({ code });
+    const request: dto.VerifyTwoFactorCodeRequest = { code };
+    await encoreClient.authentication.VerifyTwoFactorCode(request);
     return { success: true };
   },
 
@@ -212,19 +192,22 @@ export const authService = {
    * Disable two-factor authentication
    */
   async disableTwoFactor(): Promise<void> {
-    await encoreClient.authentication.DisableTwoFactor();
+    const request: dto.DisableTwoFactorRequest = {};
+    await encoreClient.authentication.DisableTwoFactor(request);
   },
 
   /**
    * Generate backup codes
    */
   async generateBackupCodes(): Promise<string[]> {
-    const response = await encoreClient.authentication.GenerateBackupCodes();
+    const request: dto.GenerateBackupCodesRequest = {};
+    const response = await encoreClient.authentication.GenerateBackupCodes(request);
     return response.backup_codes;
   },
 
   /**
    * Get current user
+   * Note: MeResponse only returns user object, no organizations
    */
   async getMe(): Promise<{
     id: string;
@@ -233,15 +216,10 @@ export const authService = {
     avatarUrl?: string;
     emailVerified: boolean;
     twoFactorEnabled: boolean;
-    organizations: Array<{
-      id: string;
-      name: string;
-      slug: string;
-      role: string;
-    }>;
   } | null> {
     try {
-      const response = await encoreClient.authentication.Me();
+      const api = await createServerApi('private');
+      const response = await api.authentication.Me();
 
       return {
         id: response.user.id,
@@ -250,12 +228,6 @@ export const authService = {
         avatarUrl: response.user.avatar_url,
         emailVerified: response.user.email_verified,
         twoFactorEnabled: response.user.two_factor_enabled,
-        organizations: response.organizations.map(org => ({
-          id: org.id,
-          name: org.name,
-          slug: org.slug,
-          role: org.role,
-        })),
       };
     } catch (error) {
       console.error('GetMe failed:', error);
@@ -264,64 +236,19 @@ export const authService = {
   },
 
   /**
-   * Get organizations
-   */
-  async getOrganizations(): Promise<Array<{
-    id: string;
-    name: string;
-    slug: string;
-    role: string;
-    avatarUrl?: string;
-  }>> {
-    const response = await encoreClient.authentication.GetOrganizations();
-
-    return response.organizations.map(org => ({
-      id: org.id,
-      name: org.name,
-      slug: org.slug,
-      role: org.role,
-      avatarUrl: org.avatar_url,
-    }));
-  },
-
-  /**
-   * Create organization
-   */
-  async createOrganization(name: string, slug?: string): Promise<{
-    id: string;
-    name: string;
-    slug: string;
-  }> {
-    const response = await encoreClient.authentication.CreateOrganization({
-      name,
-      slug,
-    });
-
-    return {
-      id: response.organization.id,
-      name: response.organization.name,
-      slug: response.organization.slug,
-    };
-  },
-
-  /**
-   * Switch organization
-   */
-  async switchOrganization(organizationId: string): Promise<void> {
-    await encoreClient.authentication.SwitchOrganization(organizationId);
-  },
-
-  /**
    * Refresh auth token
    */
-  async refreshToken(): Promise<{
-    token: string;
-    expiresAt: string;
+  async refreshToken(refreshToken: string): Promise<{
+    accessToken: string;
+    refreshToken: string;
+    expiresAt: number;
   } | null> {
     try {
-      const response = await encoreClient.authentication.RefreshToken();
+      const request: dto.RefreshTokenRequest = { refresh_token: refreshToken };
+      const response = await encoreClient.authentication.RefreshToken(request);
       return {
-        token: response.token,
+        accessToken: response.access_token,
+        refreshToken: response.refresh_token,
         expiresAt: response.expires_at,
       };
     } catch (error) {
@@ -330,5 +257,29 @@ export const authService = {
     }
   },
 };
+
+// Standalone function exports
+export async function signIn(credentials: SignInCredentials): Promise<AuthResult> {
+  return authService.signIn(credentials);
+}
+
+export async function signUp(data: SignUpData): Promise<{ code: number; message: string }> {
+  return authService.signUp(data);
+}
+
+export async function signOut(): Promise<void> {
+  return authService.signOut();
+}
+
+export async function getMe(): Promise<{
+  id: string;
+  email: string;
+  name?: string;
+  avatarUrl?: string;
+  emailVerified: boolean;
+  twoFactorEnabled: boolean;
+} | null> {
+  return authService.getMe();
+}
 
 export default authService;

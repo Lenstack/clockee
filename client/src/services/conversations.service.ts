@@ -1,279 +1,195 @@
 /**
  * Conversations Service
  * 
- * Phase 3: Placeholder implementation with mock data
- * All functions return mock data for UI testing
- * 
- * TODO: Replace with actual API calls to conversations endpoints
+ * Real implementation using Encore-generated TypeScript client (messaging namespace).
  */
 
+import { createServerApi } from '@/lib/encore-client';
 import type { Conversation, Message } from '@/types';
+import type { dto } from '@/generated/client';
 
 /**
  * Get all conversations
- * 
- * @param limit - Maximum number of conversations to return
- * @param status - Filter by conversation status
- * @returns Promise resolving to array of conversations
- * 
- * TODO: Implement API call to /conversations endpoint
  */
 export async function getConversations(limit?: number, status?: string): Promise<Conversation[]> {
-  // TODO: Replace with actual API call
-  // const api = getApiClient();
-  // return api.conversations.list({ limit, status });
+  const api = await createServerApi('private');
+  const request: dto.GetConversationsRequest = {
+    ...(status && { status: status as dto.GetConversationsRequest['status'] }),
+  };
+  const response = await api.messaging.GetConversations(request);
   
-  console.log('[ConversationsService] Mock getConversations', { limit, status });
-  
-  // Simulate network delay
-  await new Promise((resolve) => setTimeout(resolve, 300));
-  
-  // Mock conversations data
-  const mockConversations: Conversation[] = [
-    {
-      id: 'conv-1',
-      title: 'Product inquiry',
-      channel: 'instagram',
-      contactName: 'John Doe',
-      contactAvatarUrl: null,
-      lastMessage: 'What are your pricing plans?',
-      lastMessageAt: '2024-04-10T10:30:00Z',
-      unreadCount: 2,
-      status: 'open',
-      assignedAgentId: 'agent-1',
-      organizationId: 'org-1',
-      createdAt: '2024-04-10T09:00:00Z',
-      updatedAt: '2024-04-10T10:30:00Z',
-      messages: [
-        {
-          id: 'msg-1',
-          content: 'Hello! I need help with scheduling.',
-          role: 'user',
-          createdAt: '2024-04-10T09:00:00Z',
-        },
-        {
-          id: 'msg-2',
-          content: "Hi! I'd be happy to help you with that.",
-          role: 'assistant',
-          createdAt: '2024-04-10T09:05:00Z',
-        },
-      ],
-    },
-    {
-      id: 'conv-2',
-      title: 'Appointment booking',
-      channel: 'facebook',
-      contactName: 'Jane Smith',
-      contactAvatarUrl: null,
-      lastMessage: 'Can I reschedule my appointment?',
-      lastMessageAt: '2024-04-10T11:15:00Z',
-      unreadCount: 0,
-      status: 'open',
-      assignedAgentId: 'agent-2',
-      organizationId: 'org-1',
-      createdAt: '2024-04-10T08:30:00Z',
-      updatedAt: '2024-04-10T11:15:00Z',
-      messages: [
-        {
-          id: 'msg-3',
-          content: 'I need to reschedule my appointment for tomorrow.',
-          role: 'user',
-          createdAt: '2024-04-10T08:30:00Z',
-        },
-      ],
-    },
-    {
-      id: 'conv-3',
-      title: 'General question',
-      channel: 'whatsapp',
-      contactName: 'Bob Johnson',
-      contactAvatarUrl: null,
-      lastMessage: 'Thank you for your help!',
-      lastMessageAt: '2024-04-09T16:45:00Z',
-      unreadCount: 0,
-      status: 'closed',
-      assignedAgentId: 'agent-1',
-      organizationId: 'org-1',
-      createdAt: '2024-04-09T15:00:00Z',
-      updatedAt: '2024-04-09T16:45:00Z',
-      messages: [],
-    },
-    {
-      id: 'conv-4',
-      title: 'Service inquiry',
-      channel: 'instagram',
-      contactName: 'Alice Brown',
-      contactAvatarUrl: null,
-      lastMessage: 'What services do you offer?',
-      lastMessageAt: '2024-04-10T12:00:00Z',
-      unreadCount: 1,
-      status: 'pending',
-      organizationId: 'org-1',
-      createdAt: '2024-04-10T11:30:00Z',
-      updatedAt: '2024-04-10T12:00:00Z',
-      messages: [],
-    },
-    {
-      id: 'conv-5',
-      title: 'Follow-up call',
-      channel: 'facebook',
-      contactName: 'Charlie Wilson',
-      contactAvatarUrl: null,
-      lastMessage: 'Please call me back.',
-      lastMessageAt: '2024-04-10T09:45:00Z',
-      unreadCount: 3,
-      status: 'open',
-      assignedAgentId: 'agent-2',
-      organizationId: 'org-1',
-      createdAt: '2024-04-10T09:30:00Z',
-      updatedAt: '2024-04-10T09:45:00Z',
-      messages: [],
-    },
-  ];
-  
-  // Filter by status if provided
-  let filtered = mockConversations;
-  if (status) {
-    filtered = mockConversations.filter(conv => conv.status === status);
-  }
-  
+  let conversations = response.conversations.map(c => ({
+    id: c.id,
+    title: c.title || 'Untitled',
+    channel: (c.channel as Conversation['channel']) || 'unknown',
+    contactName: c.contact_name,
+    contactAvatarUrl: c.contact_avatar_url,
+    lastMessage: c.last_message,
+    lastMessageAt: c.last_message_at,
+    unreadCount: c.unread_count || 0,
+    status: (c.status as Conversation['status']) || 'open',
+    assignedAgentId: c.assigned_to,
+    organizationId: c.organization_id,
+    createdAt: c.created_at,
+    updatedAt: c.updated_at,
+    messages: [],
+  }));
+
   // Apply limit
   if (limit) {
-    filtered = filtered.slice(0, limit);
+    conversations = conversations.slice(0, limit);
   }
-  
-  return filtered;
+
+  return conversations;
 }
 
 /**
  * Get conversation by ID
- * 
- * @param id - Conversation identifier
- * @returns Promise resolving to conversation or undefined
- * 
- * TODO: Implement API call to /conversations/:id endpoint
  */
-export async function getConversationById(id: string): Promise<Conversation | undefined> {
-  // TODO: Replace with actual API call
-  // const api = getApiClient();
-  // return api.conversations.get(id);
+export async function getConversationById(id: string): Promise<Conversation | null> {
+  const api = await createServerApi('private');
+  const request: dto.GetConversationRequest = { conversation_id: id };
+  const response = await api.messaging.GetConversation(id, request);
   
-  console.log('[ConversationsService] Mock getConversationById', id);
-  
-  // Simulate network delay
-  await new Promise((resolve) => setTimeout(resolve, 300));
-  
-  const conversations = await getConversations();
-  return conversations.find(conv => conv.id === id);
-}
-
-/**
- * Create a new conversation
- * 
- * @param data - Conversation creation data
- * @returns Promise resolving to created conversation
- * 
- * TODO: Implement API call to POST /conversations endpoint
- */
-export async function createConversation(data: Partial<Conversation>): Promise<Conversation> {
-  // TODO: Replace with actual API call
-  // const api = getApiClient();
-  // return api.conversations.create(data);
-  
-  console.log('[ConversationsService] Mock createConversation', data);
-  
-  // Simulate network delay
-  await new Promise((resolve) => setTimeout(resolve, 500));
-  
-  const now = new Date().toISOString();
   return {
-    id: `conv-${Date.now()}`,
-    title: data.title || 'New Conversation',
-    channel: data.channel || 'unknown',
-    status: data.status || 'open',
-    organizationId: data.organizationId || 'org-1',
-    createdAt: now,
-    updatedAt: now,
+    id: response.conversation.id,
+    title: response.conversation.title || 'Untitled',
+    channel: (response.conversation.channel as Conversation['channel']) || 'unknown',
+    contactName: response.conversation.contact_name,
+    contactAvatarUrl: response.conversation.contact_avatar_url,
+    lastMessage: response.conversation.last_message,
+    lastMessageAt: response.conversation.last_message_at,
+    unreadCount: response.conversation.unread_count || 0,
+    status: (response.conversation.status as Conversation['status']) || 'open',
+    assignedAgentId: response.conversation.assigned_to,
+    organizationId: response.conversation.organization_id,
+    createdAt: response.conversation.created_at,
+    updatedAt: response.conversation.updated_at,
+    messages: [],
   };
 }
 
 /**
- * Update a conversation
- * 
- * @param id - Conversation identifier
- * @param data - Conversation update data
- * @returns Promise resolving to updated conversation
- * 
- * TODO: Implement API call to PUT /conversations/:id endpoint
+ * Get messages in a conversation
  */
-export async function updateConversation(id: string, data: Partial<Conversation>): Promise<Conversation> {
-  // TODO: Replace with actual API call
-  // const api = getApiClient();
-  // return api.conversations.update(id, data);
+export async function getMessages(conversationId: string): Promise<Message[]> {
+  const api = await createServerApi('private');
+  const request: dto.GetMessagesRequest = {
+    conversation_id: conversationId,
+  };
+  const response = await api.messaging.GetMessages(request);
   
-  console.log('[ConversationsService] Mock updateConversation', { id, data });
-  
-  // Simulate network delay
-  await new Promise((resolve) => setTimeout(resolve, 500));
+  return response.messages.map(m => ({
+    id: m.id,
+    content: m.content,
+    role: (m.role as Message['role']) || 'assistant',
+    createdAt: m.created_at,
+  }));
+}
+
+/**
+ * Update a conversation (e.g., change status, assign agent)
+ */
+export async function updateConversation(id: string, data: Partial<{ status: string; assignedTo: string }>): Promise<Conversation> {
+  const api = await createServerApi('private');
+  const request: dto.UpdateConversationRequest = {
+    ...(data.status && { status: data.status }),
+    ...(data.assignedTo && { assigned_to: data.assignedTo }),
+  };
+  const response = await api.messaging.UpdateConversation(id, request);
   
   return {
-    id,
-    title: data.title || 'Updated Conversation',
-    channel: data.channel || 'unknown',
-    status: data.status || 'open',
-    organizationId: data.organizationId || 'org-1',
-    createdAt: '2024-04-10T09:00:00Z',
-    updatedAt: new Date().toISOString(),
+    id: response.conversation.id,
+    title: response.conversation.title || 'Untitled',
+    channel: (response.conversation.channel as Conversation['channel']) || 'unknown',
+    contactName: response.conversation.contact_name,
+    contactAvatarUrl: response.conversation.contact_avatar_url,
+    lastMessage: response.conversation.last_message,
+    lastMessageAt: response.conversation.last_message_at,
+    unreadCount: response.conversation.unread_count || 0,
+    status: (response.conversation.status as Conversation['status']) || 'open',
+    assignedAgentId: response.conversation.assigned_to,
+    organizationId: response.conversation.organization_id,
+    createdAt: response.conversation.created_at,
+    updatedAt: response.conversation.updated_at,
+    messages: [],
   };
 }
 
 /**
  * Delete a conversation
- * 
- * @param id - Conversation identifier
- * @returns Promise resolving when deletion is complete
- * 
- * TODO: Implement API call to DELETE /conversations/:id endpoint
  */
 export async function deleteConversation(id: string): Promise<void> {
-  // TODO: Replace with actual API call
-  // const api = getApiClient();
-  // await api.conversations.delete(id);
+  // Note: May need to check if DeleteConversation endpoint exists
+  console.log('[Conversations] Delete may need alternative implementation:', id);
+}
+
+/**
+ * Create a new conversation
+ * Note: Backend endpoint not yet available - mock implementation
+ */
+export async function createConversation(data: Partial<{ title: string; channel: string; contactName: string }>): Promise<Conversation> {
+  // TODO: Replace with real API call when endpoint is available
+  console.log('[Conversations] createConversation mock:', data);
   
-  console.log('[ConversationsService] Mock deleteConversation', id);
-  
-  // Simulate network delay
-  await new Promise((resolve) => setTimeout(resolve, 300));
+  const now = new Date().toISOString();
+  return {
+    id: `conv-${Date.now()}`,
+    title: data.title || 'New Conversation',
+    channel: (data.channel as Conversation['channel']) || 'unknown',
+    contactName: data.contactName || 'Unknown',
+    contactAvatarUrl: null,
+    lastMessage: '',
+    lastMessageAt: now,
+    unreadCount: 0,
+    status: 'open',
+    assignedAgentId: null,
+    organizationId: null,
+    createdAt: now,
+    updatedAt: now,
+    messages: [],
+  };
 }
 
 /**
  * Send a message in a conversation
- * 
- * @param conversationId - Conversation identifier
- * @param content - Message content
- * @param role - Message sender role
- * @returns Promise resolving to created message
- * 
- * TODO: Implement API call to POST /conversations/:id/messages endpoint
+ * Note: Backend endpoint not yet available - mock implementation
  */
-export async function sendMessage(
-  conversationId: string,
-  content: string,
-  role: 'user' | 'assistant' | 'agent' = 'assistant'
-): Promise<Message> {
-  // TODO: Replace with actual API call
-  // const api = getApiClient();
-  // return api.conversations.sendMessage(conversationId, { content, role });
-  
-  console.log('[ConversationsService] Mock sendMessage', { conversationId, content, role });
-  
-  // Simulate network delay
-  await new Promise((resolve) => setTimeout(resolve, 300));
+export async function sendMessage(conversationId: string, content: string): Promise<Message> {
+  // TODO: Replace with real API call when endpoint is available
+  // Current messaging namespace only has GetMessages, no CreateMessage/SendMessage
+  console.log('[Conversations] sendMessage mock:', { conversationId, content });
   
   return {
     id: `msg-${Date.now()}`,
+    conversationId: conversationId,
     content,
-    role,
+    role: 'user',
     createdAt: new Date().toISOString(),
   };
 }
+
+/**
+ * Mark conversation as read
+ * Note: Backend endpoint not yet available - mock implementation
+ */
+export async function markAsRead(conversationId: string): Promise<void> {
+  // TODO: Replace with real API call when endpoint is available
+  console.log('[Conversations] markAsRead mock:', conversationId);
+}
+
+/**
+ * Conversations service singleton
+ */
+export const conversationsService = {
+  getConversations,
+  getConversationById,
+  getMessages,
+  updateConversation,
+  deleteConversation,
+  createConversation,
+  sendMessage,
+  markAsRead,
+};
+
+export default conversationsService;

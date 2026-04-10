@@ -147,7 +147,7 @@ export const useConversations = (): UseConversationsReturn => {
 
   const send = useCallback(async (conversationId: string, content: string): Promise<void> => {
     try {
-      await sendMessage(conversationId, content, 'assistant');
+      await sendMessage(conversationId, content);
       
       // Update local state with new message
       const newMessage = {

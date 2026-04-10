@@ -6,6 +6,7 @@
  */
 
 import { createServerApi } from '@/lib/encore-client';
+import type { dto } from '@/generated/client';
 
 export interface Notification {
   id: string;
@@ -28,13 +29,17 @@ export interface NotificationSettings {
 export const notificationsService = {
   async getNotifications(limit = 50): Promise<Notification[]> {
     const api = await createServerApi('private');
-    const response = await api.authentication.GetNotifications({ limit });
+    const request: dto.GetNotificationsRequest = {
+      limit,
+      page: 1,
+    };
+    const response = await api.notifications.GetNotifications(request);
     return response.notifications.map(n => ({
       id: n.id,
-      type: n.type as Notification['type'],
+      type: (n.type as Notification['type']) || 'info',
       title: n.title,
       message: n.message,
-      read: n.read,
+      read: n.read || false,
       createdAt: n.created_at,
       actionUrl: n.action_url,
       actionLabel: n.action_label,
@@ -43,57 +48,89 @@ export const notificationsService = {
 
   async getUnreadCount(): Promise<number> {
     const api = await createServerApi('private');
-    const response = await api.authentication.GetUnreadNotificationsCount();
-    return response.count;
+    const response = await api.notifications.GetUnreadCount();
+    return response.unread_count || 0;
   },
 
   async markAsRead(id: string): Promise<void> {
     const api = await createServerApi('private');
-    await api.authentication.MarkNotificationAsRead(id);
+    await api.notifications.MarkNotificationRead(id);
   },
 
   async markAllAsRead(): Promise<void> {
     const api = await createServerApi('private');
-    await api.authentication.MarkAllNotificationsAsRead();
+    await api.notifications.MarkAllNotificationRead();
   },
 
   async deleteNotification(id: string): Promise<void> {
     const api = await createServerApi('private');
-    await api.authentication.DeleteNotification(id);
+    await api.notifications.DeleteNotifications();
   },
 
-  async getSettings(): Promise<NotificationSettings> {
+  async getNotification(id: string): Promise<Notification | null> {
+    try {
+      const api = await createServerApi('private');
+      const response = await api.notifications.GetNotification(id);
+      return {
+        id: response.notification.id,
+        type: (response.notification.type as Notification['type']) || 'info',
+        title: response.notification.title,
+        message: response.notification.message,
+        read: response.notification.read || false,
+        createdAt: response.notification.created_at,
+        actionUrl: response.notification.action_url,
+        actionLabel: response.notification.action_label,
+      };
+    } catch (error) {
+      console.error('Failed to get notification:', error);
+      return null;
+    }
+  },
+
+  async createNotification(data: {
+    title: string;
+    message: string;
+    type?: string;
+    recipientIds?: string[];
+  }): Promise<Notification> {
     const api = await createServerApi('private');
-    const response = await api.authentication.GetNotificationSettings();
-    return {
-      email: response.settings.email,
-      push: response.settings.push,
-      sms: response.settings.sms,
-      inApp: response.settings.in_app,
+    const request: dto.CreateNotificationRequest = {
+      title: data.title,
+      message: data.message,
+      ...(data.type && { type: data.type }),
+      ...(data.recipientIds && { recipient_ids: data.recipientIds }),
     };
-  },
-
-  async updateSettings(settings: Partial<NotificationSettings>): Promise<NotificationSettings> {
-    const api = await createServerApi('private');
-    const response = await api.authentication.UpdateNotificationSettings(settings);
+    const response = await api.notifications.CreateNotification(request);
     return {
-      email: response.settings.email,
-      push: response.settings.push,
-      sms: response.settings.sms,
-      inApp: response.settings.in_app,
+      id: response.notification.id,
+      type: (response.notification.type as Notification['type']) || 'info',
+      title: response.notification.title,
+      message: response.notification.message,
+      read: response.notification.read || false,
+      createdAt: response.notification.created_at,
     };
   },
 
   async subscribeToSSE(onNotification: (notification: Notification) => void): Promise<() => void> {
-    const api = await createServerApi('private');
-    // SSE subscription - implementation depends on Encore's SSE setup
-    const eventSource = new EventSource(`${import.meta.env.VITE_ENCORE_BASE_URL || 'http://localhost:4000'}/sse/notifications`, {
+    const baseUrl = import.meta.env.VITE_ENCORE_BASE_URL || 'http://localhost:4000';
+    const eventSource = new EventSource(`${baseUrl}/sse/notifications`, {
       withCredentials: true,
     });
 
     eventSource.onmessage = (event) => {
-      const notification = JSON.parse(event.data) as Notification;
-      onNotification(notification);
+      try {
+        const data = JSON.parse(event.data);
+        onNotification({
+          id: data.id,
+          type: (data.type as Notification['type']) || 'info',
+          title: data.title,
+          message: data.message,
+          read: data.read || false,
+          createdAt: data.created_at,
+        });
+      } catch (error) {
+        console.error('Failed to parse SSE notification:', error);
+      }
     };
 
     eventSource.onerror = (error) => {
@@ -106,5 +143,22 @@ export const notificationsService = {
     };
   },
 };
+
+// Standalone function exports
+export async function getNotifications(limit = 50): Promise<Notification[]> {
+  return notificationsService.getNotifications(limit);
+}
+
+export async function getUnreadCount(): Promise<number> {
+  return notificationsService.getUnreadCount();
+}
+
+export async function markAsRead(id: string): Promise<void> {
+  return notificationsService.markAsRead(id);
+}
+
+export async function markAllAsRead(): Promise<void> {
+  return notificationsService.markAllAsRead();
+}
 
 export default notificationsService;

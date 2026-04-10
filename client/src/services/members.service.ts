@@ -1,251 +1,209 @@
 /**
  * Members Service
  * 
- * Phase 8: Organization members management service
- * Provides team member CRUD operations
- * 
- * TODO: Connect to real members API
- * TODO: Add role validation
+ * Real implementation using Encore-generated TypeScript client (organizations namespace).
+ * Provides team member CRUD operations.
  */
 
-import type { Member, MemberRole } from "@/hooks/use-members";
+import { createServerApi } from '@/lib/encore-client';
+import type { dto } from '@/generated/client';
+
+export interface Member {
+  id: string;
+  userId?: string;
+  name?: string;
+  email?: string;
+  role: string;
+  avatarUrl?: string;
+  status?: 'active' | 'inactive';
+  joinedAt?: string;
+}
 
 export interface CreateMemberRequest {
   email: string;
-  role: MemberRole;
+  role: string;
 }
 
 export interface UpdateMemberRequest {
-  role?: MemberRole;
-  status?: "active" | "inactive";
+  role?: string;
+  status?: 'active' | 'inactive';
 }
 
 /**
  * Get organization members
- * 
- * @param organizationId - Organization ID
- * @param page - Page number
- * @param limit - Items per page
- * @returns Members list
- * 
- * TODO: Replace with real API call
  */
 export async function getMembers(
-  _organizationId: string,
-  _page: number = 1,
-  _limit: number = 20,
+  organizationId: string,
+  page: number = 1,
+  limit: number = 20,
 ): Promise<{ members: Member[]; totalCount: number }> {
-  // TODO: Replace with real API call
-  // const api = await createServerApi("private");
-  // return await api.authentication.GetMembers(organizationId, { page, limit });
-  
-  console.log("[MOCK] Getting members");
+  const api = await createServerApi('private');
+  const request: dto.GetMembersRequest = {};
+  const response = await api.organizations.GetMembers(organizationId, request);
   
   return {
-    members: [],
-    totalCount: 0,
+    members: response.members.map(member => ({
+      id: member.id,
+      userId: member.user_id,
+      name: member.name,
+      email: member.email,
+      role: member.role,
+      avatarUrl: member.avatar_url,
+      joinedAt: member.joined_at,
+      status: 'active',
+    })),
+    totalCount: response.members.length,
   };
-}
-
-export async function getMember(
-  _organizationId: string,
-  memberId: string,
-): Promise<Member | null> {
-  // TODO: Replace with real API call
-  // const api = await createServerApi("private");
-  // return await api.authentication.GetMember(organizationId, memberId);
-  
-  console.log("[MOCK] Getting member:", memberId);
-  return null;
-}
-
-export async function inviteMember(
-  _organizationId: string,
-  data: CreateMemberRequest,
-): Promise<{ success: boolean; invitationId?: string }> {
-  // TODO: Replace with real API call
-  // const api = await createServerApi("private");
-  // return await api.authentication.InviteMember(organizationId, data);
-  
-  console.log("[MOCK] Inviting member:", data);
-  return { success: true, invitationId: `inv-${Date.now()}` };
-}
-
-export async function updateMemberRole(
-  _organizationId: string,
-  memberId: string,
-  role: MemberRole,
-): Promise<{ success: boolean }> {
-  // TODO: Replace with real API call
-  // const api = await createServerApi("private");
-  // return await api.authentication.UpdateMemberRole(organizationId, memberId, role);
-  
-  console.log("[MOCK] Updating member role:", memberId, role);
-  return { success: true };
-}
-
-export async function removeMember(
-  _organizationId: string,
-  memberId: string,
-): Promise<{ success: boolean }> {
-  // TODO: Replace with real API call
-  // const api = await createServerApi("private");
-  // return await api.authentication.RemoveMember(organizationId, memberId);
-  
-  console.log("[MOCK] Removing member:", memberId);
-  return { success: true };
-}
-
-export async function resendInvitation(
-  _organizationId: string,
-  invitationId: string,
-): Promise<{ success: boolean }> {
-  // TODO: Replace with real API call
-  // const api = await createServerApi("private");
-  // return await api.authentication.ResendInvitation(organizationId, invitationId);
-  
-  console.log("[MOCK] Resending invitation:", invitationId);
-  return { success: true };
-}
-
-export async function cancelInvitation(
-  _organizationId: string,
-  invitationId: string,
-): Promise<{ success: boolean }> {
-  // TODO: Replace with real API call
-  // const api = await createServerApi("private");
-  // return await api.authentication.CancelInvitation(organizationId, invitationId);
-  
-  console.log("[MOCK] Cancelling invitation:", invitationId);
-  return { success: true };
 }
 
 /**
  * Get member by ID
- * 
- * @param organizationId - Organization ID
- * @param memberId - Member ID
- * @returns Member data
- * 
- * TODO: Replace with real API call
  */
 export async function getMember(
   organizationId: string,
   memberId: string,
 ): Promise<Member | null> {
-  // TODO: Replace with real API call
-  // const api = await createServerApi("private");
-  // return await api.authentication.GetMember(organizationId, memberId);
-  
-  console.log("[MOCK] Getting member:", memberId);
-  return null;
+  try {
+    // Get all members and find the specific one
+    const { members } = await getMembers(organizationId);
+    return members.find(m => m.id === memberId) || null;
+  } catch (error) {
+    console.error('Failed to get member:', error);
+    return null;
+  }
 }
 
 /**
  * Invite member to organization
- * 
- * @param organizationId - Organization ID
- * @param data - Invitation data
- * @returns Invitation result
- * 
- * TODO: Replace with real API call
  */
 export async function inviteMember(
   organizationId: string,
   data: CreateMemberRequest,
 ): Promise<{ success: boolean; invitationId?: string }> {
-  // TODO: Replace with real API call
-  // const api = await createServerApi("private");
-  // return await api.authentication.InviteMember(organizationId, data);
-  
-  console.log("[MOCK] Inviting member:", data);
-  return { success: true, invitationId: `inv-${Date.now()}` };
+  try {
+    const api = await createServerApi('private');
+    const request: dto.CreateInvitationRequest = {
+      email: data.email,
+      role: data.role,
+    };
+    const response = await api.organizations.CreateInvitation(organizationId, request);
+    
+    return {
+      success: true,
+      invitationId: response.invitation.id,
+    };
+  } catch (error) {
+    console.error('Failed to invite member:', error);
+    return { success: false };
+  }
 }
 
 /**
  * Update member role
- * 
- * @param organizationId - Organization ID
- * @param memberId - Member ID
- * @param role - New role
- * @returns Success status
- * 
- * TODO: Replace with real API call
  */
 export async function updateMemberRole(
   organizationId: string,
   memberId: string,
-  role: MemberRole,
+  role: string,
 ): Promise<{ success: boolean }> {
-  // TODO: Replace with real API call
-  // const api = await createServerApi("private");
-  // return await api.authentication.UpdateMemberRole(organizationId, memberId, role);
-  
-  console.log("[MOCK] Updating member role:", memberId, role);
-  return { success: true };
+  try {
+    const api = await createServerApi('private');
+    const request: dto.UpdateMemberRoleRequest = { role };
+    await api.organizations.UpdateMember(organizationId, memberId, request);
+    return { success: true };
+  } catch (error) {
+    console.error('Failed to update member role:', error);
+    return { success: false };
+  }
 }
 
 /**
  * Remove member from organization
- * 
- * @param organizationId - Organization ID
- * @param memberId - Member ID
- * @returns Success status
- * 
- * TODO: Replace with real API call
  */
 export async function removeMember(
   organizationId: string,
   memberId: string,
 ): Promise<{ success: boolean }> {
-  // TODO: Replace with real API call
-  // const api = await createServerApi("private");
-  // return await api.authentication.RemoveMember(organizationId, memberId);
-  
-  console.log("[MOCK] Removing member:", memberId);
-  return { success: true };
+  try {
+    const api = await createServerApi('private');
+    await api.organizations.RemoveMember(organizationId, memberId);
+    return { success: true };
+  } catch (error) {
+    console.error('Failed to remove member:', error);
+    return { success: false };
+  }
 }
 
 /**
- * Resend invitation
- * 
- * @param organizationId - Organization ID
- * @param invitationId - Invitation ID
- * @returns Success status
- * 
- * TODO: Replace with real API call
+ * Get invitations
  */
-export async function resendInvitation(
+export async function getInvitations(
   organizationId: string,
-  invitationId: string,
-): Promise<{ success: boolean }> {
-  // TODO: Replace with real API call
-  // const api = await createServerApi("private");
-  // return await api.authentication.ResendInvitation(organizationId, invitationId);
+): Promise<Array<{ id: string; email: string; role: string; status: string; createdAt: string }>> {
+  const api = await createServerApi('private');
+  const request: dto.GetInvitationsRequest = {};
+  const response = await api.organizations.GetInvitations(organizationId, request);
   
-  console.log("[MOCK] Resending invitation:", invitationId);
-  return { success: true };
+  return response.invitations.map(inv => ({
+    id: inv.id,
+    email: inv.email,
+    role: inv.role,
+    status: inv.status || 'pending',
+    createdAt: inv.created_at,
+  }));
 }
 
 /**
  * Cancel invitation
- * 
- * @param organizationId - Organization ID
- * @param invitationId - Invitation ID
- * @returns Success status
- * 
- * TODO: Replace with real API call
  */
 export async function cancelInvitation(
   organizationId: string,
   invitationId: string,
 ): Promise<{ success: boolean }> {
-  // TODO: Replace with real API call
-  // const api = await createServerApi("private");
-  // return await api.authentication.CancelInvitation(organizationId, invitationId);
-  
-  console.log("[MOCK] Cancelling invitation:", invitationId);
-  return { success: true };
+  try {
+    const api = await createServerApi('private');
+    await api.organizations.CancelInvitation(organizationId, invitationId);
+    return { success: true };
+  } catch (error) {
+    console.error('Failed to cancel invitation:', error);
+    return { success: false };
+  }
+}
+
+/**
+ * Accept invitation
+ */
+export async function acceptInvitation(
+  organizationId: string,
+  invitationId: string,
+): Promise<{ success: boolean }> {
+  try {
+    const api = await createServerApi('private');
+    const request: dto.AcceptInvitationRequest = {};
+    await api.organizations.AcceptInvitation(organizationId, invitationId, request);
+    return { success: true };
+  } catch (error) {
+    console.error('Failed to accept invitation:', error);
+    return { success: false };
+  }
+}
+
+/**
+ * Decline invitation
+ */
+export async function declineInvitation(
+  organizationId: string,
+  invitationId: string,
+): Promise<{ success: boolean }> {
+  try {
+    const api = await createServerApi('private');
+    const request: dto.DeclineInvitationRequest = {};
+    await api.organizations.DeclineInvitation(organizationId, invitationId, request);
+    return { success: true };
+  } catch (error) {
+    console.error('Failed to decline invitation:', error);
+    return { success: false };
+  }
 }
 
 /**
@@ -257,6 +215,10 @@ export const membersService = {
   inviteMember,
   updateMemberRole,
   removeMember,
-  resendInvitation,
+  getInvitations,
   cancelInvitation,
+  acceptInvitation,
+  declineInvitation,
 };
+
+export default membersService;

@@ -9,7 +9,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router';
 import { toast } from 'sonner';
 import { authService } from '@/services/auth.service';
-import { authStore } from '@/stores/auth.store';
+import { authStore, type User } from '@/stores/auth.store';
+import { organizationsService } from '@/services/organizations.service';
 
 // ============================================================================
 // Sign In Hook
@@ -40,22 +41,76 @@ export function useSignIn() {
   return useMutation({
     mutationFn: authService.signIn,
 
-    onSuccess: (data) => {
-      // Store auth token
-      authStore.setToken(data.token);
+    onSuccess: async (data) => {
+      // First store the auth tokens
+      authStore.setState({
+        accessToken: data.accessToken,
+        refreshToken: data.refreshToken ?? '',
+        expiresAt: data.expiresAt ?? 0,
+        user: undefined,
+      });
 
-      // Store user data
-      authStore.setUser({ id: data.user.id, email: data.user.email, name: data.user.name ?? '', avatarUrl: data.user.avatarUrl ?? null, emailVerified: data.user.emailVerified });
+      // Wait a tick for the store to update, then fetch user data
+      // This ensures the private API client has the new token
+      await new Promise(resolve => setTimeout(resolve, 10));
+
+      // Fetch user data separately after successful sign-in (with timeout)
+      let userData = null;
+      const userFetchPromise = authService.getMe().catch((error) => {
+        console.warn('Failed to fetch user data (will retry automatically):', (error as any)?.message || error);
+        return null;
+      });
+
+      // Don't wait too long for user data - redirect is most important
+      try {
+        userData = await Promise.race([
+          userFetchPromise,
+          new Promise<null>(resolve => setTimeout(() => resolve(null), 2000))
+        ]);
+        
+        if (userData) {
+          const user: User = {
+            id: userData.id,
+            email: userData.email,
+            name: userData.name ?? '',
+            avatarUrl: userData.avatarUrl ?? null,
+            emailVerified: userData.emailVerified,
+            twoFactorEnabled: userData.twoFactorEnabled,
+          };
+
+          // Update auth store with user data
+          authStore.setUser(user);
+        }
+      } catch (error) {
+        console.warn('User fetch failed (will retry):', error);
+      }
+
+      // Fetch organizations (may not be implemented yet - skip to avoid errors)
+      // Commented out for now as organizations endpoint may not exist
+      // Uncomment when backend implements /organizations endpoint
+      try {
+        const orgs = await Promise.race([
+          organizationsService.getOrganizations(1, 20),
+          new Promise<[]>(resolve => setTimeout(() => resolve([]), 1500))
+        ]);
+        if (orgs && orgs.length > 0) {
+          authStore.setOrganizations(orgs);
+          authStore.setCurrentOrg(orgs[0]);
+        }
+      } catch (error: any) {
+        // Silently ignore organizations errors - endpoint may not exist
+        // console.log('Organizations not loaded (endpoint may not exist yet)');
+      }
 
       // Invalidate auth queries
       queryClient.invalidateQueries({ queryKey: ['auth'] });
 
       // Show success message
       toast.success('Welcome back!', {
-        description: `Signed in as ${data.user.email}`,
+        description: `Signed in as ${userData?.email || 'user'}`,
       });
 
-      // Redirect to dashboard
+      // Redirect to dashboard (most important!)
       navigate('/dashboard', { replace: true });
     },
 
@@ -83,39 +138,22 @@ export interface SignUpParams {
 
 /**
  * Hook for signing up new users
+ * Note: SignUp only returns {code, message}, user must sign in separately to get tokens
  */
 export function useSignUp() {
   const navigate = useNavigate();
-  const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: authService.signUp,
 
-    onSuccess: (data) => {
-      // Store auth token
-      authStore.setToken(data.token);
-
-      // Store user data
-      authStore.setUser({
-        id: data.user.id,
-        email: data.user.email,
-        name: data.user.name ?? '',
-        avatarUrl: data.user.avatarUrl ?? null,
-        emailVerified: data.user.emailVerified,
-      });
-
-      // Invalidate auth queries
-      queryClient.invalidateQueries({ queryKey: ['auth'] });
-
+    onSuccess: () => {
       // Show success message
       toast.success('Account created!', {
-        description: 'Welcome to Clockee',
+        description: 'Please sign in with your credentials',
       });
 
-      // Redirect to onboarding or dashboard
-      navigate(data.organizations?.length ? '/dashboard' : '/onboarding', {
-        replace: true
-      });
+      // Redirect to sign-in page (signup doesn't return tokens, user must sign in)
+      navigate('/auth/sign-in', { replace: true });
     },
 
     onError: (error: any) => {
@@ -295,7 +333,7 @@ export function useResetPassword() {
 export function useOrganizations() {
   return useQuery({
     queryKey: ['auth', 'organizations'],
-    queryFn: authService.getOrganizations,
+    queryFn: organizationsService.getOrganizations,
     staleTime: 10 * 60 * 1000, // 10 minutes
   });
 }
