@@ -1,0 +1,154 @@
+import { createHotContext as __vite__createHotContext } from "/@vite/client";import.meta.hot = __vite__createHotContext("/src/guards/subscription-guard.tsx");const _jsxDEV = __vite__cjsImport4_react_jsxDevRuntime["jsxDEV"]; const _Fragment = __vite__cjsImport4_react_jsxDevRuntime["Fragment"];/**
+* Subscription Guard
+* 
+* Protects routes based on subscription plan requirements.
+* Redirects users with insufficient plans to billing/upgrade page.
+* 
+* Usage:
+*   <Route element={<SubscriptionGuard requiredPlan="pro" />}>
+*     <Route path="calendar" element={<CalendarPage />} />
+*   </Route>
+*/
+import { Navigate, Outlet, useParams } from "/node_modules/.vite/deps/react-router.js?v=8dae5f4a";
+import { useSubscription } from "/src/contexts/subscription-context.tsx?t=1775772678100";
+import { useCurrentOrg } from "/src/contexts/current-org-context.tsx?t=1775772582891";
+import { Spinner } from "/src/components/ui/spinner.tsx";
+var _jsxFileName = "/home/dev/Documents/GitHub/clockee/client/src/guards/subscription-guard.tsx";
+import __vite__cjsImport4_react_jsxDevRuntime from "/node_modules/.vite/deps/react_jsx-dev-runtime.js?v=b1b63c46";
+var _s = $RefreshSig$(), _s2 = $RefreshSig$();
+export const SubscriptionGuard = ({ requiredPlan, fallbackPath, children }) => {
+	_s();
+	const { organization } = useParams();
+	const { subscription, isLoading, checkPlan } = useSubscription();
+	const { orgId } = useCurrentOrg();
+	// Show loading while fetching subscription
+	if (isLoading || !subscription) {
+		return /* @__PURE__ */ _jsxDEV("div", {
+			className: "flex min-h-screen items-center justify-center",
+			children: /* @__PURE__ */ _jsxDEV(Spinner, { className: "h-8 w-8 animate-spin" }, void 0, false, {
+				fileName: _jsxFileName,
+				lineNumber: 41,
+				columnNumber: 9
+			}, this)
+		}, void 0, false, {
+			fileName: _jsxFileName,
+			lineNumber: 40,
+			columnNumber: 7
+		}, this);
+	}
+	// Check if current plan meets requirement
+	const hasRequiredPlan = checkPlan(requiredPlan);
+	if (!hasRequiredPlan) {
+		// Redirect to fallback or billing page
+		const redirectPath = fallbackPath || `/${organization ?? orgId}/settings/billing`;
+		return /* @__PURE__ */ _jsxDEV(Navigate, {
+			to: redirectPath,
+			replace: true
+		}, void 0, false, {
+			fileName: _jsxFileName,
+			lineNumber: 53,
+			columnNumber: 12
+		}, this);
+	}
+	// Plan requirement met - render children or Outlet
+	return children ? /* @__PURE__ */ _jsxDEV(_Fragment, { children }, void 0, false) : /* @__PURE__ */ _jsxDEV(Outlet, {}, void 0, false, {
+		fileName: _jsxFileName,
+		lineNumber: 57,
+		columnNumber: 39
+	}, this);
+};
+_s(SubscriptionGuard, "KWXJ8Y8Sirkl8PCS4cU0KRTmBKU=", false, function() {
+	return [
+		useParams,
+		useSubscription,
+		useCurrentOrg
+	];
+});
+_c = SubscriptionGuard;
+/**
+* Feature Gate Guard
+* 
+* Protects routes based on feature flag availability.
+* Redirects users if feature is not enabled for their plan.
+* 
+* Usage:
+*   <Route element={<FeatureGuard feature="ai_agents" />}>
+*     <Route path="agents" element={<AgentsPage />} />
+*   </Route>
+*/
+export const FeatureGuard = ({ feature, fallbackPath }) => {
+	_s2();
+	const { organization } = useParams();
+	const { subscription, isFeatureEnabled, isLoading } = useSubscription();
+	const { orgId } = useCurrentOrg();
+	// Show loading while fetching subscription
+	if (isLoading || !subscription) {
+		return /* @__PURE__ */ _jsxDEV("div", {
+			className: "flex min-h-screen items-center justify-center",
+			children: /* @__PURE__ */ _jsxDEV(Spinner, { className: "h-8 w-8 animate-spin" }, void 0, false, {
+				fileName: _jsxFileName,
+				lineNumber: 86,
+				columnNumber: 9
+			}, this)
+		}, void 0, false, {
+			fileName: _jsxFileName,
+			lineNumber: 85,
+			columnNumber: 7
+		}, this);
+	}
+	// Check if feature is enabled
+	const enabled = isFeatureEnabled(feature);
+	if (!enabled) {
+		// Redirect to fallback or billing page
+		const redirectPath = fallbackPath || `/${organization ?? orgId}/settings/billing`;
+		return /* @__PURE__ */ _jsxDEV(Navigate, {
+			to: redirectPath,
+			replace: true
+		}, void 0, false, {
+			fileName: _jsxFileName,
+			lineNumber: 98,
+			columnNumber: 12
+		}, this);
+	}
+	// Feature enabled - render child routes
+	return /* @__PURE__ */ _jsxDEV(Outlet, {}, void 0, false, {
+		fileName: _jsxFileName,
+		lineNumber: 102,
+		columnNumber: 10
+	}, this);
+};
+_s2(FeatureGuard, "yonokqdWRuXjwGuj5CNfO4fwhes=", false, function() {
+	return [
+		useParams,
+		useSubscription,
+		useCurrentOrg
+	];
+});
+_c2 = FeatureGuard;
+var _c, _c2;
+$RefreshReg$(_c, "SubscriptionGuard");
+$RefreshReg$(_c2, "FeatureGuard");
+import * as RefreshRuntime from "/@react-refresh";
+const inWebWorker = typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope;
+import * as __vite_react_currentExports from "/src/guards/subscription-guard.tsx?t=1775772678100";
+if (import.meta.hot && !inWebWorker) {
+  if (!window.$RefreshReg$) {
+    throw new Error(
+      "@vitejs/plugin-react can't detect preamble. Something is wrong."
+    );
+  }
+
+  const currentExports = __vite_react_currentExports;
+  queueMicrotask(() => {
+    RefreshRuntime.registerExportsForReactRefresh("/home/dev/Documents/GitHub/clockee/client/src/guards/subscription-guard.tsx", currentExports);
+    import.meta.hot.accept((nextExports) => {
+      if (!nextExports) return;
+      const invalidateMessage = RefreshRuntime.validateRefreshBoundaryAndEnqueueUpdate("/home/dev/Documents/GitHub/clockee/client/src/guards/subscription-guard.tsx", currentExports, nextExports);
+      if (invalidateMessage) import.meta.hot.invalidate(invalidateMessage);
+    });
+  });
+}
+function $RefreshReg$(type, id) { return RefreshRuntime.register(type, "/home/dev/Documents/GitHub/clockee/client/src/guards/subscription-guard.tsx" + ' ' + id); }
+function $RefreshSig$() { return RefreshRuntime.createSignatureFunctionForTransform(); }
+
+//# sourceMappingURL=data:application/json;base64,eyJtYXBwaW5ncyI6Ijs7Ozs7Ozs7Ozs7QUFZQSxTQUFTLFVBQVUsUUFBUSxpQkFBaUI7QUFDNUMsU0FBUyx1QkFBdUI7QUFDaEMsU0FBUyxxQkFBcUI7QUFDOUIsU0FBUyxlQUFlOzs7O0FBWXhCLE9BQU8sTUFBTSxxQkFBcUIsRUFDaEMsY0FDQSxjQUNBLGVBQzRCOztDQUM1QixNQUFNLEVBQUUsaUJBQWlCLFdBQXFDO0NBQzlELE1BQU0sRUFBRSxjQUFjLFdBQVcsY0FBYyxpQkFBaUI7Q0FDaEUsTUFBTSxFQUFFLFVBQVUsZUFBZTs7QUFHakMsS0FBSSxhQUFhLENBQUMsY0FBYztBQUM5QixTQUNFLHdCQUFDLE9BQUQ7R0FBSyxXQUFVO2FBQ2Isd0JBQUMsU0FBRCxFQUFTLFdBQVUsd0JBQXlCOzs7OztHQUN4Qzs7Ozs7OztDQUtWLE1BQU0sa0JBQWtCLFVBQVUsYUFBYTtBQUUvQyxLQUFJLENBQUMsaUJBQWlCOztFQUVwQixNQUFNLGVBQ0osZ0JBQWdCLElBQUksZ0JBQWdCLE1BQU07QUFDNUMsU0FBTyx3QkFBQyxVQUFEO0dBQVUsSUFBSTtHQUFjO0dBQVU7Ozs7Ozs7QUFJL0MsUUFBTyxXQUFXLHFDQUFHLFVBQVksbUJBQUcsd0JBQUMsUUFBRCxFQUFVOzs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7O0FBY2hELE9BQU8sTUFBTSxnQkFBZ0IsRUFDM0IsU0FDQSxtQkFJSTs7Q0FDSixNQUFNLEVBQUUsaUJBQWlCLFdBQXFDO0NBQzlELE1BQU0sRUFBRSxjQUFjLGtCQUFrQixjQUFjLGlCQUFpQjtDQUN2RSxNQUFNLEVBQUUsVUFBVSxlQUFlOztBQUdqQyxLQUFJLGFBQWEsQ0FBQyxjQUFjO0FBQzlCLFNBQ0Usd0JBQUMsT0FBRDtHQUFLLFdBQVU7YUFDYix3QkFBQyxTQUFELEVBQVMsV0FBVSx3QkFBeUI7Ozs7O0dBQ3hDOzs7Ozs7O0NBS1YsTUFBTSxVQUFVLGlCQUFpQixRQUFRO0FBRXpDLEtBQUksQ0FBQyxTQUFTOztFQUVaLE1BQU0sZUFDSixnQkFBZ0IsSUFBSSxnQkFBZ0IsTUFBTTtBQUM1QyxTQUFPLHdCQUFDLFVBQUQ7R0FBVSxJQUFJO0dBQWM7R0FBVTs7Ozs7OztBQUkvQyxRQUFPLHdCQUFDLFFBQUQsRUFBVSIsIm5hbWVzIjpbXSwic291cmNlcyI6WyJzdWJzY3JpcHRpb24tZ3VhcmQudHN4Il0sInZlcnNpb24iOjMsInNvdXJjZXNDb250ZW50IjpbIi8qKlxuICogU3Vic2NyaXB0aW9uIEd1YXJkXG4gKiBcbiAqIFByb3RlY3RzIHJvdXRlcyBiYXNlZCBvbiBzdWJzY3JpcHRpb24gcGxhbiByZXF1aXJlbWVudHMuXG4gKiBSZWRpcmVjdHMgdXNlcnMgd2l0aCBpbnN1ZmZpY2llbnQgcGxhbnMgdG8gYmlsbGluZy91cGdyYWRlIHBhZ2UuXG4gKiBcbiAqIFVzYWdlOlxuICogICA8Um91dGUgZWxlbWVudD17PFN1YnNjcmlwdGlvbkd1YXJkIHJlcXVpcmVkUGxhbj1cInByb1wiIC8+fT5cbiAqICAgICA8Um91dGUgcGF0aD1cImNhbGVuZGFyXCIgZWxlbWVudD17PENhbGVuZGFyUGFnZSAvPn0gLz5cbiAqICAgPC9Sb3V0ZT5cbiAqL1xuXG5pbXBvcnQgeyBOYXZpZ2F0ZSwgT3V0bGV0LCB1c2VQYXJhbXMgfSBmcm9tICdyZWFjdC1yb3V0ZXInO1xuaW1wb3J0IHsgdXNlU3Vic2NyaXB0aW9uIH0gZnJvbSAnQC9jb250ZXh0cy9zdWJzY3JpcHRpb24tY29udGV4dCc7XG5pbXBvcnQgeyB1c2VDdXJyZW50T3JnIH0gZnJvbSAnQC9jb250ZXh0cy9jdXJyZW50LW9yZy1jb250ZXh0JztcbmltcG9ydCB7IFNwaW5uZXIgfSBmcm9tICdAL2NvbXBvbmVudHMvdWkvc3Bpbm5lcic7XG5pbXBvcnQgdHlwZSB7IFBsYW5OYW1lIH0gZnJvbSAnQC9zdG9yZXMvc3Vic2NyaXB0aW9uLnN0b3JlJztcblxuaW50ZXJmYWNlIFN1YnNjcmlwdGlvbkd1YXJkUHJvcHMge1xuICAvKiogTWluaW11bSBwbGFuIHJlcXVpcmVkIHRvIGFjY2VzcyByb3V0ZSAqL1xuICByZXF1aXJlZFBsYW46IFBsYW5OYW1lO1xuICAvKiogUmVkaXJlY3QgVVJMIGlmIHBsYW4gaW5zdWZmaWNpZW50IChkZWZhdWx0OiBiaWxsaW5nIHBhZ2UpICovXG4gIGZhbGxiYWNrUGF0aD86IHN0cmluZztcbiAgLyoqIENoaWxkcmVuIHRvIHJlbmRlciBpZiBwbGFuIG1lZXRzIHJlcXVpcmVtZW50ICovXG4gIGNoaWxkcmVuPzogUmVhY3QuUmVhY3ROb2RlO1xufVxuXG5leHBvcnQgY29uc3QgU3Vic2NyaXB0aW9uR3VhcmQgPSAoe1xuICByZXF1aXJlZFBsYW4sXG4gIGZhbGxiYWNrUGF0aCxcbiAgY2hpbGRyZW4sXG59OiBTdWJzY3JpcHRpb25HdWFyZFByb3BzKSA9PiB7XG4gIGNvbnN0IHsgb3JnYW5pemF0aW9uIH0gPSB1c2VQYXJhbXM8eyBvcmdhbml6YXRpb246IHN0cmluZyB9PigpO1xuICBjb25zdCB7IHN1YnNjcmlwdGlvbiwgaXNMb2FkaW5nLCBjaGVja1BsYW4gfSA9IHVzZVN1YnNjcmlwdGlvbigpO1xuICBjb25zdCB7IG9yZ0lkIH0gPSB1c2VDdXJyZW50T3JnKCk7XG5cbiAgLy8gU2hvdyBsb2FkaW5nIHdoaWxlIGZldGNoaW5nIHN1YnNjcmlwdGlvblxuICBpZiAoaXNMb2FkaW5nIHx8ICFzdWJzY3JpcHRpb24pIHtcbiAgICByZXR1cm4gKFxuICAgICAgPGRpdiBjbGFzc05hbWU9XCJmbGV4IG1pbi1oLXNjcmVlbiBpdGVtcy1jZW50ZXIganVzdGlmeS1jZW50ZXJcIj5cbiAgICAgICAgPFNwaW5uZXIgY2xhc3NOYW1lPVwiaC04IHctOCBhbmltYXRlLXNwaW5cIiAvPlxuICAgICAgPC9kaXY+XG4gICAgKTtcbiAgfVxuXG4gIC8vIENoZWNrIGlmIGN1cnJlbnQgcGxhbiBtZWV0cyByZXF1aXJlbWVudFxuICBjb25zdCBoYXNSZXF1aXJlZFBsYW4gPSBjaGVja1BsYW4ocmVxdWlyZWRQbGFuKTtcblxuICBpZiAoIWhhc1JlcXVpcmVkUGxhbikge1xuICAgIC8vIFJlZGlyZWN0IHRvIGZhbGxiYWNrIG9yIGJpbGxpbmcgcGFnZVxuICAgIGNvbnN0IHJlZGlyZWN0UGF0aCA9XG4gICAgICBmYWxsYmFja1BhdGggfHwgYC8ke29yZ2FuaXphdGlvbiA/PyBvcmdJZH0vc2V0dGluZ3MvYmlsbGluZ2A7XG4gICAgcmV0dXJuIDxOYXZpZ2F0ZSB0bz17cmVkaXJlY3RQYXRofSByZXBsYWNlIC8+O1xuICB9XG5cbiAgLy8gUGxhbiByZXF1aXJlbWVudCBtZXQgLSByZW5kZXIgY2hpbGRyZW4gb3IgT3V0bGV0XG4gIHJldHVybiBjaGlsZHJlbiA/IDw+e2NoaWxkcmVufTwvPiA6IDxPdXRsZXQgLz47XG59O1xuXG4vKipcbiAqIEZlYXR1cmUgR2F0ZSBHdWFyZFxuICogXG4gKiBQcm90ZWN0cyByb3V0ZXMgYmFzZWQgb24gZmVhdHVyZSBmbGFnIGF2YWlsYWJpbGl0eS5cbiAqIFJlZGlyZWN0cyB1c2VycyBpZiBmZWF0dXJlIGlzIG5vdCBlbmFibGVkIGZvciB0aGVpciBwbGFuLlxuICogXG4gKiBVc2FnZTpcbiAqICAgPFJvdXRlIGVsZW1lbnQ9ezxGZWF0dXJlR3VhcmQgZmVhdHVyZT1cImFpX2FnZW50c1wiIC8+fT5cbiAqICAgICA8Um91dGUgcGF0aD1cImFnZW50c1wiIGVsZW1lbnQ9ezxBZ2VudHNQYWdlIC8+fSAvPlxuICogICA8L1JvdXRlPlxuICovXG5leHBvcnQgY29uc3QgRmVhdHVyZUd1YXJkID0gKHtcbiAgZmVhdHVyZSxcbiAgZmFsbGJhY2tQYXRoLFxufToge1xuICBmZWF0dXJlOiBzdHJpbmc7XG4gIGZhbGxiYWNrUGF0aD86IHN0cmluZztcbn0pID0+IHtcbiAgY29uc3QgeyBvcmdhbml6YXRpb24gfSA9IHVzZVBhcmFtczx7IG9yZ2FuaXphdGlvbjogc3RyaW5nIH0+KCk7XG4gIGNvbnN0IHsgc3Vic2NyaXB0aW9uLCBpc0ZlYXR1cmVFbmFibGVkLCBpc0xvYWRpbmcgfSA9IHVzZVN1YnNjcmlwdGlvbigpO1xuICBjb25zdCB7IG9yZ0lkIH0gPSB1c2VDdXJyZW50T3JnKCk7XG5cbiAgLy8gU2hvdyBsb2FkaW5nIHdoaWxlIGZldGNoaW5nIHN1YnNjcmlwdGlvblxuICBpZiAoaXNMb2FkaW5nIHx8ICFzdWJzY3JpcHRpb24pIHtcbiAgICByZXR1cm4gKFxuICAgICAgPGRpdiBjbGFzc05hbWU9XCJmbGV4IG1pbi1oLXNjcmVlbiBpdGVtcy1jZW50ZXIganVzdGlmeS1jZW50ZXJcIj5cbiAgICAgICAgPFNwaW5uZXIgY2xhc3NOYW1lPVwiaC04IHctOCBhbmltYXRlLXNwaW5cIiAvPlxuICAgICAgPC9kaXY+XG4gICAgKTtcbiAgfVxuXG4gIC8vIENoZWNrIGlmIGZlYXR1cmUgaXMgZW5hYmxlZFxuICBjb25zdCBlbmFibGVkID0gaXNGZWF0dXJlRW5hYmxlZChmZWF0dXJlKTtcblxuICBpZiAoIWVuYWJsZWQpIHtcbiAgICAvLyBSZWRpcmVjdCB0byBmYWxsYmFjayBvciBiaWxsaW5nIHBhZ2VcbiAgICBjb25zdCByZWRpcmVjdFBhdGggPVxuICAgICAgZmFsbGJhY2tQYXRoIHx8IGAvJHtvcmdhbml6YXRpb24gPz8gb3JnSWR9L3NldHRpbmdzL2JpbGxpbmdgO1xuICAgIHJldHVybiA8TmF2aWdhdGUgdG89e3JlZGlyZWN0UGF0aH0gcmVwbGFjZSAvPjtcbiAgfVxuXG4gIC8vIEZlYXR1cmUgZW5hYmxlZCAtIHJlbmRlciBjaGlsZCByb3V0ZXNcbiAgcmV0dXJuIDxPdXRsZXQgLz47XG59O1xuIl19

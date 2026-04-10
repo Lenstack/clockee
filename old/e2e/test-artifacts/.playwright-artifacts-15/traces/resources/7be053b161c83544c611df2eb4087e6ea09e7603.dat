@@ -1,0 +1,128 @@
+import { createHotContext as __vite__createHotContext } from "/@vite/client";import.meta.hot = __vite__createHotContext("/src/pages/(not-found)/not-found.tsx");const _jsxDEV = __vite__cjsImport6_react_jsxDevRuntime["jsxDEV"];import { Button } from "/src/components/ui/button.tsx";
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "/src/components/ui/empty.tsx";
+import { InputGroup, InputGroupAddon, InputGroupInput } from "/src/components/ui/input-group.tsx";
+import { Kbd } from "/src/components/ui/kbd.tsx";
+import { SearchIcon } from "/node_modules/.vite/deps/lucide-react.js?v=cd73016e";
+import { useNavigate } from "/node_modules/.vite/deps/react-router.js?v=8dae5f4a";
+var _jsxFileName = "/home/dev/Documents/GitHub/clockee/client/src/pages/(not-found)/not-found.tsx";
+import __vite__cjsImport6_react_jsxDevRuntime from "/node_modules/.vite/deps/react_jsx-dev-runtime.js?v=b1b63c46";
+var _s = $RefreshSig$();
+export const CustomNotFound = () => {
+	_s();
+	const navigate = useNavigate();
+	return /* @__PURE__ */ _jsxDEV("div", {
+		className: "flex items-center justify-center min-h-screen",
+		children: /* @__PURE__ */ _jsxDEV(Empty, { children: [/* @__PURE__ */ _jsxDEV(EmptyHeader, { children: [/* @__PURE__ */ _jsxDEV(EmptyTitle, { children: "404 - Not Found" }, void 0, false, {
+			fileName: _jsxFileName,
+			lineNumber: 24,
+			columnNumber: 11
+		}, this), /* @__PURE__ */ _jsxDEV(EmptyDescription, { children: "The page you're looking for doesn't exist. Try searching for what you need below." }, void 0, false, {
+			fileName: _jsxFileName,
+			lineNumber: 25,
+			columnNumber: 11
+		}, this)] }, void 0, true, {
+			fileName: _jsxFileName,
+			lineNumber: 23,
+			columnNumber: 9
+		}, this), /* @__PURE__ */ _jsxDEV(EmptyContent, { children: [
+			/* @__PURE__ */ _jsxDEV(InputGroup, {
+				className: "sm:w-3/4",
+				children: [
+					/* @__PURE__ */ _jsxDEV(InputGroupInput, { placeholder: "Try searching for pages..." }, void 0, false, {
+						fileName: _jsxFileName,
+						lineNumber: 32,
+						columnNumber: 13
+					}, this),
+					/* @__PURE__ */ _jsxDEV(InputGroupAddon, { children: /* @__PURE__ */ _jsxDEV(SearchIcon, {}, void 0, false, {
+						fileName: _jsxFileName,
+						lineNumber: 34,
+						columnNumber: 15
+					}, this) }, void 0, false, {
+						fileName: _jsxFileName,
+						lineNumber: 33,
+						columnNumber: 13
+					}, this),
+					/* @__PURE__ */ _jsxDEV(InputGroupAddon, {
+						align: "inline-end",
+						children: /* @__PURE__ */ _jsxDEV(Kbd, { children: "/" }, void 0, false, {
+							fileName: _jsxFileName,
+							lineNumber: 37,
+							columnNumber: 15
+						}, this)
+					}, void 0, false, {
+						fileName: _jsxFileName,
+						lineNumber: 36,
+						columnNumber: 13
+					}, this)
+				]
+			}, void 0, true, {
+				fileName: _jsxFileName,
+				lineNumber: 31,
+				columnNumber: 11
+			}, this),
+			/* @__PURE__ */ _jsxDEV(EmptyDescription, { children: ["Need help? ", /* @__PURE__ */ _jsxDEV("a", {
+				href: "#",
+				children: "Contact support"
+			}, void 0, false, {
+				fileName: _jsxFileName,
+				lineNumber: 41,
+				columnNumber: 24
+			}, this)] }, void 0, true, {
+				fileName: _jsxFileName,
+				lineNumber: 40,
+				columnNumber: 11
+			}, this),
+			/* @__PURE__ */ _jsxDEV(Button, {
+				className: "mt-4",
+				onClick: () => navigate(-1),
+				children: "Go back"
+			}, void 0, false, {
+				fileName: _jsxFileName,
+				lineNumber: 43,
+				columnNumber: 11
+			}, this)
+		] }, void 0, true, {
+			fileName: _jsxFileName,
+			lineNumber: 30,
+			columnNumber: 9
+		}, this)] }, void 0, true, {
+			fileName: _jsxFileName,
+			lineNumber: 22,
+			columnNumber: 7
+		}, this)
+	}, void 0, false, {
+		fileName: _jsxFileName,
+		lineNumber: 21,
+		columnNumber: 5
+	}, this);
+};
+_s(CustomNotFound, "CzcTeTziyjMsSrAVmHuCCb6+Bfg=", false, function() {
+	return [useNavigate];
+});
+_c = CustomNotFound;
+var _c;
+$RefreshReg$(_c, "CustomNotFound");
+import * as RefreshRuntime from "/@react-refresh";
+const inWebWorker = typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope;
+import * as __vite_react_currentExports from "/src/pages/(not-found)/not-found.tsx";
+if (import.meta.hot && !inWebWorker) {
+  if (!window.$RefreshReg$) {
+    throw new Error(
+      "@vitejs/plugin-react can't detect preamble. Something is wrong."
+    );
+  }
+
+  const currentExports = __vite_react_currentExports;
+  queueMicrotask(() => {
+    RefreshRuntime.registerExportsForReactRefresh("/home/dev/Documents/GitHub/clockee/client/src/pages/(not-found)/not-found.tsx", currentExports);
+    import.meta.hot.accept((nextExports) => {
+      if (!nextExports) return;
+      const invalidateMessage = RefreshRuntime.validateRefreshBoundaryAndEnqueueUpdate("/home/dev/Documents/GitHub/clockee/client/src/pages/(not-found)/not-found.tsx", currentExports, nextExports);
+      if (invalidateMessage) import.meta.hot.invalidate(invalidateMessage);
+    });
+  });
+}
+function $RefreshReg$(type, id) { return RefreshRuntime.register(type, "/home/dev/Documents/GitHub/clockee/client/src/pages/(not-found)/not-found.tsx" + ' ' + id); }
+function $RefreshSig$() { return RefreshRuntime.createSignatureFunctionForTransform(); }
+
+//# sourceMappingURL=data:application/json;base64,eyJtYXBwaW5ncyI6IkFBQUEsU0FBUyxjQUFjO0FBQ3ZCLFNBQ0UsT0FDQSxjQUNBLGtCQUNBLGFBQ0Esa0JBQ0s7QUFDUCxTQUNFLFlBQ0EsaUJBQ0EsdUJBQ0s7QUFDUCxTQUFTLFdBQVc7QUFDcEIsU0FBUyxrQkFBa0I7QUFDM0IsU0FBUyxtQkFBbUI7Ozs7QUFFNUIsT0FBTyxNQUFNLHVCQUF1Qjs7Q0FDbEMsTUFBTSxXQUFXLGFBQWE7QUFDOUIsUUFDRSx3QkFBQyxPQUFEO0VBQUssV0FBVTtZQUNiLHdCQUFDLE9BQUQsYUFDRSx3QkFBQyxhQUFELGFBQ0Usd0JBQUMsWUFBRCxZQUFZLG1CQUE0Qjs7OztZQUN4Qyx3QkFBQyxrQkFBRCxZQUFrQixxRkFHQzs7OztXQUNQOzs7O1lBQ2Qsd0JBQUMsY0FBRDtHQUNFLHdCQUFDLFlBQUQ7SUFBWSxXQUFVO2NBQXRCO0tBQ0Usd0JBQUMsaUJBQUQsRUFBaUIsYUFBWSw4QkFBK0I7Ozs7O0tBQzVELHdCQUFDLGlCQUFELFlBQ0Usd0JBQUMsWUFBRCxFQUFjOzs7O2VBQ0U7Ozs7O0tBQ2xCLHdCQUFDLGlCQUFEO01BQWlCLE9BQU07Z0JBQ3JCLHdCQUFDLEtBQUQsWUFBSyxLQUFPOzs7OztNQUNJOzs7OztLQUNQOzs7Ozs7R0FDYix3QkFBQyxrQkFBRCxhQUFrQixlQUNMLHdCQUFDLEtBQUQ7SUFBRyxNQUFLO2NBQUk7SUFBbUI7Ozs7WUFDekI7Ozs7O0dBQ25CLHdCQUFDLFFBQUQ7SUFBUSxXQUFVO0lBQU8sZUFBZSxTQUFTLENBQUMsRUFBRTtjQUFFO0lBRTdDOzs7OztHQUNJOzs7O1dBQ1Q7Ozs7O0VBQ0oiLCJuYW1lcyI6W10sInNvdXJjZXMiOlsibm90LWZvdW5kLnRzeCJdLCJ2ZXJzaW9uIjozLCJzb3VyY2VzQ29udGVudCI6WyJpbXBvcnQgeyBCdXR0b24gfSBmcm9tIFwiQC9jb21wb25lbnRzL3VpL2J1dHRvblwiO1xuaW1wb3J0IHtcbiAgRW1wdHksXG4gIEVtcHR5Q29udGVudCxcbiAgRW1wdHlEZXNjcmlwdGlvbixcbiAgRW1wdHlIZWFkZXIsXG4gIEVtcHR5VGl0bGUsXG59IGZyb20gXCJAL2NvbXBvbmVudHMvdWkvZW1wdHlcIjtcbmltcG9ydCB7XG4gIElucHV0R3JvdXAsXG4gIElucHV0R3JvdXBBZGRvbixcbiAgSW5wdXRHcm91cElucHV0LFxufSBmcm9tIFwiQC9jb21wb25lbnRzL3VpL2lucHV0LWdyb3VwXCI7XG5pbXBvcnQgeyBLYmQgfSBmcm9tIFwiQC9jb21wb25lbnRzL3VpL2tiZFwiO1xuaW1wb3J0IHsgU2VhcmNoSWNvbiB9IGZyb20gXCJsdWNpZGUtcmVhY3RcIjtcbmltcG9ydCB7IHVzZU5hdmlnYXRlIH0gZnJvbSBcInJlYWN0LXJvdXRlclwiO1xuXG5leHBvcnQgY29uc3QgQ3VzdG9tTm90Rm91bmQgPSAoKSA9PiB7XG4gIGNvbnN0IG5hdmlnYXRlID0gdXNlTmF2aWdhdGUoKTtcbiAgcmV0dXJuIChcbiAgICA8ZGl2IGNsYXNzTmFtZT1cImZsZXggaXRlbXMtY2VudGVyIGp1c3RpZnktY2VudGVyIG1pbi1oLXNjcmVlblwiPlxuICAgICAgPEVtcHR5PlxuICAgICAgICA8RW1wdHlIZWFkZXI+XG4gICAgICAgICAgPEVtcHR5VGl0bGU+NDA0IC0gTm90IEZvdW5kPC9FbXB0eVRpdGxlPlxuICAgICAgICAgIDxFbXB0eURlc2NyaXB0aW9uPlxuICAgICAgICAgICAgVGhlIHBhZ2UgeW91JmFwb3M7cmUgbG9va2luZyBmb3IgZG9lc24mYXBvczt0IGV4aXN0LiBUcnkgc2VhcmNoaW5nXG4gICAgICAgICAgICBmb3Igd2hhdCB5b3UgbmVlZCBiZWxvdy5cbiAgICAgICAgICA8L0VtcHR5RGVzY3JpcHRpb24+XG4gICAgICAgIDwvRW1wdHlIZWFkZXI+XG4gICAgICAgIDxFbXB0eUNvbnRlbnQ+XG4gICAgICAgICAgPElucHV0R3JvdXAgY2xhc3NOYW1lPVwic206dy0zLzRcIj5cbiAgICAgICAgICAgIDxJbnB1dEdyb3VwSW5wdXQgcGxhY2Vob2xkZXI9XCJUcnkgc2VhcmNoaW5nIGZvciBwYWdlcy4uLlwiIC8+XG4gICAgICAgICAgICA8SW5wdXRHcm91cEFkZG9uPlxuICAgICAgICAgICAgICA8U2VhcmNoSWNvbiAvPlxuICAgICAgICAgICAgPC9JbnB1dEdyb3VwQWRkb24+XG4gICAgICAgICAgICA8SW5wdXRHcm91cEFkZG9uIGFsaWduPVwiaW5saW5lLWVuZFwiPlxuICAgICAgICAgICAgICA8S2JkPi88L0tiZD5cbiAgICAgICAgICAgIDwvSW5wdXRHcm91cEFkZG9uPlxuICAgICAgICAgIDwvSW5wdXRHcm91cD5cbiAgICAgICAgICA8RW1wdHlEZXNjcmlwdGlvbj5cbiAgICAgICAgICAgIE5lZWQgaGVscD8gPGEgaHJlZj1cIiNcIj5Db250YWN0IHN1cHBvcnQ8L2E+XG4gICAgICAgICAgPC9FbXB0eURlc2NyaXB0aW9uPlxuICAgICAgICAgIDxCdXR0b24gY2xhc3NOYW1lPVwibXQtNFwiIG9uQ2xpY2s9eygpID0+IG5hdmlnYXRlKC0xKX0+XG4gICAgICAgICAgICBHbyBiYWNrXG4gICAgICAgICAgPC9CdXR0b24+XG4gICAgICAgIDwvRW1wdHlDb250ZW50PlxuICAgICAgPC9FbXB0eT5cbiAgICA8L2Rpdj5cbiAgKTtcbn07XG4iXX0=

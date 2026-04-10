@@ -1,0 +1,174 @@
+import { createHotContext as __vite__createHotContext } from "/@vite/client";import.meta.hot = __vite__createHotContext("/src/forms/(organizations)/create.tsx");const _jsxDEV = __vite__cjsImport8_react_jsxDevRuntime["jsxDEV"];import { Button } from "/src/components/ui/button.tsx";
+import { Field, FieldError, FieldGroup, FieldLabel, FieldSet } from "/src/components/ui/field.tsx";
+import { Input } from "/src/components/ui/input.tsx";
+import { useCreateOrganization } from "/src/hooks/use-organizations.ts?t=1775772577418";
+import { zodResolver } from "/node_modules/.vite/deps/@hookform_resolvers_zod.js?v=5bb9d41d";
+import { Controller, useForm } from "/node_modules/.vite/deps/react-hook-form.js?v=76dc26b5";
+import { toast } from "/node_modules/.vite/deps/sonner.js?v=5b86c0aa";
+import * as z from "/node_modules/.vite/deps/zod.js?v=b8de5ae9";
+var _jsxFileName = "/home/dev/Documents/GitHub/clockee/client/src/forms/(organizations)/create.tsx";
+import __vite__cjsImport8_react_jsxDevRuntime from "/node_modules/.vite/deps/react_jsx-dev-runtime.js?v=b1b63c46";
+var _s = $RefreshSig$();
+const createOrganizationFormSchema = z.object({
+	name: z.string().min(2, "Name must be at least 2 characters.").max(100, "Name must be at most 100 characters."),
+	slug: z.string().min(3, "Slug must be at least 3 characters.").max(50, "Slug must be at most 50 characters.").regex(/^[a-zA-Z0-9]+$/, "Slug must be alphanumeric.")
+});
+export const CreateOrganizationForm = () => {
+	_s();
+	const { mutateAsync, isPending } = useCreateOrganization();
+	const form = useForm({
+		resolver: zodResolver(createOrganizationFormSchema),
+		defaultValues: {
+			name: "",
+			slug: ""
+		},
+		mode: "onChange"
+	});
+	async function onSubmit(data) {
+		try {
+			await mutateAsync({
+				name: data.name,
+				slug: data.slug
+			});
+			toast.success("Organization created successfully");
+			form.reset();
+		} catch (error) {
+			toast.error(error instanceof Error ? error.message : "Failed to create organization");
+		}
+	}
+	return /* @__PURE__ */ _jsxDEV("form", {
+		id: "form-create-organization",
+		onSubmit: form.handleSubmit(onSubmit),
+		children: /* @__PURE__ */ _jsxDEV(FieldSet, { children: /* @__PURE__ */ _jsxDEV(FieldGroup, { children: [
+			/* @__PURE__ */ _jsxDEV(Controller, {
+				name: "name",
+				control: form.control,
+				render: ({ field, fieldState }) => /* @__PURE__ */ _jsxDEV(Field, { children: [
+					/* @__PURE__ */ _jsxDEV(FieldLabel, {
+						htmlFor: "name",
+						children: "Organization Name"
+					}, void 0, false, {
+						fileName: _jsxFileName,
+						lineNumber: 70,
+						columnNumber: 17
+					}, this),
+					/* @__PURE__ */ _jsxDEV(Input, {
+						...field,
+						id: "name",
+						type: "text",
+						placeholder: "Acme Corporation"
+					}, void 0, false, {
+						fileName: _jsxFileName,
+						lineNumber: 71,
+						columnNumber: 17
+					}, this),
+					fieldState.error && /* @__PURE__ */ _jsxDEV(FieldError, { children: fieldState.error.message }, void 0, false, {
+						fileName: _jsxFileName,
+						lineNumber: 78,
+						columnNumber: 19
+					}, this)
+				] }, void 0, true, {
+					fileName: _jsxFileName,
+					lineNumber: 69,
+					columnNumber: 15
+				}, this)
+			}, void 0, false, {
+				fileName: _jsxFileName,
+				lineNumber: 65,
+				columnNumber: 11
+			}, this),
+			/* @__PURE__ */ _jsxDEV(Controller, {
+				name: "slug",
+				control: form.control,
+				render: ({ field, fieldState }) => /* @__PURE__ */ _jsxDEV(Field, { children: [
+					/* @__PURE__ */ _jsxDEV(FieldLabel, {
+						htmlFor: "slug",
+						children: "Slug"
+					}, void 0, false, {
+						fileName: _jsxFileName,
+						lineNumber: 89,
+						columnNumber: 17
+					}, this),
+					/* @__PURE__ */ _jsxDEV(Input, {
+						...field,
+						id: "slug",
+						type: "text",
+						placeholder: "acme-corporation"
+					}, void 0, false, {
+						fileName: _jsxFileName,
+						lineNumber: 90,
+						columnNumber: 17
+					}, this),
+					fieldState.error && /* @__PURE__ */ _jsxDEV(FieldError, { children: fieldState.error.message }, void 0, false, {
+						fileName: _jsxFileName,
+						lineNumber: 97,
+						columnNumber: 19
+					}, this)
+				] }, void 0, true, {
+					fileName: _jsxFileName,
+					lineNumber: 88,
+					columnNumber: 15
+				}, this)
+			}, void 0, false, {
+				fileName: _jsxFileName,
+				lineNumber: 84,
+				columnNumber: 11
+			}, this),
+			/* @__PURE__ */ _jsxDEV(Field, { children: /* @__PURE__ */ _jsxDEV(Button, {
+				type: "submit",
+				disabled: isPending || !form.formState.isValid,
+				children: isPending ? "Creating..." : "Create Organization"
+			}, void 0, false, {
+				fileName: _jsxFileName,
+				lineNumber: 104,
+				columnNumber: 13
+			}, this) }, void 0, false, {
+				fileName: _jsxFileName,
+				lineNumber: 103,
+				columnNumber: 11
+			}, this)
+		] }, void 0, true, {
+			fileName: _jsxFileName,
+			lineNumber: 64,
+			columnNumber: 9
+		}, this) }, void 0, false, {
+			fileName: _jsxFileName,
+			lineNumber: 63,
+			columnNumber: 7
+		}, this)
+	}, void 0, false, {
+		fileName: _jsxFileName,
+		lineNumber: 62,
+		columnNumber: 5
+	}, this);
+};
+_s(CreateOrganizationForm, "YCfos+GYSqzLzvwaA/SSzmfHV3U=", false, function() {
+	return [useCreateOrganization, useForm];
+});
+_c = CreateOrganizationForm;
+var _c;
+$RefreshReg$(_c, "CreateOrganizationForm");
+import * as RefreshRuntime from "/@react-refresh";
+const inWebWorker = typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope;
+import * as __vite_react_currentExports from "/src/forms/(organizations)/create.tsx?t=1775772577418";
+if (import.meta.hot && !inWebWorker) {
+  if (!window.$RefreshReg$) {
+    throw new Error(
+      "@vitejs/plugin-react can't detect preamble. Something is wrong."
+    );
+  }
+
+  const currentExports = __vite_react_currentExports;
+  queueMicrotask(() => {
+    RefreshRuntime.registerExportsForReactRefresh("/home/dev/Documents/GitHub/clockee/client/src/forms/(organizations)/create.tsx", currentExports);
+    import.meta.hot.accept((nextExports) => {
+      if (!nextExports) return;
+      const invalidateMessage = RefreshRuntime.validateRefreshBoundaryAndEnqueueUpdate("/home/dev/Documents/GitHub/clockee/client/src/forms/(organizations)/create.tsx", currentExports, nextExports);
+      if (invalidateMessage) import.meta.hot.invalidate(invalidateMessage);
+    });
+  });
+}
+function $RefreshReg$(type, id) { return RefreshRuntime.register(type, "/home/dev/Documents/GitHub/clockee/client/src/forms/(organizations)/create.tsx" + ' ' + id); }
+function $RefreshSig$() { return RefreshRuntime.createSignatureFunctionForTransform(); }
+
+//# sourceMappingURL=data:application/json;base64,eyJtYXBwaW5ncyI6IkFBQUEsU0FBUyxjQUFjO0FBQ3ZCLFNBQ0UsT0FDQSxZQUNBLFlBQ0EsWUFDQSxnQkFDSztBQUNQLFNBQVMsYUFBYTtBQUN0QixTQUFTLDZCQUE2QjtBQUN0QyxTQUFTLG1CQUFtQjtBQUM1QixTQUFTLFlBQVksZUFBZTtBQUNwQyxTQUFTLGFBQWE7QUFDdEIsWUFBWSxPQUFPOzs7O0FBRW5CLE1BQU0sK0JBQStCLEVBQUUsT0FBTztDQUM1QyxNQUFNLEVBQ0gsUUFBUSxDQUNSLElBQUksR0FBRyxzQ0FBc0MsQ0FDN0MsSUFBSSxLQUFLLHVDQUF1QztDQUNuRCxNQUFNLEVBQ0gsUUFBUSxDQUNSLElBQUksR0FBRyxzQ0FBc0MsQ0FDN0MsSUFBSSxJQUFJLHNDQUFzQyxDQUM5QyxNQUFNLGtCQUFrQiw2QkFBNkI7Q0FDekQsQ0FBQztBQU1GLE9BQU8sTUFBTSwrQkFBK0I7O0NBQzFDLE1BQU0sRUFBRSxhQUFhLGNBQWMsdUJBQXVCO0NBRTFELE1BQU0sT0FBTyxRQUFzQztFQUNqRCxVQUFVLFlBQVksNkJBQTZCO0VBQ25ELGVBQWU7R0FDYixNQUFNO0dBQ04sTUFBTTtHQUNQO0VBQ0QsTUFBTTtFQUNQLENBQUM7Q0FFRixlQUFlLFNBQVMsTUFBb0M7QUFDMUQsTUFBSTtBQUNGLFNBQU0sWUFBWTtJQUNoQixNQUFNLEtBQUs7SUFDWCxNQUFNLEtBQUs7SUFDWixDQUFDO0FBQ0YsU0FBTSxRQUFRLG9DQUFvQztBQUNsRCxRQUFLLE9BQU87V0FDTCxPQUFPO0FBQ2QsU0FBTSxNQUNKLGlCQUFpQixRQUNiLE1BQU0sVUFDTixnQ0FDTDs7O0FBSUwsUUFDRSx3QkFBQyxRQUFEO0VBQU0sSUFBRztFQUEyQixVQUFVLEtBQUssYUFBYSxTQUFTO1lBQ3ZFLHdCQUFDLFVBQUQsWUFDRSx3QkFBQyxZQUFEO0dBQ0Usd0JBQUMsWUFBRDtJQUNFLE1BQUs7SUFDTCxTQUFTLEtBQUs7SUFDZCxTQUFTLEVBQUUsT0FBTyxpQkFDaEIsd0JBQUMsT0FBRDtLQUNFLHdCQUFDLFlBQUQ7TUFBWSxTQUFRO2dCQUFPO01BQThCOzs7OztLQUN6RCx3QkFBQyxPQUFEO01BQ0UsR0FBSTtNQUNKLElBQUc7TUFDSCxNQUFLO01BQ0wsYUFBWTtNQUNaOzs7OztLQUNELFdBQVcsU0FDVix3QkFBQyxZQUFELFlBQWEsV0FBVyxNQUFNLFNBQXFCOzs7OztLQUUvQzs7Ozs7SUFFVjs7Ozs7R0FFRix3QkFBQyxZQUFEO0lBQ0UsTUFBSztJQUNMLFNBQVMsS0FBSztJQUNkLFNBQVMsRUFBRSxPQUFPLGlCQUNoQix3QkFBQyxPQUFEO0tBQ0Usd0JBQUMsWUFBRDtNQUFZLFNBQVE7Z0JBQU87TUFBaUI7Ozs7O0tBQzVDLHdCQUFDLE9BQUQ7TUFDRSxHQUFJO01BQ0osSUFBRztNQUNILE1BQUs7TUFDTCxhQUFZO01BQ1o7Ozs7O0tBQ0QsV0FBVyxTQUNWLHdCQUFDLFlBQUQsWUFBYSxXQUFXLE1BQU0sU0FBcUI7Ozs7O0tBRS9DOzs7OztJQUVWOzs7OztHQUVGLHdCQUFDLE9BQUQsWUFDRSx3QkFBQyxRQUFEO0lBQ0UsTUFBSztJQUNMLFVBQVUsYUFBYSxDQUFDLEtBQUssVUFBVTtjQUV0QyxZQUFZLGdCQUFnQjtJQUN0Qjs7OzthQUNIOzs7OztHQUNHOzs7O1lBQ0o7Ozs7O0VBQ04iLCJuYW1lcyI6W10sInNvdXJjZXMiOlsiY3JlYXRlLnRzeCJdLCJ2ZXJzaW9uIjozLCJzb3VyY2VzQ29udGVudCI6WyJpbXBvcnQgeyBCdXR0b24gfSBmcm9tIFwiQC9jb21wb25lbnRzL3VpL2J1dHRvblwiO1xuaW1wb3J0IHtcbiAgRmllbGQsXG4gIEZpZWxkRXJyb3IsXG4gIEZpZWxkR3JvdXAsXG4gIEZpZWxkTGFiZWwsXG4gIEZpZWxkU2V0LFxufSBmcm9tIFwiQC9jb21wb25lbnRzL3VpL2ZpZWxkXCI7XG5pbXBvcnQgeyBJbnB1dCB9IGZyb20gXCJAL2NvbXBvbmVudHMvdWkvaW5wdXRcIjtcbmltcG9ydCB7IHVzZUNyZWF0ZU9yZ2FuaXphdGlvbiB9IGZyb20gXCJAL2hvb2tzL3VzZS1vcmdhbml6YXRpb25zXCI7XG5pbXBvcnQgeyB6b2RSZXNvbHZlciB9IGZyb20gXCJAaG9va2Zvcm0vcmVzb2x2ZXJzL3pvZFwiO1xuaW1wb3J0IHsgQ29udHJvbGxlciwgdXNlRm9ybSB9IGZyb20gXCJyZWFjdC1ob29rLWZvcm1cIjtcbmltcG9ydCB7IHRvYXN0IH0gZnJvbSBcInNvbm5lclwiO1xuaW1wb3J0ICogYXMgeiBmcm9tIFwiem9kXCI7XG5cbmNvbnN0IGNyZWF0ZU9yZ2FuaXphdGlvbkZvcm1TY2hlbWEgPSB6Lm9iamVjdCh7XG4gIG5hbWU6IHpcbiAgICAuc3RyaW5nKClcbiAgICAubWluKDIsIFwiTmFtZSBtdXN0IGJlIGF0IGxlYXN0IDIgY2hhcmFjdGVycy5cIilcbiAgICAubWF4KDEwMCwgXCJOYW1lIG11c3QgYmUgYXQgbW9zdCAxMDAgY2hhcmFjdGVycy5cIiksXG4gIHNsdWc6IHpcbiAgICAuc3RyaW5nKClcbiAgICAubWluKDMsIFwiU2x1ZyBtdXN0IGJlIGF0IGxlYXN0IDMgY2hhcmFjdGVycy5cIilcbiAgICAubWF4KDUwLCBcIlNsdWcgbXVzdCBiZSBhdCBtb3N0IDUwIGNoYXJhY3RlcnMuXCIpXG4gICAgLnJlZ2V4KC9eW2EtekEtWjAtOV0rJC8sIFwiU2x1ZyBtdXN0IGJlIGFscGhhbnVtZXJpYy5cIiksXG59KTtcblxudHlwZSBDcmVhdGVPcmdhbml6YXRpb25Gb3JtVmFsdWVzID0gei5pbmZlcjxcbiAgdHlwZW9mIGNyZWF0ZU9yZ2FuaXphdGlvbkZvcm1TY2hlbWFcbj47XG5cbmV4cG9ydCBjb25zdCBDcmVhdGVPcmdhbml6YXRpb25Gb3JtID0gKCkgPT4ge1xuICBjb25zdCB7IG11dGF0ZUFzeW5jLCBpc1BlbmRpbmcgfSA9IHVzZUNyZWF0ZU9yZ2FuaXphdGlvbigpO1xuXG4gIGNvbnN0IGZvcm0gPSB1c2VGb3JtPENyZWF0ZU9yZ2FuaXphdGlvbkZvcm1WYWx1ZXM+KHtcbiAgICByZXNvbHZlcjogem9kUmVzb2x2ZXIoY3JlYXRlT3JnYW5pemF0aW9uRm9ybVNjaGVtYSksXG4gICAgZGVmYXVsdFZhbHVlczoge1xuICAgICAgbmFtZTogXCJcIixcbiAgICAgIHNsdWc6IFwiXCIsXG4gICAgfSxcbiAgICBtb2RlOiBcIm9uQ2hhbmdlXCIsXG4gIH0pO1xuXG4gIGFzeW5jIGZ1bmN0aW9uIG9uU3VibWl0KGRhdGE6IENyZWF0ZU9yZ2FuaXphdGlvbkZvcm1WYWx1ZXMpIHtcbiAgICB0cnkge1xuICAgICAgYXdhaXQgbXV0YXRlQXN5bmMoe1xuICAgICAgICBuYW1lOiBkYXRhLm5hbWUsXG4gICAgICAgIHNsdWc6IGRhdGEuc2x1ZyxcbiAgICAgIH0pO1xuICAgICAgdG9hc3Quc3VjY2VzcyhcIk9yZ2FuaXphdGlvbiBjcmVhdGVkIHN1Y2Nlc3NmdWxseVwiKTtcbiAgICAgIGZvcm0ucmVzZXQoKTtcbiAgICB9IGNhdGNoIChlcnJvcikge1xuICAgICAgdG9hc3QuZXJyb3IoXG4gICAgICAgIGVycm9yIGluc3RhbmNlb2YgRXJyb3JcbiAgICAgICAgICA/IGVycm9yLm1lc3NhZ2VcbiAgICAgICAgICA6IFwiRmFpbGVkIHRvIGNyZWF0ZSBvcmdhbml6YXRpb25cIixcbiAgICAgICk7XG4gICAgfVxuICB9XG5cbiAgcmV0dXJuIChcbiAgICA8Zm9ybSBpZD1cImZvcm0tY3JlYXRlLW9yZ2FuaXphdGlvblwiIG9uU3VibWl0PXtmb3JtLmhhbmRsZVN1Ym1pdChvblN1Ym1pdCl9PlxuICAgICAgPEZpZWxkU2V0PlxuICAgICAgICA8RmllbGRHcm91cD5cbiAgICAgICAgICA8Q29udHJvbGxlclxuICAgICAgICAgICAgbmFtZT1cIm5hbWVcIlxuICAgICAgICAgICAgY29udHJvbD17Zm9ybS5jb250cm9sfVxuICAgICAgICAgICAgcmVuZGVyPXsoeyBmaWVsZCwgZmllbGRTdGF0ZSB9KSA9PiAoXG4gICAgICAgICAgICAgIDxGaWVsZD5cbiAgICAgICAgICAgICAgICA8RmllbGRMYWJlbCBodG1sRm9yPVwibmFtZVwiPk9yZ2FuaXphdGlvbiBOYW1lPC9GaWVsZExhYmVsPlxuICAgICAgICAgICAgICAgIDxJbnB1dFxuICAgICAgICAgICAgICAgICAgey4uLmZpZWxkfVxuICAgICAgICAgICAgICAgICAgaWQ9XCJuYW1lXCJcbiAgICAgICAgICAgICAgICAgIHR5cGU9XCJ0ZXh0XCJcbiAgICAgICAgICAgICAgICAgIHBsYWNlaG9sZGVyPVwiQWNtZSBDb3Jwb3JhdGlvblwiXG4gICAgICAgICAgICAgICAgLz5cbiAgICAgICAgICAgICAgICB7ZmllbGRTdGF0ZS5lcnJvciAmJiAoXG4gICAgICAgICAgICAgICAgICA8RmllbGRFcnJvcj57ZmllbGRTdGF0ZS5lcnJvci5tZXNzYWdlfTwvRmllbGRFcnJvcj5cbiAgICAgICAgICAgICAgICApfVxuICAgICAgICAgICAgICA8L0ZpZWxkPlxuICAgICAgICAgICAgKX1cbiAgICAgICAgICAvPlxuXG4gICAgICAgICAgPENvbnRyb2xsZXJcbiAgICAgICAgICAgIG5hbWU9XCJzbHVnXCJcbiAgICAgICAgICAgIGNvbnRyb2w9e2Zvcm0uY29udHJvbH1cbiAgICAgICAgICAgIHJlbmRlcj17KHsgZmllbGQsIGZpZWxkU3RhdGUgfSkgPT4gKFxuICAgICAgICAgICAgICA8RmllbGQ+XG4gICAgICAgICAgICAgICAgPEZpZWxkTGFiZWwgaHRtbEZvcj1cInNsdWdcIj5TbHVnPC9GaWVsZExhYmVsPlxuICAgICAgICAgICAgICAgIDxJbnB1dFxuICAgICAgICAgICAgICAgICAgey4uLmZpZWxkfVxuICAgICAgICAgICAgICAgICAgaWQ9XCJzbHVnXCJcbiAgICAgICAgICAgICAgICAgIHR5cGU9XCJ0ZXh0XCJcbiAgICAgICAgICAgICAgICAgIHBsYWNlaG9sZGVyPVwiYWNtZS1jb3Jwb3JhdGlvblwiXG4gICAgICAgICAgICAgICAgLz5cbiAgICAgICAgICAgICAgICB7ZmllbGRTdGF0ZS5lcnJvciAmJiAoXG4gICAgICAgICAgICAgICAgICA8RmllbGRFcnJvcj57ZmllbGRTdGF0ZS5lcnJvci5tZXNzYWdlfTwvRmllbGRFcnJvcj5cbiAgICAgICAgICAgICAgICApfVxuICAgICAgICAgICAgICA8L0ZpZWxkPlxuICAgICAgICAgICAgKX1cbiAgICAgICAgICAvPlxuXG4gICAgICAgICAgPEZpZWxkPlxuICAgICAgICAgICAgPEJ1dHRvblxuICAgICAgICAgICAgICB0eXBlPVwic3VibWl0XCJcbiAgICAgICAgICAgICAgZGlzYWJsZWQ9e2lzUGVuZGluZyB8fCAhZm9ybS5mb3JtU3RhdGUuaXNWYWxpZH1cbiAgICAgICAgICAgID5cbiAgICAgICAgICAgICAge2lzUGVuZGluZyA/IFwiQ3JlYXRpbmcuLi5cIiA6IFwiQ3JlYXRlIE9yZ2FuaXphdGlvblwifVxuICAgICAgICAgICAgPC9CdXR0b24+XG4gICAgICAgICAgPC9GaWVsZD5cbiAgICAgICAgPC9GaWVsZEdyb3VwPlxuICAgICAgPC9GaWVsZFNldD5cbiAgICA8L2Zvcm0+XG4gICk7XG59O1xuIl19

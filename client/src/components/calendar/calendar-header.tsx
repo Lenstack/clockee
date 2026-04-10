@@ -15,7 +15,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import type { CalendarView } from "@/components/calendar/calendar";
+import type { CalendarView } from "./calendar";
 
 interface CalendarHeaderProps {
   view: CalendarView;
@@ -26,6 +26,10 @@ interface CalendarHeaderProps {
   onToday: () => void;
 }
 
+/**
+ * CalendarHeader - Migrated from /old/src/components/calendar/calendar-header.tsx
+ * Phase 7 Task P7-T08
+ */
 export function CalendarHeader({
   view,
   onViewChange,

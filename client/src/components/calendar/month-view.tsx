@@ -1,4 +1,4 @@
-import type { CalendarEvent } from "@/components/calendar/calendar";
+import type { CalendarEvent } from "./calendar";
 import { cn } from "@/lib/utils";
 
 interface MonthViewProps {
@@ -7,6 +7,10 @@ interface MonthViewProps {
   onEventClick?: (event: CalendarEvent) => void;
 }
 
+/**
+ * MonthView - Migrated from /old/src/components/calendar/month-view.tsx
+ * Phase 7 Task P7-T08
+ */
 export function MonthView({ date, events, onEventClick }: MonthViewProps) {
   const year = date.getFullYear();
   const month = date.getMonth();

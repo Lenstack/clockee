@@ -1,23 +1,42 @@
-import { AppHeader } from "@/components/app-header";
-import { CustomSheet } from "@/components/custom-sheet";
-import { Button } from "@/components/ui/button";
+/**
+ * Organizations Page
+ * 
+ * Phase 6: Organizations - List of organizations with create and switch functionality
+ * Migrated from old/src/pages/(protected)/(organizations)/organizations.tsx
+ * 
+ * Features:
+ * - Display list of organizations with pagination
+ * - Create new organization via CustomSheet
+ * - Switch between organizations
+ * - Loading skeletons and error states
+ * 
+ * TODO: Replace mock data with real API calls in Phase 7
+ * TODO: Implement infinite scroll pagination
+ */
+
+import { AppHeader } from '@/components/business/app-header';
+import { CustomSheet } from '@/components/business/custom-sheet';
+import { Button } from '@/components/ui/button';
 import {
   Item,
   ItemActions,
   ItemContent,
   ItemDescription,
-  ItemMedia,
   ItemTitle,
-} from "@/components/ui/item";
-import { Skeleton } from "@/components/ui/skeleton";
-import { CreateOrganizationForm } from "@/forms/(organizations)/create";
-import type { dto } from "@/generated/client";
+} from '@/components/ui/item';
+import { Skeleton } from '@/components/ui/skeleton';
+import { CreateOrganizationForm } from '@/forms/organizations/create-organization-form';
 import {
   useInfiniteGetOrganizations,
   useSwitchOrganization,
-} from "@/hooks/use-organizations";
-import { CircleAlert, Forward, Plus, RefreshCcw } from "lucide-react";
+} from '@/hooks/use-organizations';
+import { CircleAlert, Forward, Plus, RefreshCcw } from 'lucide-react';
 
+/**
+ * Organizations page component
+ * 
+ * Displays list of organizations with ability to create and switch
+ */
 export const OrganizationsPage = () => {
   const {
     data: resOrganizations,
@@ -35,7 +54,14 @@ export const OrganizationsPage = () => {
 
   const { mutate: switchOrganization } = useSwitchOrganization();
 
-  const renderOrganizationItem = (organization: dto.OrganizationItem) => (
+  /**
+   * Render organization item
+   */
+  const renderOrganizationItem = (organization: {
+    id: string;
+    name: string;
+    slug: string;
+  }) => (
     <Item variant="outline" className="border-none" key={organization.id}>
       <ItemContent>
         <ItemTitle>{organization.name}</ItemTitle>
@@ -53,11 +79,11 @@ export const OrganizationsPage = () => {
     </Item>
   );
 
+  /**
+   * Render loading skeleton
+   */
   const renderSkeleton = () => (
     <Item variant="outline" className="border-none">
-      <ItemMedia>
-        <Skeleton className="size-8" />
-      </ItemMedia>
       <ItemContent className="grid gap-2">
         <Skeleton className="h-4 w-48" />
         <Skeleton className="h-4 w-32" />
@@ -65,6 +91,9 @@ export const OrganizationsPage = () => {
     </Item>
   );
 
+  /**
+   * Render empty state with create button
+   */
   const renderEmpty = () => (
     <Item variant="outline" className="border-none">
       <ItemContent className="flex justify-center items-center">
@@ -83,13 +112,13 @@ export const OrganizationsPage = () => {
     </Item>
   );
 
+  /**
+   * Render error state
+   */
   const renderError = () => (
     <Item variant="outline" className="border-none">
-      <ItemMedia variant="icon">
-        <CircleAlert className="w-4 h-4" />
-      </ItemMedia>
       <ItemContent>
-        <ItemTitle>Error loading items</ItemTitle>
+        <ItemTitle>Error loading organizations</ItemTitle>
         <ItemDescription>Please try again later.</ItemDescription>
       </ItemContent>
     </Item>
@@ -120,7 +149,7 @@ export const OrganizationsPage = () => {
               className="rounded-full"
             >
               <RefreshCcw
-                className={`w-4 h-4 transition-transform duration-500 ${isFetchingNextPageOrganizations ? "animate-spin" : ""}`}
+                className={`w-4 h-4 transition-transform duration-500 ${isFetchingNextPageOrganizations ? 'animate-spin' : ''}`}
               />
             </Button>
           </div>

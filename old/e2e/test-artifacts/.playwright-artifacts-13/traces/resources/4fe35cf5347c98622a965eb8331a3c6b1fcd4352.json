@@ -1,0 +1,5 @@
+{
+  "code": "unknown",
+  "message": "failed to find user: not_found: sql: no rows in result set",
+  "details": null
+}

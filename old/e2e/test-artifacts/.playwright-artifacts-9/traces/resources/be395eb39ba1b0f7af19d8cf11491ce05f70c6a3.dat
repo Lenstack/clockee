@@ -1,0 +1,157 @@
+import { createHotContext as __vite__createHotContext } from "/@vite/client";import.meta.hot = __vite__createHotContext("/src/containers/reviews/review-dropdown.tsx");const useState = __vite__cjsImport5_react["useState"];const _jsxDEV = __vite__cjsImport6_react_jsxDevRuntime["jsxDEV"]; const _Fragment = __vite__cjsImport6_react_jsxDevRuntime["Fragment"];import { CustomSheet } from "/src/components/custom-sheet.tsx";
+import { Button } from "/src/components/ui/button.tsx";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "/src/components/ui/dropdown-menu.tsx";
+import { SheetClose } from "/src/components/ui/sheet.tsx";
+import { Link2, MessageCircle, Plus } from "/node_modules/.vite/deps/lucide-react.js?v=cd73016e";
+import __vite__cjsImport5_react from "/node_modules/.vite/deps/react.js?v=b1b63c46";
+var _jsxFileName = "/home/dev/Documents/GitHub/clockee/client/src/containers/reviews/review-dropdown.tsx";
+import __vite__cjsImport6_react_jsxDevRuntime from "/node_modules/.vite/deps/react_jsx-dev-runtime.js?v=b1b63c46";
+var _s = $RefreshSig$();
+export function ReviewDropdown() {
+	_s();
+	const [sheetOpen, setSheetOpen] = useState(false);
+	const [selectedType, setSelectedType] = useState(null);
+	const config = {
+		"by-link": {
+			title: "Create Review by Link",
+			description: "Generate a review request using a shareable link.",
+			form: /* @__PURE__ */ _jsxDEV("div", {}, void 0, false, {
+				fileName: _jsxFileName,
+				lineNumber: 25,
+				columnNumber: 13
+			}, this)
+		},
+		"by-chat": {
+			title: "Create Review by Chat",
+			description: "Send a review request directly through chat/messaging.",
+			form: /* @__PURE__ */ _jsxDEV("div", {}, void 0, false, {
+				fileName: _jsxFileName,
+				lineNumber: 30,
+				columnNumber: 13
+			}, this)
+		}
+	};
+	const currentConfig = selectedType ? config[selectedType] : null;
+	const handleSelect = (type) => {
+		setSelectedType(type);
+		setSheetOpen(true);
+	};
+	return /* @__PURE__ */ _jsxDEV(_Fragment, { children: [/* @__PURE__ */ _jsxDEV(DropdownMenu, {
+		modal: false,
+		children: [/* @__PURE__ */ _jsxDEV(DropdownMenuTrigger, {
+			asChild: true,
+			children: /* @__PURE__ */ _jsxDEV(Button, {
+				variant: "outline",
+				className: "pl-2",
+				children: [/* @__PURE__ */ _jsxDEV(Plus, { className: "w-4 h-4 mr-2" }, void 0, false, {
+					fileName: _jsxFileName,
+					lineNumber: 46,
+					columnNumber: 13
+				}, this), "Create Review"]
+			}, void 0, true, {
+				fileName: _jsxFileName,
+				lineNumber: 45,
+				columnNumber: 11
+			}, this)
+		}, void 0, false, {
+			fileName: _jsxFileName,
+			lineNumber: 44,
+			columnNumber: 9
+		}, this), /* @__PURE__ */ _jsxDEV(DropdownMenuContent, {
+			align: "end",
+			className: "[--radius:1rem]",
+			children: [/* @__PURE__ */ _jsxDEV(DropdownMenuGroup, { children: [/* @__PURE__ */ _jsxDEV(DropdownMenuItem, {
+				onSelect: () => handleSelect("by-link"),
+				children: [/* @__PURE__ */ _jsxDEV(Link2, { className: "h-4 w-4 mr-2" }, void 0, false, {
+					fileName: _jsxFileName,
+					lineNumber: 53,
+					columnNumber: 15
+				}, this), "By Link"]
+			}, void 0, true, {
+				fileName: _jsxFileName,
+				lineNumber: 52,
+				columnNumber: 13
+			}, this), /* @__PURE__ */ _jsxDEV(DropdownMenuItem, {
+				onSelect: () => handleSelect("by-chat"),
+				children: [/* @__PURE__ */ _jsxDEV(MessageCircle, { className: "h-4 w-4 mr-2" }, void 0, false, {
+					fileName: _jsxFileName,
+					lineNumber: 57,
+					columnNumber: 15
+				}, this), "By Chat"]
+			}, void 0, true, {
+				fileName: _jsxFileName,
+				lineNumber: 56,
+				columnNumber: 13
+			}, this)] }, void 0, true, {
+				fileName: _jsxFileName,
+				lineNumber: 51,
+				columnNumber: 11
+			}, this), /* @__PURE__ */ _jsxDEV(DropdownMenuSeparator, {}, void 0, false, {
+				fileName: _jsxFileName,
+				lineNumber: 61,
+				columnNumber: 11
+			}, this)]
+		}, void 0, true, {
+			fileName: _jsxFileName,
+			lineNumber: 50,
+			columnNumber: 9
+		}, this)]
+	}, void 0, true, {
+		fileName: _jsxFileName,
+		lineNumber: 43,
+		columnNumber: 7
+	}, this), /* @__PURE__ */ _jsxDEV(CustomSheet, {
+		open: sheetOpen,
+		onOpenChange: setSheetOpen,
+		title: currentConfig?.title ?? "",
+		description: currentConfig?.description ?? "",
+		footer: /* @__PURE__ */ _jsxDEV(SheetClose, {
+			asChild: true,
+			children: /* @__PURE__ */ _jsxDEV(Button, {
+				variant: "outline",
+				children: "Close"
+			}, void 0, false, {
+				fileName: _jsxFileName,
+				lineNumber: 72,
+				columnNumber: 13
+			}, this)
+		}, void 0, false, {
+			fileName: _jsxFileName,
+			lineNumber: 71,
+			columnNumber: 11
+		}, this),
+		children: currentConfig && currentConfig.form
+	}, void 0, false, {
+		fileName: _jsxFileName,
+		lineNumber: 65,
+		columnNumber: 7
+	}, this)] }, void 0, true);
+}
+_s(ReviewDropdown, "mrYmnnW1ac6lwcv6T7ALTh6upAE=");
+_c = ReviewDropdown;
+var _c;
+$RefreshReg$(_c, "ReviewDropdown");
+import * as RefreshRuntime from "/@react-refresh";
+const inWebWorker = typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope;
+import * as __vite_react_currentExports from "/src/containers/reviews/review-dropdown.tsx";
+if (import.meta.hot && !inWebWorker) {
+  if (!window.$RefreshReg$) {
+    throw new Error(
+      "@vitejs/plugin-react can't detect preamble. Something is wrong."
+    );
+  }
+
+  const currentExports = __vite_react_currentExports;
+  queueMicrotask(() => {
+    RefreshRuntime.registerExportsForReactRefresh("/home/dev/Documents/GitHub/clockee/client/src/containers/reviews/review-dropdown.tsx", currentExports);
+    import.meta.hot.accept((nextExports) => {
+      if (!nextExports) return;
+      const invalidateMessage = RefreshRuntime.validateRefreshBoundaryAndEnqueueUpdate("/home/dev/Documents/GitHub/clockee/client/src/containers/reviews/review-dropdown.tsx", currentExports, nextExports);
+      if (invalidateMessage) import.meta.hot.invalidate(invalidateMessage);
+    });
+  });
+}
+function $RefreshReg$(type, id) { return RefreshRuntime.register(type, "/home/dev/Documents/GitHub/clockee/client/src/containers/reviews/review-dropdown.tsx" + ' ' + id); }
+function $RefreshSig$() { return RefreshRuntime.createSignatureFunctionForTransform(); }
+
+//# sourceMappingURL=data:application/json;base64,eyJtYXBwaW5ncyI6IkFBQUEsU0FBUyxtQkFBbUI7QUFDNUIsU0FBUyxjQUFjO0FBQ3ZCLFNBQ0UsY0FDQSxxQkFDQSxtQkFDQSxrQkFDQSx1QkFDQSwyQkFDSztBQUNQLFNBQVMsa0JBQWtCO0FBQzNCLFNBQVMsT0FBTyxlQUFlLFlBQVk7QUFDM0MsU0FBUyxnQkFBZ0I7Ozs7QUFJekIsT0FBTyxTQUFTLGlCQUFpQjs7Q0FDL0IsTUFBTSxDQUFDLFdBQVcsZ0JBQWdCLFNBQVMsTUFBTTtDQUNqRCxNQUFNLENBQUMsY0FBYyxtQkFBbUIsU0FBcUIsS0FBSztDQUVsRSxNQUFNLFNBQVM7RUFDYixXQUFXO0dBQ1QsT0FBTztHQUNQLGFBQWE7R0FDYixNQUFNLHdCQUFDLE9BQUQsRUFBTzs7Ozs7R0FDZDtFQUNELFdBQVc7R0FDVCxPQUFPO0dBQ1AsYUFBYTtHQUNiLE1BQU0sd0JBQUMsT0FBRCxFQUFPOzs7OztHQUNkO0VBQ0Y7Q0FFRCxNQUFNLGdCQUFnQixlQUFlLE9BQU8sZ0JBQWdCO0NBRTVELE1BQU0sZ0JBQWdCLFNBQXFCO0FBQ3pDLGtCQUFnQixLQUFLO0FBQ3JCLGVBQWEsS0FBSzs7QUFHcEIsUUFDRSxnREFDRSx3QkFBQyxjQUFEO0VBQWMsT0FBTztZQUFyQixDQUNFLHdCQUFDLHFCQUFEO0dBQXFCO2FBQ25CLHdCQUFDLFFBQUQ7SUFBUSxTQUFRO0lBQVUsV0FBVTtjQUFwQyxDQUNFLHdCQUFDLE1BQUQsRUFBTSxXQUFVLGdCQUFpQjs7Ozs4QkFFMUI7Ozs7OztHQUNXOzs7O1lBQ3RCLHdCQUFDLHFCQUFEO0dBQXFCLE9BQU07R0FBTSxXQUFVO2FBQTNDLENBQ0Usd0JBQUMsbUJBQUQsYUFDRSx3QkFBQyxrQkFBRDtJQUFrQixnQkFBZ0IsYUFBYSxVQUFVO2NBQXpELENBQ0Usd0JBQUMsT0FBRCxFQUFPLFdBQVUsZ0JBQWlCOzs7O3dCQUVqQjs7Ozs7YUFDbkIsd0JBQUMsa0JBQUQ7SUFBa0IsZ0JBQWdCLGFBQWEsVUFBVTtjQUF6RCxDQUNFLHdCQUFDLGVBQUQsRUFBZSxXQUFVLGdCQUFpQjs7Ozt3QkFFekI7Ozs7O1lBQ0Q7Ozs7YUFDcEIsd0JBQUMsdUJBQUQsRUFBeUI7Ozs7WUFDTDs7Ozs7V0FDVDs7Ozs7V0FFZix3QkFBQyxhQUFEO0VBQ0UsTUFBTTtFQUNOLGNBQWM7RUFDZCxPQUFPLGVBQWUsU0FBUztFQUMvQixhQUFhLGVBQWUsZUFBZTtFQUMzQyxRQUNFLHdCQUFDLFlBQUQ7R0FBWTthQUNWLHdCQUFDLFFBQUQ7SUFBUSxTQUFRO2NBQVU7SUFBYzs7Ozs7R0FDN0I7Ozs7O1lBR2QsaUJBQWlCLGNBQWM7RUFDcEI7Ozs7VUFDYjs7a0RBRU4iLCJuYW1lcyI6W10sInNvdXJjZXMiOlsicmV2aWV3LWRyb3Bkb3duLnRzeCJdLCJ2ZXJzaW9uIjozLCJzb3VyY2VzQ29udGVudCI6WyJpbXBvcnQgeyBDdXN0b21TaGVldCB9IGZyb20gXCJAL2NvbXBvbmVudHMvY3VzdG9tLXNoZWV0XCI7XG5pbXBvcnQgeyBCdXR0b24gfSBmcm9tIFwiQC9jb21wb25lbnRzL3VpL2J1dHRvblwiO1xuaW1wb3J0IHtcbiAgRHJvcGRvd25NZW51LFxuICBEcm9wZG93bk1lbnVDb250ZW50LFxuICBEcm9wZG93bk1lbnVHcm91cCxcbiAgRHJvcGRvd25NZW51SXRlbSxcbiAgRHJvcGRvd25NZW51U2VwYXJhdG9yLFxuICBEcm9wZG93bk1lbnVUcmlnZ2VyLFxufSBmcm9tIFwiQC9jb21wb25lbnRzL3VpL2Ryb3Bkb3duLW1lbnVcIjtcbmltcG9ydCB7IFNoZWV0Q2xvc2UgfSBmcm9tIFwiQC9jb21wb25lbnRzL3VpL3NoZWV0XCI7XG5pbXBvcnQgeyBMaW5rMiwgTWVzc2FnZUNpcmNsZSwgUGx1cyB9IGZyb20gXCJsdWNpZGUtcmVhY3RcIjtcbmltcG9ydCB7IHVzZVN0YXRlIH0gZnJvbSBcInJlYWN0XCI7XG5cbnR5cGUgUmV2aWV3VHlwZSA9IFwiYnktbGlua1wiIHwgXCJieS1jaGF0XCIgfCBudWxsO1xuXG5leHBvcnQgZnVuY3Rpb24gUmV2aWV3RHJvcGRvd24oKSB7XG4gIGNvbnN0IFtzaGVldE9wZW4sIHNldFNoZWV0T3Blbl0gPSB1c2VTdGF0ZShmYWxzZSk7XG4gIGNvbnN0IFtzZWxlY3RlZFR5cGUsIHNldFNlbGVjdGVkVHlwZV0gPSB1c2VTdGF0ZTxSZXZpZXdUeXBlPihudWxsKTtcblxuICBjb25zdCBjb25maWcgPSB7XG4gICAgXCJieS1saW5rXCI6IHtcbiAgICAgIHRpdGxlOiBcIkNyZWF0ZSBSZXZpZXcgYnkgTGlua1wiLFxuICAgICAgZGVzY3JpcHRpb246IFwiR2VuZXJhdGUgYSByZXZpZXcgcmVxdWVzdCB1c2luZyBhIHNoYXJlYWJsZSBsaW5rLlwiLFxuICAgICAgZm9ybTogPGRpdiAvPixcbiAgICB9LFxuICAgIFwiYnktY2hhdFwiOiB7XG4gICAgICB0aXRsZTogXCJDcmVhdGUgUmV2aWV3IGJ5IENoYXRcIixcbiAgICAgIGRlc2NyaXB0aW9uOiBcIlNlbmQgYSByZXZpZXcgcmVxdWVzdCBkaXJlY3RseSB0aHJvdWdoIGNoYXQvbWVzc2FnaW5nLlwiLFxuICAgICAgZm9ybTogPGRpdiAvPixcbiAgICB9LFxuICB9O1xuXG4gIGNvbnN0IGN1cnJlbnRDb25maWcgPSBzZWxlY3RlZFR5cGUgPyBjb25maWdbc2VsZWN0ZWRUeXBlXSA6IG51bGw7XG5cbiAgY29uc3QgaGFuZGxlU2VsZWN0ID0gKHR5cGU6IFJldmlld1R5cGUpID0+IHtcbiAgICBzZXRTZWxlY3RlZFR5cGUodHlwZSk7XG4gICAgc2V0U2hlZXRPcGVuKHRydWUpO1xuICB9O1xuXG4gIHJldHVybiAoXG4gICAgPD5cbiAgICAgIDxEcm9wZG93bk1lbnUgbW9kYWw9e2ZhbHNlfT5cbiAgICAgICAgPERyb3Bkb3duTWVudVRyaWdnZXIgYXNDaGlsZD5cbiAgICAgICAgICA8QnV0dG9uIHZhcmlhbnQ9XCJvdXRsaW5lXCIgY2xhc3NOYW1lPVwicGwtMlwiPlxuICAgICAgICAgICAgPFBsdXMgY2xhc3NOYW1lPVwidy00IGgtNCBtci0yXCIgLz5cbiAgICAgICAgICAgIENyZWF0ZSBSZXZpZXdcbiAgICAgICAgICA8L0J1dHRvbj5cbiAgICAgICAgPC9Ecm9wZG93bk1lbnVUcmlnZ2VyPlxuICAgICAgICA8RHJvcGRvd25NZW51Q29udGVudCBhbGlnbj1cImVuZFwiIGNsYXNzTmFtZT1cIlstLXJhZGl1czoxcmVtXVwiPlxuICAgICAgICAgIDxEcm9wZG93bk1lbnVHcm91cD5cbiAgICAgICAgICAgIDxEcm9wZG93bk1lbnVJdGVtIG9uU2VsZWN0PXsoKSA9PiBoYW5kbGVTZWxlY3QoXCJieS1saW5rXCIpfT5cbiAgICAgICAgICAgICAgPExpbmsyIGNsYXNzTmFtZT1cImgtNCB3LTQgbXItMlwiIC8+XG4gICAgICAgICAgICAgIEJ5IExpbmtcbiAgICAgICAgICAgIDwvRHJvcGRvd25NZW51SXRlbT5cbiAgICAgICAgICAgIDxEcm9wZG93bk1lbnVJdGVtIG9uU2VsZWN0PXsoKSA9PiBoYW5kbGVTZWxlY3QoXCJieS1jaGF0XCIpfT5cbiAgICAgICAgICAgICAgPE1lc3NhZ2VDaXJjbGUgY2xhc3NOYW1lPVwiaC00IHctNCBtci0yXCIgLz5cbiAgICAgICAgICAgICAgQnkgQ2hhdFxuICAgICAgICAgICAgPC9Ecm9wZG93bk1lbnVJdGVtPlxuICAgICAgICAgIDwvRHJvcGRvd25NZW51R3JvdXA+XG4gICAgICAgICAgPERyb3Bkb3duTWVudVNlcGFyYXRvciAvPlxuICAgICAgICA8L0Ryb3Bkb3duTWVudUNvbnRlbnQ+XG4gICAgICA8L0Ryb3Bkb3duTWVudT5cblxuICAgICAgPEN1c3RvbVNoZWV0XG4gICAgICAgIG9wZW49e3NoZWV0T3Blbn1cbiAgICAgICAgb25PcGVuQ2hhbmdlPXtzZXRTaGVldE9wZW59XG4gICAgICAgIHRpdGxlPXtjdXJyZW50Q29uZmlnPy50aXRsZSA/PyBcIlwifVxuICAgICAgICBkZXNjcmlwdGlvbj17Y3VycmVudENvbmZpZz8uZGVzY3JpcHRpb24gPz8gXCJcIn1cbiAgICAgICAgZm9vdGVyPXtcbiAgICAgICAgICA8U2hlZXRDbG9zZSBhc0NoaWxkPlxuICAgICAgICAgICAgPEJ1dHRvbiB2YXJpYW50PVwib3V0bGluZVwiPkNsb3NlPC9CdXR0b24+XG4gICAgICAgICAgPC9TaGVldENsb3NlPlxuICAgICAgICB9XG4gICAgICA+XG4gICAgICAgIHtjdXJyZW50Q29uZmlnICYmIGN1cnJlbnRDb25maWcuZm9ybX1cbiAgICAgIDwvQ3VzdG9tU2hlZXQ+XG4gICAgPC8+XG4gICk7XG59XG4iXX0=

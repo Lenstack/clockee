@@ -1,4 +1,4 @@
-import { CustomSheet } from "@/components/custom-sheet";
+import { CustomSheet } from "@/components/business/custom-sheet";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -14,6 +14,11 @@ import { useState } from "react";
 
 type PaymentType = "credit-card" | "cash" | "payment-link" | null;
 
+/**
+ * PaymentDropdown - Migrated from /old/src/containers/payments/payment-dropdown.tsx
+ * Phase 7 Task P7-T02
+ * TODO: Implement actual form components for each payment type
+ */
 export function PaymentDropdown() {
   const [sheetOpen, setSheetOpen] = useState(false);
   const [selectedType, setSelectedType] = useState<PaymentType>(null);
@@ -22,17 +27,17 @@ export function PaymentDropdown() {
     "credit-card": {
       title: "Create Credit Card Payment",
       description: "Process a payment using a credit card.",
-      form: <div />,
+      form: <div />, // TODO: Implement CreditCardPaymentForm
     },
     cash: {
       title: "Create Cash Payment",
       description: "Record a cash payment transaction.",
-      form: <div />,
+      form: <div />, // TODO: Implement CashPaymentForm
     },
     "payment-link": {
       title: "Create Payment Link",
       description: "Generate a link for payment.",
-      form: <div />,
+      form: <div />, // TODO: Implement PaymentLinkForm
     },
   };
 

@@ -1,0 +1,162 @@
+import { createHotContext as __vite__createHotContext } from "/@vite/client";import.meta.hot = __vite__createHotContext("/src/components/saas/usage-meter.tsx");const _jsxDEV = __vite__cjsImport2_react_jsxDevRuntime["jsxDEV"];/**
+* Usage Meter Component
+* 
+* Displays usage progress for a specific metric (users, credits, API calls).
+* Shows percentage, current usage, and limit.
+* 
+* Usage:
+*   <UsageMeter
+*     label="Credits"
+*     used={750}
+*     limit={1000}
+*     unit="credits"
+*   />
+*/
+import { Progress } from "/src/components/ui/progress.tsx";
+import { Tooltip, TooltipContent, TooltipTrigger } from "/src/components/ui/tooltip.tsx";
+var _jsxFileName = "/home/dev/Documents/GitHub/clockee/client/src/components/saas/usage-meter.tsx";
+import __vite__cjsImport2_react_jsxDevRuntime from "/node_modules/.vite/deps/react_jsx-dev-runtime.js?v=b1b63c46";
+export function UsageMeter({ label, used, limit, unit = "", showPercentage = true, showLimit = true, className = "", description, warningThreshold = 80, criticalThreshold = 95 }) {
+	// Calculate percentage (capped at 100)
+	const percentage = Math.min(used / limit * 100, 100);
+	const isExceeded = used > limit;
+	const isWarning = percentage >= warningThreshold && percentage < criticalThreshold;
+	const isCritical = percentage >= criticalThreshold;
+	// Determine color based on usage level
+	const getProgressColor = () => {
+		if (isExceeded || isCritical) return "bg-red-500";
+		if (isWarning) return "bg-yellow-500";
+		return "bg-green-500";
+	};
+	const formatValue = (value) => {
+		if (value >= 1e6) return `${(value / 1e6).toFixed(1)}M`;
+		if (value >= 1e3) return `${(value / 1e3).toFixed(1)}K`;
+		return value.toString();
+	};
+	const content = /* @__PURE__ */ _jsxDEV("div", {
+		className: `space-y-2 ${className}`,
+		children: [
+			/* @__PURE__ */ _jsxDEV("div", {
+				className: "flex items-center justify-between text-sm",
+				children: [/* @__PURE__ */ _jsxDEV("span", {
+					className: "font-medium text-muted-foreground",
+					children: label
+				}, void 0, false, {
+					fileName: _jsxFileName,
+					lineNumber: 77,
+					columnNumber: 9
+				}, this), showPercentage && /* @__PURE__ */ _jsxDEV("span", {
+					className: `font-medium ${isCritical || isExceeded ? "text-red-500" : ""}`,
+					children: [percentage.toFixed(0), "%"]
+				}, void 0, true, {
+					fileName: _jsxFileName,
+					lineNumber: 79,
+					columnNumber: 11
+				}, this)]
+			}, void 0, true, {
+				fileName: _jsxFileName,
+				lineNumber: 76,
+				columnNumber: 7
+			}, this),
+			/* @__PURE__ */ _jsxDEV(Progress, {
+				value: percentage,
+				className: `h-2 ${getProgressColor()}`
+			}, void 0, false, {
+				fileName: _jsxFileName,
+				lineNumber: 86,
+				columnNumber: 7
+			}, this),
+			/* @__PURE__ */ _jsxDEV("div", {
+				className: "flex items-center justify-between text-xs text-muted-foreground",
+				children: [/* @__PURE__ */ _jsxDEV("span", { children: [
+					formatValue(used),
+					" ",
+					unit,
+					isExceeded && /* @__PURE__ */ _jsxDEV("span", {
+						className: "ml-1 text-red-500 font-medium",
+						children: "(exceeded)"
+					}, void 0, false, {
+						fileName: _jsxFileName,
+						lineNumber: 96,
+						columnNumber: 13
+					}, this)
+				] }, void 0, true, {
+					fileName: _jsxFileName,
+					lineNumber: 93,
+					columnNumber: 9
+				}, this), showLimit && /* @__PURE__ */ _jsxDEV("span", { children: [
+					"of ",
+					formatValue(limit),
+					" ",
+					unit
+				] }, void 0, true, {
+					fileName: _jsxFileName,
+					lineNumber: 100,
+					columnNumber: 11
+				}, this)]
+			}, void 0, true, {
+				fileName: _jsxFileName,
+				lineNumber: 92,
+				columnNumber: 7
+			}, this)
+		]
+	}, void 0, true, {
+		fileName: _jsxFileName,
+		lineNumber: 74,
+		columnNumber: 5
+	}, this);
+	// Wrap with tooltip if description provided
+	if (description) {
+		return /* @__PURE__ */ _jsxDEV(Tooltip, { children: [/* @__PURE__ */ _jsxDEV(TooltipTrigger, {
+			className: "w-full",
+			children: content
+		}, void 0, false, {
+			fileName: _jsxFileName,
+			lineNumber: 112,
+			columnNumber: 9
+		}, this), /* @__PURE__ */ _jsxDEV(TooltipContent, { children: /* @__PURE__ */ _jsxDEV("p", {
+			className: "text-sm",
+			children: description
+		}, void 0, false, {
+			fileName: _jsxFileName,
+			lineNumber: 114,
+			columnNumber: 11
+		}, this) }, void 0, false, {
+			fileName: _jsxFileName,
+			lineNumber: 113,
+			columnNumber: 9
+		}, this)] }, void 0, true, {
+			fileName: _jsxFileName,
+			lineNumber: 111,
+			columnNumber: 7
+		}, this);
+	}
+	return content;
+}
+_c = UsageMeter;
+var _c;
+$RefreshReg$(_c, "UsageMeter");
+import * as RefreshRuntime from "/@react-refresh";
+const inWebWorker = typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope;
+import * as __vite_react_currentExports from "/src/components/saas/usage-meter.tsx?t=1775772858404";
+if (import.meta.hot && !inWebWorker) {
+  if (!window.$RefreshReg$) {
+    throw new Error(
+      "@vitejs/plugin-react can't detect preamble. Something is wrong."
+    );
+  }
+
+  const currentExports = __vite_react_currentExports;
+  queueMicrotask(() => {
+    RefreshRuntime.registerExportsForReactRefresh("/home/dev/Documents/GitHub/clockee/client/src/components/saas/usage-meter.tsx", currentExports);
+    import.meta.hot.accept((nextExports) => {
+      if (!nextExports) return;
+      const invalidateMessage = RefreshRuntime.validateRefreshBoundaryAndEnqueueUpdate("/home/dev/Documents/GitHub/clockee/client/src/components/saas/usage-meter.tsx", currentExports, nextExports);
+      if (invalidateMessage) import.meta.hot.invalidate(invalidateMessage);
+    });
+  });
+}
+function $RefreshReg$(type, id) { return RefreshRuntime.register(type, "/home/dev/Documents/GitHub/clockee/client/src/components/saas/usage-meter.tsx" + ' ' + id); }
+function $RefreshSig$() { return RefreshRuntime.createSignatureFunctionForTransform(); }
+
+//# sourceMappingURL=data:application/json;base64,eyJtYXBwaW5ncyI6Ijs7Ozs7Ozs7Ozs7Ozs7QUFlQSxTQUFTLGdCQUFnQjtBQUN6QixTQUFTLFNBQVMsZ0JBQWdCLHNCQUFzQjs7O0FBeUJ4RCxPQUFPLFNBQVMsV0FBVyxFQUN6QixPQUNBLE1BQ0EsT0FDQSxPQUFPLElBQ1AsaUJBQWlCLE1BQ2pCLFlBQVksTUFDWixZQUFZLElBQ1osYUFDQSxtQkFBbUIsSUFDbkIsb0JBQW9CLE1BQ0Y7O0NBRWxCLE1BQU0sYUFBYSxLQUFLLElBQUssT0FBTyxRQUFTLEtBQUssSUFBSTtDQUN0RCxNQUFNLGFBQWEsT0FBTztDQUMxQixNQUFNLFlBQVksY0FBYyxvQkFBb0IsYUFBYTtDQUNqRSxNQUFNLGFBQWEsY0FBYzs7Q0FHakMsTUFBTSx5QkFBeUI7QUFDN0IsTUFBSSxjQUFjLFdBQVksUUFBTztBQUNyQyxNQUFJLFVBQVcsUUFBTztBQUN0QixTQUFPOztDQUdULE1BQU0sZUFBZSxVQUFrQjtBQUNyQyxNQUFJLFNBQVMsSUFBUyxRQUFPLElBQUksUUFBUSxLQUFTLFFBQVEsRUFBRSxDQUFDO0FBQzdELE1BQUksU0FBUyxJQUFNLFFBQU8sSUFBSSxRQUFRLEtBQU0sUUFBUSxFQUFFLENBQUM7QUFDdkQsU0FBTyxNQUFNLFVBQVU7O0NBR3pCLE1BQU0sVUFDSix3QkFBQyxPQUFEO0VBQUssV0FBVyxhQUFhO1lBQTdCO0dBRUUsd0JBQUMsT0FBRDtJQUFLLFdBQVU7Y0FBZixDQUNFLHdCQUFDLFFBQUQ7S0FBTSxXQUFVO2VBQXFDO0tBQWE7Ozs7Y0FDakUsa0JBQ0Msd0JBQUMsUUFBRDtLQUFNLFdBQVcsZUFBZSxjQUFjLGFBQWEsaUJBQWlCO2VBQTVFLENBQ0csV0FBVyxRQUFRLEVBQUUsRUFBQyxJQUNsQjs7Ozs7YUFFTDs7Ozs7O0dBR04sd0JBQUMsVUFBRDtJQUNFLE9BQU87SUFDUCxXQUFXLE9BQU8sa0JBQWtCO0lBQ3BDOzs7OztHQUdGLHdCQUFDLE9BQUQ7SUFBSyxXQUFVO2NBQWYsQ0FDRSx3QkFBQyxRQUFEO0tBQ0csWUFBWSxLQUFLO0tBQUM7S0FBRTtLQUNwQixjQUNDLHdCQUFDLFFBQUQ7TUFBTSxXQUFVO2dCQUFnQztNQUFpQjs7Ozs7S0FFOUQ7Ozs7Y0FDTixhQUNDLHdCQUFDLFFBQUQ7S0FBTTtLQUNBLFlBQVksTUFBTTtLQUFDO0tBQUU7S0FDcEI7Ozs7YUFFTDs7Ozs7O0dBQ0Y7Ozs7Ozs7QUFJUixLQUFJLGFBQWE7QUFDZixTQUNFLHdCQUFDLFNBQUQsYUFDRSx3QkFBQyxnQkFBRDtHQUFnQixXQUFVO2FBQVU7R0FBeUI7Ozs7WUFDN0Qsd0JBQUMsZ0JBQUQsWUFDRSx3QkFBQyxLQUFEO0dBQUcsV0FBVTthQUFXO0dBQWdCOzs7O1lBQ3pCOzs7O1dBQ1Q7Ozs7OztBQUlkLFFBQU8iLCJuYW1lcyI6W10sInNvdXJjZXMiOlsidXNhZ2UtbWV0ZXIudHN4Il0sInZlcnNpb24iOjMsInNvdXJjZXNDb250ZW50IjpbIi8qKlxuICogVXNhZ2UgTWV0ZXIgQ29tcG9uZW50XG4gKiBcbiAqIERpc3BsYXlzIHVzYWdlIHByb2dyZXNzIGZvciBhIHNwZWNpZmljIG1ldHJpYyAodXNlcnMsIGNyZWRpdHMsIEFQSSBjYWxscykuXG4gKiBTaG93cyBwZXJjZW50YWdlLCBjdXJyZW50IHVzYWdlLCBhbmQgbGltaXQuXG4gKiBcbiAqIFVzYWdlOlxuICogICA8VXNhZ2VNZXRlclxuICogICAgIGxhYmVsPVwiQ3JlZGl0c1wiXG4gKiAgICAgdXNlZD17NzUwfVxuICogICAgIGxpbWl0PXsxMDAwfVxuICogICAgIHVuaXQ9XCJjcmVkaXRzXCJcbiAqICAgLz5cbiAqL1xuXG5pbXBvcnQgeyBQcm9ncmVzcyB9IGZyb20gJ0AvY29tcG9uZW50cy91aS9wcm9ncmVzcyc7XG5pbXBvcnQgeyBUb29sdGlwLCBUb29sdGlwQ29udGVudCwgVG9vbHRpcFRyaWdnZXIgfSBmcm9tICdAL2NvbXBvbmVudHMvdWkvdG9vbHRpcCc7XG5cbmludGVyZmFjZSBVc2FnZU1ldGVyUHJvcHMge1xuICAvKiogTWV0cmljIGxhYmVsIChlLmcuLCBcIkNyZWRpdHNcIiwgXCJVc2Vyc1wiLCBcIkFQSSBDYWxsc1wiKSAqL1xuICBsYWJlbDogc3RyaW5nO1xuICAvKiogQ3VycmVudCB1c2FnZSBhbW91bnQgKi9cbiAgdXNlZDogbnVtYmVyO1xuICAvKiogTWF4aW11bSBsaW1pdCAqL1xuICBsaW1pdDogbnVtYmVyO1xuICAvKiogVW5pdCBmb3IgZGlzcGxheSAoZS5nLiwgXCJjcmVkaXRzXCIsIFwidXNlcnNcIiwgXCJjYWxsc1wiKSAqL1xuICB1bml0Pzogc3RyaW5nO1xuICAvKiogU2hvdyBwZXJjZW50YWdlIHRleHQgKGRlZmF1bHQ6IHRydWUpICovXG4gIHNob3dQZXJjZW50YWdlPzogYm9vbGVhbjtcbiAgLyoqIFNob3cgbGltaXQgdGV4dCAoZGVmYXVsdDogdHJ1ZSkgKi9cbiAgc2hvd0xpbWl0PzogYm9vbGVhbjtcbiAgLyoqIEN1c3RvbSBjbGFzc05hbWUgKi9cbiAgY2xhc3NOYW1lPzogc3RyaW5nO1xuICAvKiogVG9vbHRpcCBkZXNjcmlwdGlvbiAob3B0aW9uYWwpICovXG4gIGRlc2NyaXB0aW9uPzogc3RyaW5nO1xuICAvKiogV2FybmluZyB0aHJlc2hvbGQgcGVyY2VudGFnZSAoZGVmYXVsdDogODAlKSAqL1xuICB3YXJuaW5nVGhyZXNob2xkPzogbnVtYmVyO1xuICAvKiogQ3JpdGljYWwgdGhyZXNob2xkIHBlcmNlbnRhZ2UgKGRlZmF1bHQ6IDk1JSkgKi9cbiAgY3JpdGljYWxUaHJlc2hvbGQ/OiBudW1iZXI7XG59XG5cbmV4cG9ydCBmdW5jdGlvbiBVc2FnZU1ldGVyKHtcbiAgbGFiZWwsXG4gIHVzZWQsXG4gIGxpbWl0LFxuICB1bml0ID0gJycsXG4gIHNob3dQZXJjZW50YWdlID0gdHJ1ZSxcbiAgc2hvd0xpbWl0ID0gdHJ1ZSxcbiAgY2xhc3NOYW1lID0gJycsXG4gIGRlc2NyaXB0aW9uLFxuICB3YXJuaW5nVGhyZXNob2xkID0gODAsXG4gIGNyaXRpY2FsVGhyZXNob2xkID0gOTUsXG59OiBVc2FnZU1ldGVyUHJvcHMpIHtcbiAgLy8gQ2FsY3VsYXRlIHBlcmNlbnRhZ2UgKGNhcHBlZCBhdCAxMDApXG4gIGNvbnN0IHBlcmNlbnRhZ2UgPSBNYXRoLm1pbigodXNlZCAvIGxpbWl0KSAqIDEwMCwgMTAwKTtcbiAgY29uc3QgaXNFeGNlZWRlZCA9IHVzZWQgPiBsaW1pdDtcbiAgY29uc3QgaXNXYXJuaW5nID0gcGVyY2VudGFnZSA+PSB3YXJuaW5nVGhyZXNob2xkICYmIHBlcmNlbnRhZ2UgPCBjcml0aWNhbFRocmVzaG9sZDtcbiAgY29uc3QgaXNDcml0aWNhbCA9IHBlcmNlbnRhZ2UgPj0gY3JpdGljYWxUaHJlc2hvbGQ7XG5cbiAgLy8gRGV0ZXJtaW5lIGNvbG9yIGJhc2VkIG9uIHVzYWdlIGxldmVsXG4gIGNvbnN0IGdldFByb2dyZXNzQ29sb3IgPSAoKSA9PiB7XG4gICAgaWYgKGlzRXhjZWVkZWQgfHwgaXNDcml0aWNhbCkgcmV0dXJuICdiZy1yZWQtNTAwJztcbiAgICBpZiAoaXNXYXJuaW5nKSByZXR1cm4gJ2JnLXllbGxvdy01MDAnO1xuICAgIHJldHVybiAnYmctZ3JlZW4tNTAwJztcbiAgfTtcblxuICBjb25zdCBmb3JtYXRWYWx1ZSA9ICh2YWx1ZTogbnVtYmVyKSA9PiB7XG4gICAgaWYgKHZhbHVlID49IDEwMDAwMDApIHJldHVybiBgJHsodmFsdWUgLyAxMDAwMDAwKS50b0ZpeGVkKDEpfU1gO1xuICAgIGlmICh2YWx1ZSA+PSAxMDAwKSByZXR1cm4gYCR7KHZhbHVlIC8gMTAwMCkudG9GaXhlZCgxKX1LYDtcbiAgICByZXR1cm4gdmFsdWUudG9TdHJpbmcoKTtcbiAgfTtcblxuICBjb25zdCBjb250ZW50ID0gKFxuICAgIDxkaXYgY2xhc3NOYW1lPXtgc3BhY2UteS0yICR7Y2xhc3NOYW1lfWB9PlxuICAgICAgey8qIEhlYWRlciB3aXRoIGxhYmVsIGFuZCBwZXJjZW50YWdlICovfVxuICAgICAgPGRpdiBjbGFzc05hbWU9XCJmbGV4IGl0ZW1zLWNlbnRlciBqdXN0aWZ5LWJldHdlZW4gdGV4dC1zbVwiPlxuICAgICAgICA8c3BhbiBjbGFzc05hbWU9XCJmb250LW1lZGl1bSB0ZXh0LW11dGVkLWZvcmVncm91bmRcIj57bGFiZWx9PC9zcGFuPlxuICAgICAgICB7c2hvd1BlcmNlbnRhZ2UgJiYgKFxuICAgICAgICAgIDxzcGFuIGNsYXNzTmFtZT17YGZvbnQtbWVkaXVtICR7aXNDcml0aWNhbCB8fCBpc0V4Y2VlZGVkID8gJ3RleHQtcmVkLTUwMCcgOiAnJ31gfT5cbiAgICAgICAgICAgIHtwZXJjZW50YWdlLnRvRml4ZWQoMCl9JVxuICAgICAgICAgIDwvc3Bhbj5cbiAgICAgICAgKX1cbiAgICAgIDwvZGl2PlxuXG4gICAgICB7LyogUHJvZ3Jlc3MgYmFyICovfVxuICAgICAgPFByb2dyZXNzXG4gICAgICAgIHZhbHVlPXtwZXJjZW50YWdlfVxuICAgICAgICBjbGFzc05hbWU9e2BoLTIgJHtnZXRQcm9ncmVzc0NvbG9yKCl9YH1cbiAgICAgIC8+XG5cbiAgICAgIHsvKiBVc2FnZSBkZXRhaWxzICovfVxuICAgICAgPGRpdiBjbGFzc05hbWU9XCJmbGV4IGl0ZW1zLWNlbnRlciBqdXN0aWZ5LWJldHdlZW4gdGV4dC14cyB0ZXh0LW11dGVkLWZvcmVncm91bmRcIj5cbiAgICAgICAgPHNwYW4+XG4gICAgICAgICAge2Zvcm1hdFZhbHVlKHVzZWQpfSB7dW5pdH1cbiAgICAgICAgICB7aXNFeGNlZWRlZCAmJiAoXG4gICAgICAgICAgICA8c3BhbiBjbGFzc05hbWU9XCJtbC0xIHRleHQtcmVkLTUwMCBmb250LW1lZGl1bVwiPihleGNlZWRlZCk8L3NwYW4+XG4gICAgICAgICAgKX1cbiAgICAgICAgPC9zcGFuPlxuICAgICAgICB7c2hvd0xpbWl0ICYmIChcbiAgICAgICAgICA8c3Bhbj5cbiAgICAgICAgICAgIG9mIHtmb3JtYXRWYWx1ZShsaW1pdCl9IHt1bml0fVxuICAgICAgICAgIDwvc3Bhbj5cbiAgICAgICAgKX1cbiAgICAgIDwvZGl2PlxuICAgIDwvZGl2PlxuICApO1xuXG4gIC8vIFdyYXAgd2l0aCB0b29sdGlwIGlmIGRlc2NyaXB0aW9uIHByb3ZpZGVkXG4gIGlmIChkZXNjcmlwdGlvbikge1xuICAgIHJldHVybiAoXG4gICAgICA8VG9vbHRpcD5cbiAgICAgICAgPFRvb2x0aXBUcmlnZ2VyIGNsYXNzTmFtZT1cInctZnVsbFwiPntjb250ZW50fTwvVG9vbHRpcFRyaWdnZXI+XG4gICAgICAgIDxUb29sdGlwQ29udGVudD5cbiAgICAgICAgICA8cCBjbGFzc05hbWU9XCJ0ZXh0LXNtXCI+e2Rlc2NyaXB0aW9ufTwvcD5cbiAgICAgICAgPC9Ub29sdGlwQ29udGVudD5cbiAgICAgIDwvVG9vbHRpcD5cbiAgICApO1xuICB9XG5cbiAgcmV0dXJuIGNvbnRlbnQ7XG59XG4iXX0=

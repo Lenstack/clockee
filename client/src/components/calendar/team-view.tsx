@@ -1,5 +1,5 @@
-import type { CalendarEvent } from "@/components/calendar/calendar";
-import { CurrentTimeIndicator } from "@/components/calendar/current-time-indicator";
+import type { CalendarEvent } from "./calendar";
+import { CurrentTimeIndicator } from "./current-time-indicator";
 import { cn } from "@/lib/utils";
 
 interface TeamViewProps {
@@ -9,6 +9,10 @@ interface TeamViewProps {
   teamMembers: string[];
 }
 
+/**
+ * TeamView - Migrated from /old/src/components/calendar/team-view.tsx
+ * Phase 7 Task P7-T08
+ */
 export function TeamView({
   date,
   events,

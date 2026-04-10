@@ -1,0 +1,49 @@
+import { createHotContext as __vite__createHotContext } from "/@vite/client";import.meta.hot = __vite__createHotContext("/src/components/skeleton/skeleton.tsx");const _jsxDEV = __vite__cjsImport1_react_jsxDevRuntime["jsxDEV"];/**
+* Base Skeleton Component
+* 
+* Pulsing placeholder for loading states.
+* Uses Shadcn/ui skeleton with Tailwind animations.
+* 
+* Usage:
+*   <Skeleton className="h-4 w-48" />
+*/
+import { cn } from "/src/lib/utils.ts";
+var _jsxFileName = "/home/dev/Documents/GitHub/clockee/client/src/components/skeleton/skeleton.tsx";
+import __vite__cjsImport1_react_jsxDevRuntime from "/node_modules/.vite/deps/react_jsx-dev-runtime.js?v=b1b63c46";
+export function Skeleton({ className, duration, ...props }) {
+	return /* @__PURE__ */ _jsxDEV("div", {
+		className: cn("animate-pulse rounded-md bg-muted", duration && `duration-${duration}`, className),
+		...props
+	}, void 0, false, {
+		fileName: _jsxFileName,
+		lineNumber: 20,
+		columnNumber: 5
+	}, this);
+}
+_c = Skeleton;
+var _c;
+$RefreshReg$(_c, "Skeleton");
+import * as RefreshRuntime from "/@react-refresh";
+const inWebWorker = typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope;
+import * as __vite_react_currentExports from "/src/components/skeleton/skeleton.tsx";
+if (import.meta.hot && !inWebWorker) {
+  if (!window.$RefreshReg$) {
+    throw new Error(
+      "@vitejs/plugin-react can't detect preamble. Something is wrong."
+    );
+  }
+
+  const currentExports = __vite_react_currentExports;
+  queueMicrotask(() => {
+    RefreshRuntime.registerExportsForReactRefresh("/home/dev/Documents/GitHub/clockee/client/src/components/skeleton/skeleton.tsx", currentExports);
+    import.meta.hot.accept((nextExports) => {
+      if (!nextExports) return;
+      const invalidateMessage = RefreshRuntime.validateRefreshBoundaryAndEnqueueUpdate("/home/dev/Documents/GitHub/clockee/client/src/components/skeleton/skeleton.tsx", currentExports, nextExports);
+      if (invalidateMessage) import.meta.hot.invalidate(invalidateMessage);
+    });
+  });
+}
+function $RefreshReg$(type, id) { return RefreshRuntime.register(type, "/home/dev/Documents/GitHub/clockee/client/src/components/skeleton/skeleton.tsx" + ' ' + id); }
+function $RefreshSig$() { return RefreshRuntime.createSignatureFunctionForTransform(); }
+
+//# sourceMappingURL=data:application/json;base64,eyJtYXBwaW5ncyI6Ijs7Ozs7Ozs7O0FBVUEsU0FBUyxVQUFVOzs7QUFPbkIsT0FBTyxTQUFTLFNBQVMsRUFBRSxXQUFXLFVBQVUsR0FBRyxTQUF3QjtBQUN6RSxRQUNFLHdCQUFDLE9BQUQ7RUFDRSxXQUFXLEdBQ1QscUNBQ0EsWUFBWSxZQUFZLFlBQ3hCLFVBQ0Q7RUFDRCxHQUFJO0VBQ0oiLCJuYW1lcyI6W10sInNvdXJjZXMiOlsic2tlbGV0b24udHN4Il0sInZlcnNpb24iOjMsInNvdXJjZXNDb250ZW50IjpbIi8qKlxuICogQmFzZSBTa2VsZXRvbiBDb21wb25lbnRcbiAqIFxuICogUHVsc2luZyBwbGFjZWhvbGRlciBmb3IgbG9hZGluZyBzdGF0ZXMuXG4gKiBVc2VzIFNoYWRjbi91aSBza2VsZXRvbiB3aXRoIFRhaWx3aW5kIGFuaW1hdGlvbnMuXG4gKiBcbiAqIFVzYWdlOlxuICogICA8U2tlbGV0b24gY2xhc3NOYW1lPVwiaC00IHctNDhcIiAvPlxuICovXG5cbmltcG9ydCB7IGNuIH0gZnJvbSAnQC9saWIvdXRpbHMnO1xuXG5pbnRlcmZhY2UgU2tlbGV0b25Qcm9wcyBleHRlbmRzIFJlYWN0LkhUTUxBdHRyaWJ1dGVzPEhUTUxEaXZFbGVtZW50PiB7XG4gIC8qKiBBbmltYXRpb24gZHVyYXRpb24gKGRlZmF1bHQ6IDEuNXMpICovXG4gIGR1cmF0aW9uPzogc3RyaW5nO1xufVxuXG5leHBvcnQgZnVuY3Rpb24gU2tlbGV0b24oeyBjbGFzc05hbWUsIGR1cmF0aW9uLCAuLi5wcm9wcyB9OiBTa2VsZXRvblByb3BzKSB7XG4gIHJldHVybiAoXG4gICAgPGRpdlxuICAgICAgY2xhc3NOYW1lPXtjbihcbiAgICAgICAgJ2FuaW1hdGUtcHVsc2Ugcm91bmRlZC1tZCBiZy1tdXRlZCcsXG4gICAgICAgIGR1cmF0aW9uICYmIGBkdXJhdGlvbi0ke2R1cmF0aW9ufWAsXG4gICAgICAgIGNsYXNzTmFtZVxuICAgICAgKX1cbiAgICAgIHsuLi5wcm9wc31cbiAgICAvPlxuICApO1xufVxuIl19

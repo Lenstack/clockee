@@ -1,0 +1,53 @@
+import { createHotContext as __vite__createHotContext } from "/@vite/client";import.meta.hot = __vite__createHotContext("/src/components/skeleton/skeleton-text.tsx");const _jsxDEV = __vite__cjsImport2_react_jsxDevRuntime["jsxDEV"];/**
+* Text Skeleton Component
+* 
+* Multiple lines of text placeholders.
+* 
+* Usage:
+*   <SkeletonText lines={3} gap="gap-2" />
+*/
+import { Skeleton } from "/src/components/skeleton/skeleton.tsx";
+import { cn } from "/src/lib/utils.ts";
+var _jsxFileName = "/home/dev/Documents/GitHub/clockee/client/src/components/skeleton/skeleton-text.tsx";
+import __vite__cjsImport2_react_jsxDevRuntime from "/node_modules/.vite/deps/react_jsx-dev-runtime.js?v=b1b63c46";
+export function SkeletonText({ lines = 1, gap = "gap-2", lastLineWidth = "60%", className }) {
+	return /* @__PURE__ */ _jsxDEV("div", {
+		className: cn("space-y-2", gap, className),
+		children: Array.from({ length: lines }).map((_, i) => /* @__PURE__ */ _jsxDEV(Skeleton, { className: cn("h-4", i === lines - 1 && lines > 1 ? `w-[${lastLineWidth}]` : "w-full") }, i, false, {
+			fileName: _jsxFileName,
+			lineNumber: 33,
+			columnNumber: 9
+		}, this))
+	}, void 0, false, {
+		fileName: _jsxFileName,
+		lineNumber: 31,
+		columnNumber: 5
+	}, this);
+}
+_c = SkeletonText;
+var _c;
+$RefreshReg$(_c, "SkeletonText");
+import * as RefreshRuntime from "/@react-refresh";
+const inWebWorker = typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope;
+import * as __vite_react_currentExports from "/src/components/skeleton/skeleton-text.tsx";
+if (import.meta.hot && !inWebWorker) {
+  if (!window.$RefreshReg$) {
+    throw new Error(
+      "@vitejs/plugin-react can't detect preamble. Something is wrong."
+    );
+  }
+
+  const currentExports = __vite_react_currentExports;
+  queueMicrotask(() => {
+    RefreshRuntime.registerExportsForReactRefresh("/home/dev/Documents/GitHub/clockee/client/src/components/skeleton/skeleton-text.tsx", currentExports);
+    import.meta.hot.accept((nextExports) => {
+      if (!nextExports) return;
+      const invalidateMessage = RefreshRuntime.validateRefreshBoundaryAndEnqueueUpdate("/home/dev/Documents/GitHub/clockee/client/src/components/skeleton/skeleton-text.tsx", currentExports, nextExports);
+      if (invalidateMessage) import.meta.hot.invalidate(invalidateMessage);
+    });
+  });
+}
+function $RefreshReg$(type, id) { return RefreshRuntime.register(type, "/home/dev/Documents/GitHub/clockee/client/src/components/skeleton/skeleton-text.tsx" + ' ' + id); }
+function $RefreshSig$() { return RefreshRuntime.createSignatureFunctionForTransform(); }
+
+//# sourceMappingURL=data:application/json;base64,eyJtYXBwaW5ncyI6Ijs7Ozs7Ozs7QUFTQSxTQUFTLGdCQUFnQjtBQUN6QixTQUFTLFVBQVU7OztBQWFuQixPQUFPLFNBQVMsYUFBYSxFQUMzQixRQUFRLEdBQ1IsTUFBTSxTQUNOLGdCQUFnQixPQUNoQixhQUNvQjtBQUNwQixRQUNFLHdCQUFDLE9BQUQ7RUFBSyxXQUFXLEdBQUcsYUFBYSxLQUFLLFVBQVU7WUFDNUMsTUFBTSxLQUFLLEVBQUUsUUFBUSxPQUFPLENBQUMsQ0FBQyxLQUFLLEdBQUcsTUFDckMsd0JBQUMsVUFBRCxFQUVFLFdBQVcsR0FDVCxPQUNBLE1BQU0sUUFBUSxLQUFLLFFBQVEsSUFBSSxNQUFNLGNBQWMsS0FBSyxTQUN6RCxFQUNELEVBTEs7Ozs7VUFLTCxDQUNGO0VBQ0UiLCJuYW1lcyI6W10sInNvdXJjZXMiOlsic2tlbGV0b24tdGV4dC50c3giXSwidmVyc2lvbiI6Mywic291cmNlc0NvbnRlbnQiOlsiLyoqXG4gKiBUZXh0IFNrZWxldG9uIENvbXBvbmVudFxuICogXG4gKiBNdWx0aXBsZSBsaW5lcyBvZiB0ZXh0IHBsYWNlaG9sZGVycy5cbiAqIFxuICogVXNhZ2U6XG4gKiAgIDxTa2VsZXRvblRleHQgbGluZXM9ezN9IGdhcD1cImdhcC0yXCIgLz5cbiAqL1xuXG5pbXBvcnQgeyBTa2VsZXRvbiB9IGZyb20gJy4vc2tlbGV0b24nO1xuaW1wb3J0IHsgY24gfSBmcm9tICdAL2xpYi91dGlscyc7XG5cbmludGVyZmFjZSBTa2VsZXRvblRleHRQcm9wcyB7XG4gIC8qKiBOdW1iZXIgb2YgbGluZXMgKGRlZmF1bHQ6IDEpICovXG4gIGxpbmVzPzogbnVtYmVyO1xuICAvKiogR2FwIGJldHdlZW4gbGluZXMgKGRlZmF1bHQ6IFwiZ2FwLTJcIikgKi9cbiAgZ2FwPzogc3RyaW5nO1xuICAvKiogV2lkdGggb2YgbGFzdCBsaW5lIGFzIHBlcmNlbnRhZ2UgKGRlZmF1bHQ6IDYwJSkgKi9cbiAgbGFzdExpbmVXaWR0aD86IHN0cmluZztcbiAgLyoqIEN1c3RvbSBjbGFzc05hbWUgKi9cbiAgY2xhc3NOYW1lPzogc3RyaW5nO1xufVxuXG5leHBvcnQgZnVuY3Rpb24gU2tlbGV0b25UZXh0KHtcbiAgbGluZXMgPSAxLFxuICBnYXAgPSAnZ2FwLTInLFxuICBsYXN0TGluZVdpZHRoID0gJzYwJScsXG4gIGNsYXNzTmFtZSxcbn06IFNrZWxldG9uVGV4dFByb3BzKSB7XG4gIHJldHVybiAoXG4gICAgPGRpdiBjbGFzc05hbWU9e2NuKCdzcGFjZS15LTInLCBnYXAsIGNsYXNzTmFtZSl9PlxuICAgICAge0FycmF5LmZyb20oeyBsZW5ndGg6IGxpbmVzIH0pLm1hcCgoXywgaSkgPT4gKFxuICAgICAgICA8U2tlbGV0b25cbiAgICAgICAgICBrZXk9e2l9XG4gICAgICAgICAgY2xhc3NOYW1lPXtjbihcbiAgICAgICAgICAgICdoLTQnLFxuICAgICAgICAgICAgaSA9PT0gbGluZXMgLSAxICYmIGxpbmVzID4gMSA/IGB3LVske2xhc3RMaW5lV2lkdGh9XWAgOiAndy1mdWxsJ1xuICAgICAgICAgICl9XG4gICAgICAgIC8+XG4gICAgICApKX1cbiAgICA8L2Rpdj5cbiAgKTtcbn1cbiJdfQ==

@@ -1,4 +1,4 @@
-import { CustomSheet } from "@/components/custom-sheet";
+import { CustomSheet } from "@/components/business/custom-sheet";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -9,12 +9,16 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { SheetClose } from "@/components/ui/sheet";
-import { CreateAgentCustomForm } from "@/forms/(agents)/create_custom";
 import { Bot, Copy, Plus } from "lucide-react";
 import { useState } from "react";
 
 type AgentType = "new" | "from-template" | null;
 
+/**
+ * AgentDropdown - Migrated from /old/src/containers/agents/agent-dropdown.tsx
+ * Phase 7 Task P7-T07
+ * TODO: Implement CreateAgentCustomForm and template selector
+ */
 export function AgentDropdown() {
   const [sheetOpen, setSheetOpen] = useState(false);
   const [selectedType, setSelectedType] = useState<AgentType>(null);
@@ -23,12 +27,12 @@ export function AgentDropdown() {
     new: {
       title: "Create New Custom Agent",
       description: "Build an agent from scratch.",
-      form: <CreateAgentCustomForm />,
+      form: <div />, // TODO: Implement CreateAgentCustomForm
     },
     "from-template": {
       title: "Create Agent From Template",
       description: "Use a pre-defined template to create an agent.",
-      form: <div />,
+      form: <div />, // TODO: Implement AgentTemplateSelector
     },
   };
 

@@ -1,0 +1,45 @@
+import { createHotContext as __vite__createHotContext } from "/@vite/client";import.meta.hot = __vite__createHotContext("/src/components/progressive-blur.tsx");const _jsxDEV = __vite__cjsImport1_react_jsxDevRuntime["jsxDEV"];import clsx from "/node_modules/.vite/deps/clsx.js?v=55a3e62a";
+var _jsxFileName = "/home/dev/Documents/GitHub/clockee/client/src/components/progressive-blur.tsx";
+import __vite__cjsImport1_react_jsxDevRuntime from "/node_modules/.vite/deps/react_jsx-dev-runtime.js?v=b1b63c46";
+export const ProgressiveBlur = ({ className, direction = "left", blurIntensity = 2 }) => {
+	// Definir dirección del degradado
+	const gradient = direction === "left" ? "bg-gradient-to-r from-background/80 to-transparent" : "bg-gradient-to-l from-background/80 to-transparent";
+	return /* @__PURE__ */ _jsxDEV("div", {
+		className: clsx("pointer-events-none absolute top-0 h-full", gradient, className),
+		style: {
+			backdropFilter: `blur(${blurIntensity * 4}px)`,
+			WebkitBackdropFilter: `blur(${blurIntensity * 4}px)`
+		}
+	}, void 0, false, {
+		fileName: _jsxFileName,
+		lineNumber: 21,
+		columnNumber: 5
+	}, this);
+};
+_c = ProgressiveBlur;
+var _c;
+$RefreshReg$(_c, "ProgressiveBlur");
+import * as RefreshRuntime from "/@react-refresh";
+const inWebWorker = typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope;
+import * as __vite_react_currentExports from "/src/components/progressive-blur.tsx";
+if (import.meta.hot && !inWebWorker) {
+  if (!window.$RefreshReg$) {
+    throw new Error(
+      "@vitejs/plugin-react can't detect preamble. Something is wrong."
+    );
+  }
+
+  const currentExports = __vite_react_currentExports;
+  queueMicrotask(() => {
+    RefreshRuntime.registerExportsForReactRefresh("/home/dev/Documents/GitHub/clockee/client/src/components/progressive-blur.tsx", currentExports);
+    import.meta.hot.accept((nextExports) => {
+      if (!nextExports) return;
+      const invalidateMessage = RefreshRuntime.validateRefreshBoundaryAndEnqueueUpdate("/home/dev/Documents/GitHub/clockee/client/src/components/progressive-blur.tsx", currentExports, nextExports);
+      if (invalidateMessage) import.meta.hot.invalidate(invalidateMessage);
+    });
+  });
+}
+function $RefreshReg$(type, id) { return RefreshRuntime.register(type, "/home/dev/Documents/GitHub/clockee/client/src/components/progressive-blur.tsx" + ' ' + id); }
+function $RefreshSig$() { return RefreshRuntime.createSignatureFunctionForTransform(); }
+
+//# sourceMappingURL=data:application/json;base64,eyJtYXBwaW5ncyI6IkFBQUEsT0FBTyxVQUFVOzs7QUFRakIsT0FBTyxNQUFNLG1CQUFtQixFQUM5QixXQUNBLFlBQVksUUFDWixnQkFBZ0IsUUFDVTs7Q0FFMUIsTUFBTSxXQUNKLGNBQWMsU0FDVix1REFDQTtBQUVOLFFBQ0Usd0JBQUMsT0FBRDtFQUNFLFdBQVcsS0FDVCw2Q0FDQSxVQUNBLFVBQ0Q7RUFDRCxPQUFPO0dBQ0wsZ0JBQWdCLFFBQVEsZ0JBQWdCLEVBQUU7R0FDMUMsc0JBQXNCLFFBQVEsZ0JBQWdCLEVBQUU7R0FDakQ7RUFDRCIsIm5hbWVzIjpbXSwic291cmNlcyI6WyJwcm9ncmVzc2l2ZS1ibHVyLnRzeCJdLCJ2ZXJzaW9uIjozLCJzb3VyY2VzQ29udGVudCI6WyJpbXBvcnQgY2xzeCBmcm9tIFwiY2xzeFwiO1xuXG5pbnRlcmZhY2UgUHJvZ3Jlc3NpdmVCbHVyUHJvcHMge1xuICBjbGFzc05hbWU/OiBzdHJpbmc7XG4gIGRpcmVjdGlvbj86IFwibGVmdFwiIHwgXCJyaWdodFwiO1xuICBibHVySW50ZW5zaXR5PzogbnVtYmVyO1xufVxuXG5leHBvcnQgY29uc3QgUHJvZ3Jlc3NpdmVCbHVyID0gKHtcbiAgY2xhc3NOYW1lLFxuICBkaXJlY3Rpb24gPSBcImxlZnRcIixcbiAgYmx1ckludGVuc2l0eSA9IDIsXG59OiBQcm9ncmVzc2l2ZUJsdXJQcm9wcykgPT4ge1xuICAvLyBEZWZpbmlyIGRpcmVjY2nDs24gZGVsIGRlZ3JhZGFkb1xuICBjb25zdCBncmFkaWVudCA9XG4gICAgZGlyZWN0aW9uID09PSBcImxlZnRcIlxuICAgICAgPyBcImJnLWdyYWRpZW50LXRvLXIgZnJvbS1iYWNrZ3JvdW5kLzgwIHRvLXRyYW5zcGFyZW50XCJcbiAgICAgIDogXCJiZy1ncmFkaWVudC10by1sIGZyb20tYmFja2dyb3VuZC84MCB0by10cmFuc3BhcmVudFwiO1xuXG4gIHJldHVybiAoXG4gICAgPGRpdlxuICAgICAgY2xhc3NOYW1lPXtjbHN4KFxuICAgICAgICBcInBvaW50ZXItZXZlbnRzLW5vbmUgYWJzb2x1dGUgdG9wLTAgaC1mdWxsXCIsXG4gICAgICAgIGdyYWRpZW50LFxuICAgICAgICBjbGFzc05hbWUsXG4gICAgICApfVxuICAgICAgc3R5bGU9e3tcbiAgICAgICAgYmFja2Ryb3BGaWx0ZXI6IGBibHVyKCR7Ymx1ckludGVuc2l0eSAqIDR9cHgpYCxcbiAgICAgICAgV2Via2l0QmFja2Ryb3BGaWx0ZXI6IGBibHVyKCR7Ymx1ckludGVuc2l0eSAqIDR9cHgpYCxcbiAgICAgIH19XG4gICAgLz5cbiAgKTtcbn07XG4iXX0=

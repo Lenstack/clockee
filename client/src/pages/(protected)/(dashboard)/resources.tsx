@@ -1,167 +1,64 @@
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { ButtonGroup } from "@/components/ui/button-group";
-import {
-  Card,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupInput,
-} from "@/components/ui/input-group";
-import type { entities } from "@/generated/client";
-import { createServerApi } from "@/lib/api";
-import { Axe, MoreHorizontal, Plus, Search } from "lucide-react";
-import { useEffect, useState } from "react";
+/**
+ * Resources Page
+ * 
+ * Phase 3: Resources management
+ * TODO: Replace with real resources data
+ */
+
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { FileText, Plus, Folder } from 'lucide-react';
 
 export const ResourcesPage = () => {
-  const [resources, setResources] = useState<entities.Resource[]>([]);
-  const getResources = async () => {
-    try {
-      const api = await createServerApi("private");
-      const { resources } = await api.scheduling.GetResources({
-        organization_id: "org-1",
-      });
-
-      setResources(resources);
-    } catch (error) {
-      console.error(error);
-    }
-  };
-
-  useEffect(() => {
-    getResources();
-  }, []);
-
   return (
     <div className="p-4 space-y-4">
-      <div className="flex justify-between items-center gap-4">
-        <InputGroup>
-          <InputGroupInput placeholder="Search resource..." />
-          <InputGroupAddon>
-            <Search />
-          </InputGroupAddon>
-        </InputGroup>
-        <ButtonGroup>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="outline" className="pl-2">
-                <Plus className="w-4 h-4" />
-                Create resource
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="[--radius:1rem]">
-              <DropdownMenuGroup>
-                <DropdownMenuItem>
-                  <Axe className="h-4 w-4" />
-                  New
-                </DropdownMenuItem>
-              </DropdownMenuGroup>
-              <DropdownMenuSeparator />
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </ButtonGroup>
+      <div className="flex justify-between items-center">
+        <div>
+          <h1 className="text-2xl font-bold">Resources</h1>
+          <p className="text-sm text-muted-foreground">
+            Manage documents and resources
+          </p>
+        </div>
+        <Button>
+          <Plus className="h-4 w-4 mr-2" />
+          Upload Resource
+        </Button>
       </div>
 
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-        <Card className="shadow-none">
-          <CardHeader>
-            <CardTitle className="text-sm">Total Resources</CardTitle>
-            <CardDescription className="text-2xl font-semibold">
-              {resources.length}
-            </CardDescription>
-          </CardHeader>
-        </Card>
-
-        <Card className="shadow-none">
-          <CardHeader>
-            <CardTitle className="text-sm">Active</CardTitle>
-            <CardDescription className="text-2xl font-semibold">
-              {resources.filter((r) => r.is_active).length}
-            </CardDescription>
-          </CardHeader>
-        </Card>
-
-        <Card className="shadow-none">
-          <CardHeader>
-            <CardTitle className="text-sm">Rooms</CardTitle>
-            <CardDescription className="text-2xl font-semibold">
-              {resources.filter((r) => r.type === "room").length}
-            </CardDescription>
-          </CardHeader>
-        </Card>
-
-        <Card className="shadow-none">
-          <CardHeader>
-            <CardTitle className="text-sm">Total Capacity</CardTitle>
-            <CardDescription className="text-2xl font-semibold">
-              {resources.reduce((acc, r) => acc + r.capacity, 0)}
-            </CardDescription>
-          </CardHeader>
-        </Card>
-      </div>
-
-      <div className="grid grid-cols-1 gap-2 md:grid-cols-4">
-        {resources.map((resource) => (
-          <Card key={resource.id} className="shadow-none">
-            <CardHeader>
-              <div className="space-y-1">
-                <CardTitle className="text-base">{resource.name}</CardTitle>
-
-                <CardDescription>{resource.description}</CardDescription>
-
-                <div className="text-xs text-muted-foreground">
-                  Type: {resource.type ?? "unspecified"}
-                </div>
-
-                <div className="text-xs text-muted-foreground">
-                  Capacity: {resource.capacity}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        {['Documents', 'Images', 'Templates'].map((folder, i) => (
+          <Card key={i} className="cursor-pointer hover:bg-accent">
+            <CardContent className="pt-6">
+              <div className="flex items-center gap-3">
+                <Folder className="h-8 w-8 text-primary" />
+                <div>
+                  <h3 className="font-semibold">{folder}</h3>
+                  <p className="text-sm text-muted-foreground">12 items</p>
                 </div>
               </div>
-            </CardHeader>
-
-            <CardFooter className="flex justify-between border-t">
-              <div className="flex items-center gap-2">
-                <Badge variant="secondary" className="capitalize">
-                  {resource.is_active ? "Active" : "Inactive"}
-                </Badge>
-
-                {resource.location && (
-                  <Badge variant="outline">{resource.location}</Badge>
-                )}
-              </div>
-
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="secondary" size="icon">
-                    <MoreHorizontal className="h-4 w-4" />
-                  </Button>
-                </DropdownMenuTrigger>
-
-                <DropdownMenuContent align="end">
-                  <DropdownMenuItem>Edit</DropdownMenuItem>
-                  <DropdownMenuItem>Duplicate</DropdownMenuItem>
-                  <DropdownMenuItem variant="destructive">
-                    Archive
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </CardFooter>
+            </CardContent>
           </Card>
         ))}
       </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Recent Files</CardTitle>
+          <CardDescription>Recently uploaded resources</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-3">
+            {['Employee Handbook.pdf', 'Booking Policy.docx', 'FAQ Template.txt'].map((file, i) => (
+              <div key={i} className="flex items-center gap-3 p-3 rounded-lg border">
+                <FileText className="h-5 w-5 text-muted-foreground" />
+                <span className="text-sm">{file}</span>
+              </div>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
     </div>
   );
 };
+
+export default ResourcesPage;

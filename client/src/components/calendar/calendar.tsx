@@ -1,11 +1,10 @@
 import { useState } from "react";
-import { CalendarHeader } from "@/components/calendar/calendar-header";
-import { DayView } from "@/components/calendar/day-view";
-import { WeekView } from "@/components/calendar/week-view";
-import { MonthView } from "@/components/calendar/month-view";
-import { ListView } from "@/components/calendar/list-view";
-import { TeamView } from "@/components/calendar/team-view";
-import { EventSheet } from "@/components/calendar/event-sheet";
+import { CalendarHeader } from "./calendar-header";
+import { DayView } from "./day-view";
+import { WeekView } from "./week-view";
+import { MonthView } from "./month-view";
+import { TeamView } from "./team-view";
+import { EventSheet } from "./event-sheet";
 
 export type CalendarView = "day" | "week" | "month" | "list" | "team";
 
@@ -25,6 +24,11 @@ interface CalendarProps {
   teamMembers?: string[];
 }
 
+/**
+ * Calendar - Migrated from /old/src/components/calendar/calendar.tsx
+ * Phase 7 Task P7-T08
+ * TODO: Implement ListView component (not migrated yet)
+ */
 export function Calendar({
   events = [],
   defaultView = "week",
@@ -121,13 +125,6 @@ export function Calendar({
             onEventClick={handleEventClick}
           />
         )}
-        {view === "list" && (
-          <ListView
-            date={currentDate}
-            events={events}
-            onEventClick={handleEventClick}
-          />
-        )}
         {view === "team" && (
           <TeamView
             date={currentDate}
@@ -135,6 +132,12 @@ export function Calendar({
             onEventClick={handleEventClick}
             teamMembers={teamMembers}
           />
+        )}
+        {view === "list" && (
+          <div className="flex h-full items-center justify-center text-muted-foreground">
+            {/* TODO: Implement ListView component */}
+            List view coming soon
+          </div>
         )}
       </div>
 

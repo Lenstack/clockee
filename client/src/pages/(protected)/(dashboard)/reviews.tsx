@@ -1,160 +1,108 @@
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { ButtonGroup } from "@/components/ui/button-group";
-import {
-  Card,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupInput,
-} from "@/components/ui/input-group";
-import { ReviewDropdown } from "@/containers/reviews/review-dropdown";
-import type { entities } from "@/generated/client";
-import { createServerApi } from "@/lib/api";
-import { MoreHorizontal, Search, Star } from "lucide-react";
-import { useEffect, useState } from "react";
+/**
+ * Reviews Page
+ * 
+ * Phase 3: Reviews management
+ * TODO: Replace with real review data
+ */
+
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Star, ThumbsUp, ThumbsDown } from 'lucide-react';
 
 export const ReviewsPage = () => {
-  const [reviews, setReviews] = useState<entities.Review[]>([]);
-
-  const GetReviews = async () => {
-    try {
-      const api = await createServerApi("private");
-      const { reviews } = await api.reviews.GetReviews({});
-      setReviews(reviews);
-    } catch (error) {
-      console.error(error);
-    }
-  };
-
-  useEffect(() => {
-    GetReviews();
-  }, []);
+  const mockReviews = [
+    { id: 1, customer: 'John D.', rating: 5, comment: 'Excellent service!', date: '2024-04-10', helpful: 12 },
+    { id: 2, customer: 'Jane S.', rating: 4, comment: 'Very professional and helpful.', date: '2024-04-09', helpful: 8 },
+    { id: 3, customer: 'Bob J.', rating: 3, comment: 'Good but could be faster.', date: '2024-04-08', helpful: 3 },
+  ];
 
   return (
     <div className="p-4 space-y-4">
-      <div className="flex justify-between items-center gap-4">
-        <InputGroup>
-          <InputGroupInput placeholder="Search review..." />
-          <InputGroupAddon>
-            <Search />
-          </InputGroupAddon>
-        </InputGroup>
-        <ButtonGroup>
-          <ReviewDropdown />
-        </ButtonGroup>
+      <div className="flex justify-between items-center">
+        <div>
+          <h1 className="text-2xl font-bold">Reviews</h1>
+          <p className="text-sm text-muted-foreground">
+            Customer feedback and ratings
+          </p>
+        </div>
+        <Button>Request Reviews</Button>
       </div>
 
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-        <Card className="shadow-none">
-          <CardHeader>
-            <CardTitle className="text-sm">Total Reviews</CardTitle>
-            <CardDescription className="text-2xl font-semibold">
-              {reviews.length}
-            </CardDescription>
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-medium">Average Rating</CardTitle>
           </CardHeader>
+          <CardContent>
+            <div className="flex items-center gap-2">
+              <span className="text-3xl font-bold">4.6</span>
+              <div className="flex">
+                {[1, 2, 3, 4, 5].map((star) => (
+                  <Star key={star} className={`h-4 w-4 ${star <= 5 ? 'fill-yellow-400 text-yellow-400' : 'text-muted'}`} />
+                ))}
+              </div>
+            </div>
+            <p className="text-xs text-muted-foreground mt-1">Based on 248 reviews</p>
+          </CardContent>
         </Card>
 
-        <Card className="shadow-none">
-          <CardHeader>
-            <CardTitle className="text-sm">Active</CardTitle>
-            <CardDescription className="text-2xl font-semibold">
-              0
-            </CardDescription>
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-medium">This Month</CardTitle>
           </CardHeader>
+          <CardContent>
+            <div className="text-3xl font-bold">32</div>
+            <p className="text-xs text-muted-foreground">New reviews</p>
+          </CardContent>
         </Card>
 
-        <Card className="shadow-none">
-          <CardHeader>
-            <CardTitle className="text-sm">Public</CardTitle>
-            <CardDescription className="text-2xl font-semibold">
-              0
-            </CardDescription>
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-medium">Response Rate</CardTitle>
           </CardHeader>
-        </Card>
-
-        <Card className="shadow-none">
-          <CardHeader>
-            <CardTitle className="text-sm">Pending Replies</CardTitle>
-            <CardDescription className="text-2xl font-semibold">
-              0
-            </CardDescription>
-          </CardHeader>
+          <CardContent>
+            <div className="text-3xl font-bold">95%</div>
+            <p className="text-xs text-muted-foreground">Replied within 24h</p>
+          </CardContent>
         </Card>
       </div>
 
-      <div className="grid grid-cols-1 gap-2 md:grid-cols-4">
-        {reviews.map((review) => (
-          <Card key={review.id} className={"shadow-none"}>
-            <CardHeader className="flex flex-row items-start justify-between space-y-0">
-              <div className="space-y-4">
-                <CardTitle className="text-base flex items-center gap-1">
-                  {Array.from({ length: review.rating }).map((_, i) => (
-                    <Star key={i} className="h-4 w-4 fill-current" />
-                  ))}
-                </CardTitle>
-
-                <CardTitle className="text-base">{review.title}</CardTitle>
-                <CardDescription>{review.customer_id}</CardDescription>
-
-                <div className="text-sm text-muted-foreground line-clamp-2">
-                  {review.comment}
+      <Card>
+        <CardHeader>
+          <CardTitle>Recent Reviews</CardTitle>
+          <CardDescription>Latest customer feedback</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          {mockReviews.map((review) => (
+            <div key={review.id} className="border-b pb-4 last:border-0 last:pb-0">
+              <div className="flex justify-between items-start">
+                <div>
+                  <div className="flex items-center gap-2">
+                    <span className="font-semibold">{review.customer}</span>
+                    <div className="flex">
+                      {[1, 2, 3, 4, 5].map((star) => (
+                        <Star
+                          key={star}
+                          className={`h-3 w-3 ${star <= review.rating ? 'fill-yellow-400 text-yellow-400' : 'text-muted'}`}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                  <p className="text-sm text-muted-foreground mt-1">{review.date}</p>
                 </div>
-
-                <div className="text-xs text-muted-foreground">
-                  {review.service_id}
-                </div>
-
-                <div className="text-xs text-muted-foreground">
-                  {review.staff_id}
+                <div className="flex items-center gap-1 text-sm text-muted-foreground">
+                  <ThumbsUp className="h-3 w-3" />
+                  <span>{review.helpful}</span>
                 </div>
               </div>
-            </CardHeader>
-
-            <CardFooter className="flex justify-between border-t">
-              <div className="flex items-center gap-2">
-                <Badge variant="secondary">
-                  {review.is_public ? "Public" : "Private"}
-                </Badge>
-
-                {!review.responded_at && (
-                  <Badge variant="outline">Pending reply</Badge>
-                )}
-              </div>
-
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="secondary" size="icon">
-                    <MoreHorizontal className="h-4 w-4" />
-                  </Button>
-                </DropdownMenuTrigger>
-
-                <DropdownMenuContent align="end">
-                  <DropdownMenuItem>View</DropdownMenuItem>
-                  <DropdownMenuItem>Reply</DropdownMenuItem>
-                  <DropdownMenuItem>
-                    {review.is_public ? "Make private" : "Make public"}
-                  </DropdownMenuItem>
-                  <DropdownMenuItem variant="destructive">
-                    Delete
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </CardFooter>
-          </Card>
-        ))}
-      </div>
+              <p className="text-sm mt-2">{review.comment}</p>
+            </div>
+          ))}
+        </CardContent>
+      </Card>
     </div>
   );
 };
+
+export default ReviewsPage;

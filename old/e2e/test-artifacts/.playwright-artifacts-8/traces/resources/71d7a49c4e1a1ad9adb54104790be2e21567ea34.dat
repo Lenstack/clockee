@@ -1,0 +1,11 @@
+/**
+* Skeleton Components Barrel Export
+* 
+* Re-exports all skeleton components.
+*/
+export { Skeleton } from "/src/components/skeleton/skeleton.tsx";
+export { SkeletonText } from "/src/components/skeleton/skeleton-text.tsx";
+export { SkeletonCard } from "/src/components/skeleton/skeleton-card.tsx";
+export { SkeletonTable } from "/src/components/skeleton/skeleton-table.tsx";
+
+//# sourceMappingURL=data:application/json;base64,eyJtYXBwaW5ncyI6Ijs7Ozs7QUFNQSxTQUFTLGdCQUFnQjtBQUN6QixTQUFTLG9CQUFvQjtBQUM3QixTQUFTLG9CQUFvQjtBQUM3QixTQUFTLHFCQUFxQiIsIm5hbWVzIjpbXSwic291cmNlcyI6WyJpbmRleC50cyJdLCJ2ZXJzaW9uIjozLCJzb3VyY2VzQ29udGVudCI6WyIvKipcbiAqIFNrZWxldG9uIENvbXBvbmVudHMgQmFycmVsIEV4cG9ydFxuICogXG4gKiBSZS1leHBvcnRzIGFsbCBza2VsZXRvbiBjb21wb25lbnRzLlxuICovXG5cbmV4cG9ydCB7IFNrZWxldG9uIH0gZnJvbSAnLi9za2VsZXRvbic7XG5leHBvcnQgeyBTa2VsZXRvblRleHQgfSBmcm9tICcuL3NrZWxldG9uLXRleHQnO1xuZXhwb3J0IHsgU2tlbGV0b25DYXJkIH0gZnJvbSAnLi9za2VsZXRvbi1jYXJkJztcbmV4cG9ydCB7IFNrZWxldG9uVGFibGUgfSBmcm9tICcuL3NrZWxldG9uLXRhYmxlJztcbiJdfQ==

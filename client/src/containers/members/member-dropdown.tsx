@@ -1,4 +1,9 @@
-import { CustomSheet } from "@/components/custom-sheet";
+/**
+ * MemberDropdown - Migrated from /old/src/containers/members/member-dropdown.tsx
+ * Phase 7 Task P7-T05, updated in Phase 4 to include InviteMemberForm
+ */
+
+import { CustomSheet } from "@/components/business/custom-sheet";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -8,7 +13,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { SheetClose } from "@/components/ui/sheet";
-import { InviteMemberForm } from "@/forms/(settings)/invite-member";
+import { InviteMemberForm } from "@/forms/settings/invite-member-form";
 import { Plus } from "lucide-react";
 import { useState } from "react";
 

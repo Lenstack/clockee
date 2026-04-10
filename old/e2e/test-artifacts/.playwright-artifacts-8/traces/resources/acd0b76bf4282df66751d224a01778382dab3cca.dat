@@ -1,0 +1,52 @@
+import { createHotContext as __vite__createHotContext } from "/@vite/client";import.meta.hot = __vite__createHotContext("/src/components/app-credits.tsx");const _jsxDEV = __vite__cjsImport3_react_jsxDevRuntime["jsxDEV"];import { Badge } from "/src/components/ui/badge.tsx";
+import { useSession } from "/src/hooks/use-session.tsx";
+import { Coins } from "/node_modules/.vite/deps/lucide-react.js?v=cd73016e";
+var _jsxFileName = "/home/dev/Documents/GitHub/clockee/client/src/components/app-credits.tsx";
+import __vite__cjsImport3_react_jsxDevRuntime from "/node_modules/.vite/deps/react_jsx-dev-runtime.js?v=b1b63c46";
+var _s = $RefreshSig$();
+export const AppCredits = () => {
+	_s();
+	const { subscription } = useSession();
+	return /* @__PURE__ */ _jsxDEV(Badge, {
+		variant: "secondary",
+		children: [/* @__PURE__ */ _jsxDEV(Coins, { "data-icon": "inline-start" }, void 0, false, {
+			fileName: _jsxFileName,
+			lineNumber: 10,
+			columnNumber: 7
+		}, this), subscription?.plan_name || "Free"]
+	}, void 0, true, {
+		fileName: _jsxFileName,
+		lineNumber: 9,
+		columnNumber: 5
+	}, this);
+};
+_s(AppCredits, "sZNY13q5Jw5UqeUX3xcW9aogmWI=", false, function() {
+	return [useSession];
+});
+_c = AppCredits;
+var _c;
+$RefreshReg$(_c, "AppCredits");
+import * as RefreshRuntime from "/@react-refresh";
+const inWebWorker = typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope;
+import * as __vite_react_currentExports from "/src/components/app-credits.tsx?t=1775772849438";
+if (import.meta.hot && !inWebWorker) {
+  if (!window.$RefreshReg$) {
+    throw new Error(
+      "@vitejs/plugin-react can't detect preamble. Something is wrong."
+    );
+  }
+
+  const currentExports = __vite_react_currentExports;
+  queueMicrotask(() => {
+    RefreshRuntime.registerExportsForReactRefresh("/home/dev/Documents/GitHub/clockee/client/src/components/app-credits.tsx", currentExports);
+    import.meta.hot.accept((nextExports) => {
+      if (!nextExports) return;
+      const invalidateMessage = RefreshRuntime.validateRefreshBoundaryAndEnqueueUpdate("/home/dev/Documents/GitHub/clockee/client/src/components/app-credits.tsx", currentExports, nextExports);
+      if (invalidateMessage) import.meta.hot.invalidate(invalidateMessage);
+    });
+  });
+}
+function $RefreshReg$(type, id) { return RefreshRuntime.register(type, "/home/dev/Documents/GitHub/clockee/client/src/components/app-credits.tsx" + ' ' + id); }
+function $RefreshSig$() { return RefreshRuntime.createSignatureFunctionForTransform(); }
+
+//# sourceMappingURL=data:application/json;base64,eyJtYXBwaW5ncyI6IkFBQUEsU0FBUyxhQUFhO0FBQ3RCLFNBQVMsa0JBQWtCO0FBQzNCLFNBQVMsYUFBYTs7OztBQUV0QixPQUFPLE1BQU0sbUJBQW1COztDQUM5QixNQUFNLEVBQUUsaUJBQWlCLFlBQVk7QUFFckMsUUFDRSx3QkFBQyxPQUFEO0VBQU8sU0FBUTtZQUFmLENBQ0Usd0JBQUMsT0FBRCxFQUFPLGFBQVUsZ0JBQWlCOzs7O1lBRWhDLGNBQXNCLGFBQWEsT0FDL0IiLCJuYW1lcyI6W10sInNvdXJjZXMiOlsiYXBwLWNyZWRpdHMudHN4Il0sInZlcnNpb24iOjMsInNvdXJjZXNDb250ZW50IjpbImltcG9ydCB7IEJhZGdlIH0gZnJvbSBcIkAvY29tcG9uZW50cy91aS9iYWRnZVwiO1xuaW1wb3J0IHsgdXNlU2Vzc2lvbiB9IGZyb20gXCJAL2hvb2tzL3VzZS1zZXNzaW9uXCI7XG5pbXBvcnQgeyBDb2lucyB9IGZyb20gXCJsdWNpZGUtcmVhY3RcIjtcblxuZXhwb3J0IGNvbnN0IEFwcENyZWRpdHMgPSAoKSA9PiB7XG4gIGNvbnN0IHsgc3Vic2NyaXB0aW9uIH0gPSB1c2VTZXNzaW9uKCk7XG5cbiAgcmV0dXJuIChcbiAgICA8QmFkZ2UgdmFyaWFudD1cInNlY29uZGFyeVwiPlxuICAgICAgPENvaW5zIGRhdGEtaWNvbj1cImlubGluZS1zdGFydFwiIC8+XG4gICAgICB7LyogVE9ETzogRml4IHN1YnNjcmlwdGlvbiB0eXBlIC0gcGxhbl9uYW1lIHByb3BlcnR5IGRvZXNuJ3QgZXhpc3QgKi99XG4gICAgICB7KHN1YnNjcmlwdGlvbiBhcyBhbnkpPy5wbGFuX25hbWUgfHwgJ0ZyZWUnfVxuICAgIDwvQmFkZ2U+XG4gICk7XG59O1xuIl19

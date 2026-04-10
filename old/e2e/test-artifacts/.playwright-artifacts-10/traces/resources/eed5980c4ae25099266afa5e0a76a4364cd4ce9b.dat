@@ -1,0 +1,36 @@
+import { createHotContext as __vite__createHotContext } from "/@vite/client";import.meta.hot = __vite__createHotContext("/src/pages/(protected)/(account)/account.tsx");const _jsxDEV = __vite__cjsImport0_react_jsxDevRuntime["jsxDEV"];var _jsxFileName = "/home/dev/Documents/GitHub/clockee/client/src/pages/(protected)/(account)/account.tsx";
+import __vite__cjsImport0_react_jsxDevRuntime from "/node_modules/.vite/deps/react_jsx-dev-runtime.js?v=b1b63c46";
+export const AccountPage = () => {
+	return /* @__PURE__ */ _jsxDEV("div", { children: "Account" }, void 0, false, {
+		fileName: _jsxFileName,
+		lineNumber: 2,
+		columnNumber: 10
+	}, this);
+};
+_c = AccountPage;
+var _c;
+$RefreshReg$(_c, "AccountPage");
+import * as RefreshRuntime from "/@react-refresh";
+const inWebWorker = typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope;
+import * as __vite_react_currentExports from "/src/pages/(protected)/(account)/account.tsx";
+if (import.meta.hot && !inWebWorker) {
+  if (!window.$RefreshReg$) {
+    throw new Error(
+      "@vitejs/plugin-react can't detect preamble. Something is wrong."
+    );
+  }
+
+  const currentExports = __vite_react_currentExports;
+  queueMicrotask(() => {
+    RefreshRuntime.registerExportsForReactRefresh("/home/dev/Documents/GitHub/clockee/client/src/pages/(protected)/(account)/account.tsx", currentExports);
+    import.meta.hot.accept((nextExports) => {
+      if (!nextExports) return;
+      const invalidateMessage = RefreshRuntime.validateRefreshBoundaryAndEnqueueUpdate("/home/dev/Documents/GitHub/clockee/client/src/pages/(protected)/(account)/account.tsx", currentExports, nextExports);
+      if (invalidateMessage) import.meta.hot.invalidate(invalidateMessage);
+    });
+  });
+}
+function $RefreshReg$(type, id) { return RefreshRuntime.register(type, "/home/dev/Documents/GitHub/clockee/client/src/pages/(protected)/(account)/account.tsx" + ' ' + id); }
+function $RefreshSig$() { return RefreshRuntime.createSignatureFunctionForTransform(); }
+
+//# sourceMappingURL=data:application/json;base64,eyJtYXBwaW5ncyI6Ijs7QUFBQSxPQUFPLE1BQU0sb0JBQW9CO0FBQy9CLFFBQU8sd0JBQUMsT0FBRCxZQUFLLFdBQWEiLCJuYW1lcyI6W10sInNvdXJjZXMiOlsiYWNjb3VudC50c3giXSwidmVyc2lvbiI6Mywic291cmNlc0NvbnRlbnQiOlsiZXhwb3J0IGNvbnN0IEFjY291bnRQYWdlID0gKCkgPT4ge1xuICByZXR1cm4gPGRpdj5BY2NvdW50PC9kaXY+O1xufTtcbiJdfQ==

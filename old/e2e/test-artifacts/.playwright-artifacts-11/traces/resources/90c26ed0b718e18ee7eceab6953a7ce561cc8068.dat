@@ -1,0 +1,109 @@
+import { createHotContext as __vite__createHotContext } from "/@vite/client";import.meta.hot = __vite__createHotContext("/src/providers/app-providers.tsx");const _jsxDEV = __vite__cjsImport7_react_jsxDevRuntime["jsxDEV"];/**
+* App Providers
+* 
+* Composes all application providers in the correct order.
+* Use this to wrap your entire application.
+* 
+* Usage:
+*   <AppProviders>
+*     <YourApp />
+*   </AppProviders>
+*/
+import "/node_modules/.vite/deps/react.js?v=b1b63c46";
+import { QueryClientProvider } from "/node_modules/.vite/deps/@tanstack_react-query.js?v=67098792";
+import { queryClient } from "/src/providers/query-provider.tsx";
+import { ErrorBoundary } from "/src/providers/error-boundary.tsx?t=1775772151810";
+import { CurrentOrgProvider } from "/src/contexts/current-org-context.tsx?t=1775772582891";
+import { ThemeProvider } from "/src/components/theme-provider.tsx";
+import { Toaster } from "/src/components/ui/sonner.tsx";
+var _jsxFileName = "/home/dev/Documents/GitHub/clockee/client/src/providers/app-providers.tsx";
+import __vite__cjsImport7_react_jsxDevRuntime from "/node_modules/.vite/deps/react_jsx-dev-runtime.js?v=b1b63c46";
+/**
+* App Providers Component
+* 
+* Wraps the app with all necessary providers:
+* 1. ErrorBoundary - Catches React errors
+* 2. QueryClientProvider - React Query for data fetching
+* 3. ThemeProvider - Dark/light mode
+* 4. CurrentOrgProvider - Organization context
+* 5. Toaster - Notification system
+* 
+* Note: SubscriptionProvider and FeatureGateProvider are NOT included here
+* because they require organizationId as a prop. Add them in your layout
+* after the organization is loaded.
+* 
+* Example in app.tsx:
+*   <AppProviders>
+*     <Routes>
+*       <Route element={<AuthGuard />}>
+*         <Route path=":organization" element={
+*           <SubscriptionProvider organizationId={orgId}>
+*             <FeatureGateProvider>
+*               <Outlet />
+*             </FeatureGateProvider>
+*           </SubscriptionProvider>
+*         }>
+*           ...
+*         </Route>
+*       </Route>
+*     </Routes>
+*     <Toaster />
+*   </AppProviders>
+*/
+export const AppProviders = ({ children }) => {
+	return /* @__PURE__ */ _jsxDEV(ErrorBoundary, { children: /* @__PURE__ */ _jsxDEV(QueryClientProvider, {
+		client: queryClient,
+		children: /* @__PURE__ */ _jsxDEV(ThemeProvider, {
+			defaultTheme: "dark",
+			storageKey: "clockee-theme",
+			children: /* @__PURE__ */ _jsxDEV(CurrentOrgProvider, {
+				queryClient,
+				children
+			}, void 0, false, {
+				fileName: _jsxFileName,
+				lineNumber: 65,
+				columnNumber: 11
+			}, this)
+		}, void 0, false, {
+			fileName: _jsxFileName,
+			lineNumber: 64,
+			columnNumber: 9
+		}, this)
+	}, void 0, false, {
+		fileName: _jsxFileName,
+		lineNumber: 63,
+		columnNumber: 7
+	}, this) }, void 0, false, {
+		fileName: _jsxFileName,
+		lineNumber: 62,
+		columnNumber: 5
+	}, this);
+};
+_c = AppProviders;
+export { queryClient };
+var _c;
+$RefreshReg$(_c, "AppProviders");
+import * as RefreshRuntime from "/@react-refresh";
+const inWebWorker = typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope;
+import * as __vite_react_currentExports from "/src/providers/app-providers.tsx?t=1775772582891";
+if (import.meta.hot && !inWebWorker) {
+  if (!window.$RefreshReg$) {
+    throw new Error(
+      "@vitejs/plugin-react can't detect preamble. Something is wrong."
+    );
+  }
+
+  const currentExports = __vite_react_currentExports;
+  queueMicrotask(() => {
+    RefreshRuntime.registerExportsForReactRefresh("/home/dev/Documents/GitHub/clockee/client/src/providers/app-providers.tsx", currentExports);
+    import.meta.hot.accept((nextExports) => {
+      if (!nextExports) return;
+      const invalidateMessage = RefreshRuntime.validateRefreshBoundaryAndEnqueueUpdate("/home/dev/Documents/GitHub/clockee/client/src/providers/app-providers.tsx", currentExports, nextExports);
+      if (invalidateMessage) import.meta.hot.invalidate(invalidateMessage);
+    });
+  });
+}
+function $RefreshReg$(type, id) { return RefreshRuntime.register(type, "/home/dev/Documents/GitHub/clockee/client/src/providers/app-providers.tsx" + ' ' + id); }
+function $RefreshSig$() { return RefreshRuntime.createSignatureFunctionForTransform(); }
+
+//# sourceMappingURL=data:application/json;base64,eyJtYXBwaW5ncyI6Ijs7Ozs7Ozs7Ozs7QUFZQSxPQUErQjtBQUMvQixTQUFTLDJCQUEyQjtBQUNwQyxTQUFTLG1CQUFtQjtBQUM1QixTQUFTLHFCQUFxQjtBQUM5QixTQUFTLDBCQUEwQjtBQUNuQyxTQUFTLHFCQUFxQjtBQUM5QixTQUFTLGVBQWU7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7O0FBeUN4QixPQUFPLE1BQU0sZ0JBQWdCLEVBQUUsZUFBa0M7QUFDL0QsUUFDRSx3QkFBQyxlQUFELFlBQ0Usd0JBQUMscUJBQUQ7RUFBcUIsUUFBUTtZQUMzQix3QkFBQyxlQUFEO0dBQWUsY0FBYTtHQUFPLFlBQVc7YUFDNUMsd0JBQUMsb0JBQUQ7SUFBaUM7SUFDOUI7SUFDa0I7Ozs7O0dBQ1A7Ozs7O0VBQ0k7Ozs7V0FDUjs7Ozs7OztBQUlwQixTQUFTIiwibmFtZXMiOltdLCJzb3VyY2VzIjpbImFwcC1wcm92aWRlcnMudHN4Il0sInZlcnNpb24iOjMsInNvdXJjZXNDb250ZW50IjpbIi8qKlxuICogQXBwIFByb3ZpZGVyc1xuICogXG4gKiBDb21wb3NlcyBhbGwgYXBwbGljYXRpb24gcHJvdmlkZXJzIGluIHRoZSBjb3JyZWN0IG9yZGVyLlxuICogVXNlIHRoaXMgdG8gd3JhcCB5b3VyIGVudGlyZSBhcHBsaWNhdGlvbi5cbiAqIFxuICogVXNhZ2U6XG4gKiAgIDxBcHBQcm92aWRlcnM+XG4gKiAgICAgPFlvdXJBcHAgLz5cbiAqICAgPC9BcHBQcm92aWRlcnM+XG4gKi9cblxuaW1wb3J0IHsgdHlwZSBSZWFjdE5vZGUgfSBmcm9tICdyZWFjdCc7XG5pbXBvcnQgeyBRdWVyeUNsaWVudFByb3ZpZGVyIH0gZnJvbSAnQHRhbnN0YWNrL3JlYWN0LXF1ZXJ5JztcbmltcG9ydCB7IHF1ZXJ5Q2xpZW50IH0gZnJvbSAnLi9xdWVyeS1wcm92aWRlcic7XG5pbXBvcnQgeyBFcnJvckJvdW5kYXJ5IH0gZnJvbSAnLi9lcnJvci1ib3VuZGFyeSc7XG5pbXBvcnQgeyBDdXJyZW50T3JnUHJvdmlkZXIgfSBmcm9tICdAL2NvbnRleHRzL2N1cnJlbnQtb3JnLWNvbnRleHQnO1xuaW1wb3J0IHsgVGhlbWVQcm92aWRlciB9IGZyb20gJ0AvY29tcG9uZW50cy90aGVtZS1wcm92aWRlcic7XG5pbXBvcnQgeyBUb2FzdGVyIH0gZnJvbSAnQC9jb21wb25lbnRzL3VpL3Nvbm5lcic7XG5cbi8qKlxuICogQXBwIFByb3ZpZGVycyBQcm9wc1xuICovXG5pbnRlcmZhY2UgQXBwUHJvdmlkZXJzUHJvcHMge1xuICBjaGlsZHJlbjogUmVhY3ROb2RlO1xufVxuXG4vKipcbiAqIEFwcCBQcm92aWRlcnMgQ29tcG9uZW50XG4gKiBcbiAqIFdyYXBzIHRoZSBhcHAgd2l0aCBhbGwgbmVjZXNzYXJ5IHByb3ZpZGVyczpcbiAqIDEuIEVycm9yQm91bmRhcnkgLSBDYXRjaGVzIFJlYWN0IGVycm9yc1xuICogMi4gUXVlcnlDbGllbnRQcm92aWRlciAtIFJlYWN0IFF1ZXJ5IGZvciBkYXRhIGZldGNoaW5nXG4gKiAzLiBUaGVtZVByb3ZpZGVyIC0gRGFyay9saWdodCBtb2RlXG4gKiA0LiBDdXJyZW50T3JnUHJvdmlkZXIgLSBPcmdhbml6YXRpb24gY29udGV4dFxuICogNS4gVG9hc3RlciAtIE5vdGlmaWNhdGlvbiBzeXN0ZW1cbiAqIFxuICogTm90ZTogU3Vic2NyaXB0aW9uUHJvdmlkZXIgYW5kIEZlYXR1cmVHYXRlUHJvdmlkZXIgYXJlIE5PVCBpbmNsdWRlZCBoZXJlXG4gKiBiZWNhdXNlIHRoZXkgcmVxdWlyZSBvcmdhbml6YXRpb25JZCBhcyBhIHByb3AuIEFkZCB0aGVtIGluIHlvdXIgbGF5b3V0XG4gKiBhZnRlciB0aGUgb3JnYW5pemF0aW9uIGlzIGxvYWRlZC5cbiAqIFxuICogRXhhbXBsZSBpbiBhcHAudHN4OlxuICogICA8QXBwUHJvdmlkZXJzPlxuICogICAgIDxSb3V0ZXM+XG4gKiAgICAgICA8Um91dGUgZWxlbWVudD17PEF1dGhHdWFyZCAvPn0+XG4gKiAgICAgICAgIDxSb3V0ZSBwYXRoPVwiOm9yZ2FuaXphdGlvblwiIGVsZW1lbnQ9e1xuICogICAgICAgICAgIDxTdWJzY3JpcHRpb25Qcm92aWRlciBvcmdhbml6YXRpb25JZD17b3JnSWR9PlxuICogICAgICAgICAgICAgPEZlYXR1cmVHYXRlUHJvdmlkZXI+XG4gKiAgICAgICAgICAgICAgIDxPdXRsZXQgLz5cbiAqICAgICAgICAgICAgIDwvRmVhdHVyZUdhdGVQcm92aWRlcj5cbiAqICAgICAgICAgICA8L1N1YnNjcmlwdGlvblByb3ZpZGVyPlxuICogICAgICAgICB9PlxuICogICAgICAgICAgIC4uLlxuICogICAgICAgICA8L1JvdXRlPlxuICogICAgICAgPC9Sb3V0ZT5cbiAqICAgICA8L1JvdXRlcz5cbiAqICAgICA8VG9hc3RlciAvPlxuICogICA8L0FwcFByb3ZpZGVycz5cbiAqL1xuZXhwb3J0IGNvbnN0IEFwcFByb3ZpZGVycyA9ICh7IGNoaWxkcmVuIH06IEFwcFByb3ZpZGVyc1Byb3BzKSA9PiB7XG4gIHJldHVybiAoXG4gICAgPEVycm9yQm91bmRhcnk+XG4gICAgICA8UXVlcnlDbGllbnRQcm92aWRlciBjbGllbnQ9e3F1ZXJ5Q2xpZW50fT5cbiAgICAgICAgPFRoZW1lUHJvdmlkZXIgZGVmYXVsdFRoZW1lPVwiZGFya1wiIHN0b3JhZ2VLZXk9XCJjbG9ja2VlLXRoZW1lXCI+XG4gICAgICAgICAgPEN1cnJlbnRPcmdQcm92aWRlciBxdWVyeUNsaWVudD17cXVlcnlDbGllbnR9PlxuICAgICAgICAgICAge2NoaWxkcmVufVxuICAgICAgICAgIDwvQ3VycmVudE9yZ1Byb3ZpZGVyPlxuICAgICAgICA8L1RoZW1lUHJvdmlkZXI+XG4gICAgICA8L1F1ZXJ5Q2xpZW50UHJvdmlkZXI+XG4gICAgPC9FcnJvckJvdW5kYXJ5PlxuICApO1xufTtcblxuZXhwb3J0IHsgcXVlcnlDbGllbnQgfTtcbiJdfQ==

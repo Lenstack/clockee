@@ -1,0 +1,105 @@
+import { createHotContext as __vite__createHotContext } from "/@vite/client";import.meta.hot = __vite__createHotContext("/src/pages/(auth)/sign-in-callback.tsx");const useEffect = __vite__cjsImport3_react["useEffect"]; const useRef = __vite__cjsImport3_react["useRef"];const _jsxDEV = __vite__cjsImport6_react_jsxDevRuntime["jsxDEV"];import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "/src/components/ui/empty.tsx";
+import { Spinner } from "/src/components/ui/spinner.tsx";
+import { useSignInSocialCallback } from "/src/hooks/use-auth.tsx";
+import __vite__cjsImport3_react from "/node_modules/.vite/deps/react.js?v=b1b63c46";
+import { useParams, useSearchParams } from "/node_modules/.vite/deps/react-router.js?v=8dae5f4a";
+import { toast } from "/node_modules/.vite/deps/sonner.js?v=5b86c0aa";
+var _jsxFileName = "/home/dev/Documents/GitHub/clockee/client/src/pages/(auth)/sign-in-callback.tsx";
+import __vite__cjsImport6_react_jsxDevRuntime from "/node_modules/.vite/deps/react_jsx-dev-runtime.js?v=b1b63c46";
+var _s = $RefreshSig$();
+export const SignInCallbackPage = () => {
+	_s();
+	const [searchParams] = useSearchParams();
+	const { provider } = useParams();
+	const { mutate: handleSignInCallback } = useSignInSocialCallback();
+	const hasFired = useRef(false);
+	useEffect(() => {
+		if (hasFired.current || !provider) return;
+		hasFired.current = true;
+		const code = searchParams.get("code") ?? "";
+		const state = searchParams.get("state") ?? "";
+		const error = searchParams.get("error") ?? "";
+		if (error) {
+			toast.error("Sign-in failed", { description: searchParams.get("error_description") ?? error });
+		}
+		handleSignInCallback({
+			provider,
+			code,
+			state,
+			error
+		});
+	}, [
+		provider,
+		searchParams,
+		handleSignInCallback
+	]);
+	return /* @__PURE__ */ _jsxDEV(Empty, {
+		className: "h-screen flex justify-center items-center",
+		children: /* @__PURE__ */ _jsxDEV(EmptyHeader, { children: [
+			/* @__PURE__ */ _jsxDEV(EmptyMedia, {
+				variant: "icon",
+				children: /* @__PURE__ */ _jsxDEV(Spinner, {}, void 0, false, {
+					fileName: _jsxFileName,
+					lineNumber: 41,
+					columnNumber: 11
+				}, this)
+			}, void 0, false, {
+				fileName: _jsxFileName,
+				lineNumber: 40,
+				columnNumber: 9
+			}, this),
+			/* @__PURE__ */ _jsxDEV(EmptyTitle, { children: "Signing In ..." }, void 0, false, {
+				fileName: _jsxFileName,
+				lineNumber: 43,
+				columnNumber: 9
+			}, this),
+			/* @__PURE__ */ _jsxDEV(EmptyDescription, { children: "Please wait a moment." }, void 0, false, {
+				fileName: _jsxFileName,
+				lineNumber: 44,
+				columnNumber: 9
+			}, this)
+		] }, void 0, true, {
+			fileName: _jsxFileName,
+			lineNumber: 39,
+			columnNumber: 7
+		}, this)
+	}, void 0, false, {
+		fileName: _jsxFileName,
+		lineNumber: 38,
+		columnNumber: 5
+	}, this);
+};
+_s(SignInCallbackPage, "JQkzcR50eA7hUSQM8+DL1rx4dDI=", false, function() {
+	return [
+		useSearchParams,
+		useParams,
+		useSignInSocialCallback
+	];
+});
+_c = SignInCallbackPage;
+var _c;
+$RefreshReg$(_c, "SignInCallbackPage");
+import * as RefreshRuntime from "/@react-refresh";
+const inWebWorker = typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope;
+import * as __vite_react_currentExports from "/src/pages/(auth)/sign-in-callback.tsx";
+if (import.meta.hot && !inWebWorker) {
+  if (!window.$RefreshReg$) {
+    throw new Error(
+      "@vitejs/plugin-react can't detect preamble. Something is wrong."
+    );
+  }
+
+  const currentExports = __vite_react_currentExports;
+  queueMicrotask(() => {
+    RefreshRuntime.registerExportsForReactRefresh("/home/dev/Documents/GitHub/clockee/client/src/pages/(auth)/sign-in-callback.tsx", currentExports);
+    import.meta.hot.accept((nextExports) => {
+      if (!nextExports) return;
+      const invalidateMessage = RefreshRuntime.validateRefreshBoundaryAndEnqueueUpdate("/home/dev/Documents/GitHub/clockee/client/src/pages/(auth)/sign-in-callback.tsx", currentExports, nextExports);
+      if (invalidateMessage) import.meta.hot.invalidate(invalidateMessage);
+    });
+  });
+}
+function $RefreshReg$(type, id) { return RefreshRuntime.register(type, "/home/dev/Documents/GitHub/clockee/client/src/pages/(auth)/sign-in-callback.tsx" + ' ' + id); }
+function $RefreshSig$() { return RefreshRuntime.createSignatureFunctionForTransform(); }
+
+//# sourceMappingURL=data:application/json;base64,eyJtYXBwaW5ncyI6IkFBQUEsU0FDRSxPQUNBLGtCQUNBLGFBQ0EsWUFDQSxrQkFDSztBQUNQLFNBQVMsZUFBZTtBQUN4QixTQUFTLCtCQUErQjtBQUN4QyxTQUFTLFdBQVcsY0FBYztBQUNsQyxTQUFTLFdBQVcsdUJBQXVCO0FBQzNDLFNBQVMsYUFBYTs7OztBQUV0QixPQUFPLE1BQU0sMkJBQTJCOztDQUN0QyxNQUFNLENBQUMsZ0JBQWdCLGlCQUFpQjtDQUN4QyxNQUFNLEVBQUUsYUFBYSxXQUFpQztDQUN0RCxNQUFNLEVBQUUsUUFBUSx5QkFBeUIseUJBQXlCO0NBQ2xFLE1BQU0sV0FBVyxPQUFPLE1BQU07QUFFOUIsaUJBQWdCO0FBQ2QsTUFBSSxTQUFTLFdBQVcsQ0FBQyxTQUFVO0FBQ25DLFdBQVMsVUFBVTtFQUVuQixNQUFNLE9BQU8sYUFBYSxJQUFJLE9BQU8sSUFBSTtFQUN6QyxNQUFNLFFBQVEsYUFBYSxJQUFJLFFBQVEsSUFBSTtFQUMzQyxNQUFNLFFBQVEsYUFBYSxJQUFJLFFBQVEsSUFBSTtBQUUzQyxNQUFJLE9BQU87QUFDVCxTQUFNLE1BQU0sa0JBQWtCLEVBQzVCLGFBQWEsYUFBYSxJQUFJLG9CQUFvQixJQUFJLE9BQ3ZELENBQUM7O0FBR0osdUJBQXFCO0dBQUU7R0FBVTtHQUFNO0dBQU87R0FBTyxDQUFDO0lBQ3JEO0VBQUM7RUFBVTtFQUFjO0VBQXFCLENBQUM7QUFFbEQsUUFDRSx3QkFBQyxPQUFEO0VBQU8sV0FBVTtZQUNmLHdCQUFDLGFBQUQ7R0FDRSx3QkFBQyxZQUFEO0lBQVksU0FBUTtjQUNsQix3QkFBQyxTQUFELEVBQVc7Ozs7O0lBQ0E7Ozs7O0dBQ2Isd0JBQUMsWUFBRCxZQUFZLGtCQUEyQjs7Ozs7R0FDdkMsd0JBQUMsa0JBQUQsWUFBa0IseUJBQXdDOzs7OztHQUM5Qzs7Ozs7RUFDUiIsIm5hbWVzIjpbXSwic291cmNlcyI6WyJzaWduLWluLWNhbGxiYWNrLnRzeCJdLCJ2ZXJzaW9uIjozLCJzb3VyY2VzQ29udGVudCI6WyJpbXBvcnQge1xuICBFbXB0eSxcbiAgRW1wdHlEZXNjcmlwdGlvbixcbiAgRW1wdHlIZWFkZXIsXG4gIEVtcHR5TWVkaWEsXG4gIEVtcHR5VGl0bGUsXG59IGZyb20gXCJAL2NvbXBvbmVudHMvdWkvZW1wdHlcIjtcbmltcG9ydCB7IFNwaW5uZXIgfSBmcm9tIFwiQC9jb21wb25lbnRzL3VpL3NwaW5uZXJcIjtcbmltcG9ydCB7IHVzZVNpZ25JblNvY2lhbENhbGxiYWNrIH0gZnJvbSBcIkAvaG9va3MvdXNlLWF1dGhcIjtcbmltcG9ydCB7IHVzZUVmZmVjdCwgdXNlUmVmIH0gZnJvbSBcInJlYWN0XCI7XG5pbXBvcnQgeyB1c2VQYXJhbXMsIHVzZVNlYXJjaFBhcmFtcyB9IGZyb20gXCJyZWFjdC1yb3V0ZXJcIjtcbmltcG9ydCB7IHRvYXN0IH0gZnJvbSBcInNvbm5lclwiO1xuXG5leHBvcnQgY29uc3QgU2lnbkluQ2FsbGJhY2tQYWdlID0gKCkgPT4ge1xuICBjb25zdCBbc2VhcmNoUGFyYW1zXSA9IHVzZVNlYXJjaFBhcmFtcygpO1xuICBjb25zdCB7IHByb3ZpZGVyIH0gPSB1c2VQYXJhbXM8eyBwcm92aWRlcjogc3RyaW5nIH0+KCk7XG4gIGNvbnN0IHsgbXV0YXRlOiBoYW5kbGVTaWduSW5DYWxsYmFjayB9ID0gdXNlU2lnbkluU29jaWFsQ2FsbGJhY2soKTtcbiAgY29uc3QgaGFzRmlyZWQgPSB1c2VSZWYoZmFsc2UpO1xuXG4gIHVzZUVmZmVjdCgoKSA9PiB7XG4gICAgaWYgKGhhc0ZpcmVkLmN1cnJlbnQgfHwgIXByb3ZpZGVyKSByZXR1cm47XG4gICAgaGFzRmlyZWQuY3VycmVudCA9IHRydWU7XG5cbiAgICBjb25zdCBjb2RlID0gc2VhcmNoUGFyYW1zLmdldChcImNvZGVcIikgPz8gXCJcIjtcbiAgICBjb25zdCBzdGF0ZSA9IHNlYXJjaFBhcmFtcy5nZXQoXCJzdGF0ZVwiKSA/PyBcIlwiO1xuICAgIGNvbnN0IGVycm9yID0gc2VhcmNoUGFyYW1zLmdldChcImVycm9yXCIpID8/IFwiXCI7XG5cbiAgICBpZiAoZXJyb3IpIHtcbiAgICAgIHRvYXN0LmVycm9yKFwiU2lnbi1pbiBmYWlsZWRcIiwge1xuICAgICAgICBkZXNjcmlwdGlvbjogc2VhcmNoUGFyYW1zLmdldChcImVycm9yX2Rlc2NyaXB0aW9uXCIpID8/IGVycm9yLFxuICAgICAgfSk7XG4gICAgfVxuXG4gICAgaGFuZGxlU2lnbkluQ2FsbGJhY2soeyBwcm92aWRlciwgY29kZSwgc3RhdGUsIGVycm9yIH0pO1xuICB9LCBbcHJvdmlkZXIsIHNlYXJjaFBhcmFtcywgaGFuZGxlU2lnbkluQ2FsbGJhY2tdKTtcblxuICByZXR1cm4gKFxuICAgIDxFbXB0eSBjbGFzc05hbWU9XCJoLXNjcmVlbiBmbGV4IGp1c3RpZnktY2VudGVyIGl0ZW1zLWNlbnRlclwiPlxuICAgICAgPEVtcHR5SGVhZGVyPlxuICAgICAgICA8RW1wdHlNZWRpYSB2YXJpYW50PVwiaWNvblwiPlxuICAgICAgICAgIDxTcGlubmVyIC8+XG4gICAgICAgIDwvRW1wdHlNZWRpYT5cbiAgICAgICAgPEVtcHR5VGl0bGU+U2lnbmluZyBJbiAuLi48L0VtcHR5VGl0bGU+XG4gICAgICAgIDxFbXB0eURlc2NyaXB0aW9uPlBsZWFzZSB3YWl0IGEgbW9tZW50LjwvRW1wdHlEZXNjcmlwdGlvbj5cbiAgICAgIDwvRW1wdHlIZWFkZXI+XG4gICAgPC9FbXB0eT5cbiAgKTtcbn07XG4iXX0=

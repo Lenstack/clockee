@@ -1,0 +1,87 @@
+import { createHotContext as __vite__createHotContext } from "/@vite/client";import.meta.hot = __vite__createHotContext("/src/components/theme-provider.tsx");const createContext = __vite__cjsImport0_react["createContext"]; const useContext = __vite__cjsImport0_react["useContext"]; const useEffect = __vite__cjsImport0_react["useEffect"]; const useState = __vite__cjsImport0_react["useState"];const _jsxDEV = __vite__cjsImport1_react_jsxDevRuntime["jsxDEV"];import __vite__cjsImport0_react from "/node_modules/.vite/deps/react.js?v=b1b63c46";
+var _jsxFileName = "/home/dev/Documents/GitHub/clockee/client/src/components/theme-provider.tsx";
+import __vite__cjsImport1_react_jsxDevRuntime from "/node_modules/.vite/deps/react_jsx-dev-runtime.js?v=b1b63c46";
+var _s = $RefreshSig$(), _s2 = $RefreshSig$();
+const initialState = {
+	theme: "system",
+	setTheme: () => null
+};
+const ThemeProviderContext = createContext(initialState);
+_c = ThemeProviderContext;
+export function ThemeProvider({ children, defaultTheme = "system", storageKey = "theme", ...props }) {
+	_s();
+	const [theme, setTheme] = useState(() => localStorage.getItem(storageKey) || defaultTheme);
+	useEffect(() => {
+		const root = window.document.documentElement;
+		if (theme === "system") {
+			const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
+			const applySystemTheme = () => {
+				root.classList.remove("light", "dark");
+				const systemTheme = mediaQuery.matches ? "dark" : "light";
+				root.classList.add(systemTheme);
+			};
+			applySystemTheme();
+			mediaQuery.addEventListener("change", applySystemTheme);
+			return () => {
+				mediaQuery.removeEventListener("change", applySystemTheme);
+			};
+		} else {
+			root.classList.remove("light", "dark");
+			root.classList.add(theme);
+		}
+	}, [theme]);
+	const value = {
+		theme,
+		setTheme: (newTheme) => {
+			localStorage.setItem(storageKey, newTheme);
+			setTheme(newTheme);
+		}
+	};
+	return /* @__PURE__ */ _jsxDEV(ThemeProviderContext.Provider, {
+		...props,
+		value,
+		children
+	}, void 0, false, {
+		fileName: _jsxFileName,
+		lineNumber: 66,
+		columnNumber: 5
+	}, this);
+}
+_s(ThemeProvider, "cBpD4hMAOQvDL7FFPHWSa70jJ18=");
+_c2 = ThemeProvider;
+export const useTheme = () => {
+	_s2();
+	const context = useContext(ThemeProviderContext);
+	if (context === undefined) {
+		throw new Error("useTheme must be used within a ThemeProvider");
+	}
+	return context;
+};
+_s2(useTheme, "b9L3QQ+jgeyIrH0NfHrJ8nn7VMU=");
+var _c, _c2;
+$RefreshReg$(_c, "ThemeProviderContext");
+$RefreshReg$(_c2, "ThemeProvider");
+import * as RefreshRuntime from "/@react-refresh";
+const inWebWorker = typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope;
+import * as __vite_react_currentExports from "/src/components/theme-provider.tsx";
+if (import.meta.hot && !inWebWorker) {
+  if (!window.$RefreshReg$) {
+    throw new Error(
+      "@vitejs/plugin-react can't detect preamble. Something is wrong."
+    );
+  }
+
+  const currentExports = __vite_react_currentExports;
+  queueMicrotask(() => {
+    RefreshRuntime.registerExportsForReactRefresh("/home/dev/Documents/GitHub/clockee/client/src/components/theme-provider.tsx", currentExports);
+    import.meta.hot.accept((nextExports) => {
+      if (!nextExports) return;
+      const invalidateMessage = RefreshRuntime.validateRefreshBoundaryAndEnqueueUpdate("/home/dev/Documents/GitHub/clockee/client/src/components/theme-provider.tsx", currentExports, nextExports);
+      if (invalidateMessage) import.meta.hot.invalidate(invalidateMessage);
+    });
+  });
+}
+function $RefreshReg$(type, id) { return RefreshRuntime.register(type, "/home/dev/Documents/GitHub/clockee/client/src/components/theme-provider.tsx" + ' ' + id); }
+function $RefreshSig$() { return RefreshRuntime.createSignatureFunctionForTransform(); }
+
+//# sourceMappingURL=data:application/json;base64,eyJtYXBwaW5ncyI6IkFBQUEsU0FBUyxlQUFlLFlBQVksV0FBVyxnQkFBZ0I7Ozs7QUFlL0QsTUFBTSxlQUFtQztDQUN2QyxPQUFPO0NBQ1AsZ0JBQWdCO0NBQ2pCO0FBRUQsTUFBTSx1QkFBdUIsY0FBa0MsYUFBYTs7QUFFNUUsT0FBTyxTQUFTLGNBQWMsRUFDNUIsVUFDQSxlQUFlLFVBQ2YsYUFBYSxTQUNiLEdBQUcsU0FDa0I7O0NBQ3JCLE1BQU0sQ0FBQyxPQUFPLFlBQVksZUFDakIsYUFBYSxRQUFRLFdBQVcsSUFBYyxhQUN0RDtBQUVELGlCQUFnQjtFQUNkLE1BQU0sT0FBTyxPQUFPLFNBQVM7QUFFN0IsTUFBSSxVQUFVLFVBQVU7R0FDdEIsTUFBTSxhQUFhLE9BQU8sV0FBVywrQkFBK0I7R0FFcEUsTUFBTSx5QkFBeUI7QUFDN0IsU0FBSyxVQUFVLE9BQU8sU0FBUyxPQUFPO0lBQ3RDLE1BQU0sY0FBYyxXQUFXLFVBQVUsU0FBUztBQUNsRCxTQUFLLFVBQVUsSUFBSSxZQUFZOztBQUdqQyxxQkFBa0I7QUFDbEIsY0FBVyxpQkFBaUIsVUFBVSxpQkFBaUI7QUFFdkQsZ0JBQWE7QUFDWCxlQUFXLG9CQUFvQixVQUFVLGlCQUFpQjs7U0FFdkQ7QUFDTCxRQUFLLFVBQVUsT0FBTyxTQUFTLE9BQU87QUFDdEMsUUFBSyxVQUFVLElBQUksTUFBTTs7SUFFMUIsQ0FBQyxNQUFNLENBQUM7Q0FFWCxNQUFNLFFBQVE7RUFDWjtFQUNBLFdBQVcsYUFBb0I7QUFDN0IsZ0JBQWEsUUFBUSxZQUFZLFNBQVM7QUFDMUMsWUFBUyxTQUFTOztFQUVyQjtBQUVELFFBQ0Usd0JBQUMscUJBQXFCLFVBQXRCO0VBQStCLEdBQUk7RUFBYztFQUM5QztFQUM2Qjs7Ozs7O2lEQUVuQzs7QUFFRCxPQUFPLE1BQU0saUJBQWlCOztDQUM1QixNQUFNLFVBQVUsV0FBVyxxQkFBcUI7QUFDaEQsS0FBSSxZQUFZLFdBQVc7QUFDekIsUUFBTSxJQUFJLE1BQU0sK0NBQStDOztBQUVqRSxRQUFPIiwibmFtZXMiOltdLCJzb3VyY2VzIjpbInRoZW1lLXByb3ZpZGVyLnRzeCJdLCJ2ZXJzaW9uIjozLCJzb3VyY2VzQ29udGVudCI6WyJpbXBvcnQgeyBjcmVhdGVDb250ZXh0LCB1c2VDb250ZXh0LCB1c2VFZmZlY3QsIHVzZVN0YXRlIH0gZnJvbSBcInJlYWN0XCI7XG5cbnR5cGUgVGhlbWUgPSBcImRhcmtcIiB8IFwibGlnaHRcIiB8IFwic3lzdGVtXCI7XG5cbnR5cGUgVGhlbWVQcm92aWRlclByb3BzID0ge1xuICBjaGlsZHJlbjogUmVhY3QuUmVhY3ROb2RlO1xuICBkZWZhdWx0VGhlbWU/OiBUaGVtZTtcbiAgc3RvcmFnZUtleT86IHN0cmluZztcbn07XG5cbnR5cGUgVGhlbWVQcm92aWRlclN0YXRlID0ge1xuICB0aGVtZTogVGhlbWU7XG4gIHNldFRoZW1lOiAodGhlbWU6IFRoZW1lKSA9PiB2b2lkO1xufTtcblxuY29uc3QgaW5pdGlhbFN0YXRlOiBUaGVtZVByb3ZpZGVyU3RhdGUgPSB7XG4gIHRoZW1lOiBcInN5c3RlbVwiLFxuICBzZXRUaGVtZTogKCkgPT4gbnVsbCxcbn07XG5cbmNvbnN0IFRoZW1lUHJvdmlkZXJDb250ZXh0ID0gY3JlYXRlQ29udGV4dDxUaGVtZVByb3ZpZGVyU3RhdGU+KGluaXRpYWxTdGF0ZSk7XG5cbmV4cG9ydCBmdW5jdGlvbiBUaGVtZVByb3ZpZGVyKHtcbiAgY2hpbGRyZW4sXG4gIGRlZmF1bHRUaGVtZSA9IFwic3lzdGVtXCIsXG4gIHN0b3JhZ2VLZXkgPSBcInRoZW1lXCIsXG4gIC4uLnByb3BzXG59OiBUaGVtZVByb3ZpZGVyUHJvcHMpIHtcbiAgY29uc3QgW3RoZW1lLCBzZXRUaGVtZV0gPSB1c2VTdGF0ZTxUaGVtZT4oXG4gICAgKCkgPT4gKGxvY2FsU3RvcmFnZS5nZXRJdGVtKHN0b3JhZ2VLZXkpIGFzIFRoZW1lKSB8fCBkZWZhdWx0VGhlbWUsXG4gICk7XG5cbiAgdXNlRWZmZWN0KCgpID0+IHtcbiAgICBjb25zdCByb290ID0gd2luZG93LmRvY3VtZW50LmRvY3VtZW50RWxlbWVudDtcblxuICAgIGlmICh0aGVtZSA9PT0gXCJzeXN0ZW1cIikge1xuICAgICAgY29uc3QgbWVkaWFRdWVyeSA9IHdpbmRvdy5tYXRjaE1lZGlhKFwiKHByZWZlcnMtY29sb3Itc2NoZW1lOiBkYXJrKVwiKTtcblxuICAgICAgY29uc3QgYXBwbHlTeXN0ZW1UaGVtZSA9ICgpID0+IHtcbiAgICAgICAgcm9vdC5jbGFzc0xpc3QucmVtb3ZlKFwibGlnaHRcIiwgXCJkYXJrXCIpO1xuICAgICAgICBjb25zdCBzeXN0ZW1UaGVtZSA9IG1lZGlhUXVlcnkubWF0Y2hlcyA/IFwiZGFya1wiIDogXCJsaWdodFwiO1xuICAgICAgICByb290LmNsYXNzTGlzdC5hZGQoc3lzdGVtVGhlbWUpO1xuICAgICAgfTtcblxuICAgICAgYXBwbHlTeXN0ZW1UaGVtZSgpO1xuICAgICAgbWVkaWFRdWVyeS5hZGRFdmVudExpc3RlbmVyKFwiY2hhbmdlXCIsIGFwcGx5U3lzdGVtVGhlbWUpO1xuXG4gICAgICByZXR1cm4gKCkgPT4ge1xuICAgICAgICBtZWRpYVF1ZXJ5LnJlbW92ZUV2ZW50TGlzdGVuZXIoXCJjaGFuZ2VcIiwgYXBwbHlTeXN0ZW1UaGVtZSk7XG4gICAgICB9O1xuICAgIH0gZWxzZSB7XG4gICAgICByb290LmNsYXNzTGlzdC5yZW1vdmUoXCJsaWdodFwiLCBcImRhcmtcIik7XG4gICAgICByb290LmNsYXNzTGlzdC5hZGQodGhlbWUpO1xuICAgIH1cbiAgfSwgW3RoZW1lXSk7XG5cbiAgY29uc3QgdmFsdWUgPSB7XG4gICAgdGhlbWUsXG4gICAgc2V0VGhlbWU6IChuZXdUaGVtZTogVGhlbWUpID0+IHtcbiAgICAgIGxvY2FsU3RvcmFnZS5zZXRJdGVtKHN0b3JhZ2VLZXksIG5ld1RoZW1lKTtcbiAgICAgIHNldFRoZW1lKG5ld1RoZW1lKTtcbiAgICB9LFxuICB9O1xuXG4gIHJldHVybiAoXG4gICAgPFRoZW1lUHJvdmlkZXJDb250ZXh0LlByb3ZpZGVyIHsuLi5wcm9wc30gdmFsdWU9e3ZhbHVlfT5cbiAgICAgIHtjaGlsZHJlbn1cbiAgICA8L1RoZW1lUHJvdmlkZXJDb250ZXh0LlByb3ZpZGVyPlxuICApO1xufVxuXG5leHBvcnQgY29uc3QgdXNlVGhlbWUgPSAoKSA9PiB7XG4gIGNvbnN0IGNvbnRleHQgPSB1c2VDb250ZXh0KFRoZW1lUHJvdmlkZXJDb250ZXh0KTtcbiAgaWYgKGNvbnRleHQgPT09IHVuZGVmaW5lZCkge1xuICAgIHRocm93IG5ldyBFcnJvcihcInVzZVRoZW1lIG11c3QgYmUgdXNlZCB3aXRoaW4gYSBUaGVtZVByb3ZpZGVyXCIpO1xuICB9XG4gIHJldHVybiBjb250ZXh0O1xufTtcbiJdfQ==

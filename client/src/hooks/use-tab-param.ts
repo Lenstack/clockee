@@ -1,42 +1,76 @@
-import { useCallback, useRef } from "react";
+/**
+ * useTabParam Hook
+ * 
+ * Phase 8: URL tab parameter management
+ * Provides typed tab selection via URL search params
+ * 
+ * TODO: Add validation for allowed tab values
+ */
+
+import { useCallback } from "react";
 import { useSearchParams } from "react-router";
 
-interface UseTabParamOptions {
+export interface UseTabParamOptions<T extends string> {
+  /** URL parameter key for tab */
   paramKey?: string;
-  defaultTab: string;
-  replace?: boolean;
+  /** Default tab value if none in URL */
+  defaultValue?: T;
+  /** Allowed tab values for validation */
+  allowedTabs?: readonly T[];
 }
 
-export function useTabParam({
+/**
+ * Hook return type
+ */
+export interface UseTabParamReturn<T extends string> {
+  /** Current active tab */
+  activeTab: T;
+  /** Change active tab handler */
+  setActiveTab: (tab: T) => void;
+  /** Whether current tab is valid */
+  isValid: boolean;
+}
+
+/**
+ * Tab parameter hook for URL-based tab state
+ * 
+ * @param options - Configuration options with typed tabs
+ * @returns Tab state and setter
+ * 
+ * TODO: Add transition animations between tabs
+ */
+export function useTabParam<T extends string>({
   paramKey = "tab",
-  defaultTab,
-  replace = true,
-}: UseTabParamOptions) {
+  defaultValue,
+  allowedTabs,
+}: UseTabParamOptions<T> = {}): UseTabParamReturn<T> {
   const [searchParams, setSearchParams] = useSearchParams();
-  const tabValue = searchParams.get(paramKey) ?? defaultTab;
 
-  const latestRef = useRef<{
-    paramKey: string;
-    replace: boolean;
-    setSearchParams: typeof setSearchParams;
-  }>({ paramKey, replace, setSearchParams });
+  const urlTab = searchParams.get(paramKey);
+  
+  // Validate tab against allowed values
+  const isValid = !allowedTabs || !urlTab || allowedTabs.includes(urlTab as T);
+  const activeTab = (isValid && urlTab ? urlTab : defaultValue) as T;
 
-  latestRef.current.paramKey = paramKey;
-  latestRef.current.replace = replace;
-  latestRef.current.setSearchParams = setSearchParams;
+  const setActiveTab = useCallback(
+    (tab: T) => {
+      // Optional: Validate tab before setting
+      if (allowedTabs && !allowedTabs.includes(tab)) {
+        console.warn(`Invalid tab value: ${tab}`);
+        return;
+      }
 
-  const onTabValueChange = useCallback((value: string) => {
-    const { paramKey, replace, setSearchParams } = latestRef.current;
+      setSearchParams(
+        (prev) => {
+          const next = new URLSearchParams(prev);
+          next.set(paramKey, tab);
+          return next;
+        },
+        { replace: true },
+      );
+    },
+    [paramKey, setSearchParams, allowedTabs],
+  );
 
-    setSearchParams(
-      (prev) => {
-        const next = new URLSearchParams(prev);
-        next.set(paramKey, value);
-        return next;
-      },
-      { replace },
-    );
-  }, []);
-
-  return { tabValue, onTabValueChange } as const;
+  return { activeTab, setActiveTab, isValid } as const;
 }

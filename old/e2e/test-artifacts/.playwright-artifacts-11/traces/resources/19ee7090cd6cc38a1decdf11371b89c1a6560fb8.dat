@@ -1,0 +1,55 @@
+import { createHotContext as __vite__createHotContext } from "/@vite/client";import.meta.hot = __vite__createHotContext("/src/components/ui/kbd.tsx");const _jsxDEV = __vite__cjsImport1_react_jsxDevRuntime["jsxDEV"];import { cn } from "/src/lib/utils.ts";
+var _jsxFileName = "/home/dev/Documents/GitHub/clockee/client/src/components/ui/kbd.tsx";
+import __vite__cjsImport1_react_jsxDevRuntime from "/node_modules/.vite/deps/react_jsx-dev-runtime.js?v=b1b63c46";
+function Kbd({ className, ...props }) {
+	return /* @__PURE__ */ _jsxDEV("kbd", {
+		"data-slot": "kbd",
+		className: cn("bg-muted text-muted-foreground pointer-events-none inline-flex h-5 w-fit min-w-5 items-center justify-center gap-1 rounded-sm px-1 font-sans text-xs font-medium select-none", "[&_svg:not([class*='size-'])]:size-3", "[[data-slot=tooltip-content]_&]:bg-background/20 [[data-slot=tooltip-content]_&]:text-background dark:[[data-slot=tooltip-content]_&]:bg-background/10", className),
+		...props
+	}, void 0, false, {
+		fileName: _jsxFileName,
+		lineNumber: 5,
+		columnNumber: 5
+	}, this);
+}
+_c = Kbd;
+function KbdGroup({ className, ...props }) {
+	return /* @__PURE__ */ _jsxDEV("kbd", {
+		"data-slot": "kbd-group",
+		className: cn("inline-flex items-center gap-1", className),
+		...props
+	}, void 0, false, {
+		fileName: _jsxFileName,
+		lineNumber: 20,
+		columnNumber: 5
+	}, this);
+}
+_c2 = KbdGroup;
+export { Kbd, KbdGroup };
+var _c, _c2;
+$RefreshReg$(_c, "Kbd");
+$RefreshReg$(_c2, "KbdGroup");
+import * as RefreshRuntime from "/@react-refresh";
+const inWebWorker = typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope;
+import * as __vite_react_currentExports from "/src/components/ui/kbd.tsx";
+if (import.meta.hot && !inWebWorker) {
+  if (!window.$RefreshReg$) {
+    throw new Error(
+      "@vitejs/plugin-react can't detect preamble. Something is wrong."
+    );
+  }
+
+  const currentExports = __vite_react_currentExports;
+  queueMicrotask(() => {
+    RefreshRuntime.registerExportsForReactRefresh("/home/dev/Documents/GitHub/clockee/client/src/components/ui/kbd.tsx", currentExports);
+    import.meta.hot.accept((nextExports) => {
+      if (!nextExports) return;
+      const invalidateMessage = RefreshRuntime.validateRefreshBoundaryAndEnqueueUpdate("/home/dev/Documents/GitHub/clockee/client/src/components/ui/kbd.tsx", currentExports, nextExports);
+      if (invalidateMessage) import.meta.hot.invalidate(invalidateMessage);
+    });
+  });
+}
+function $RefreshReg$(type, id) { return RefreshRuntime.register(type, "/home/dev/Documents/GitHub/clockee/client/src/components/ui/kbd.tsx" + ' ' + id); }
+function $RefreshSig$() { return RefreshRuntime.createSignatureFunctionForTransform(); }
+
+//# sourceMappingURL=data:application/json;base64,eyJtYXBwaW5ncyI6IkFBQUEsU0FBUyxVQUFVOzs7QUFFbkIsU0FBUyxJQUFJLEVBQUUsV0FBVyxHQUFHLFNBQXNDO0FBQ2pFLFFBQ0Usd0JBQUMsT0FBRDtFQUNFLGFBQVU7RUFDVixXQUFXLEdBQ1QsZ0xBQ0Esd0NBQ0EsMEpBQ0EsVUFDRDtFQUNELEdBQUk7RUFDSjs7Ozs7OztBQUlOLFNBQVMsU0FBUyxFQUFFLFdBQVcsR0FBRyxTQUFzQztBQUN0RSxRQUNFLHdCQUFDLE9BQUQ7RUFDRSxhQUFVO0VBQ1YsV0FBVyxHQUFHLGtDQUFrQyxVQUFVO0VBQzFELEdBQUk7RUFDSjs7Ozs7OztBQUlOLFNBQVMsS0FBSyIsIm5hbWVzIjpbXSwic291cmNlcyI6WyJrYmQudHN4Il0sInZlcnNpb24iOjMsInNvdXJjZXNDb250ZW50IjpbImltcG9ydCB7IGNuIH0gZnJvbSBcIkAvbGliL3V0aWxzXCJcblxuZnVuY3Rpb24gS2JkKHsgY2xhc3NOYW1lLCAuLi5wcm9wcyB9OiBSZWFjdC5Db21wb25lbnRQcm9wczxcImtiZFwiPikge1xuICByZXR1cm4gKFxuICAgIDxrYmRcbiAgICAgIGRhdGEtc2xvdD1cImtiZFwiXG4gICAgICBjbGFzc05hbWU9e2NuKFxuICAgICAgICBcImJnLW11dGVkIHRleHQtbXV0ZWQtZm9yZWdyb3VuZCBwb2ludGVyLWV2ZW50cy1ub25lIGlubGluZS1mbGV4IGgtNSB3LWZpdCBtaW4tdy01IGl0ZW1zLWNlbnRlciBqdXN0aWZ5LWNlbnRlciBnYXAtMSByb3VuZGVkLXNtIHB4LTEgZm9udC1zYW5zIHRleHQteHMgZm9udC1tZWRpdW0gc2VsZWN0LW5vbmVcIixcbiAgICAgICAgXCJbJl9zdmc6bm90KFtjbGFzcyo9J3NpemUtJ10pXTpzaXplLTNcIixcbiAgICAgICAgXCJbW2RhdGEtc2xvdD10b29sdGlwLWNvbnRlbnRdXyZdOmJnLWJhY2tncm91bmQvMjAgW1tkYXRhLXNsb3Q9dG9vbHRpcC1jb250ZW50XV8mXTp0ZXh0LWJhY2tncm91bmQgZGFyazpbW2RhdGEtc2xvdD10b29sdGlwLWNvbnRlbnRdXyZdOmJnLWJhY2tncm91bmQvMTBcIixcbiAgICAgICAgY2xhc3NOYW1lXG4gICAgICApfVxuICAgICAgey4uLnByb3BzfVxuICAgIC8+XG4gIClcbn1cblxuZnVuY3Rpb24gS2JkR3JvdXAoeyBjbGFzc05hbWUsIC4uLnByb3BzIH06IFJlYWN0LkNvbXBvbmVudFByb3BzPFwiZGl2XCI+KSB7XG4gIHJldHVybiAoXG4gICAgPGtiZFxuICAgICAgZGF0YS1zbG90PVwia2JkLWdyb3VwXCJcbiAgICAgIGNsYXNzTmFtZT17Y24oXCJpbmxpbmUtZmxleCBpdGVtcy1jZW50ZXIgZ2FwLTFcIiwgY2xhc3NOYW1lKX1cbiAgICAgIHsuLi5wcm9wc31cbiAgICAvPlxuICApXG59XG5cbmV4cG9ydCB7IEtiZCwgS2JkR3JvdXAgfVxuIl19

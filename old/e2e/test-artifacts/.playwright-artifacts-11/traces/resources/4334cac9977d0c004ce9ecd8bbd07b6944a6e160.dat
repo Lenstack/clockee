@@ -1,0 +1,6 @@
+/**
+* Org Switcher Barrel Export
+*/
+export { OrgSwitcher } from "/src/containers/org-switcher/org-switcher.tsx?t=1775772867329";
+
+//# sourceMappingURL=data:application/json;base64,eyJtYXBwaW5ncyI6Ijs7O0FBSUEsU0FBUyxtQkFBbUIiLCJuYW1lcyI6W10sInNvdXJjZXMiOlsiaW5kZXgudHMiXSwidmVyc2lvbiI6Mywic291cmNlc0NvbnRlbnQiOlsiLyoqXG4gKiBPcmcgU3dpdGNoZXIgQmFycmVsIEV4cG9ydFxuICovXG5cbmV4cG9ydCB7IE9yZ1N3aXRjaGVyIH0gZnJvbSAnLi9vcmctc3dpdGNoZXInO1xuIl19

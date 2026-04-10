@@ -1,0 +1,81 @@
+import { createHotContext as __vite__createHotContext } from "/@vite/client";import.meta.hot = __vite__createHotContext("/src/components/ui/button-group.tsx");const _jsxDEV = __vite__cjsImport4_react_jsxDevRuntime["jsxDEV"];import { cva } from "/node_modules/.vite/deps/class-variance-authority.js?v=3d17aa42";
+import { Slot } from "/node_modules/.vite/deps/radix-ui.js?v=2ca9202b";
+import { cn } from "/src/lib/utils.ts";
+import { Separator } from "/src/components/ui/separator.tsx";
+var _jsxFileName = "/home/dev/Documents/GitHub/clockee/client/src/components/ui/button-group.tsx";
+import __vite__cjsImport4_react_jsxDevRuntime from "/node_modules/.vite/deps/react_jsx-dev-runtime.js?v=b1b63c46";
+const buttonGroupVariants = cva("flex w-fit items-stretch [&>*]:focus-visible:z-10 [&>*]:focus-visible:relative [&>[data-slot=select-trigger]:not([class*='w-'])]:w-fit [&>input]:flex-1 has-[select[aria-hidden=true]:last-child]:[&>[data-slot=select-trigger]:last-of-type]:rounded-r-md has-[>[data-slot=button-group]]:gap-2", {
+	variants: { orientation: {
+		horizontal: "[&>*:not(:first-child)]:rounded-l-none [&>*:not(:first-child)]:border-l-0 [&>*:not(:last-child)]:rounded-r-none",
+		vertical: "flex-col [&>*:not(:first-child)]:rounded-t-none [&>*:not(:first-child)]:border-t-0 [&>*:not(:last-child)]:rounded-b-none"
+	} },
+	defaultVariants: { orientation: "horizontal" }
+});
+function ButtonGroup({ className, orientation, ...props }) {
+	return /* @__PURE__ */ _jsxDEV("div", {
+		role: "group",
+		"data-slot": "button-group",
+		"data-orientation": orientation,
+		className: cn(buttonGroupVariants({ orientation }), className),
+		...props
+	}, void 0, false, {
+		fileName: _jsxFileName,
+		lineNumber: 30,
+		columnNumber: 5
+	}, this);
+}
+_c = ButtonGroup;
+function ButtonGroupText({ className, asChild = false, ...props }) {
+	const Comp = asChild ? Slot.Root : "div";
+	return /* @__PURE__ */ _jsxDEV(Comp, {
+		className: cn("bg-muted flex items-center gap-2 rounded-md border px-4 text-sm font-medium shadow-xs [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4", className),
+		...props
+	}, void 0, false, {
+		fileName: _jsxFileName,
+		lineNumber: 50,
+		columnNumber: 5
+	}, this);
+}
+_c2 = ButtonGroupText;
+function ButtonGroupSeparator({ className, orientation = "vertical", ...props }) {
+	return /* @__PURE__ */ _jsxDEV(Separator, {
+		"data-slot": "button-group-separator",
+		orientation,
+		className: cn("bg-input relative !m-0 self-stretch data-[orientation=vertical]:h-auto", className),
+		...props
+	}, void 0, false, {
+		fileName: _jsxFileName,
+		lineNumber: 66,
+		columnNumber: 5
+	}, this);
+}
+_c3 = ButtonGroupSeparator;
+export { ButtonGroup, ButtonGroupSeparator, ButtonGroupText, buttonGroupVariants };
+var _c, _c2, _c3;
+$RefreshReg$(_c, "ButtonGroup");
+$RefreshReg$(_c2, "ButtonGroupText");
+$RefreshReg$(_c3, "ButtonGroupSeparator");
+import * as RefreshRuntime from "/@react-refresh";
+const inWebWorker = typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope;
+import * as __vite_react_currentExports from "/src/components/ui/button-group.tsx";
+if (import.meta.hot && !inWebWorker) {
+  if (!window.$RefreshReg$) {
+    throw new Error(
+      "@vitejs/plugin-react can't detect preamble. Something is wrong."
+    );
+  }
+
+  const currentExports = __vite_react_currentExports;
+  queueMicrotask(() => {
+    RefreshRuntime.registerExportsForReactRefresh("/home/dev/Documents/GitHub/clockee/client/src/components/ui/button-group.tsx", currentExports);
+    import.meta.hot.accept((nextExports) => {
+      if (!nextExports) return;
+      const invalidateMessage = RefreshRuntime.validateRefreshBoundaryAndEnqueueUpdate("/home/dev/Documents/GitHub/clockee/client/src/components/ui/button-group.tsx", currentExports, nextExports);
+      if (invalidateMessage) import.meta.hot.invalidate(invalidateMessage);
+    });
+  });
+}
+function $RefreshReg$(type, id) { return RefreshRuntime.register(type, "/home/dev/Documents/GitHub/clockee/client/src/components/ui/button-group.tsx" + ' ' + id); }
+function $RefreshSig$() { return RefreshRuntime.createSignatureFunctionForTransform(); }
+
+//# sourceMappingURL=data:application/json;base64,eyJtYXBwaW5ncyI6IkFBQUEsU0FBUyxXQUE4QjtBQUN2QyxTQUFTLFlBQVk7QUFFckIsU0FBUyxVQUFVO0FBQ25CLFNBQVMsaUJBQWlCOzs7QUFFMUIsTUFBTSxzQkFBc0IsSUFDMUIsb1NBQ0E7Q0FDRSxVQUFVLEVBQ1IsYUFBYTtFQUNYLFlBQ0U7RUFDRixVQUNFO0VBQ0gsRUFDRjtDQUNELGlCQUFpQixFQUNmLGFBQWEsY0FDZDtDQUNGLENBQ0Y7QUFFRCxTQUFTLFlBQVksRUFDbkIsV0FDQSxhQUNBLEdBQUcsU0FDc0U7QUFDekUsUUFDRSx3QkFBQyxPQUFEO0VBQ0UsTUFBSztFQUNMLGFBQVU7RUFDVixvQkFBa0I7RUFDbEIsV0FBVyxHQUFHLG9CQUFvQixFQUFFLGFBQWEsQ0FBQyxFQUFFLFVBQVU7RUFDOUQsR0FBSTtFQUNKOzs7Ozs7O0FBSU4sU0FBUyxnQkFBZ0IsRUFDdkIsV0FDQSxVQUFVLE9BQ1YsR0FBRyxTQUdGO0NBQ0QsTUFBTSxPQUFPLFVBQVUsS0FBSyxPQUFPO0FBRW5DLFFBQ0Usd0JBQUMsTUFBRDtFQUNFLFdBQVcsR0FDVCwwSkFDQSxVQUNEO0VBQ0QsR0FBSTtFQUNKOzs7Ozs7O0FBSU4sU0FBUyxxQkFBcUIsRUFDNUIsV0FDQSxjQUFjLFlBQ2QsR0FBRyxTQUNzQztBQUN6QyxRQUNFLHdCQUFDLFdBQUQ7RUFDRSxhQUFVO0VBQ0c7RUFDYixXQUFXLEdBQ1QsMEVBQ0EsVUFDRDtFQUNELEdBQUk7RUFDSjs7Ozs7OztBQUlOLFNBQ0UsYUFDQSxzQkFDQSxpQkFDQSIsIm5hbWVzIjpbXSwic291cmNlcyI6WyJidXR0b24tZ3JvdXAudHN4Il0sInZlcnNpb24iOjMsInNvdXJjZXNDb250ZW50IjpbImltcG9ydCB7IGN2YSwgdHlwZSBWYXJpYW50UHJvcHMgfSBmcm9tIFwiY2xhc3MtdmFyaWFuY2UtYXV0aG9yaXR5XCJcbmltcG9ydCB7IFNsb3QgfSBmcm9tIFwicmFkaXgtdWlcIlxuXG5pbXBvcnQgeyBjbiB9IGZyb20gXCJAL2xpYi91dGlsc1wiXG5pbXBvcnQgeyBTZXBhcmF0b3IgfSBmcm9tIFwiQC9jb21wb25lbnRzL3VpL3NlcGFyYXRvclwiXG5cbmNvbnN0IGJ1dHRvbkdyb3VwVmFyaWFudHMgPSBjdmEoXG4gIFwiZmxleCB3LWZpdCBpdGVtcy1zdHJldGNoIFsmPipdOmZvY3VzLXZpc2libGU6ei0xMCBbJj4qXTpmb2N1cy12aXNpYmxlOnJlbGF0aXZlIFsmPltkYXRhLXNsb3Q9c2VsZWN0LXRyaWdnZXJdOm5vdChbY2xhc3MqPSd3LSddKV06dy1maXQgWyY+aW5wdXRdOmZsZXgtMSBoYXMtW3NlbGVjdFthcmlhLWhpZGRlbj10cnVlXTpsYXN0LWNoaWxkXTpbJj5bZGF0YS1zbG90PXNlbGVjdC10cmlnZ2VyXTpsYXN0LW9mLXR5cGVdOnJvdW5kZWQtci1tZCBoYXMtWz5bZGF0YS1zbG90PWJ1dHRvbi1ncm91cF1dOmdhcC0yXCIsXG4gIHtcbiAgICB2YXJpYW50czoge1xuICAgICAgb3JpZW50YXRpb246IHtcbiAgICAgICAgaG9yaXpvbnRhbDpcbiAgICAgICAgICBcIlsmPio6bm90KDpmaXJzdC1jaGlsZCldOnJvdW5kZWQtbC1ub25lIFsmPio6bm90KDpmaXJzdC1jaGlsZCldOmJvcmRlci1sLTAgWyY+Kjpub3QoOmxhc3QtY2hpbGQpXTpyb3VuZGVkLXItbm9uZVwiLFxuICAgICAgICB2ZXJ0aWNhbDpcbiAgICAgICAgICBcImZsZXgtY29sIFsmPio6bm90KDpmaXJzdC1jaGlsZCldOnJvdW5kZWQtdC1ub25lIFsmPio6bm90KDpmaXJzdC1jaGlsZCldOmJvcmRlci10LTAgWyY+Kjpub3QoOmxhc3QtY2hpbGQpXTpyb3VuZGVkLWItbm9uZVwiLFxuICAgICAgfSxcbiAgICB9LFxuICAgIGRlZmF1bHRWYXJpYW50czoge1xuICAgICAgb3JpZW50YXRpb246IFwiaG9yaXpvbnRhbFwiLFxuICAgIH0sXG4gIH1cbilcblxuZnVuY3Rpb24gQnV0dG9uR3JvdXAoe1xuICBjbGFzc05hbWUsXG4gIG9yaWVudGF0aW9uLFxuICAuLi5wcm9wc1xufTogUmVhY3QuQ29tcG9uZW50UHJvcHM8XCJkaXZcIj4gJiBWYXJpYW50UHJvcHM8dHlwZW9mIGJ1dHRvbkdyb3VwVmFyaWFudHM+KSB7XG4gIHJldHVybiAoXG4gICAgPGRpdlxuICAgICAgcm9sZT1cImdyb3VwXCJcbiAgICAgIGRhdGEtc2xvdD1cImJ1dHRvbi1ncm91cFwiXG4gICAgICBkYXRhLW9yaWVudGF0aW9uPXtvcmllbnRhdGlvbn1cbiAgICAgIGNsYXNzTmFtZT17Y24oYnV0dG9uR3JvdXBWYXJpYW50cyh7IG9yaWVudGF0aW9uIH0pLCBjbGFzc05hbWUpfVxuICAgICAgey4uLnByb3BzfVxuICAgIC8+XG4gIClcbn1cblxuZnVuY3Rpb24gQnV0dG9uR3JvdXBUZXh0KHtcbiAgY2xhc3NOYW1lLFxuICBhc0NoaWxkID0gZmFsc2UsXG4gIC4uLnByb3BzXG59OiBSZWFjdC5Db21wb25lbnRQcm9wczxcImRpdlwiPiAmIHtcbiAgYXNDaGlsZD86IGJvb2xlYW5cbn0pIHtcbiAgY29uc3QgQ29tcCA9IGFzQ2hpbGQgPyBTbG90LlJvb3QgOiBcImRpdlwiXG5cbiAgcmV0dXJuIChcbiAgICA8Q29tcFxuICAgICAgY2xhc3NOYW1lPXtjbihcbiAgICAgICAgXCJiZy1tdXRlZCBmbGV4IGl0ZW1zLWNlbnRlciBnYXAtMiByb3VuZGVkLW1kIGJvcmRlciBweC00IHRleHQtc20gZm9udC1tZWRpdW0gc2hhZG93LXhzIFsmX3N2Z106cG9pbnRlci1ldmVudHMtbm9uZSBbJl9zdmc6bm90KFtjbGFzcyo9J3NpemUtJ10pXTpzaXplLTRcIixcbiAgICAgICAgY2xhc3NOYW1lXG4gICAgICApfVxuICAgICAgey4uLnByb3BzfVxuICAgIC8+XG4gIClcbn1cblxuZnVuY3Rpb24gQnV0dG9uR3JvdXBTZXBhcmF0b3Ioe1xuICBjbGFzc05hbWUsXG4gIG9yaWVudGF0aW9uID0gXCJ2ZXJ0aWNhbFwiLFxuICAuLi5wcm9wc1xufTogUmVhY3QuQ29tcG9uZW50UHJvcHM8dHlwZW9mIFNlcGFyYXRvcj4pIHtcbiAgcmV0dXJuIChcbiAgICA8U2VwYXJhdG9yXG4gICAgICBkYXRhLXNsb3Q9XCJidXR0b24tZ3JvdXAtc2VwYXJhdG9yXCJcbiAgICAgIG9yaWVudGF0aW9uPXtvcmllbnRhdGlvbn1cbiAgICAgIGNsYXNzTmFtZT17Y24oXG4gICAgICAgIFwiYmctaW5wdXQgcmVsYXRpdmUgIW0tMCBzZWxmLXN0cmV0Y2ggZGF0YS1bb3JpZW50YXRpb249dmVydGljYWxdOmgtYXV0b1wiLFxuICAgICAgICBjbGFzc05hbWVcbiAgICAgICl9XG4gICAgICB7Li4ucHJvcHN9XG4gICAgLz5cbiAgKVxufVxuXG5leHBvcnQge1xuICBCdXR0b25Hcm91cCxcbiAgQnV0dG9uR3JvdXBTZXBhcmF0b3IsXG4gIEJ1dHRvbkdyb3VwVGV4dCxcbiAgYnV0dG9uR3JvdXBWYXJpYW50cyxcbn1cbiJdfQ==

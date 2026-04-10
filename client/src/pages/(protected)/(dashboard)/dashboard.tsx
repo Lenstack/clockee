@@ -1,13 +1,15 @@
-import { Button } from "@/components/ui/button";
-import { ButtonGroup } from "@/components/ui/button-group";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+/**
+ * Dashboard Main Page
+ * 
+ * Phase 3: Migrated from old/src/pages/(protected)/(dashboard)/dashboard.tsx
+ * Main dashboard view with stats and activity feed
+ * 
+ * TODO: Replace with real data from dashboard service
+ */
+
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { ButtonGroup } from '@/components/ui/button-group';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -15,21 +17,31 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { useSession } from "@/hooks/use-session";
-import { Calendar, Calendar1, CalendarDays, TrendingUp } from "lucide-react";
+} from '@/components/ui/dropdown-menu';
+import { Calendar, Calendar1, CalendarDays, TrendingUp, Users, MessageSquare, Clock, DollarSign } from 'lucide-react';
+import { useDashboardStats, useDashboardActivity } from '@/hooks/use-dashboard-stats';
 
+/**
+ * Dashboard main page component
+ * 
+ * Shows overview statistics and recent activity
+ */
 export const DashboardPage = () => {
-  const session = useSession();
+  const { stats, isLoading: statsLoading } = useDashboardStats();
+  const { activity, isLoading: activityLoading } = useDashboardActivity(5);
+
+  // Mock user session - TODO: Replace with real auth
+  const userName = 'User';
+
   return (
     <div className="p-4 space-y-4">
       <div className="flex flex-col md:flex-row justify-between gap-4">
         <div className="py-2">
           <h1 className="text-xl font-bold capitalize">
-            Welcome {session.session?.user.name} to Dashboard.
+            Welcome {userName} to Dashboard
           </h1>
           <p className="text-sm text-muted-foreground">
-            Explore your organization's data and insights.
+            Explore your organization's data and insights
           </p>
         </div>
 
@@ -66,230 +78,119 @@ export const DashboardPage = () => {
         </ButtonGroup>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-2">
-        <Card className="flex flex-col shadow-none">
-          <CardHeader className="items-center pb-0">
-            <CardTitle>Average Revenue per Staff</CardTitle>
-            <CardDescription>
-              Revenue generated per staff member
-            </CardDescription>
+      {/* Stats Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">
+              Total Conversations
+            </CardTitle>
+            <MessageSquare className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
-          <CardContent className="flex-1 pb-0">
-            <div className="h-60"></div>
+          <CardContent>
+            <div className="text-2xl font-bold">
+              {statsLoading ? '...' : stats?.totalConversations ?? 0}
+            </div>
+            <p className="text-xs text-muted-foreground">
+              {statsLoading ? 'Loading...' : '+20% from last month'}
+            </p>
           </CardContent>
-          <CardFooter className="flex-col gap-2 text-sm">
-            <div className="flex items-center gap-2 font-medium">
-              Revenue per staff up 5.2% this period{" "}
-              <TrendingUp className="h-4 w-4" />
-            </div>
-            <div className="text-muted-foreground">
-              Based on completed bookings in the selected range
-            </div>
-          </CardFooter>
         </Card>
 
-        <Card className="flex flex-col shadow-none">
-          <CardHeader className="items-center pb-0">
-            <CardTitle>Top Performing Staff</CardTitle>
-            <CardDescription>
-              Staff members with the highest revenue generated
-            </CardDescription>
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">
+              Active Agents
+            </CardTitle>
+            <Users className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
-          <CardContent className="flex-1 pb-0">
-            <div className="h-60" />
+          <CardContent>
+            <div className="text-2xl font-bold">
+              {statsLoading ? '...' : stats?.activeAgents ?? 0}
+            </div>
+            <p className="text-xs text-muted-foreground">
+              {statsLoading ? 'Loading...' : '+2 new this week'}
+            </p>
           </CardContent>
-          <CardFooter className="flex-col gap-2 text-sm">
-            <div className="flex items-center gap-2 font-medium">
-              Top staff performance improving this month{" "}
-              <TrendingUp className="h-4 w-4" />
-            </div>
-            <div className="text-muted-foreground">
-              Ranked by total revenue generated
-            </div>
-          </CardFooter>
         </Card>
 
-        <Card className="flex flex-col shadow-none">
-          <CardHeader className="items-center pb-0">
-            <CardTitle>Total Bookings</CardTitle>
-            <CardDescription>Total number of bookings made</CardDescription>
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">
+              Avg Response Time
+            </CardTitle>
+            <Clock className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
-          <CardContent className="flex-1 pb-0">
-            <div className="h-60" />
+          <CardContent>
+            <div className="text-2xl font-bold">
+              {statsLoading ? '...' : `${stats?.avgResponseTime ?? 0}m`}
+            </div>
+            <p className="text-xs text-muted-foreground">
+              {statsLoading ? 'Loading...' : '-15% improvement'}
+            </p>
           </CardContent>
-          <CardFooter className="flex-col gap-2 text-sm">
-            <div className="flex items-center gap-2 font-medium">
-              Bookings increased 5.2% vs previous period{" "}
-              <TrendingUp className="h-4 w-4" />
-            </div>
-            <div className="text-muted-foreground">
-              Includes AI and manual bookings
-            </div>
-          </CardFooter>
         </Card>
 
-        <Card className="flex flex-col shadow-none">
-          <CardHeader className="items-center pb-0">
-            <CardTitle>Booking Conversion Rate</CardTitle>
-            <CardDescription>
-              Percentage of bookings that result in revenue
-            </CardDescription>
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">
+              Revenue
+            </CardTitle>
+            <DollarSign className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
-          <CardContent className="flex-1 pb-0">
-            <div className="h-60" />
+          <CardContent>
+            <div className="text-2xl font-bold">
+              {statsLoading ? '...' : `$${stats?.revenue?.toFixed(2) ?? '0.00'}`}
+            </div>
+            <p className="text-xs text-muted-foreground">
+              {statsLoading ? 'Loading...' : '+12% from last month'}
+            </p>
           </CardContent>
-          <CardFooter className="flex-col gap-2 text-sm">
-            <div className="flex items-center gap-2 font-medium">
-              Conversion rate trending upward <TrendingUp className="h-4 w-4" />
-            </div>
-            <div className="text-muted-foreground">
-              Ratio of confirmed bookings to total requests
-            </div>
-          </CardFooter>
+        </Card>
+      </div>
+
+      {/* Activity Feed */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <Card>
+          <CardHeader>
+            <CardTitle>Recent Activity</CardTitle>
+            <CardDescription>Latest updates from your organization</CardDescription>
+          </CardHeader>
+          <CardContent>
+            {activityLoading ? (
+              <div className="text-center text-muted-foreground">Loading...</div>
+            ) : (
+              <ul className="space-y-4">
+                {activity.map((item) => (
+                  <li key={item.id} className="flex items-start gap-3">
+                    <div className="h-2 w-2 mt-2 rounded-full bg-primary" />
+                    <div className="flex-1">
+                      <p className="text-sm font-medium">{item.title}</p>
+                      <p className="text-xs text-muted-foreground">{item.description}</p>
+                      <p className="text-xs text-muted-foreground mt-1">
+                        {new Date(item.createdAt).toLocaleDateString()}
+                      </p>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </CardContent>
         </Card>
 
-        <Card className="flex flex-col shadow-none md:col-span-2">
-          <CardHeader className="items-center pb-0">
-            <CardTitle>Top Performing Services</CardTitle>
-            <CardDescription>
-              Services with the highest revenue generated
-            </CardDescription>
+        <Card>
+          <CardHeader>
+            <CardTitle>Performance Overview</CardTitle>
+            <CardDescription>Key metrics and trends</CardDescription>
           </CardHeader>
-          <CardContent className="flex-1 pb-0">
-            <div className="h-60" />
+          <CardContent>
+            <div className="h-60 flex items-center justify-center">
+              <TrendingUp className="h-16 w-16 text-muted-foreground/20" />
+              <p className="text-sm text-muted-foreground">
+                Chart placeholder - integrate with analytics
+              </p>
+            </div>
           </CardContent>
-          <CardFooter className="flex-col gap-2 text-sm">
-            <div className="flex items-center gap-2 font-medium">
-              High-performing services gaining traction{" "}
-              <TrendingUp className="h-4 w-4" />
-            </div>
-            <div className="text-muted-foreground">
-              Ranked by revenue contribution
-            </div>
-          </CardFooter>
-        </Card>
-
-        <Card className="flex flex-col shadow-none">
-          <CardHeader className="items-center pb-0">
-            <CardTitle>No-Show Rate</CardTitle>
-            <CardDescription>
-              Percentage of bookings that do not show up
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="flex-1 pb-0">
-            <div className="h-60" />
-          </CardContent>
-          <CardFooter className="flex-col gap-2 text-sm">
-            <div className="flex items-center gap-2 font-medium">
-              No-show rate decreased compared to last period{" "}
-              <TrendingUp className="h-4 w-4" />
-            </div>
-            <div className="text-muted-foreground">
-              Percentage of missed confirmed bookings
-            </div>
-          </CardFooter>
-        </Card>
-
-        <Card className="flex flex-col shadow-none">
-          <CardHeader className="items-center pb-0">
-            <CardTitle>Bookings by Service</CardTitle>
-            <CardDescription>Breakdown of bookings by service</CardDescription>
-          </CardHeader>
-          <CardContent className="flex-1 pb-0">
-            <div className="h-60" />
-          </CardContent>
-          <CardFooter className="flex-col gap-2 text-sm">
-            <div className="flex items-center gap-2 font-medium">
-              Booking distribution shifting by service{" "}
-              <TrendingUp className="h-4 w-4" />
-            </div>
-            <div className="text-muted-foreground">
-              Share of total bookings per service
-            </div>
-          </CardFooter>
-        </Card>
-
-        <Card className="flex flex-col shadow-none">
-          <CardHeader className="items-center pb-0">
-            <CardTitle>Conversion Rate Trend</CardTitle>
-            <CardDescription>
-              Trend of conversion rate over time
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="flex-1 pb-0">
-            <div className="h-60" />
-          </CardContent>
-          <CardFooter className="flex-col gap-2 text-sm">
-            <div className="flex items-center gap-2 font-medium">
-              Conversion trend improving over time{" "}
-              <TrendingUp className="h-4 w-4" />
-            </div>
-            <div className="text-muted-foreground">
-              Historical conversion rate across periods
-            </div>
-          </CardFooter>
-        </Card>
-
-        <Card className="flex flex-col shadow-none">
-          <CardHeader className="items-center pb-0">
-            <CardTitle>AI vs Manual Booking Share</CardTitle>
-            <CardDescription>
-              Share of bookings made by AI vs manual
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="flex-1 pb-0">
-            <div className="h-60" />
-          </CardContent>
-          <CardFooter className="flex-col gap-2 text-sm">
-            <div className="flex items-center gap-2 font-medium">
-              AI-driven bookings increasing <TrendingUp className="h-4 w-4" />
-            </div>
-            <div className="text-muted-foreground">
-              Comparison between AI and manual booking volume
-            </div>
-          </CardFooter>
-        </Card>
-
-        <Card className="flex flex-col shadow-none">
-          <CardHeader className="items-center pb-0">
-            <CardTitle>No-Shows by Service / Staff</CardTitle>
-            <CardDescription>
-              Breakdown of no-shows by service and staff
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="flex-1 pb-0">
-            <div className="h-60" />
-          </CardContent>
-          <CardFooter className="flex-col gap-2 text-sm">
-            <div className="flex items-center gap-2 font-medium">
-              No-show patterns identified across teams{" "}
-              <TrendingUp className="h-4 w-4" />
-            </div>
-            <div className="text-muted-foreground">
-              Breakdown by service and assigned staff
-            </div>
-          </CardFooter>
-        </Card>
-
-        <Card className="flex flex-col shadow-none">
-          <CardHeader className="items-center pb-0">
-            <CardTitle>Average AI Response Time</CardTitle>
-            <CardDescription>
-              Average response time for AI bookings
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="flex-1 pb-0">
-            <div className="h-60" />
-          </CardContent>
-          <CardFooter className="flex-col gap-2 text-sm">
-            <div className="flex items-center gap-2 font-medium">
-              AI response time improving this period{" "}
-              <TrendingUp className="h-4 w-4" />
-            </div>
-            <div className="text-muted-foreground">
-              Average time from request to AI reply
-            </div>
-          </CardFooter>
         </Card>
       </div>
     </div>

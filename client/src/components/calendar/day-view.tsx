@@ -1,5 +1,4 @@
-import type { CalendarEvent } from "@/components/calendar/calendar";
-import { CurrentTimeIndicator } from "@/components/calendar/current-time-indicator";
+import { CurrentTimeIndicator } from "./current-time-indicator";
 import { cn } from "@/lib/utils";
 
 interface DayViewProps {
@@ -8,6 +7,19 @@ interface DayViewProps {
   onEventClick?: (event: CalendarEvent) => void;
 }
 
+export interface CalendarEvent {
+  id: string;
+  title: string;
+  start: Date;
+  end: Date;
+  color?: string;
+  teamMember?: string;
+}
+
+/**
+ * DayView - Migrated from /old/src/components/calendar/day-view.tsx
+ * Phase 7 Task P7-T08
+ */
 export function DayView({ date, events, onEventClick }: DayViewProps) {
   const hours = Array.from({ length: 24 }, (_, i) => i);
 

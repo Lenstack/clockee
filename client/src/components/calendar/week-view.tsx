@@ -1,5 +1,5 @@
-import type { CalendarEvent } from "@/components/calendar/calendar";
-import { CurrentTimeIndicator } from "@/components/calendar/current-time-indicator";
+import type { CalendarEvent } from "./calendar";
+import { CurrentTimeIndicator } from "./current-time-indicator";
 import { cn } from "@/lib/utils";
 
 interface WeekViewProps {
@@ -8,6 +8,10 @@ interface WeekViewProps {
   onEventClick?: (event: CalendarEvent) => void;
 }
 
+/**
+ * WeekView - Migrated from /old/src/components/calendar/week-view.tsx
+ * Phase 7 Task P7-T08
+ */
 export function WeekView({ date, events, onEventClick }: WeekViewProps) {
   const hours = Array.from({ length: 24 }, (_, i) => i);
 

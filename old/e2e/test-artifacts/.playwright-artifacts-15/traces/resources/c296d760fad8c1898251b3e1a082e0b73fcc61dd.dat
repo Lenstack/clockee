@@ -1,0 +1,70 @@
+import { createHotContext as __vite__createHotContext } from "/@vite/client";import.meta.hot = __vite__createHotContext("/src/components/skeleton/skeleton-table.tsx");const _jsxDEV = __vite__cjsImport1_react_jsxDevRuntime["jsxDEV"];/**
+* Table Skeleton Component
+* 
+* Table-shaped placeholder for loading data tables.
+* 
+* Usage:
+*   <SkeletonTable columns={5} rows={10} />
+*/
+import { Skeleton } from "/src/components/skeleton/skeleton.tsx";
+var _jsxFileName = "/home/dev/Documents/GitHub/clockee/client/src/components/skeleton/skeleton-table.tsx";
+import __vite__cjsImport1_react_jsxDevRuntime from "/node_modules/.vite/deps/react_jsx-dev-runtime.js?v=b1b63c46";
+export function SkeletonTable({ columns = 5, rows = 10, showHeader = true, className }) {
+	return /* @__PURE__ */ _jsxDEV("div", {
+		className: `space-y-2 ${className}`,
+		children: [showHeader && /* @__PURE__ */ _jsxDEV("div", {
+			className: "flex gap-4 p-4 border-b",
+			children: Array.from({ length: columns }).map((_, i) => /* @__PURE__ */ _jsxDEV(Skeleton, { className: "h-4 flex-1" }, i, false, {
+				fileName: _jsxFileName,
+				lineNumber: 35,
+				columnNumber: 13
+			}, this))
+		}, void 0, false, {
+			fileName: _jsxFileName,
+			lineNumber: 33,
+			columnNumber: 9
+		}, this), Array.from({ length: rows }).map((_, rowIndex) => /* @__PURE__ */ _jsxDEV("div", {
+			className: "flex gap-4 p-4 border-b last:border-0",
+			children: Array.from({ length: columns }).map((_, colIndex) => /* @__PURE__ */ _jsxDEV(Skeleton, { className: "h-4 flex-1" }, colIndex, false, {
+				fileName: _jsxFileName,
+				lineNumber: 47,
+				columnNumber: 13
+			}, this))
+		}, rowIndex, false, {
+			fileName: _jsxFileName,
+			lineNumber: 42,
+			columnNumber: 9
+		}, this))]
+	}, void 0, true, {
+		fileName: _jsxFileName,
+		lineNumber: 30,
+		columnNumber: 5
+	}, this);
+}
+_c = SkeletonTable;
+var _c;
+$RefreshReg$(_c, "SkeletonTable");
+import * as RefreshRuntime from "/@react-refresh";
+const inWebWorker = typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope;
+import * as __vite_react_currentExports from "/src/components/skeleton/skeleton-table.tsx";
+if (import.meta.hot && !inWebWorker) {
+  if (!window.$RefreshReg$) {
+    throw new Error(
+      "@vitejs/plugin-react can't detect preamble. Something is wrong."
+    );
+  }
+
+  const currentExports = __vite_react_currentExports;
+  queueMicrotask(() => {
+    RefreshRuntime.registerExportsForReactRefresh("/home/dev/Documents/GitHub/clockee/client/src/components/skeleton/skeleton-table.tsx", currentExports);
+    import.meta.hot.accept((nextExports) => {
+      if (!nextExports) return;
+      const invalidateMessage = RefreshRuntime.validateRefreshBoundaryAndEnqueueUpdate("/home/dev/Documents/GitHub/clockee/client/src/components/skeleton/skeleton-table.tsx", currentExports, nextExports);
+      if (invalidateMessage) import.meta.hot.invalidate(invalidateMessage);
+    });
+  });
+}
+function $RefreshReg$(type, id) { return RefreshRuntime.register(type, "/home/dev/Documents/GitHub/clockee/client/src/components/skeleton/skeleton-table.tsx" + ' ' + id); }
+function $RefreshSig$() { return RefreshRuntime.createSignatureFunctionForTransform(); }
+
+//# sourceMappingURL=data:application/json;base64,eyJtYXBwaW5ncyI6Ijs7Ozs7Ozs7QUFTQSxTQUFTLGdCQUFnQjs7O0FBYXpCLE9BQU8sU0FBUyxjQUFjLEVBQzVCLFVBQVUsR0FDVixPQUFPLElBQ1AsYUFBYSxNQUNiLGFBQ3FCO0FBQ3JCLFFBQ0Usd0JBQUMsT0FBRDtFQUFLLFdBQVcsYUFBYTtZQUE3QixDQUVHLGNBQ0Msd0JBQUMsT0FBRDtHQUFLLFdBQVU7YUFDWixNQUFNLEtBQUssRUFBRSxRQUFRLFNBQVMsQ0FBQyxDQUFDLEtBQUssR0FBRyxNQUN2Qyx3QkFBQyxVQUFELEVBQWtCLFdBQVUsY0FBZSxFQUE1Qjs7OztXQUE0QixDQUMzQztHQUNFOzs7O1lBSVAsTUFBTSxLQUFLLEVBQUUsUUFBUSxNQUFNLENBQUMsQ0FBQyxLQUFLLEdBQUcsYUFDcEMsd0JBQUMsT0FBRDtHQUVFLFdBQVU7YUFFVCxNQUFNLEtBQUssRUFBRSxRQUFRLFNBQVMsQ0FBQyxDQUFDLEtBQUssR0FBRyxhQUN2Qyx3QkFBQyxVQUFELEVBRUUsV0FBVSxjQUNWLEVBRks7Ozs7V0FFTCxDQUNGO0dBQ0UsRUFUQzs7OztVQVNELENBQ04sQ0FDRSIsIm5hbWVzIjpbXSwic291cmNlcyI6WyJza2VsZXRvbi10YWJsZS50c3giXSwidmVyc2lvbiI6Mywic291cmNlc0NvbnRlbnQiOlsiLyoqXG4gKiBUYWJsZSBTa2VsZXRvbiBDb21wb25lbnRcbiAqIFxuICogVGFibGUtc2hhcGVkIHBsYWNlaG9sZGVyIGZvciBsb2FkaW5nIGRhdGEgdGFibGVzLlxuICogXG4gKiBVc2FnZTpcbiAqICAgPFNrZWxldG9uVGFibGUgY29sdW1ucz17NX0gcm93cz17MTB9IC8+XG4gKi9cblxuaW1wb3J0IHsgU2tlbGV0b24gfSBmcm9tICcuL3NrZWxldG9uJztcblxuaW50ZXJmYWNlIFNrZWxldG9uVGFibGVQcm9wcyB7XG4gIC8qKiBOdW1iZXIgb2YgY29sdW1ucyAoZGVmYXVsdDogNSkgKi9cbiAgY29sdW1ucz86IG51bWJlcjtcbiAgLyoqIE51bWJlciBvZiByb3dzIChkZWZhdWx0OiAxMCkgKi9cbiAgcm93cz86IG51bWJlcjtcbiAgLyoqIFNob3cgaGVhZGVyIHJvdyAoZGVmYXVsdDogdHJ1ZSkgKi9cbiAgc2hvd0hlYWRlcj86IGJvb2xlYW47XG4gIC8qKiBDdXN0b20gY2xhc3NOYW1lICovXG4gIGNsYXNzTmFtZT86IHN0cmluZztcbn1cblxuZXhwb3J0IGZ1bmN0aW9uIFNrZWxldG9uVGFibGUoe1xuICBjb2x1bW5zID0gNSxcbiAgcm93cyA9IDEwLFxuICBzaG93SGVhZGVyID0gdHJ1ZSxcbiAgY2xhc3NOYW1lLFxufTogU2tlbGV0b25UYWJsZVByb3BzKSB7XG4gIHJldHVybiAoXG4gICAgPGRpdiBjbGFzc05hbWU9e2BzcGFjZS15LTIgJHtjbGFzc05hbWV9YH0+XG4gICAgICB7LyogSGVhZGVyICovfVxuICAgICAge3Nob3dIZWFkZXIgJiYgKFxuICAgICAgICA8ZGl2IGNsYXNzTmFtZT1cImZsZXggZ2FwLTQgcC00IGJvcmRlci1iXCI+XG4gICAgICAgICAge0FycmF5LmZyb20oeyBsZW5ndGg6IGNvbHVtbnMgfSkubWFwKChfLCBpKSA9PiAoXG4gICAgICAgICAgICA8U2tlbGV0b24ga2V5PXtpfSBjbGFzc05hbWU9XCJoLTQgZmxleC0xXCIgLz5cbiAgICAgICAgICApKX1cbiAgICAgICAgPC9kaXY+XG4gICAgICApfVxuXG4gICAgICB7LyogUm93cyAqL31cbiAgICAgIHtBcnJheS5mcm9tKHsgbGVuZ3RoOiByb3dzIH0pLm1hcCgoXywgcm93SW5kZXgpID0+IChcbiAgICAgICAgPGRpdlxuICAgICAgICAgIGtleT17cm93SW5kZXh9XG4gICAgICAgICAgY2xhc3NOYW1lPVwiZmxleCBnYXAtNCBwLTQgYm9yZGVyLWIgbGFzdDpib3JkZXItMFwiXG4gICAgICAgID5cbiAgICAgICAgICB7QXJyYXkuZnJvbSh7IGxlbmd0aDogY29sdW1ucyB9KS5tYXAoKF8sIGNvbEluZGV4KSA9PiAoXG4gICAgICAgICAgICA8U2tlbGV0b25cbiAgICAgICAgICAgICAga2V5PXtjb2xJbmRleH1cbiAgICAgICAgICAgICAgY2xhc3NOYW1lPVwiaC00IGZsZXgtMVwiXG4gICAgICAgICAgICAvPlxuICAgICAgICAgICkpfVxuICAgICAgICA8L2Rpdj5cbiAgICAgICkpfVxuICAgIDwvZGl2PlxuICApO1xufVxuIl19

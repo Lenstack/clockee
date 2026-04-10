@@ -1,4 +1,4 @@
-import type { CalendarEvent } from "@/components/calendar/calendar";
+import type { CalendarEvent } from "./calendar";
 import {
   Sheet,
   SheetContent,
@@ -13,6 +13,11 @@ interface EventSheetProps {
   onOpenChange: (open: boolean) => void;
 }
 
+/**
+ * EventSheet - Migrated from /old/src/components/calendar/event-sheet.tsx
+ * Phase 7 Task P7-T08
+ * TODO: Add full event details and editing capabilities
+ */
 export function EventSheet({ event, open, onOpenChange }: EventSheetProps) {
   if (!event) return null;
 
@@ -31,6 +36,7 @@ export function EventSheet({ event, open, onOpenChange }: EventSheetProps) {
             Event details for {event.title}
           </SheetDescription>
         </SheetHeader>
+        {/* TODO: Add event details, edit form, and delete actions */}
       </SheetContent>
     </Sheet>
   );

@@ -1,147 +1,65 @@
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { ButtonGroup } from "@/components/ui/button-group";
-import {
-  Card,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupInput,
-} from "@/components/ui/input-group";
-import { StaffDropdown } from "@/containers/staff/staff-dropdown";
-import type { entities } from "@/generated/client";
-import { createServerApi } from "@/lib/api";
-import { MoreHorizontal, Search } from "lucide-react";
-import { useEffect, useState } from "react";
+/**
+ * Staff Page
+ * 
+ * Phase 3: Staff management
+ * TODO: Replace with real staff data
+ */
+
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { User, Plus, Mail, Phone } from 'lucide-react';
 
 export const StaffPage = () => {
-  const [staffs, setStaffs] = useState<entities.Staff[]>([]);
-
-  const getStaffs = async () => {
-    try {
-      const api = await createServerApi("private");
-      const { staffs } = await api.scheduling.GetStaffs({
-        organization_id: "org-1",
-      });
-      setStaffs(staffs);
-    } catch (error) {
-      console.error(error);
-    }
-  };
-
-  useEffect(() => {
-    getStaffs();
-  }, []);
+  const mockStaff = [
+    { id: 1, name: 'Alice Johnson', role: 'Manager', email: 'alice@example.com', status: 'active' },
+    { id: 2, name: 'Bob Smith', role: 'Agent', email: 'bob@example.com', status: 'active' },
+    { id: 3, name: 'Carol White', role: 'Agent', email: 'carol@example.com', status: 'inactive' },
+  ];
 
   return (
     <div className="p-4 space-y-4">
-      <div className="flex justify-between items-center gap-4">
-        <InputGroup>
-          <InputGroupInput placeholder="Search staff member..." />
-          <InputGroupAddon>
-            <Search />
-          </InputGroupAddon>
-        </InputGroup>
-        <ButtonGroup>
-          <StaffDropdown />
-        </ButtonGroup>
+      <div className="flex justify-between items-center">
+        <div>
+          <h1 className="text-2xl font-bold">Staff</h1>
+          <p className="text-sm text-muted-foreground">
+            Manage your team members
+          </p>
+        </div>
+        <Button>
+          <Plus className="h-4 w-4 mr-2" />
+          Add Staff
+        </Button>
       </div>
 
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-        <Card className="shadow-none">
-          <CardHeader>
-            <CardTitle className="text-sm">Total Staff</CardTitle>
-            <CardDescription className="text-2xl font-semibold">
-              {staffs.length}
-            </CardDescription>
-          </CardHeader>
-        </Card>
-
-        <Card className="shadow-none">
-          <CardHeader>
-            <CardTitle className="text-sm">Active</CardTitle>
-            <CardDescription className="text-2xl font-semibold">
-              {staffs.filter((s) => s.is_active).length}
-            </CardDescription>
-          </CardHeader>
-        </Card>
-
-        <Card className="shadow-none">
-          <CardHeader>
-            <CardTitle className="text-sm">Providers</CardTitle>
-            <CardDescription className="text-2xl font-semibold">
-              0
-            </CardDescription>
-          </CardHeader>
-        </Card>
-
-        <Card className="shadow-none">
-          <CardHeader>
-            <CardTitle className="text-sm">Admins</CardTitle>
-            <CardDescription className="text-2xl font-semibold">
-              0
-            </CardDescription>
-          </CardHeader>
-        </Card>
-      </div>
-
-      <div className="grid grid-cols-1 gap-2 md:grid-cols-4">
-        {staffs.map((staff, key) => (
-          <Card key={key} className="shadow-none">
-            <CardHeader>
-              <div className="space-y-1">
-                <CardTitle className="text-base">{staff.user_id}</CardTitle>
-                <CardDescription>
-                  {staff.email ?? "No email provided"}
-                </CardDescription>
-
-                <div className="text-xs text-muted-foreground">
-                  {staff.phone ?? "unspecified"}
+      <div className="grid grid-cols-1 gap-4">
+        {mockStaff.map((staff) => (
+          <Card key={staff.id}>
+            <CardContent className="p-4">
+              <div className="flex items-center gap-4">
+                <div className="h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center">
+                  <User className="h-6 w-6 text-primary" />
                 </div>
-
-                <div className="text-xs text-muted-foreground">
-                  {staff.booking_priority}
+                <div className="flex-1">
+                  <h3 className="font-semibold">{staff.name}</h3>
+                  <p className="text-sm text-muted-foreground">{staff.role}</p>
+                  <div className="flex items-center gap-4 text-xs text-muted-foreground mt-1">
+                    <span className="flex items-center gap-1">
+                      <Mail className="h-3 w-3" />
+                      {staff.email}
+                    </span>
+                  </div>
                 </div>
+                <Badge variant={staff.status === 'active' ? 'default' : 'secondary'}>
+                  {staff.status === 'active' ? 'Active' : 'Inactive'}
+                </Badge>
               </div>
-            </CardHeader>
-
-            <CardFooter className="flex justify-between border-t">
-              <Badge variant="secondary" className="capitalize">
-                {staff.is_active ? "Active" : "Inactive"}
-              </Badge>
-
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="secondary" size="icon">
-                    <MoreHorizontal className="h-4 w-4" />
-                  </Button>
-                </DropdownMenuTrigger>
-
-                <DropdownMenuContent align="end">
-                  <DropdownMenuItem>View profile</DropdownMenuItem>
-                  <DropdownMenuItem>Edit</DropdownMenuItem>
-                  <DropdownMenuItem>Availability</DropdownMenuItem>
-                  <DropdownMenuItem>Assigned services</DropdownMenuItem>
-                  <DropdownMenuItem variant="destructive">
-                    Deactivate
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </CardFooter>
+            </CardContent>
           </Card>
         ))}
       </div>
     </div>
   );
 };
+
+export default StaffPage;

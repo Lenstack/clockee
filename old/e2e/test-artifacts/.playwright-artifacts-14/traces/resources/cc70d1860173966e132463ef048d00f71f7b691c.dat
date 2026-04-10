@@ -1,0 +1,36 @@
+import { createHotContext as __vite__createHotContext } from "/@vite/client";import.meta.hot = __vite__createHotContext("/src/containers/home/usecases.tsx");const _jsxDEV = __vite__cjsImport0_react_jsxDevRuntime["jsxDEV"];var _jsxFileName = "/home/dev/Documents/GitHub/clockee/client/src/containers/home/usecases.tsx";
+import __vite__cjsImport0_react_jsxDevRuntime from "/node_modules/.vite/deps/react_jsx-dev-runtime.js?v=b1b63c46";
+export const HomeUseCases = () => {
+	return /* @__PURE__ */ _jsxDEV("section", {}, void 0, false, {
+		fileName: _jsxFileName,
+		lineNumber: 2,
+		columnNumber: 10
+	}, this);
+};
+_c = HomeUseCases;
+var _c;
+$RefreshReg$(_c, "HomeUseCases");
+import * as RefreshRuntime from "/@react-refresh";
+const inWebWorker = typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope;
+import * as __vite_react_currentExports from "/src/containers/home/usecases.tsx";
+if (import.meta.hot && !inWebWorker) {
+  if (!window.$RefreshReg$) {
+    throw new Error(
+      "@vitejs/plugin-react can't detect preamble. Something is wrong."
+    );
+  }
+
+  const currentExports = __vite_react_currentExports;
+  queueMicrotask(() => {
+    RefreshRuntime.registerExportsForReactRefresh("/home/dev/Documents/GitHub/clockee/client/src/containers/home/usecases.tsx", currentExports);
+    import.meta.hot.accept((nextExports) => {
+      if (!nextExports) return;
+      const invalidateMessage = RefreshRuntime.validateRefreshBoundaryAndEnqueueUpdate("/home/dev/Documents/GitHub/clockee/client/src/containers/home/usecases.tsx", currentExports, nextExports);
+      if (invalidateMessage) import.meta.hot.invalidate(invalidateMessage);
+    });
+  });
+}
+function $RefreshReg$(type, id) { return RefreshRuntime.register(type, "/home/dev/Documents/GitHub/clockee/client/src/containers/home/usecases.tsx" + ' ' + id); }
+function $RefreshSig$() { return RefreshRuntime.createSignatureFunctionForTransform(); }
+
+//# sourceMappingURL=data:application/json;base64,eyJtYXBwaW5ncyI6Ijs7QUFBQSxPQUFPLE1BQU0scUJBQXFCO0FBQ2hDLFFBQU8sd0JBQUMsV0FBRCxFQUFtQiIsIm5hbWVzIjpbXSwic291cmNlcyI6WyJ1c2VjYXNlcy50c3giXSwidmVyc2lvbiI6Mywic291cmNlc0NvbnRlbnQiOlsiZXhwb3J0IGNvbnN0IEhvbWVVc2VDYXNlcyA9ICgpID0+IHtcbiAgcmV0dXJuIDxzZWN0aW9uPjwvc2VjdGlvbj47XG59O1xuIl19

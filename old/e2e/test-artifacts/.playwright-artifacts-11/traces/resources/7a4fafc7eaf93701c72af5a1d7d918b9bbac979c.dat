@@ -1,0 +1,185 @@
+import { createHotContext as __vite__createHotContext } from "/@vite/client";import.meta.hot = __vite__createHotContext("/src/providers/error-boundary.tsx");const Component = __vite__cjsImport0_react["Component"];const _jsxDEV = __vite__cjsImport4_react_jsxDevRuntime["jsxDEV"];/**
+* Error Boundary
+* 
+* Catches React errors and displays a fallback UI.
+* Prevents the entire app from crashing on component errors.
+* 
+* Usage:
+*   <ErrorBoundary fallback={<ErrorPage />}>
+*     <YourComponent />
+*   </ErrorBoundary>
+*/
+import __vite__cjsImport0_react from "/node_modules/.vite/deps/react.js?v=b1b63c46";
+import { Button } from "/src/components/ui/button.tsx";
+import { Alert, AlertDescription, AlertTitle } from "/src/components/ui/alert.tsx";
+import { AlertCircle, RefreshCcw } from "/node_modules/.vite/deps/lucide-react.js?v=cd73016e";
+var _jsxFileName = "/home/dev/Documents/GitHub/clockee/client/src/providers/error-boundary.tsx";
+import __vite__cjsImport4_react_jsxDevRuntime from "/node_modules/.vite/deps/react_jsx-dev-runtime.js?v=b1b63c46";
+/**
+* Error Boundary Component
+*/
+export class ErrorBoundary extends Component {
+	constructor(props) {
+		super(props);
+		this.state = {
+			hasError: false,
+			error: null
+		};
+	}
+	static getDerivedStateFromError(error) {
+		return {
+			hasError: true,
+			error
+		};
+	}
+	componentDidCatch(error, errorInfo) {
+		// Log error to console (or send to error reporting service)
+		console.error("ErrorBoundary caught an error:", error, errorInfo);
+		// Call custom error handler if provided
+		if (this.props.onError) {
+			this.props.onError(error, errorInfo);
+		}
+		// TODO: Send to error reporting service (e.g., Sentry, LogRocket)
+		// if (import.meta.env.PROD) {
+		//   reportError(error, { componentStack: errorInfo.componentStack });
+		// }
+	}
+	handleRetry = () => {
+		this.setState({
+			hasError: false,
+			error: null
+		});
+		window.location.reload();
+	};
+	render() {
+		if (this.state.hasError) {
+			// Use custom fallback if provided
+			if (this.props.fallback) {
+				return this.props.fallback;
+			}
+			// Default error UI
+			return /* @__PURE__ */ _jsxDEV("div", {
+				className: "flex min-h-screen items-center justify-center p-4",
+				children: /* @__PURE__ */ _jsxDEV(Alert, {
+					variant: "destructive",
+					className: "max-w-md",
+					children: [
+						/* @__PURE__ */ _jsxDEV(AlertCircle, { className: "h-5 w-5" }, void 0, false, {
+							fileName: _jsxFileName,
+							lineNumber: 82,
+							columnNumber: 13
+						}, this),
+						/* @__PURE__ */ _jsxDEV(AlertTitle, { children: "Something went wrong" }, void 0, false, {
+							fileName: _jsxFileName,
+							lineNumber: 83,
+							columnNumber: 13
+						}, this),
+						/* @__PURE__ */ _jsxDEV(AlertDescription, {
+							className: "mt-2",
+							children: [/* @__PURE__ */ _jsxDEV("p", {
+								className: "text-sm text-muted-foreground",
+								children: this.state.error?.message || "An unexpected error occurred."
+							}, void 0, false, {
+								fileName: _jsxFileName,
+								lineNumber: 85,
+								columnNumber: 15
+							}, this), /* @__PURE__ */ _jsxDEV(Button, {
+								variant: "outline",
+								size: "sm",
+								className: "mt-4",
+								onClick: this.handleRetry,
+								children: [/* @__PURE__ */ _jsxDEV(RefreshCcw, { className: "mr-2 h-4 w-4" }, void 0, false, {
+									fileName: _jsxFileName,
+									lineNumber: 94,
+									columnNumber: 17
+								}, this), "Try Again"]
+							}, void 0, true, {
+								fileName: _jsxFileName,
+								lineNumber: 88,
+								columnNumber: 15
+							}, this)]
+						}, void 0, true, {
+							fileName: _jsxFileName,
+							lineNumber: 84,
+							columnNumber: 13
+						}, this)
+					]
+				}, void 0, true, {
+					fileName: _jsxFileName,
+					lineNumber: 81,
+					columnNumber: 11
+				}, this)
+			}, void 0, false, {
+				fileName: _jsxFileName,
+				lineNumber: 80,
+				columnNumber: 9
+			}, this);
+		}
+		return this.props.children;
+	}
+}
+/**
+* Higher-Order Component for adding error boundary
+* 
+* @param WrappedComponent - Component to wrap
+* @param fallback - Optional fallback UI
+*/
+export function withErrorBoundary(WrappedComponent, fallback) {
+	return function WithErrorBoundary(props) {
+		return /* @__PURE__ */ _jsxDEV(ErrorBoundary, {
+			fallback,
+			children: /* @__PURE__ */ _jsxDEV(WrappedComponent, { ...props }, void 0, false, {
+				fileName: _jsxFileName,
+				lineNumber: 120,
+				columnNumber: 9
+			}, this)
+		}, void 0, false, {
+			fileName: _jsxFileName,
+			lineNumber: 119,
+			columnNumber: 7
+		}, this);
+	};
+}
+/**
+* Functional wrapper for using error boundary with hooks
+* 
+* @param children - Children to wrap
+* @param fallback - Optional fallback UI
+*/
+export function ErrorBoundaryWrapper({ children, fallback }) {
+	return /* @__PURE__ */ _jsxDEV(ErrorBoundary, {
+		fallback,
+		children
+	}, void 0, false, {
+		fileName: _jsxFileName,
+		lineNumber: 139,
+		columnNumber: 10
+	}, this);
+}
+_c = ErrorBoundaryWrapper;
+var _c;
+$RefreshReg$(_c, "ErrorBoundaryWrapper");
+import * as RefreshRuntime from "/@react-refresh";
+const inWebWorker = typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope;
+import * as __vite_react_currentExports from "/src/providers/error-boundary.tsx?t=1775772151810";
+if (import.meta.hot && !inWebWorker) {
+  if (!window.$RefreshReg$) {
+    throw new Error(
+      "@vitejs/plugin-react can't detect preamble. Something is wrong."
+    );
+  }
+
+  const currentExports = __vite_react_currentExports;
+  queueMicrotask(() => {
+    RefreshRuntime.registerExportsForReactRefresh("/home/dev/Documents/GitHub/clockee/client/src/providers/error-boundary.tsx", currentExports);
+    import.meta.hot.accept((nextExports) => {
+      if (!nextExports) return;
+      const invalidateMessage = RefreshRuntime.validateRefreshBoundaryAndEnqueueUpdate("/home/dev/Documents/GitHub/clockee/client/src/providers/error-boundary.tsx", currentExports, nextExports);
+      if (invalidateMessage) import.meta.hot.invalidate(invalidateMessage);
+    });
+  });
+}
+function $RefreshReg$(type, id) { return RefreshRuntime.register(type, "/home/dev/Documents/GitHub/clockee/client/src/providers/error-boundary.tsx" + ' ' + id); }
+function $RefreshSig$() { return RefreshRuntime.createSignatureFunctionForTransform(); }
+
+//# sourceMappingURL=data:application/json;base64,eyJtYXBwaW5ncyI6Ijs7Ozs7Ozs7Ozs7QUFZQSxTQUFTLGlCQUFpRDtBQUMxRCxTQUFTLGNBQWM7QUFDdkIsU0FBUyxPQUFPLGtCQUFrQixrQkFBa0I7QUFDcEQsU0FBUyxhQUFhLGtCQUFrQjs7Ozs7O0FBeUJ4QyxPQUFPLE1BQU0sc0JBQXNCLFVBQWtEO0NBQ25GLFlBQVksT0FBMkI7QUFDckMsUUFBTSxNQUFNO0FBQ1osT0FBSyxRQUFRO0dBQUUsVUFBVTtHQUFPLE9BQU87R0FBTTs7Q0FHL0MsT0FBTyx5QkFBeUIsT0FBa0M7QUFDaEUsU0FBTztHQUFFLFVBQVU7R0FBTTtHQUFPOztDQUdsQyxrQkFBa0IsT0FBYyxXQUFzQjs7QUFFcEQsVUFBUSxNQUFNLGtDQUFrQyxPQUFPLFVBQVU7O0FBR2pFLE1BQUksS0FBSyxNQUFNLFNBQVM7QUFDdEIsUUFBSyxNQUFNLFFBQVEsT0FBTyxVQUFVOzs7Ozs7O0NBU3hDLG9CQUFvQjtBQUNsQixPQUFLLFNBQVM7R0FBRSxVQUFVO0dBQU8sT0FBTztHQUFNLENBQUM7QUFDL0MsU0FBTyxTQUFTLFFBQVE7O0NBRzFCLFNBQVM7QUFDUCxNQUFJLEtBQUssTUFBTSxVQUFVOztBQUV2QixPQUFJLEtBQUssTUFBTSxVQUFVO0FBQ3ZCLFdBQU8sS0FBSyxNQUFNOzs7QUFJcEIsVUFDRSx3QkFBQyxPQUFEO0lBQUssV0FBVTtjQUNiLHdCQUFDLE9BQUQ7S0FBTyxTQUFRO0tBQWMsV0FBVTtlQUF2QztNQUNFLHdCQUFDLGFBQUQsRUFBYSxXQUFVLFdBQVk7Ozs7O01BQ25DLHdCQUFDLFlBQUQsWUFBWSx3QkFBaUM7Ozs7O01BQzdDLHdCQUFDLGtCQUFEO09BQWtCLFdBQVU7aUJBQTVCLENBQ0Usd0JBQUMsS0FBRDtRQUFHLFdBQVU7a0JBQ1YsS0FBSyxNQUFNLE9BQU8sV0FBVztRQUM1Qjs7OztpQkFDSix3QkFBQyxRQUFEO1FBQ0UsU0FBUTtRQUNSLE1BQUs7UUFDTCxXQUFVO1FBQ1YsU0FBUyxLQUFLO2tCQUpoQixDQU1FLHdCQUFDLFlBQUQsRUFBWSxXQUFVLGdCQUFpQjs7Ozs4QkFFaEM7Ozs7O2dCQUNROzs7Ozs7TUFDYjs7Ozs7O0lBQ0o7Ozs7OztBQUlWLFNBQU8sS0FBSyxNQUFNOzs7Ozs7Ozs7QUFVdEIsT0FBTyxTQUFTLGtCQUNkLGtCQUNBLFVBQ0E7QUFDQSxRQUFPLFNBQVMsa0JBQWtCLE9BQVU7QUFDMUMsU0FDRSx3QkFBQyxlQUFEO0dBQXlCO2FBQ3ZCLHdCQUFDLGtCQUFELEVBQWtCLEdBQUksT0FBUzs7Ozs7R0FDakI7Ozs7Ozs7Ozs7Ozs7QUFXdEIsT0FBTyxTQUFTLHFCQUFxQixFQUNuQyxVQUNBLFlBSUM7QUFDRCxRQUFPLHdCQUFDLGVBQUQ7RUFBeUI7RUFBVztFQUF5QiIsIm5hbWVzIjpbXSwic291cmNlcyI6WyJlcnJvci1ib3VuZGFyeS50c3giXSwidmVyc2lvbiI6Mywic291cmNlc0NvbnRlbnQiOlsiLyoqXG4gKiBFcnJvciBCb3VuZGFyeVxuICogXG4gKiBDYXRjaGVzIFJlYWN0IGVycm9ycyBhbmQgZGlzcGxheXMgYSBmYWxsYmFjayBVSS5cbiAqIFByZXZlbnRzIHRoZSBlbnRpcmUgYXBwIGZyb20gY3Jhc2hpbmcgb24gY29tcG9uZW50IGVycm9ycy5cbiAqIFxuICogVXNhZ2U6XG4gKiAgIDxFcnJvckJvdW5kYXJ5IGZhbGxiYWNrPXs8RXJyb3JQYWdlIC8+fT5cbiAqICAgICA8WW91ckNvbXBvbmVudCAvPlxuICogICA8L0Vycm9yQm91bmRhcnk+XG4gKi9cblxuaW1wb3J0IHsgQ29tcG9uZW50LCB0eXBlIEVycm9ySW5mbywgdHlwZSBSZWFjdE5vZGUgfSBmcm9tICdyZWFjdCc7XG5pbXBvcnQgeyBCdXR0b24gfSBmcm9tICdAL2NvbXBvbmVudHMvdWkvYnV0dG9uJztcbmltcG9ydCB7IEFsZXJ0LCBBbGVydERlc2NyaXB0aW9uLCBBbGVydFRpdGxlIH0gZnJvbSAnQC9jb21wb25lbnRzL3VpL2FsZXJ0JztcbmltcG9ydCB7IEFsZXJ0Q2lyY2xlLCBSZWZyZXNoQ2N3IH0gZnJvbSAnbHVjaWRlLXJlYWN0JztcblxuLyoqXG4gKiBFcnJvciBCb3VuZGFyeSBQcm9wc1xuICovXG5pbnRlcmZhY2UgRXJyb3JCb3VuZGFyeVByb3BzIHtcbiAgLyoqIENoaWxkcmVuIHRvIHJlbmRlciAqL1xuICBjaGlsZHJlbjogUmVhY3ROb2RlO1xuICAvKiogQ3VzdG9tIGZhbGxiYWNrIGNvbXBvbmVudCAob3B0aW9uYWwpICovXG4gIGZhbGxiYWNrPzogUmVhY3ROb2RlO1xuICAvKiogQ2FsbGJhY2sgd2hlbiBlcnJvciBpcyBjYXVnaHQgKi9cbiAgb25FcnJvcj86IChlcnJvcjogRXJyb3IsIGVycm9ySW5mbzogRXJyb3JJbmZvKSA9PiB2b2lkO1xufVxuXG4vKipcbiAqIEVycm9yIEJvdW5kYXJ5IFN0YXRlXG4gKi9cbmludGVyZmFjZSBFcnJvckJvdW5kYXJ5U3RhdGUge1xuICBoYXNFcnJvcjogYm9vbGVhbjtcbiAgZXJyb3I6IEVycm9yIHwgbnVsbDtcbn1cblxuLyoqXG4gKiBFcnJvciBCb3VuZGFyeSBDb21wb25lbnRcbiAqL1xuZXhwb3J0IGNsYXNzIEVycm9yQm91bmRhcnkgZXh0ZW5kcyBDb21wb25lbnQ8RXJyb3JCb3VuZGFyeVByb3BzLCBFcnJvckJvdW5kYXJ5U3RhdGU+IHtcbiAgY29uc3RydWN0b3IocHJvcHM6IEVycm9yQm91bmRhcnlQcm9wcykge1xuICAgIHN1cGVyKHByb3BzKTtcbiAgICB0aGlzLnN0YXRlID0geyBoYXNFcnJvcjogZmFsc2UsIGVycm9yOiBudWxsIH07XG4gIH1cblxuICBzdGF0aWMgZ2V0RGVyaXZlZFN0YXRlRnJvbUVycm9yKGVycm9yOiBFcnJvcik6IEVycm9yQm91bmRhcnlTdGF0ZSB7XG4gICAgcmV0dXJuIHsgaGFzRXJyb3I6IHRydWUsIGVycm9yIH07XG4gIH1cblxuICBjb21wb25lbnREaWRDYXRjaChlcnJvcjogRXJyb3IsIGVycm9ySW5mbzogRXJyb3JJbmZvKSB7XG4gICAgLy8gTG9nIGVycm9yIHRvIGNvbnNvbGUgKG9yIHNlbmQgdG8gZXJyb3IgcmVwb3J0aW5nIHNlcnZpY2UpXG4gICAgY29uc29sZS5lcnJvcignRXJyb3JCb3VuZGFyeSBjYXVnaHQgYW4gZXJyb3I6JywgZXJyb3IsIGVycm9ySW5mbyk7XG5cbiAgICAvLyBDYWxsIGN1c3RvbSBlcnJvciBoYW5kbGVyIGlmIHByb3ZpZGVkXG4gICAgaWYgKHRoaXMucHJvcHMub25FcnJvcikge1xuICAgICAgdGhpcy5wcm9wcy5vbkVycm9yKGVycm9yLCBlcnJvckluZm8pO1xuICAgIH1cblxuICAgIC8vIFRPRE86IFNlbmQgdG8gZXJyb3IgcmVwb3J0aW5nIHNlcnZpY2UgKGUuZy4sIFNlbnRyeSwgTG9nUm9ja2V0KVxuICAgIC8vIGlmIChpbXBvcnQubWV0YS5lbnYuUFJPRCkge1xuICAgIC8vICAgcmVwb3J0RXJyb3IoZXJyb3IsIHsgY29tcG9uZW50U3RhY2s6IGVycm9ySW5mby5jb21wb25lbnRTdGFjayB9KTtcbiAgICAvLyB9XG4gIH1cblxuICBoYW5kbGVSZXRyeSA9ICgpID0+IHtcbiAgICB0aGlzLnNldFN0YXRlKHsgaGFzRXJyb3I6IGZhbHNlLCBlcnJvcjogbnVsbCB9KTtcbiAgICB3aW5kb3cubG9jYXRpb24ucmVsb2FkKCk7XG4gIH07XG5cbiAgcmVuZGVyKCkge1xuICAgIGlmICh0aGlzLnN0YXRlLmhhc0Vycm9yKSB7XG4gICAgICAvLyBVc2UgY3VzdG9tIGZhbGxiYWNrIGlmIHByb3ZpZGVkXG4gICAgICBpZiAodGhpcy5wcm9wcy5mYWxsYmFjaykge1xuICAgICAgICByZXR1cm4gdGhpcy5wcm9wcy5mYWxsYmFjaztcbiAgICAgIH1cblxuICAgICAgLy8gRGVmYXVsdCBlcnJvciBVSVxuICAgICAgcmV0dXJuIChcbiAgICAgICAgPGRpdiBjbGFzc05hbWU9XCJmbGV4IG1pbi1oLXNjcmVlbiBpdGVtcy1jZW50ZXIganVzdGlmeS1jZW50ZXIgcC00XCI+XG4gICAgICAgICAgPEFsZXJ0IHZhcmlhbnQ9XCJkZXN0cnVjdGl2ZVwiIGNsYXNzTmFtZT1cIm1heC13LW1kXCI+XG4gICAgICAgICAgICA8QWxlcnRDaXJjbGUgY2xhc3NOYW1lPVwiaC01IHctNVwiIC8+XG4gICAgICAgICAgICA8QWxlcnRUaXRsZT5Tb21ldGhpbmcgd2VudCB3cm9uZzwvQWxlcnRUaXRsZT5cbiAgICAgICAgICAgIDxBbGVydERlc2NyaXB0aW9uIGNsYXNzTmFtZT1cIm10LTJcIj5cbiAgICAgICAgICAgICAgPHAgY2xhc3NOYW1lPVwidGV4dC1zbSB0ZXh0LW11dGVkLWZvcmVncm91bmRcIj5cbiAgICAgICAgICAgICAgICB7dGhpcy5zdGF0ZS5lcnJvcj8ubWVzc2FnZSB8fCAnQW4gdW5leHBlY3RlZCBlcnJvciBvY2N1cnJlZC4nfVxuICAgICAgICAgICAgICA8L3A+XG4gICAgICAgICAgICAgIDxCdXR0b25cbiAgICAgICAgICAgICAgICB2YXJpYW50PVwib3V0bGluZVwiXG4gICAgICAgICAgICAgICAgc2l6ZT1cInNtXCJcbiAgICAgICAgICAgICAgICBjbGFzc05hbWU9XCJtdC00XCJcbiAgICAgICAgICAgICAgICBvbkNsaWNrPXt0aGlzLmhhbmRsZVJldHJ5fVxuICAgICAgICAgICAgICA+XG4gICAgICAgICAgICAgICAgPFJlZnJlc2hDY3cgY2xhc3NOYW1lPVwibXItMiBoLTQgdy00XCIgLz5cbiAgICAgICAgICAgICAgICBUcnkgQWdhaW5cbiAgICAgICAgICAgICAgPC9CdXR0b24+XG4gICAgICAgICAgICA8L0FsZXJ0RGVzY3JpcHRpb24+XG4gICAgICAgICAgPC9BbGVydD5cbiAgICAgICAgPC9kaXY+XG4gICAgICApO1xuICAgIH1cblxuICAgIHJldHVybiB0aGlzLnByb3BzLmNoaWxkcmVuO1xuICB9XG59XG5cbi8qKlxuICogSGlnaGVyLU9yZGVyIENvbXBvbmVudCBmb3IgYWRkaW5nIGVycm9yIGJvdW5kYXJ5XG4gKiBcbiAqIEBwYXJhbSBXcmFwcGVkQ29tcG9uZW50IC0gQ29tcG9uZW50IHRvIHdyYXBcbiAqIEBwYXJhbSBmYWxsYmFjayAtIE9wdGlvbmFsIGZhbGxiYWNrIFVJXG4gKi9cbmV4cG9ydCBmdW5jdGlvbiB3aXRoRXJyb3JCb3VuZGFyeTxQIGV4dGVuZHMgb2JqZWN0PihcbiAgV3JhcHBlZENvbXBvbmVudDogUmVhY3QuQ29tcG9uZW50VHlwZTxQPixcbiAgZmFsbGJhY2s/OiBSZWFjdE5vZGVcbikge1xuICByZXR1cm4gZnVuY3Rpb24gV2l0aEVycm9yQm91bmRhcnkocHJvcHM6IFApIHtcbiAgICByZXR1cm4gKFxuICAgICAgPEVycm9yQm91bmRhcnkgZmFsbGJhY2s9e2ZhbGxiYWNrfT5cbiAgICAgICAgPFdyYXBwZWRDb21wb25lbnQgey4uLnByb3BzfSAvPlxuICAgICAgPC9FcnJvckJvdW5kYXJ5PlxuICAgICk7XG4gIH07XG59XG5cbi8qKlxuICogRnVuY3Rpb25hbCB3cmFwcGVyIGZvciB1c2luZyBlcnJvciBib3VuZGFyeSB3aXRoIGhvb2tzXG4gKiBcbiAqIEBwYXJhbSBjaGlsZHJlbiAtIENoaWxkcmVuIHRvIHdyYXBcbiAqIEBwYXJhbSBmYWxsYmFjayAtIE9wdGlvbmFsIGZhbGxiYWNrIFVJXG4gKi9cbmV4cG9ydCBmdW5jdGlvbiBFcnJvckJvdW5kYXJ5V3JhcHBlcih7XG4gIGNoaWxkcmVuLFxuICBmYWxsYmFjayxcbn06IHtcbiAgY2hpbGRyZW46IFJlYWN0Tm9kZTtcbiAgZmFsbGJhY2s/OiBSZWFjdE5vZGU7XG59KSB7XG4gIHJldHVybiA8RXJyb3JCb3VuZGFyeSBmYWxsYmFjaz17ZmFsbGJhY2t9PntjaGlsZHJlbn08L0Vycm9yQm91bmRhcnk+O1xufVxuIl19

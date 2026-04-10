@@ -1,205 +1,165 @@
-import { CustomSheet } from "@/components/custom-sheet";
+/**
+ * Conversations Page
+ * 
+ * Phase 3: Migrated from old/src/pages/(protected)/(dashboard)/conversations.tsx
+ * Conversations list and chat view
+ * 
+ * TODO: Replace with real data and actions
+ */
 
-import { Button } from "@/components/ui/button";
-import { ButtonGroup } from "@/components/ui/button-group";
+import { Button } from '@/components/ui/button';
 import {
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@/components/ui/empty";
-import { InputGroup, InputGroupInput } from "@/components/ui/input-group";
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card';
 import {
   Item,
   ItemContent,
   ItemDescription,
   ItemMedia,
   ItemTitle,
-} from "@/components/ui/item";
-import { ScrollArea } from "@/components/ui/scroll-area";
-import { SheetClose } from "@/components/ui/sheet";
-import { Skeleton } from "@/components/ui/skeleton";
-import { CreateConversationForm } from "@/forms/(conversations)/create";
-import type { entities } from "@/generated/client";
-import { useInfiniteGetConversations } from "@/hooks/use-conversations";
-import { useSearchParam } from "@/hooks/use-search-param";
+} from '@/components/ui/item';
+import { Skeleton } from '@/components/ui/skeleton';
+import { useConversations } from '@/hooks/use-conversations';
+import { ChatContainer } from '@/containers/conversations/chat-container';
 import {
-  CircleAlert,
-  MessageCircle,
-  Plus,
+  MessageSquare,
   RefreshCcw,
+  Search,
   Send,
-} from "lucide-react";
+  User,
+} from 'lucide-react';
+import { useState } from 'react';
+import { Input } from '@/components/ui/input';
 
+/**
+ * Conversations page component
+ * 
+ * Displays list of conversations with chat view
+ */
 export const ConversationsPage = () => {
-  const { searchValue, onSearchValueChange, debouncedValue } = useSearchParam({
-    paramKey: "search",
-  });
-
   const {
-    data: resConversations,
-    fetchNextPage: fetchNextPageConversations,
-    hasNextPage: hasNextPageConversations,
-    isFetchingNextPage: isFetchingNextPageConversations,
-    isLoading: isLoadingConversations,
-    isError: isErrorConversations,
-  } = useInfiniteGetConversations(20, debouncedValue);
+    data: conversations,
+    selectedConversation,
+    isLoading,
+    selectConversation,
+    unSelectConversation,
+    refresh,
+  } = useConversations();
+  const [searchQuery, setSearchQuery] = useState('');
 
-  const Conversations =
-    resConversations?.pages.flatMap(
-      (resConversation) => resConversation.items,
-    ) ?? [];
-
-  const renderConversationItem = (conversation: entities.Conversation) => (
-    <Item variant="outline" className="border-none">
-      <ItemMedia variant="icon">
-        <Send className="w-4 h-4" />
-      </ItemMedia>
-      <ItemContent>
-        <ItemTitle>{conversation.Channel}</ItemTitle>
-        <ItemDescription>{conversation.CustomerId}</ItemDescription>
-      </ItemContent>
-    </Item>
+  const filteredConversations = conversations.filter(conv =>
+    conv.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    conv.contactName?.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
-  const renderSkeleton = () => (
-    <Item variant="outline" className="border-none">
-      <ItemMedia>
-        <Skeleton className="size-8" />
-      </ItemMedia>
-      <ItemContent className="grid gap-2">
-        <Skeleton className="h-4 w-48" />
-        <Skeleton className="h-4 w-32" />
-      </ItemContent>
-    </Item>
-  );
-
-  const renderEmpty = () => (
-    <Item variant="outline" className="border-none">
-      <ItemMedia variant="icon">
-        <Send className="w-4 h-4" />
-      </ItemMedia>
-      <ItemContent>
-        <ItemTitle>No items</ItemTitle>
-        <ItemDescription>You currently have no items.</ItemDescription>
-      </ItemContent>
-    </Item>
-  );
-
-  const renderError = () => (
-    <Item variant="outline" className="border-none">
-      <ItemMedia variant="icon">
-        <CircleAlert className="w-4 h-4" />
-      </ItemMedia>
-      <ItemContent>
-        <ItemTitle>Error loading items</ItemTitle>
-        <ItemDescription>Please try again later.</ItemDescription>
-      </ItemContent>
-    </Item>
-  );
+  // If a conversation is selected, show chat view
+  if (selectedConversation) {
+    return (
+      <div className="h-[calc(100vh-theme(spacing.16))]">
+        <ChatContainer
+          conversation={selectedConversation}
+          unSelectConversation={unSelectConversation}
+        />
+      </div>
+    );
+  }
 
   return (
-    <div className="h-full flex flex-col md:flex-row">
-      <div className="border-b md:border-b-0 md:border-r md:basis-1/5 flex flex-col">
-        <div className="p-4 border-b">
-          <ButtonGroup className="w-full">
-            <ButtonGroup className="w-full">
-              <InputGroup>
-                <InputGroupInput
-                  placeholder="Search Conversations..."
-                  value={searchValue}
-                  onChange={(e) => onSearchValueChange(e.target.value)}
-                />
-              </InputGroup>
-            </ButtonGroup>
-            <ButtonGroup>
-              <CustomSheet
-                title="Create a conversation"
-                description="Create a conversation with a contact"
-                trigger={
-                  <Button variant="outline" size="icon">
-                    <Plus className="w-4 h-4" />
-                  </Button>
-                }
-                footer={
-                  <div className="flex flex-col gap-2">
-                    <SheetClose asChild>
-                      <Button variant="outline">Close</Button>
-                    </SheetClose>
-                  </div>
-                }
-              >
-                <CreateConversationForm />
-              </CustomSheet>
-            </ButtonGroup>
-          </ButtonGroup>
+    <div className="p-4 space-y-4">
+      <div className="flex justify-between items-center">
+        <div>
+          <h1 className="text-2xl font-bold">Conversations</h1>
+          <p className="text-sm text-muted-foreground">
+            Manage and respond to customer conversations
+          </p>
         </div>
-
-        <ScrollArea className="h-[calc(90vh-10rem)]">
-          {isLoadingConversations
-            ? renderSkeleton()
-            : isErrorConversations
-              ? renderError()
-              : Conversations?.length === 0
-                ? renderEmpty()
-                : Conversations.map((conversation) =>
-                    renderConversationItem(conversation),
-                  )}
-          {hasNextPageConversations && (
-            <div className="flex justify-center items-center">
-              <Button
-                onClick={() => fetchNextPageConversations()}
-                disabled={isFetchingNextPageConversations}
-                variant="outline"
-                size="icon-lg"
-                className="rounded-full"
-              >
-                <RefreshCcw
-                  className={`w-4 h-4 transition-transform duration-500 ${isFetchingNextPageConversations ? "animate-spin" : ""}`}
-                />
-              </Button>
-            </div>
-          )}
-        </ScrollArea>
+        <Button onClick={refresh} variant="outline" size="icon">
+          <RefreshCcw className="h-4 w-4" />
+        </Button>
       </div>
-      <div className="hidden md:flex md:basis-4/5 justify-center items-center">
-        <div className="h-full flex items-center justify-center">
-          <Empty>
-            <EmptyHeader>
-              <EmptyMedia variant="icon">
-                <MessageCircle />
-              </EmptyMedia>
-              <EmptyTitle>No conversation selected</EmptyTitle>
-              <EmptyDescription>
-                Select a conversation to start chatting.
-              </EmptyDescription>
-            </EmptyHeader>
-            <EmptyContent>
-              <CustomSheet
-                title="Create a conversation"
-                description="Create a conversation with a contact"
-                trigger={
-                  <Button variant="outline" size="sm">
-                    <Plus className="w-4 h-4" />
-                    Create Conversation
-                  </Button>
-                }
-                footer={
-                  <div className="flex flex-col gap-2">
-                    <SheetClose asChild>
-                      <Button variant="outline">Close</Button>
-                    </SheetClose>
-                  </div>
-                }
-              >
-                <CreateConversationForm />
-              </CustomSheet>
-            </EmptyContent>
-          </Empty>
+
+      {/* Search */}
+      <div className="max-w-sm flex gap-2">
+        <div className="relative flex-1">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <Input
+            placeholder="Search conversations..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="pl-10"
+          />
         </div>
+        <Button size="icon">
+          <Send className="h-4 w-4" />
+        </Button>
+      </div>
+
+      {/* Conversations List */}
+      <div className="grid grid-cols-1 gap-4">
+        {isLoading ? (
+          // Loading skeletons
+          Array.from({ length: 5 }).map((_, i) => (
+            <Card key={i}>
+              <CardHeader className="pb-2">
+                <div className="flex items-center gap-3">
+                  <Skeleton className="h-10 w-10 rounded-full" />
+                  <div className="space-y-2 flex-1">
+                    <Skeleton className="h-4 w-32" />
+                    <Skeleton className="h-3 w-48" />
+                  </div>
+                </div>
+              </CardHeader>
+            </Card>
+          ))
+        ) : filteredConversations.length === 0 ? (
+          <Card>
+            <CardContent className="pt-6 text-center text-muted-foreground">
+              <MessageSquare className="h-12 w-12 mx-auto mb-4 opacity-50" />
+              <p>No conversations found. Start a new conversation to begin.</p>
+            </CardContent>
+          </Card>
+        ) : (
+          filteredConversations.map((conv) => (
+            <Item
+              key={conv.id}
+              variant="outline"
+              className="bg-card cursor-pointer hover:bg-accent"
+              onClick={() => selectConversation(conv.id)}
+            >
+              <ItemMedia variant="icon">
+                <User className="w-6 h-6" />
+              </ItemMedia>
+              <ItemContent>
+                <ItemTitle className="flex items-center gap-2">
+                  {conv.title}
+                  {conv.unreadCount ? (
+                    <span className="inline-flex items-center justify-center rounded-full bg-primary text-primary-foreground text-xs px-2 py-0.5">
+                      {conv.unreadCount}
+                    </span>
+                  ) : null}
+                </ItemTitle>
+                <ItemDescription>
+                  {conv.contactName} • {conv.channel} •{' '}
+                  {conv.lastMessageAt
+                    ? new Date(conv.lastMessageAt).toLocaleDateString()
+                    : 'No messages'}
+                </ItemDescription>
+                {conv.lastMessage && (
+                  <p className="text-sm text-muted-foreground mt-1 line-clamp-1">
+                    {conv.lastMessage}
+                  </p>
+                )}
+              </ItemContent>
+            </Item>
+          ))
+        )}
       </div>
     </div>
   );
 };
+
+export default ConversationsPage;

@@ -1,172 +1,101 @@
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { ButtonGroup } from "@/components/ui/button-group";
-import {
-  Card,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupInput,
-} from "@/components/ui/input-group";
-import type { entities } from "@/generated/client";
-import { createServerApi } from "@/lib/api";
-import {
-  Bell,
-  ListCheck,
-  MoreHorizontal,
-  Plus,
-  Search,
-  Users,
-} from "lucide-react";
-import { useEffect, useState } from "react";
+/**
+ * Waitlist Page
+ * 
+ * Phase 3: Waitlist management
+ * TODO: Replace with real waitlist data
+ */
+
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { User, Mail, Clock } from 'lucide-react';
 
 export const WaitlistPage = () => {
-  const [waitlists, setWaitlists] = useState<entities.Waitlist[]>([]);
-
-  const getWaitlists = async () => {
-    try {
-      const api = await createServerApi("private");
-      const { waitlist_entries } = await api.scheduling.GetWaitlistEntries(
-        "org-1",
-        {},
-      );
-      setWaitlists(waitlist_entries);
-    } catch (error) {
-      console.error(error);
-    }
-  };
-
-  useEffect(() => {
-    getWaitlists();
-  }, []);
+  const mockWaitlist = [
+    { id: 1, name: 'David Brown', email: 'david@example.com', joinedAt: '2024-04-10', priority: 'high' },
+    { id: 2, name: 'Eva Green', email: 'eva@example.com', joinedAt: '2024-04-09', priority: 'normal' },
+    { id: 3, name: 'Frank Miller', email: 'frank@example.com', joinedAt: '2024-04-08', priority: 'normal' },
+  ];
 
   return (
     <div className="p-4 space-y-4">
-      <div className="flex justify-between items-center gap-4">
-        <InputGroup>
-          <InputGroupInput placeholder="Search waitlist..." />
-          <InputGroupAddon>
-            <Search />
-          </InputGroupAddon>
-        </InputGroup>
-        <ButtonGroup>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="outline" className="pl-2">
-                <Plus className="w-4 h-4" />
-                Create waitlist
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="[--radius:1rem]">
-              <DropdownMenuGroup>
-                <DropdownMenuItem>
-                  <ListCheck className="h-4 w-4" />
-                  New
-                </DropdownMenuItem>
-              </DropdownMenuGroup>
-              <DropdownMenuSeparator />
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </ButtonGroup>
+      <div className="flex justify-between items-center">
+        <div>
+          <h1 className="text-2xl font-bold">Waitlist</h1>
+          <p className="text-sm text-muted-foreground">
+            Manage customer waitlist
+          </p>
+        </div>
+        <Button>Manage Waitlist</Button>
       </div>
 
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-        <Card className="shadow-none">
-          <CardHeader>
-            <CardTitle className="text-sm">Total Waitlists</CardTitle>
-            <CardDescription className="text-2xl font-semibold">
-              {waitlists.length}
-            </CardDescription>
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-medium">Total on Waitlist</CardTitle>
           </CardHeader>
+          <CardContent>
+            <div className="text-3xl font-bold">47</div>
+            <p className="text-xs text-muted-foreground">Awaiting confirmation</p>
+          </CardContent>
         </Card>
 
-        <Card className="shadow-none">
-          <CardHeader>
-            <CardTitle className="text-sm">Active</CardTitle>
-            <CardDescription className="text-2xl font-semibold">
-              0
-            </CardDescription>
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-medium">Avg Wait Time</CardTitle>
           </CardHeader>
+          <CardContent>
+            <div className="flex items-center gap-2">
+              <Clock className="h-6 w-6" />
+              <span className="text-3xl font-bold">2.5 days</span>
+            </div>
+            <p className="text-xs text-muted-foreground">From join to booking</p>
+          </CardContent>
         </Card>
 
-        <Card className="shadow-none">
-          <CardHeader>
-            <CardTitle className="text-sm">Auto-fill</CardTitle>
-            <CardDescription className="text-2xl font-semibold">
-              0
-            </CardDescription>
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-medium">Conversion Rate</CardTitle>
           </CardHeader>
-        </Card>
-
-        <Card className="shadow-none">
-          <CardHeader>
-            <CardTitle className="text-sm">Customers Waiting</CardTitle>
-            <CardDescription className="text-2xl font-semibold">
-              0
-            </CardDescription>
-          </CardHeader>
+          <CardContent>
+            <div className="text-3xl font-bold">68%</div>
+            <p className="text-xs text-muted-foreground">Waitlist to customer</p>
+          </CardContent>
         </Card>
       </div>
 
-      <div className="grid grid-cols-1 gap-2 md:grid-cols-4">
-        {waitlists.map((waitlist) => (
-          <Card key={waitlist.id} className={"shadow-none"}>
-            <CardHeader className="flex flex-row items-start justify-between space-y-0">
-              <div className="space-y-1">
-                <CardTitle className="text-base">
-                  {waitlist.customer_id}
-                </CardTitle>
-
-                <CardDescription>{waitlist.priority}</CardDescription>
-
-                <div className="text-xs text-muted-foreground flex items-center gap-1">
-                  <Users className="h-3 w-3" />0
+      <Card>
+        <CardHeader>
+          <CardTitle>Recent Waitlist Entries</CardTitle>
+          <CardDescription>Latest customers on waitlist</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          {mockWaitlist.map((entry) => (
+            <div key={entry.id} className="flex items-center justify-between p-3 rounded-lg border">
+              <div className="flex items-center gap-3">
+                <div className="h-10 w-10 rounded-full bg-muted flex items-center justify-center">
+                  <User className="h-5 w-5 text-muted-foreground" />
                 </div>
-
-                <div className="text-xs text-muted-foreground flex items-center gap-1">
-                  <Bell className="h-3 w-3" />0
+                <div>
+                  <p className="font-medium">{entry.name}</p>
+                  <p className="text-xs text-muted-foreground">{entry.email}</p>
                 </div>
               </div>
-            </CardHeader>
-
-            <CardFooter className="flex justify-between border-t">
-              <div className="flex items-center gap-2">
-                <Badge variant="secondary">0</Badge>
+              <div className="flex items-center gap-4">
+                <Badge variant={entry.priority === 'high' ? 'destructive' : 'secondary'}>
+                  {entry.priority === 'high' ? 'High Priority' : 'Normal'}
+                </Badge>
+                <span className="text-xs text-muted-foreground">
+                  Joined {new Date(entry.joinedAt).toLocaleDateString()}
+                </span>
+                <Button variant="outline" size="sm">Book</Button>
               </div>
-
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="secondary" size="icon">
-                    <MoreHorizontal className="h-4 w-4" />
-                  </Button>
-                </DropdownMenuTrigger>
-
-                <DropdownMenuContent align="end">
-                  <DropdownMenuItem>View customers</DropdownMenuItem>
-                  <DropdownMenuItem>Notify now</DropdownMenuItem>
-                  <DropdownMenuItem>Edit</DropdownMenuItem>
-                  <DropdownMenuItem variant="destructive">
-                    Delete
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </CardFooter>
-          </Card>
-        ))}
-      </div>
+            </div>
+          ))}
+        </CardContent>
+      </Card>
     </div>
   );
 };
+
+export default WaitlistPage;

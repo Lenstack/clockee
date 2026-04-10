@@ -1,0 +1,153 @@
+import { createHotContext as __vite__createHotContext } from "/@vite/client";import.meta.hot = __vite__createHotContext("/src/pages/(auth)/sign-up.tsx");const _jsxDEV = __vite__cjsImport6_react_jsxDevRuntime["jsxDEV"];import { AppLogo } from "/src/components/app-logo.tsx";
+import { PUBLIC_ROUTES } from "/src/constants/routes.ts";
+import { SignUpForm } from "/src/forms/(auth)/sign-up.tsx";
+import { SocialForm } from "/src/forms/(auth)/social.tsx";
+import { Link } from "/node_modules/.vite/deps/react-router.js?v=8dae5f4a";
+import Logo from "/src/assets/logo.svg?import";
+var _jsxFileName = "/home/dev/Documents/GitHub/clockee/client/src/pages/(auth)/sign-up.tsx";
+import __vite__cjsImport6_react_jsxDevRuntime from "/node_modules/.vite/deps/react_jsx-dev-runtime.js?v=b1b63c46";
+export const SignUpPage = () => {
+	return /* @__PURE__ */ _jsxDEV("section", {
+		className: "flex min-h-screen bg-zinc-50 px-4 py-16 md:py-32 dark:bg-transparent",
+		children: /* @__PURE__ */ _jsxDEV("div", {
+			className: "bg-card m-auto h-fit w-full max-w-sm rounded-[calc(var(--radius)+.125rem)] border p-0.5 shadow-md dark:[--color-muted:var(--color-zinc-900)]",
+			children: [
+				/* @__PURE__ */ _jsxDEV("div", {
+					className: "p-8 pb-6 space-y-8",
+					children: [
+						/* @__PURE__ */ _jsxDEV("div", { children: /* @__PURE__ */ _jsxDEV(Link, {
+							to: PUBLIC_ROUTES.HOME,
+							"aria-label": "home",
+							className: "flex items-center space-x-2",
+							children: /* @__PURE__ */ _jsxDEV(AppLogo, {
+								src: Logo,
+								alt: "logo"
+							}, void 0, false, {
+								fileName: _jsxFileName,
+								lineNumber: 19,
+								columnNumber: 15
+							}, this)
+						}, void 0, false, {
+							fileName: _jsxFileName,
+							lineNumber: 14,
+							columnNumber: 13
+						}, this) }, void 0, false, {
+							fileName: _jsxFileName,
+							lineNumber: 13,
+							columnNumber: 11
+						}, this),
+						/* @__PURE__ */ _jsxDEV("div", { children: [/* @__PURE__ */ _jsxDEV("h1", {
+							className: "mb-1 mt-4 text-xl font-semibold",
+							children: "Create an account"
+						}, void 0, false, {
+							fileName: _jsxFileName,
+							lineNumber: 24,
+							columnNumber: 13
+						}, this), /* @__PURE__ */ _jsxDEV("p", {
+							className: "text-sm",
+							children: "Sign up to get started with Clockee"
+						}, void 0, false, {
+							fileName: _jsxFileName,
+							lineNumber: 27,
+							columnNumber: 13
+						}, this)] }, void 0, true, {
+							fileName: _jsxFileName,
+							lineNumber: 23,
+							columnNumber: 11
+						}, this),
+						/* @__PURE__ */ _jsxDEV("div", {
+							className: "space-y-6",
+							children: /* @__PURE__ */ _jsxDEV(SignUpForm, {}, void 0, false, {
+								fileName: _jsxFileName,
+								lineNumber: 31,
+								columnNumber: 13
+							}, this)
+						}, void 0, false, {
+							fileName: _jsxFileName,
+							lineNumber: 30,
+							columnNumber: 11
+						}, this)
+					]
+				}, void 0, true, {
+					fileName: _jsxFileName,
+					lineNumber: 12,
+					columnNumber: 9
+				}, this),
+				/* @__PURE__ */ _jsxDEV("div", {
+					className: "my-6 grid grid-cols-[1fr_auto_1fr] items-center gap-3",
+					children: [
+						/* @__PURE__ */ _jsxDEV("hr", { className: "border-dashed" }, void 0, false, {
+							fileName: _jsxFileName,
+							lineNumber: 35,
+							columnNumber: 11
+						}, this),
+						/* @__PURE__ */ _jsxDEV("span", {
+							className: "text-muted-foreground text-xs",
+							children: "Or continue With"
+						}, void 0, false, {
+							fileName: _jsxFileName,
+							lineNumber: 36,
+							columnNumber: 11
+						}, this),
+						/* @__PURE__ */ _jsxDEV("hr", { className: "border-dashed" }, void 0, false, {
+							fileName: _jsxFileName,
+							lineNumber: 39,
+							columnNumber: 11
+						}, this)
+					]
+				}, void 0, true, {
+					fileName: _jsxFileName,
+					lineNumber: 34,
+					columnNumber: 9
+				}, this),
+				/* @__PURE__ */ _jsxDEV("div", {
+					className: "bg-muted rounded-(--radius) border p-3",
+					children: /* @__PURE__ */ _jsxDEV(SocialForm, {}, void 0, false, {
+						fileName: _jsxFileName,
+						lineNumber: 42,
+						columnNumber: 11
+					}, this)
+				}, void 0, false, {
+					fileName: _jsxFileName,
+					lineNumber: 41,
+					columnNumber: 9
+				}, this)
+			]
+		}, void 0, true, {
+			fileName: _jsxFileName,
+			lineNumber: 11,
+			columnNumber: 7
+		}, this)
+	}, void 0, false, {
+		fileName: _jsxFileName,
+		lineNumber: 10,
+		columnNumber: 5
+	}, this);
+};
+_c = SignUpPage;
+var _c;
+$RefreshReg$(_c, "SignUpPage");
+import * as RefreshRuntime from "/@react-refresh";
+const inWebWorker = typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope;
+import * as __vite_react_currentExports from "/src/pages/(auth)/sign-up.tsx";
+if (import.meta.hot && !inWebWorker) {
+  if (!window.$RefreshReg$) {
+    throw new Error(
+      "@vitejs/plugin-react can't detect preamble. Something is wrong."
+    );
+  }
+
+  const currentExports = __vite_react_currentExports;
+  queueMicrotask(() => {
+    RefreshRuntime.registerExportsForReactRefresh("/home/dev/Documents/GitHub/clockee/client/src/pages/(auth)/sign-up.tsx", currentExports);
+    import.meta.hot.accept((nextExports) => {
+      if (!nextExports) return;
+      const invalidateMessage = RefreshRuntime.validateRefreshBoundaryAndEnqueueUpdate("/home/dev/Documents/GitHub/clockee/client/src/pages/(auth)/sign-up.tsx", currentExports, nextExports);
+      if (invalidateMessage) import.meta.hot.invalidate(invalidateMessage);
+    });
+  });
+}
+function $RefreshReg$(type, id) { return RefreshRuntime.register(type, "/home/dev/Documents/GitHub/clockee/client/src/pages/(auth)/sign-up.tsx" + ' ' + id); }
+function $RefreshSig$() { return RefreshRuntime.createSignatureFunctionForTransform(); }
+
+//# sourceMappingURL=data:application/json;base64,eyJtYXBwaW5ncyI6IkFBQUEsU0FBUyxlQUFlO0FBQ3hCLFNBQVMscUJBQXFCO0FBQzlCLFNBQVMsa0JBQWtCO0FBQzNCLFNBQVMsa0JBQWtCO0FBQzNCLFNBQVMsWUFBWTtBQUNyQixPQUFPLFVBQVU7OztBQUVqQixPQUFPLE1BQU0sbUJBQW1CO0FBQzlCLFFBQ0Usd0JBQUMsV0FBRDtFQUFTLFdBQVU7WUFDakIsd0JBQUMsT0FBRDtHQUFLLFdBQVU7YUFBZjtJQUNFLHdCQUFDLE9BQUQ7S0FBSyxXQUFVO2VBQWY7TUFDRSx3QkFBQyxPQUFELFlBQ0Usd0JBQUMsTUFBRDtPQUNFLElBQUksY0FBYztPQUNsQixjQUFXO09BQ1gsV0FBVTtpQkFFVix3QkFBQyxTQUFEO1FBQVMsS0FBSztRQUFNLEtBQUk7UUFBUzs7Ozs7T0FDNUI7Ozs7Z0JBQ0g7Ozs7O01BRU4sd0JBQUMsT0FBRCxhQUNFLHdCQUFDLE1BQUQ7T0FBSSxXQUFVO2lCQUFrQztPQUUzQzs7OztnQkFDTCx3QkFBQyxLQUFEO09BQUcsV0FBVTtpQkFBVTtPQUF1Qzs7OztlQUMxRDs7Ozs7TUFFTix3QkFBQyxPQUFEO09BQUssV0FBVTtpQkFDYix3QkFBQyxZQUFELEVBQWM7Ozs7O09BQ1Y7Ozs7O01BQ0Y7Ozs7OztJQUNOLHdCQUFDLE9BQUQ7S0FBSyxXQUFVO2VBQWY7TUFDRSx3QkFBQyxNQUFELEVBQUksV0FBVSxpQkFBa0I7Ozs7O01BQ2hDLHdCQUFDLFFBQUQ7T0FBTSxXQUFVO2lCQUFnQztPQUV6Qzs7Ozs7TUFDUCx3QkFBQyxNQUFELEVBQUksV0FBVSxpQkFBa0I7Ozs7O01BQzVCOzs7Ozs7SUFDTix3QkFBQyxPQUFEO0tBQUssV0FBVTtlQUNiLHdCQUFDLFlBQUQsRUFBYzs7Ozs7S0FDVjs7Ozs7SUFDRjs7Ozs7O0VBQ0UiLCJuYW1lcyI6W10sInNvdXJjZXMiOlsic2lnbi11cC50c3giXSwidmVyc2lvbiI6Mywic291cmNlc0NvbnRlbnQiOlsiaW1wb3J0IHsgQXBwTG9nbyB9IGZyb20gXCJAL2NvbXBvbmVudHMvYXBwLWxvZ29cIjtcbmltcG9ydCB7IFBVQkxJQ19ST1VURVMgfSBmcm9tIFwiQC9jb25zdGFudHMvcm91dGVzXCI7XG5pbXBvcnQgeyBTaWduVXBGb3JtIH0gZnJvbSBcIkAvZm9ybXMvKGF1dGgpL3NpZ24tdXBcIjtcbmltcG9ydCB7IFNvY2lhbEZvcm0gfSBmcm9tIFwiQC9mb3Jtcy8oYXV0aCkvc29jaWFsXCI7XG5pbXBvcnQgeyBMaW5rIH0gZnJvbSBcInJlYWN0LXJvdXRlclwiO1xuaW1wb3J0IExvZ28gZnJvbSBcIkAvYXNzZXRzL2xvZ28uc3ZnXCI7XG5cbmV4cG9ydCBjb25zdCBTaWduVXBQYWdlID0gKCkgPT4ge1xuICByZXR1cm4gKFxuICAgIDxzZWN0aW9uIGNsYXNzTmFtZT1cImZsZXggbWluLWgtc2NyZWVuIGJnLXppbmMtNTAgcHgtNCBweS0xNiBtZDpweS0zMiBkYXJrOmJnLXRyYW5zcGFyZW50XCI+XG4gICAgICA8ZGl2IGNsYXNzTmFtZT1cImJnLWNhcmQgbS1hdXRvIGgtZml0IHctZnVsbCBtYXgtdy1zbSByb3VuZGVkLVtjYWxjKHZhcigtLXJhZGl1cykrLjEyNXJlbSldIGJvcmRlciBwLTAuNSBzaGFkb3ctbWQgZGFyazpbLS1jb2xvci1tdXRlZDp2YXIoLS1jb2xvci16aW5jLTkwMCldXCI+XG4gICAgICAgIDxkaXYgY2xhc3NOYW1lPVwicC04IHBiLTYgc3BhY2UteS04XCI+XG4gICAgICAgICAgPGRpdj5cbiAgICAgICAgICAgIDxMaW5rXG4gICAgICAgICAgICAgIHRvPXtQVUJMSUNfUk9VVEVTLkhPTUV9XG4gICAgICAgICAgICAgIGFyaWEtbGFiZWw9XCJob21lXCJcbiAgICAgICAgICAgICAgY2xhc3NOYW1lPVwiZmxleCBpdGVtcy1jZW50ZXIgc3BhY2UteC0yXCJcbiAgICAgICAgICAgID5cbiAgICAgICAgICAgICAgPEFwcExvZ28gc3JjPXtMb2dvfSBhbHQ9XCJsb2dvXCIgLz5cbiAgICAgICAgICAgIDwvTGluaz5cbiAgICAgICAgICA8L2Rpdj5cblxuICAgICAgICAgIDxkaXY+XG4gICAgICAgICAgICA8aDEgY2xhc3NOYW1lPVwibWItMSBtdC00IHRleHQteGwgZm9udC1zZW1pYm9sZFwiPlxuICAgICAgICAgICAgICBDcmVhdGUgYW4gYWNjb3VudFxuICAgICAgICAgICAgPC9oMT5cbiAgICAgICAgICAgIDxwIGNsYXNzTmFtZT1cInRleHQtc21cIj5TaWduIHVwIHRvIGdldCBzdGFydGVkIHdpdGggQ2xvY2tlZTwvcD5cbiAgICAgICAgICA8L2Rpdj5cblxuICAgICAgICAgIDxkaXYgY2xhc3NOYW1lPVwic3BhY2UteS02XCI+XG4gICAgICAgICAgICA8U2lnblVwRm9ybSAvPlxuICAgICAgICAgIDwvZGl2PlxuICAgICAgICA8L2Rpdj5cbiAgICAgICAgPGRpdiBjbGFzc05hbWU9XCJteS02IGdyaWQgZ3JpZC1jb2xzLVsxZnJfYXV0b18xZnJdIGl0ZW1zLWNlbnRlciBnYXAtM1wiPlxuICAgICAgICAgIDxociBjbGFzc05hbWU9XCJib3JkZXItZGFzaGVkXCIgLz5cbiAgICAgICAgICA8c3BhbiBjbGFzc05hbWU9XCJ0ZXh0LW11dGVkLWZvcmVncm91bmQgdGV4dC14c1wiPlxuICAgICAgICAgICAgT3IgY29udGludWUgV2l0aFxuICAgICAgICAgIDwvc3Bhbj5cbiAgICAgICAgICA8aHIgY2xhc3NOYW1lPVwiYm9yZGVyLWRhc2hlZFwiIC8+XG4gICAgICAgIDwvZGl2PlxuICAgICAgICA8ZGl2IGNsYXNzTmFtZT1cImJnLW11dGVkIHJvdW5kZWQtKC0tcmFkaXVzKSBib3JkZXIgcC0zXCI+XG4gICAgICAgICAgPFNvY2lhbEZvcm0gLz5cbiAgICAgICAgPC9kaXY+XG4gICAgICA8L2Rpdj5cbiAgICA8L3NlY3Rpb24+XG4gICk7XG59O1xuIl19

@@ -1,0 +1,53 @@
+import { createHotContext as __vite__createHotContext } from "/@vite/client";import.meta.hot = __vite__createHotContext("/src/components/ui/progress.tsx");const React = ((m, n) => n || !m?.__esModule ? {	...typeof m === "object" && !Array.isArray(m) || typeof m === "function" ? m : {},	default: m} : m)(__vite__cjsImport0_react, 1);const _jsxDEV = __vite__cjsImport3_react_jsxDevRuntime["jsxDEV"];import __vite__cjsImport0_react from "/node_modules/.vite/deps/react.js?v=b1b63c46";
+import { Progress as ProgressPrimitive } from "/node_modules/.vite/deps/radix-ui.js?v=2ca9202b";
+import { cn } from "/src/lib/utils.ts";
+var _jsxFileName = "/home/dev/Documents/GitHub/clockee/client/src/components/ui/progress.tsx";
+import __vite__cjsImport3_react_jsxDevRuntime from "/node_modules/.vite/deps/react_jsx-dev-runtime.js?v=b1b63c46";
+function Progress({ className, value, ...props }) {
+	return /* @__PURE__ */ _jsxDEV(ProgressPrimitive.Root, {
+		"data-slot": "progress",
+		className: cn("relative h-2 w-full overflow-hidden rounded-full bg-primary/20", className),
+		...props,
+		children: /* @__PURE__ */ _jsxDEV(ProgressPrimitive.Indicator, {
+			"data-slot": "progress-indicator",
+			className: "h-full w-full flex-1 bg-primary transition-all",
+			style: { transform: `translateX(-${100 - (value || 0)}%)` }
+		}, void 0, false, {
+			fileName: _jsxFileName,
+			lineNumber: 20,
+			columnNumber: 7
+		}, this)
+	}, void 0, false, {
+		fileName: _jsxFileName,
+		lineNumber: 12,
+		columnNumber: 5
+	}, this);
+}
+_c = Progress;
+export { Progress };
+var _c;
+$RefreshReg$(_c, "Progress");
+import * as RefreshRuntime from "/@react-refresh";
+const inWebWorker = typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope;
+import * as __vite_react_currentExports from "/src/components/ui/progress.tsx";
+if (import.meta.hot && !inWebWorker) {
+  if (!window.$RefreshReg$) {
+    throw new Error(
+      "@vitejs/plugin-react can't detect preamble. Something is wrong."
+    );
+  }
+
+  const currentExports = __vite_react_currentExports;
+  queueMicrotask(() => {
+    RefreshRuntime.registerExportsForReactRefresh("/home/dev/Documents/GitHub/clockee/client/src/components/ui/progress.tsx", currentExports);
+    import.meta.hot.accept((nextExports) => {
+      if (!nextExports) return;
+      const invalidateMessage = RefreshRuntime.validateRefreshBoundaryAndEnqueueUpdate("/home/dev/Documents/GitHub/clockee/client/src/components/ui/progress.tsx", currentExports, nextExports);
+      if (invalidateMessage) import.meta.hot.invalidate(invalidateMessage);
+    });
+  });
+}
+function $RefreshReg$(type, id) { return RefreshRuntime.register(type, "/home/dev/Documents/GitHub/clockee/client/src/components/ui/progress.tsx" + ' ' + id); }
+function $RefreshSig$() { return RefreshRuntime.createSignatureFunctionForTransform(); }
+
+//# sourceMappingURL=data:application/json;base64,eyJtYXBwaW5ncyI6IkFBQUEsWUFBWSxXQUFXO0FBQ3ZCLFNBQVMsWUFBWSx5QkFBeUI7QUFFOUMsU0FBUyxVQUFVOzs7QUFFbkIsU0FBUyxTQUFTLEVBQ2hCLFdBQ0EsT0FDQSxHQUFHLFNBQ21EO0FBQ3RELFFBQ0Usd0JBQUMsa0JBQWtCLE1BQW5CO0VBQ0UsYUFBVTtFQUNWLFdBQVcsR0FDVCxrRUFDQSxVQUNEO0VBQ0QsR0FBSTtZQUVKLHdCQUFDLGtCQUFrQixXQUFuQjtHQUNFLGFBQVU7R0FDVixXQUFVO0dBQ1YsT0FBTyxFQUFFLFdBQVcsZUFBZSxPQUFPLFNBQVMsR0FBRyxLQUFLO0dBQzNEOzs7OztFQUNxQjs7Ozs7OztBQUk3QixTQUFTIiwibmFtZXMiOltdLCJzb3VyY2VzIjpbInByb2dyZXNzLnRzeCJdLCJ2ZXJzaW9uIjozLCJzb3VyY2VzQ29udGVudCI6WyJpbXBvcnQgKiBhcyBSZWFjdCBmcm9tIFwicmVhY3RcIlxuaW1wb3J0IHsgUHJvZ3Jlc3MgYXMgUHJvZ3Jlc3NQcmltaXRpdmUgfSBmcm9tIFwicmFkaXgtdWlcIlxuXG5pbXBvcnQgeyBjbiB9IGZyb20gXCJAL2xpYi91dGlsc1wiXG5cbmZ1bmN0aW9uIFByb2dyZXNzKHtcbiAgY2xhc3NOYW1lLFxuICB2YWx1ZSxcbiAgLi4ucHJvcHNcbn06IFJlYWN0LkNvbXBvbmVudFByb3BzPHR5cGVvZiBQcm9ncmVzc1ByaW1pdGl2ZS5Sb290Pikge1xuICByZXR1cm4gKFxuICAgIDxQcm9ncmVzc1ByaW1pdGl2ZS5Sb290XG4gICAgICBkYXRhLXNsb3Q9XCJwcm9ncmVzc1wiXG4gICAgICBjbGFzc05hbWU9e2NuKFxuICAgICAgICBcInJlbGF0aXZlIGgtMiB3LWZ1bGwgb3ZlcmZsb3ctaGlkZGVuIHJvdW5kZWQtZnVsbCBiZy1wcmltYXJ5LzIwXCIsXG4gICAgICAgIGNsYXNzTmFtZVxuICAgICAgKX1cbiAgICAgIHsuLi5wcm9wc31cbiAgICA+XG4gICAgICA8UHJvZ3Jlc3NQcmltaXRpdmUuSW5kaWNhdG9yXG4gICAgICAgIGRhdGEtc2xvdD1cInByb2dyZXNzLWluZGljYXRvclwiXG4gICAgICAgIGNsYXNzTmFtZT1cImgtZnVsbCB3LWZ1bGwgZmxleC0xIGJnLXByaW1hcnkgdHJhbnNpdGlvbi1hbGxcIlxuICAgICAgICBzdHlsZT17eyB0cmFuc2Zvcm06IGB0cmFuc2xhdGVYKC0kezEwMCAtICh2YWx1ZSB8fCAwKX0lKWAgfX1cbiAgICAgIC8+XG4gICAgPC9Qcm9ncmVzc1ByaW1pdGl2ZS5Sb290PlxuICApXG59XG5cbmV4cG9ydCB7IFByb2dyZXNzIH1cbiJdfQ==

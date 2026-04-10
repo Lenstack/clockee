@@ -1,0 +1,167 @@
+import { createHotContext as __vite__createHotContext } from "/@vite/client";import.meta.hot = __vite__createHotContext("/src/pages/(auth)/reset-password.tsx");const _jsxDEV = __vite__cjsImport5_react_jsxDevRuntime["jsxDEV"]; const _Fragment = __vite__cjsImport5_react_jsxDevRuntime["Fragment"];import { AppLogo } from "/src/components/app-logo.tsx";
+import { PUBLIC_ROUTES } from "/src/constants/routes.ts";
+import { ResetPasswordForm } from "/src/forms/(auth)/reset-password.tsx";
+import { Link, useSearchParams } from "/node_modules/.vite/deps/react-router.js?v=8dae5f4a";
+import Logo from "/src/assets/logo.svg?import";
+var _jsxFileName = "/home/dev/Documents/GitHub/clockee/client/src/pages/(auth)/reset-password.tsx";
+import __vite__cjsImport5_react_jsxDevRuntime from "/node_modules/.vite/deps/react_jsx-dev-runtime.js?v=b1b63c46";
+var _s = $RefreshSig$();
+export const ResetPasswordPage = () => {
+	_s();
+	const [searchParams] = useSearchParams();
+	const token = searchParams.get("token");
+	const isInvalidToken = !token;
+	return /* @__PURE__ */ _jsxDEV("section", {
+		className: "flex min-h-screen bg-zinc-50 px-4 py-16 md:py-32 dark:bg-transparent",
+		children: /* @__PURE__ */ _jsxDEV("div", {
+			className: "bg-card m-auto h-fit w-full max-w-sm rounded-[calc(var(--radius)+.125rem)] border p-0.5 shadow-md dark:[--color-muted:var(--color-zinc-900)]",
+			children: [/* @__PURE__ */ _jsxDEV("div", {
+				className: "p-8 pb-6 space-y-8",
+				children: [/* @__PURE__ */ _jsxDEV("div", { children: /* @__PURE__ */ _jsxDEV(Link, {
+					to: PUBLIC_ROUTES.HOME,
+					"aria-label": "home",
+					className: "flex items-center space-x-2",
+					children: /* @__PURE__ */ _jsxDEV(AppLogo, {
+						src: Logo,
+						alt: "logo"
+					}, void 0, false, {
+						fileName: _jsxFileName,
+						lineNumber: 23,
+						columnNumber: 15
+					}, this)
+				}, void 0, false, {
+					fileName: _jsxFileName,
+					lineNumber: 18,
+					columnNumber: 13
+				}, this) }, void 0, false, {
+					fileName: _jsxFileName,
+					lineNumber: 17,
+					columnNumber: 11
+				}, this), isInvalidToken ? /* @__PURE__ */ _jsxDEV("div", { children: [
+					/* @__PURE__ */ _jsxDEV("h1", {
+						className: "mb-1 mt-4 font-semibold text-destructive",
+						children: "Invalid Reset Link"
+					}, void 0, false, {
+						fileName: _jsxFileName,
+						lineNumber: 29,
+						columnNumber: 15
+					}, this),
+					/* @__PURE__ */ _jsxDEV("p", {
+						className: "text-sm text-muted-foreground",
+						children: "This password reset link is invalid or has expired. Please request a new one."
+					}, void 0, false, {
+						fileName: _jsxFileName,
+						lineNumber: 32,
+						columnNumber: 15
+					}, this),
+					/* @__PURE__ */ _jsxDEV("div", {
+						className: "mt-4",
+						children: /* @__PURE__ */ _jsxDEV(Link, {
+							to: PUBLIC_ROUTES.FORGOT_PASSWORD,
+							className: "text-sm text-muted-foreground font-medium hover:underline",
+							children: "Request new reset link"
+						}, void 0, false, {
+							fileName: _jsxFileName,
+							lineNumber: 37,
+							columnNumber: 17
+						}, this)
+					}, void 0, false, {
+						fileName: _jsxFileName,
+						lineNumber: 36,
+						columnNumber: 15
+					}, this)
+				] }, void 0, true, {
+					fileName: _jsxFileName,
+					lineNumber: 28,
+					columnNumber: 13
+				}, this) : /* @__PURE__ */ _jsxDEV(_Fragment, { children: [/* @__PURE__ */ _jsxDEV("div", { children: [/* @__PURE__ */ _jsxDEV("h1", {
+					className: "mb-1 mt-4 text-xl font-semibold",
+					children: "Reset Password"
+				}, void 0, false, {
+					fileName: _jsxFileName,
+					lineNumber: 48,
+					columnNumber: 17
+				}, this), /* @__PURE__ */ _jsxDEV("p", {
+					className: "text-sm text-muted-foreground",
+					children: "Enter your new password below."
+				}, void 0, false, {
+					fileName: _jsxFileName,
+					lineNumber: 51,
+					columnNumber: 17
+				}, this)] }, void 0, true, {
+					fileName: _jsxFileName,
+					lineNumber: 47,
+					columnNumber: 15
+				}, this), /* @__PURE__ */ _jsxDEV("div", {
+					className: "space-y-6",
+					children: /* @__PURE__ */ _jsxDEV(ResetPasswordForm, {}, void 0, false, {
+						fileName: _jsxFileName,
+						lineNumber: 57,
+						columnNumber: 17
+					}, this)
+				}, void 0, false, {
+					fileName: _jsxFileName,
+					lineNumber: 56,
+					columnNumber: 15
+				}, this)] }, void 0, true)]
+			}, void 0, true, {
+				fileName: _jsxFileName,
+				lineNumber: 16,
+				columnNumber: 9
+			}, this), !isInvalidToken && /* @__PURE__ */ _jsxDEV("div", {
+				className: "border-t px-8 py-4 text-center",
+				children: /* @__PURE__ */ _jsxDEV(Link, {
+					to: PUBLIC_ROUTES.SIGN_IN,
+					className: "text-sm text-muted-foreground font-medium hover:underline",
+					children: "Remember your password?"
+				}, void 0, false, {
+					fileName: _jsxFileName,
+					lineNumber: 65,
+					columnNumber: 13
+				}, this)
+			}, void 0, false, {
+				fileName: _jsxFileName,
+				lineNumber: 64,
+				columnNumber: 11
+			}, this)]
+		}, void 0, true, {
+			fileName: _jsxFileName,
+			lineNumber: 15,
+			columnNumber: 7
+		}, this)
+	}, void 0, false, {
+		fileName: _jsxFileName,
+		lineNumber: 14,
+		columnNumber: 5
+	}, this);
+};
+_s(ResetPasswordPage, "HWxNQEGJGSlsPJ3ubBB3081mtng=", false, function() {
+	return [useSearchParams];
+});
+_c = ResetPasswordPage;
+var _c;
+$RefreshReg$(_c, "ResetPasswordPage");
+import * as RefreshRuntime from "/@react-refresh";
+const inWebWorker = typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope;
+import * as __vite_react_currentExports from "/src/pages/(auth)/reset-password.tsx";
+if (import.meta.hot && !inWebWorker) {
+  if (!window.$RefreshReg$) {
+    throw new Error(
+      "@vitejs/plugin-react can't detect preamble. Something is wrong."
+    );
+  }
+
+  const currentExports = __vite_react_currentExports;
+  queueMicrotask(() => {
+    RefreshRuntime.registerExportsForReactRefresh("/home/dev/Documents/GitHub/clockee/client/src/pages/(auth)/reset-password.tsx", currentExports);
+    import.meta.hot.accept((nextExports) => {
+      if (!nextExports) return;
+      const invalidateMessage = RefreshRuntime.validateRefreshBoundaryAndEnqueueUpdate("/home/dev/Documents/GitHub/clockee/client/src/pages/(auth)/reset-password.tsx", currentExports, nextExports);
+      if (invalidateMessage) import.meta.hot.invalidate(invalidateMessage);
+    });
+  });
+}
+function $RefreshReg$(type, id) { return RefreshRuntime.register(type, "/home/dev/Documents/GitHub/clockee/client/src/pages/(auth)/reset-password.tsx" + ' ' + id); }
+function $RefreshSig$() { return RefreshRuntime.createSignatureFunctionForTransform(); }
+
+//# sourceMappingURL=data:application/json;base64,eyJtYXBwaW5ncyI6IkFBQUEsU0FBUyxlQUFlO0FBQ3hCLFNBQVMscUJBQXFCO0FBQzlCLFNBQVMseUJBQXlCO0FBQ2xDLFNBQVMsTUFBTSx1QkFBdUI7QUFDdEMsT0FBTyxVQUFVOzs7O0FBRWpCLE9BQU8sTUFBTSwwQkFBMEI7O0NBQ3JDLE1BQU0sQ0FBQyxnQkFBZ0IsaUJBQWlCO0NBQ3hDLE1BQU0sUUFBUSxhQUFhLElBQUksUUFBUTtDQUV2QyxNQUFNLGlCQUFpQixDQUFDO0FBRXhCLFFBQ0Usd0JBQUMsV0FBRDtFQUFTLFdBQVU7WUFDakIsd0JBQUMsT0FBRDtHQUFLLFdBQVU7YUFBZixDQUNFLHdCQUFDLE9BQUQ7SUFBSyxXQUFVO2NBQWYsQ0FDRSx3QkFBQyxPQUFELFlBQ0Usd0JBQUMsTUFBRDtLQUNFLElBQUksY0FBYztLQUNsQixjQUFXO0tBQ1gsV0FBVTtlQUVWLHdCQUFDLFNBQUQ7TUFBUyxLQUFLO01BQU0sS0FBSTtNQUFTOzs7OztLQUM1Qjs7OztjQUNIOzs7O2NBRUwsaUJBQ0Msd0JBQUMsT0FBRDtLQUNFLHdCQUFDLE1BQUQ7TUFBSSxXQUFVO2dCQUEyQztNQUVwRDs7Ozs7S0FDTCx3QkFBQyxLQUFEO01BQUcsV0FBVTtnQkFBZ0M7TUFHekM7Ozs7O0tBQ0osd0JBQUMsT0FBRDtNQUFLLFdBQVU7Z0JBQ2Isd0JBQUMsTUFBRDtPQUNFLElBQUksY0FBYztPQUNsQixXQUFVO2lCQUNYO09BRU07Ozs7O01BQ0g7Ozs7O0tBQ0Y7Ozs7ZUFFTixnREFDRSx3QkFBQyxPQUFELGFBQ0Usd0JBQUMsTUFBRDtLQUFJLFdBQVU7ZUFBa0M7S0FFM0M7Ozs7Y0FDTCx3QkFBQyxLQUFEO0tBQUcsV0FBVTtlQUFnQztLQUV6Qzs7OzthQUNBOzs7O2NBRU4sd0JBQUMsT0FBRDtLQUFLLFdBQVU7ZUFDYix3QkFBQyxtQkFBRCxFQUFxQjs7Ozs7S0FDakI7Ozs7YUFDTCxrQkFFRDs7Ozs7YUFFTCxDQUFDLGtCQUNBLHdCQUFDLE9BQUQ7SUFBSyxXQUFVO2NBQ2Isd0JBQUMsTUFBRDtLQUNFLElBQUksY0FBYztLQUNsQixXQUFVO2VBQ1g7S0FFTTs7Ozs7SUFDSDs7OztZQUVKOzs7Ozs7RUFDRSIsIm5hbWVzIjpbXSwic291cmNlcyI6WyJyZXNldC1wYXNzd29yZC50c3giXSwidmVyc2lvbiI6Mywic291cmNlc0NvbnRlbnQiOlsiaW1wb3J0IHsgQXBwTG9nbyB9IGZyb20gXCJAL2NvbXBvbmVudHMvYXBwLWxvZ29cIjtcbmltcG9ydCB7IFBVQkxJQ19ST1VURVMgfSBmcm9tIFwiQC9jb25zdGFudHMvcm91dGVzXCI7XG5pbXBvcnQgeyBSZXNldFBhc3N3b3JkRm9ybSB9IGZyb20gXCJAL2Zvcm1zLyhhdXRoKS9yZXNldC1wYXNzd29yZFwiO1xuaW1wb3J0IHsgTGluaywgdXNlU2VhcmNoUGFyYW1zIH0gZnJvbSBcInJlYWN0LXJvdXRlclwiO1xuaW1wb3J0IExvZ28gZnJvbSBcIkAvYXNzZXRzL2xvZ28uc3ZnXCI7XG5cbmV4cG9ydCBjb25zdCBSZXNldFBhc3N3b3JkUGFnZSA9ICgpID0+IHtcbiAgY29uc3QgW3NlYXJjaFBhcmFtc10gPSB1c2VTZWFyY2hQYXJhbXMoKTtcbiAgY29uc3QgdG9rZW4gPSBzZWFyY2hQYXJhbXMuZ2V0KFwidG9rZW5cIik7XG5cbiAgY29uc3QgaXNJbnZhbGlkVG9rZW4gPSAhdG9rZW47XG5cbiAgcmV0dXJuIChcbiAgICA8c2VjdGlvbiBjbGFzc05hbWU9XCJmbGV4IG1pbi1oLXNjcmVlbiBiZy16aW5jLTUwIHB4LTQgcHktMTYgbWQ6cHktMzIgZGFyazpiZy10cmFuc3BhcmVudFwiPlxuICAgICAgPGRpdiBjbGFzc05hbWU9XCJiZy1jYXJkIG0tYXV0byBoLWZpdCB3LWZ1bGwgbWF4LXctc20gcm91bmRlZC1bY2FsYyh2YXIoLS1yYWRpdXMpKy4xMjVyZW0pXSBib3JkZXIgcC0wLjUgc2hhZG93LW1kIGRhcms6Wy0tY29sb3ItbXV0ZWQ6dmFyKC0tY29sb3ItemluYy05MDApXVwiPlxuICAgICAgICA8ZGl2IGNsYXNzTmFtZT1cInAtOCBwYi02IHNwYWNlLXktOFwiPlxuICAgICAgICAgIDxkaXY+XG4gICAgICAgICAgICA8TGlua1xuICAgICAgICAgICAgICB0bz17UFVCTElDX1JPVVRFUy5IT01FfVxuICAgICAgICAgICAgICBhcmlhLWxhYmVsPVwiaG9tZVwiXG4gICAgICAgICAgICAgIGNsYXNzTmFtZT1cImZsZXggaXRlbXMtY2VudGVyIHNwYWNlLXgtMlwiXG4gICAgICAgICAgICA+XG4gICAgICAgICAgICAgIDxBcHBMb2dvIHNyYz17TG9nb30gYWx0PVwibG9nb1wiIC8+XG4gICAgICAgICAgICA8L0xpbms+XG4gICAgICAgICAgPC9kaXY+XG5cbiAgICAgICAgICB7aXNJbnZhbGlkVG9rZW4gPyAoXG4gICAgICAgICAgICA8ZGl2PlxuICAgICAgICAgICAgICA8aDEgY2xhc3NOYW1lPVwibWItMSBtdC00IGZvbnQtc2VtaWJvbGQgdGV4dC1kZXN0cnVjdGl2ZVwiPlxuICAgICAgICAgICAgICAgIEludmFsaWQgUmVzZXQgTGlua1xuICAgICAgICAgICAgICA8L2gxPlxuICAgICAgICAgICAgICA8cCBjbGFzc05hbWU9XCJ0ZXh0LXNtIHRleHQtbXV0ZWQtZm9yZWdyb3VuZFwiPlxuICAgICAgICAgICAgICAgIFRoaXMgcGFzc3dvcmQgcmVzZXQgbGluayBpcyBpbnZhbGlkIG9yIGhhcyBleHBpcmVkLiBQbGVhc2VcbiAgICAgICAgICAgICAgICByZXF1ZXN0IGEgbmV3IG9uZS5cbiAgICAgICAgICAgICAgPC9wPlxuICAgICAgICAgICAgICA8ZGl2IGNsYXNzTmFtZT1cIm10LTRcIj5cbiAgICAgICAgICAgICAgICA8TGlua1xuICAgICAgICAgICAgICAgICAgdG89e1BVQkxJQ19ST1VURVMuRk9SR09UX1BBU1NXT1JEfVxuICAgICAgICAgICAgICAgICAgY2xhc3NOYW1lPVwidGV4dC1zbSB0ZXh0LW11dGVkLWZvcmVncm91bmQgZm9udC1tZWRpdW0gaG92ZXI6dW5kZXJsaW5lXCJcbiAgICAgICAgICAgICAgICA+XG4gICAgICAgICAgICAgICAgICBSZXF1ZXN0IG5ldyByZXNldCBsaW5rXG4gICAgICAgICAgICAgICAgPC9MaW5rPlxuICAgICAgICAgICAgICA8L2Rpdj5cbiAgICAgICAgICAgIDwvZGl2PlxuICAgICAgICAgICkgOiAoXG4gICAgICAgICAgICA8PlxuICAgICAgICAgICAgICA8ZGl2PlxuICAgICAgICAgICAgICAgIDxoMSBjbGFzc05hbWU9XCJtYi0xIG10LTQgdGV4dC14bCBmb250LXNlbWlib2xkXCI+XG4gICAgICAgICAgICAgICAgICBSZXNldCBQYXNzd29yZFxuICAgICAgICAgICAgICAgIDwvaDE+XG4gICAgICAgICAgICAgICAgPHAgY2xhc3NOYW1lPVwidGV4dC1zbSB0ZXh0LW11dGVkLWZvcmVncm91bmRcIj5cbiAgICAgICAgICAgICAgICAgIEVudGVyIHlvdXIgbmV3IHBhc3N3b3JkIGJlbG93LlxuICAgICAgICAgICAgICAgIDwvcD5cbiAgICAgICAgICAgICAgPC9kaXY+XG5cbiAgICAgICAgICAgICAgPGRpdiBjbGFzc05hbWU9XCJzcGFjZS15LTZcIj5cbiAgICAgICAgICAgICAgICA8UmVzZXRQYXNzd29yZEZvcm0gLz5cbiAgICAgICAgICAgICAgPC9kaXY+XG4gICAgICAgICAgICA8Lz5cbiAgICAgICAgICApfVxuICAgICAgICA8L2Rpdj5cblxuICAgICAgICB7IWlzSW52YWxpZFRva2VuICYmIChcbiAgICAgICAgICA8ZGl2IGNsYXNzTmFtZT1cImJvcmRlci10IHB4LTggcHktNCB0ZXh0LWNlbnRlclwiPlxuICAgICAgICAgICAgPExpbmtcbiAgICAgICAgICAgICAgdG89e1BVQkxJQ19ST1VURVMuU0lHTl9JTn1cbiAgICAgICAgICAgICAgY2xhc3NOYW1lPVwidGV4dC1zbSB0ZXh0LW11dGVkLWZvcmVncm91bmQgZm9udC1tZWRpdW0gaG92ZXI6dW5kZXJsaW5lXCJcbiAgICAgICAgICAgID5cbiAgICAgICAgICAgICAgUmVtZW1iZXIgeW91ciBwYXNzd29yZD9cbiAgICAgICAgICAgIDwvTGluaz5cbiAgICAgICAgICA8L2Rpdj5cbiAgICAgICAgKX1cbiAgICAgIDwvZGl2PlxuICAgIDwvc2VjdGlvbj5cbiAgKTtcbn07XG4iXX0=

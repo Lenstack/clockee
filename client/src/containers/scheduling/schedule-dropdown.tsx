@@ -18,7 +18,7 @@ import {
   Users,
 } from "lucide-react";
 import { useState } from "react";
-import { CustomSheet } from "@/components/custom-sheet";
+import { CustomSheet } from "@/components/business/custom-sheet";
 
 type ScheduleType =
   | "one-on-one"
@@ -29,6 +29,11 @@ type ScheduleType =
   | "meeting-poll"
   | null;
 
+/**
+ * ScheduleDropdown - Migrated from /old/src/containers/scheduling/schedule-dropdown.tsx
+ * Phase 7 Task P7-T01
+ * TODO: Implement actual form components for each schedule type
+ */
 export function ScheduleDropdown() {
   const [sheetOpen, setSheetOpen] = useState(false);
   const [selectedType, setSelectedType] = useState<ScheduleType>(null);
@@ -37,32 +42,32 @@ export function ScheduleDropdown() {
     "one-on-one": {
       title: "Schedule One-on-One",
       description: "Schedule a one-on-one meeting with a mentor or a mentee.",
-      form: <div />,
+      form: <div />, // TODO: Implement OneOnOneForm
     },
     group: {
       title: "Schedule Group Meeting",
       description: "Schedule a meeting with multiple participants.",
-      form: <div />,
+      form: <div />, // TODO: Implement GroupMeetingForm
     },
     "round-robin": {
       title: "Schedule Round Robin",
       description: "Distribute meetings fairly among team members.",
-      form: <div />,
+      form: <div />, // TODO: Implement RoundRobinForm
     },
     collective: {
       title: "Schedule Collective",
       description: "Coordinate availability across the entire team.",
-      form: <div />,
+      form: <div />, // TODO: Implement CollectiveForm
     },
     "one-off": {
       title: "Schedule One-off Meeting",
       description: "Create a single meeting without recurring settings.",
-      form: <div />,
+      form: <div />, // TODO: Implement OneOffForm
     },
     "meeting-poll": {
       title: "Create Meeting Poll",
       description: "Let participants vote on the best time.",
-      form: <div />,
+      form: <div />, // TODO: Implement MeetingPollForm
     },
   };
 

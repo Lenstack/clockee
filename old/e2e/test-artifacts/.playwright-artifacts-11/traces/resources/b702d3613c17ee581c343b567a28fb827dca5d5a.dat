@@ -1,0 +1,72 @@
+import { createHotContext as __vite__createHotContext } from "/@vite/client";import.meta.hot = __vite__createHotContext("/src/components/copy-button.tsx");const useState = __vite__cjsImport0_react["useState"];const _jsxDEV = __vite__cjsImport4_react_jsxDevRuntime["jsxDEV"];import __vite__cjsImport0_react from "/node_modules/.vite/deps/react.js?v=b1b63c46";
+import { Copy, CheckCheck } from "/node_modules/.vite/deps/lucide-react.js?v=cd73016e";
+import { Button } from "/src/components/ui/button.tsx";
+import { toast } from "/node_modules/.vite/deps/sonner.js?v=5b86c0aa";
+var _jsxFileName = "/home/dev/Documents/GitHub/clockee/client/src/components/copy-button.tsx";
+import __vite__cjsImport4_react_jsxDevRuntime from "/node_modules/.vite/deps/react_jsx-dev-runtime.js?v=b1b63c46";
+var _s = $RefreshSig$();
+export const CopyButton = ({ value, copiedDuration = 1500, disabled = false }) => {
+	_s();
+	const [copied, setCopied] = useState(false);
+	const handleCopy = async () => {
+		try {
+			await navigator.clipboard.writeText(value);
+			setCopied(true);
+			toast.info("Copied to clipboard", { position: "bottom-right" });
+			setTimeout(() => {
+				setCopied(false);
+			}, copiedDuration);
+		} catch (err) {
+			console.error("Failed to copy:", err);
+		}
+	};
+	return /* @__PURE__ */ _jsxDEV(Button, {
+		type: "button",
+		variant: "secondary",
+		size: "icon-xs",
+		onClick: handleCopy,
+		disabled,
+		"aria-label": copied ? "Copied" : "Copy",
+		children: copied ? /* @__PURE__ */ _jsxDEV(CheckCheck, { className: "h-4 w-4" }, void 0, false, {
+			fileName: _jsxFileName,
+			lineNumber: 42,
+			columnNumber: 9
+		}, this) : /* @__PURE__ */ _jsxDEV(Copy, { className: "h-4 w-4" }, void 0, false, {
+			fileName: _jsxFileName,
+			lineNumber: 44,
+			columnNumber: 9
+		}, this)
+	}, void 0, false, {
+		fileName: _jsxFileName,
+		lineNumber: 33,
+		columnNumber: 5
+	}, this);
+};
+_s(CopyButton, "NE86rL3vg4NVcTTWDavsT0hUBJs=");
+_c = CopyButton;
+var _c;
+$RefreshReg$(_c, "CopyButton");
+import * as RefreshRuntime from "/@react-refresh";
+const inWebWorker = typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope;
+import * as __vite_react_currentExports from "/src/components/copy-button.tsx";
+if (import.meta.hot && !inWebWorker) {
+  if (!window.$RefreshReg$) {
+    throw new Error(
+      "@vitejs/plugin-react can't detect preamble. Something is wrong."
+    );
+  }
+
+  const currentExports = __vite_react_currentExports;
+  queueMicrotask(() => {
+    RefreshRuntime.registerExportsForReactRefresh("/home/dev/Documents/GitHub/clockee/client/src/components/copy-button.tsx", currentExports);
+    import.meta.hot.accept((nextExports) => {
+      if (!nextExports) return;
+      const invalidateMessage = RefreshRuntime.validateRefreshBoundaryAndEnqueueUpdate("/home/dev/Documents/GitHub/clockee/client/src/components/copy-button.tsx", currentExports, nextExports);
+      if (invalidateMessage) import.meta.hot.invalidate(invalidateMessage);
+    });
+  });
+}
+function $RefreshReg$(type, id) { return RefreshRuntime.register(type, "/home/dev/Documents/GitHub/clockee/client/src/components/copy-button.tsx" + ' ' + id); }
+function $RefreshSig$() { return RefreshRuntime.createSignatureFunctionForTransform(); }
+
+//# sourceMappingURL=data:application/json;base64,eyJtYXBwaW5ncyI6IkFBQUEsU0FBUyxnQkFBZ0I7QUFDekIsU0FBUyxNQUFNLGtCQUFrQjtBQUNqQyxTQUFTLGNBQWM7QUFDdkIsU0FBUyxhQUFhOzs7O0FBUXRCLE9BQU8sTUFBTSxjQUFjLEVBQ3pCLE9BQ0EsaUJBQWlCLE1BQ2pCLFdBQVcsWUFDVTs7Q0FDckIsTUFBTSxDQUFDLFFBQVEsYUFBYSxTQUFTLE1BQU07Q0FFM0MsTUFBTSxhQUFhLFlBQVk7QUFDN0IsTUFBSTtBQUNGLFNBQU0sVUFBVSxVQUFVLFVBQVUsTUFBTTtBQUMxQyxhQUFVLEtBQUs7QUFDZixTQUFNLEtBQUssdUJBQXVCLEVBQUUsVUFBVSxnQkFBZ0IsQ0FBQztBQUMvRCxvQkFBaUI7QUFDZixjQUFVLE1BQU07TUFDZixlQUFlO1dBQ1gsS0FBSztBQUNaLFdBQVEsTUFBTSxtQkFBbUIsSUFBSTs7O0FBSXpDLFFBQ0Usd0JBQUMsUUFBRDtFQUNFLE1BQUs7RUFDTCxTQUFRO0VBQ1IsTUFBSztFQUNMLFNBQVM7RUFDQztFQUNWLGNBQVksU0FBUyxXQUFXO1lBRS9CLFNBQ0Msd0JBQUMsWUFBRCxFQUFZLFdBQVUsV0FBWTs7OzthQUVsQyx3QkFBQyxNQUFELEVBQU0sV0FBVSxXQUFZOzs7OztFQUV2QiIsIm5hbWVzIjpbXSwic291cmNlcyI6WyJjb3B5LWJ1dHRvbi50c3giXSwidmVyc2lvbiI6Mywic291cmNlc0NvbnRlbnQiOlsiaW1wb3J0IHsgdXNlU3RhdGUgfSBmcm9tIFwicmVhY3RcIjtcbmltcG9ydCB7IENvcHksIENoZWNrQ2hlY2sgfSBmcm9tIFwibHVjaWRlLXJlYWN0XCI7XG5pbXBvcnQgeyBCdXR0b24gfSBmcm9tIFwiQC9jb21wb25lbnRzL3VpL2J1dHRvblwiO1xuaW1wb3J0IHsgdG9hc3QgfSBmcm9tIFwic29ubmVyXCI7XG5cbmludGVyZmFjZSBDb3B5QnV0dG9uUHJvcHMge1xuICB2YWx1ZTogc3RyaW5nO1xuICBjb3BpZWREdXJhdGlvbj86IG51bWJlcjsgLy8gbXNcbiAgZGlzYWJsZWQ/OiBib29sZWFuO1xufVxuXG5leHBvcnQgY29uc3QgQ29weUJ1dHRvbiA9ICh7XG4gIHZhbHVlLFxuICBjb3BpZWREdXJhdGlvbiA9IDE1MDAsXG4gIGRpc2FibGVkID0gZmFsc2UsXG59OiBDb3B5QnV0dG9uUHJvcHMpID0+IHtcbiAgY29uc3QgW2NvcGllZCwgc2V0Q29waWVkXSA9IHVzZVN0YXRlKGZhbHNlKTtcblxuICBjb25zdCBoYW5kbGVDb3B5ID0gYXN5bmMgKCkgPT4ge1xuICAgIHRyeSB7XG4gICAgICBhd2FpdCBuYXZpZ2F0b3IuY2xpcGJvYXJkLndyaXRlVGV4dCh2YWx1ZSk7XG4gICAgICBzZXRDb3BpZWQodHJ1ZSk7XG4gICAgICB0b2FzdC5pbmZvKFwiQ29waWVkIHRvIGNsaXBib2FyZFwiLCB7IHBvc2l0aW9uOiBcImJvdHRvbS1yaWdodFwiIH0pO1xuICAgICAgc2V0VGltZW91dCgoKSA9PiB7XG4gICAgICAgIHNldENvcGllZChmYWxzZSk7XG4gICAgICB9LCBjb3BpZWREdXJhdGlvbik7XG4gICAgfSBjYXRjaCAoZXJyKSB7XG4gICAgICBjb25zb2xlLmVycm9yKFwiRmFpbGVkIHRvIGNvcHk6XCIsIGVycik7XG4gICAgfVxuICB9O1xuXG4gIHJldHVybiAoXG4gICAgPEJ1dHRvblxuICAgICAgdHlwZT1cImJ1dHRvblwiXG4gICAgICB2YXJpYW50PVwic2Vjb25kYXJ5XCJcbiAgICAgIHNpemU9XCJpY29uLXhzXCJcbiAgICAgIG9uQ2xpY2s9e2hhbmRsZUNvcHl9XG4gICAgICBkaXNhYmxlZD17ZGlzYWJsZWR9XG4gICAgICBhcmlhLWxhYmVsPXtjb3BpZWQgPyBcIkNvcGllZFwiIDogXCJDb3B5XCJ9XG4gICAgPlxuICAgICAge2NvcGllZCA/IChcbiAgICAgICAgPENoZWNrQ2hlY2sgY2xhc3NOYW1lPVwiaC00IHctNFwiIC8+XG4gICAgICApIDogKFxuICAgICAgICA8Q29weSBjbGFzc05hbWU9XCJoLTQgdy00XCIgLz5cbiAgICAgICl9XG4gICAgPC9CdXR0b24+XG4gICk7XG59O1xuIl19

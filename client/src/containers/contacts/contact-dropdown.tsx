@@ -1,4 +1,4 @@
-import { CustomSheet } from "@/components/custom-sheet";
+import { CustomSheet } from "@/components/business/custom-sheet";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -9,12 +9,16 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { SheetClose } from "@/components/ui/sheet";
-import { CreateContactForm } from "@/forms/(contacts)/create";
 import { CloudDownload, CloudUpload, Contact, Plus } from "lucide-react";
 import { useState } from "react";
 
 type ContactType = "new" | "import" | "export" | null;
 
+/**
+ * ContactDropdown - Migrated from /old/src/containers/contacts/contact-dropdown.tsx
+ * Phase 7 Task P7-T04
+ * TODO: Implement CreateContactForm and import/export forms
+ */
 export function ContactDropdown() {
   const [sheetOpen, setSheetOpen] = useState(false);
   const [selectedType, setSelectedType] = useState<ContactType>(null);
@@ -23,17 +27,17 @@ export function ContactDropdown() {
     new: {
       title: "Create New Contact",
       description: "Add a new contact to your list.",
-      form: <CreateContactForm />,
+      form: <div />, // TODO: Implement CreateContactForm
     },
     import: {
       title: "Import Contacts",
       description: "Import contacts from a file or another source.",
-      form: <div />,
+      form: <div />, // TODO: Implement ImportContactsForm
     },
     export: {
       title: "Export Contacts",
       description: "Export your contacts to a file.",
-      form: <div />,
+      form: <div />, // TODO: Implement ExportContactsForm
     },
   };
 

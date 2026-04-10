@@ -1,0 +1,122 @@
+/**
+* Current Organization Store
+* 
+* Stores the full organization context including:
+* - Organization metadata (id, name, slug, image)
+* - User's role in the organization (owner, admin, member, viewer)
+* - User's permissions within the organization
+* 
+* This replaces the bare string atom with a typed, validated object.
+*/
+import { atom, computed } from "/node_modules/.vite/deps/nanostores.js?v=ea95fef6";
+/**
+* Current organization with full context
+*/
+export const $currentOrg = atom(null);
+/**
+* Legacy support - computed from full org object
+* @deprecated Use $currentOrg instead, or useCurrentOrgId() hook
+*/
+export const $currentOrganizationId = computed($currentOrg, (org) => org?.id ?? "");
+/**
+* Current user's role in the organization
+*/
+export const $currentUserRole = computed($currentOrg, (org) => org?.role ?? null);
+/**
+* Current user's permissions in the organization
+*/
+export const $userPermissions = computed($currentOrg, (org) => org?.permissions ?? []);
+/**
+* Check if user has a specific permission
+* 
+* @param permission - Permission string to check (e.g., 'billing:manage', 'members:invite')
+* @returns true if user has the permission
+* 
+* @example
+* if (hasPermission('billing:manage')) {
+*   return <BillingSettings />;
+* }
+*/
+export const hasPermission = (permission) => {
+	const org = $currentOrg.get();
+	return org?.permissions.includes(permission) ?? false;
+};
+/**
+* Check if user has a specific role or higher
+* Role hierarchy: owner > admin > member > viewer
+* 
+* @param requiredRole - Minimum role required
+* @returns true if user has the role or higher
+* 
+* @example
+* if (hasRole('admin')) {
+*   return <AdminPanel />;
+* }
+*/
+export const hasRole = (requiredRole) => {
+	const org = $currentOrg.get();
+	if (!org) return false;
+	const roleHierarchy = {
+		viewer: 0,
+		member: 1,
+		admin: 2,
+		owner: 3
+	};
+	return roleHierarchy[org.role] >= roleHierarchy[requiredRole];
+};
+/**
+* Check if user is an owner of the organization
+*/
+export const isOwner = () => {
+	const org = $currentOrg.get();
+	return org?.role === "owner";
+};
+/**
+* Check if user is an admin or owner of the organization
+*/
+export const isAdminOrOwner = () => {
+	return hasRole("admin");
+};
+/**
+* Set the current organization with full context
+* 
+* @param org - Organization context object or null to clear
+* 
+* @example
+* setCurrentOrg({
+*   id: 'org_123',
+*   name: 'Acme Inc',
+*   slug: 'acme-inc',
+*   role: 'admin',
+*   permissions: ['billing:manage', 'members:invite'],
+*   image: 'https://...'
+* });
+*/
+export const setCurrentOrg = (org) => {
+	$currentOrg.set(org);
+};
+/**
+* Clear the current organization context
+*/
+export const clearCurrentOrg = () => {
+	$currentOrg.set(null);
+};
+/**
+* Update specific fields of the current organization
+* 
+* @param updates - Partial org object with fields to update
+* 
+* @example
+* updateCurrentOrg({ onboardingCompleted: true });
+*/
+export const updateCurrentOrg = (updates) => {
+	const current = $currentOrg.get();
+	if (current) {
+		$currentOrg.set({
+			...current,
+			...updates
+		});
+	}
+};
+
+//# sourceMappingURL=data:application/json;base64,eyJtYXBwaW5ncyI6Ijs7Ozs7Ozs7OztBQVdBLFNBQVMsTUFBTSxnQkFBZ0I7Ozs7QUErQi9CLE9BQU8sTUFBTSxjQUFjLEtBQXdCLEtBQUs7Ozs7O0FBTXhELE9BQU8sTUFBTSx5QkFBeUIsU0FBUyxjQUFjLFFBQVEsS0FBSyxNQUFNLEdBQUc7Ozs7QUFLbkYsT0FBTyxNQUFNLG1CQUFtQixTQUFTLGNBQWMsUUFBUSxLQUFLLFFBQVEsS0FBSzs7OztBQUtqRixPQUFPLE1BQU0sbUJBQW1CLFNBQVMsY0FBYyxRQUFRLEtBQUssZUFBZSxFQUFFLENBQUM7Ozs7Ozs7Ozs7OztBQWF0RixPQUFPLE1BQU0saUJBQWlCLGVBQWdDO0NBQzVELE1BQU0sTUFBTSxZQUFZLEtBQUs7QUFDN0IsUUFBTyxLQUFLLFlBQVksU0FBUyxXQUFXLElBQUk7Ozs7Ozs7Ozs7Ozs7O0FBZWxELE9BQU8sTUFBTSxXQUFXLGlCQUFtQztDQUN6RCxNQUFNLE1BQU0sWUFBWSxLQUFLO0FBQzdCLEtBQUksQ0FBQyxJQUFLLFFBQU87Q0FFakIsTUFBTSxnQkFBeUM7RUFDN0MsUUFBUTtFQUNSLFFBQVE7RUFDUixPQUFPO0VBQ1AsT0FBTztFQUNSO0FBRUQsUUFBTyxjQUFjLElBQUksU0FBUyxjQUFjOzs7OztBQU1sRCxPQUFPLE1BQU0sZ0JBQXlCO0NBQ3BDLE1BQU0sTUFBTSxZQUFZLEtBQUs7QUFDN0IsUUFBTyxLQUFLLFNBQVM7Ozs7O0FBTXZCLE9BQU8sTUFBTSx1QkFBZ0M7QUFDM0MsUUFBTyxRQUFRLFFBQVE7Ozs7Ozs7Ozs7Ozs7Ozs7O0FBa0J6QixPQUFPLE1BQU0saUJBQWlCLFFBQTJCO0FBQ3ZELGFBQVksSUFBSSxJQUFJOzs7OztBQU10QixPQUFPLE1BQU0sd0JBQXdCO0FBQ25DLGFBQVksSUFBSSxLQUFLOzs7Ozs7Ozs7O0FBV3ZCLE9BQU8sTUFBTSxvQkFBb0IsWUFBaUM7Q0FDaEUsTUFBTSxVQUFVLFlBQVksS0FBSztBQUNqQyxLQUFJLFNBQVM7QUFDWCxjQUFZLElBQUk7R0FBRSxHQUFHO0dBQVMsR0FBRztHQUFTLENBQUMiLCJuYW1lcyI6W10sInNvdXJjZXMiOlsiY3VycmVudC1vcmcuc3RvcmUudHMiXSwidmVyc2lvbiI6Mywic291cmNlc0NvbnRlbnQiOlsiLyoqXG4gKiBDdXJyZW50IE9yZ2FuaXphdGlvbiBTdG9yZVxuICogXG4gKiBTdG9yZXMgdGhlIGZ1bGwgb3JnYW5pemF0aW9uIGNvbnRleHQgaW5jbHVkaW5nOlxuICogLSBPcmdhbml6YXRpb24gbWV0YWRhdGEgKGlkLCBuYW1lLCBzbHVnLCBpbWFnZSlcbiAqIC0gVXNlcidzIHJvbGUgaW4gdGhlIG9yZ2FuaXphdGlvbiAob3duZXIsIGFkbWluLCBtZW1iZXIsIHZpZXdlcilcbiAqIC0gVXNlcidzIHBlcm1pc3Npb25zIHdpdGhpbiB0aGUgb3JnYW5pemF0aW9uXG4gKiBcbiAqIFRoaXMgcmVwbGFjZXMgdGhlIGJhcmUgc3RyaW5nIGF0b20gd2l0aCBhIHR5cGVkLCB2YWxpZGF0ZWQgb2JqZWN0LlxuICovXG5cbmltcG9ydCB7IGF0b20sIGNvbXB1dGVkIH0gZnJvbSAnbmFub3N0b3Jlcyc7XG5pbXBvcnQgdHlwZSB7IGVudGl0aWVzIH0gZnJvbSAnQC9nZW5lcmF0ZWQvY2xpZW50JztcblxuLyoqXG4gKiBVc2VyJ3Mgcm9sZSB3aXRoaW4gYW4gb3JnYW5pemF0aW9uXG4gKi9cbmV4cG9ydCB0eXBlIE9yZ1JvbGUgPSAnb3duZXInIHwgJ2FkbWluJyB8ICdtZW1iZXInIHwgJ3ZpZXdlcic7XG5cbi8qKlxuICogRnVsbCBvcmdhbml6YXRpb24gY29udGV4dCB3aXRoIHVzZXIncyByZWxhdGlvbnNoaXAgdG8gaXRcbiAqL1xuZXhwb3J0IGludGVyZmFjZSBPcmdDb250ZXh0IHtcbiAgLyoqIE9yZ2FuaXphdGlvbiB1bmlxdWUgaWRlbnRpZmllciAqL1xuICBpZDogc3RyaW5nO1xuICAvKiogT3JnYW5pemF0aW9uIGRpc3BsYXkgbmFtZSAqL1xuICBuYW1lOiBzdHJpbmc7XG4gIC8qKiBPcmdhbml6YXRpb24gc2x1ZyAoVVJMLWZyaWVuZGx5KSAqL1xuICBzbHVnOiBzdHJpbmc7XG4gIC8qKiBDdXJyZW50IHVzZXIncyByb2xlIGluIHRoaXMgb3JnYW5pemF0aW9uICovXG4gIHJvbGU6IE9yZ1JvbGU7XG4gIC8qKiBQZXJtaXNzaW9ucyBncmFudGVkIHRvIHVzZXIgaW4gdGhpcyBvcmdhbml6YXRpb24gKi9cbiAgcGVybWlzc2lvbnM6IHN0cmluZ1tdO1xuICAvKiogT3JnYW5pemF0aW9uIGxvZ28vaW1hZ2UgVVJMIChvcHRpb25hbCkgKi9cbiAgaW1hZ2U/OiBzdHJpbmc7XG4gIC8qKiBXaGV0aGVyIG9uYm9hcmRpbmcgaXMgY29tcGxldGVkIGZvciB0aGlzIG9yZyAqL1xuICBvbmJvYXJkaW5nQ29tcGxldGVkPzogYm9vbGVhbjtcbn1cblxuLyoqXG4gKiBDdXJyZW50IG9yZ2FuaXphdGlvbiB3aXRoIGZ1bGwgY29udGV4dFxuICovXG5leHBvcnQgY29uc3QgJGN1cnJlbnRPcmcgPSBhdG9tPE9yZ0NvbnRleHQgfCBudWxsPihudWxsKTtcblxuLyoqXG4gKiBMZWdhY3kgc3VwcG9ydCAtIGNvbXB1dGVkIGZyb20gZnVsbCBvcmcgb2JqZWN0XG4gKiBAZGVwcmVjYXRlZCBVc2UgJGN1cnJlbnRPcmcgaW5zdGVhZCwgb3IgdXNlQ3VycmVudE9yZ0lkKCkgaG9va1xuICovXG5leHBvcnQgY29uc3QgJGN1cnJlbnRPcmdhbml6YXRpb25JZCA9IGNvbXB1dGVkKCRjdXJyZW50T3JnLCAob3JnKSA9PiBvcmc/LmlkID8/ICcnKTtcblxuLyoqXG4gKiBDdXJyZW50IHVzZXIncyByb2xlIGluIHRoZSBvcmdhbml6YXRpb25cbiAqL1xuZXhwb3J0IGNvbnN0ICRjdXJyZW50VXNlclJvbGUgPSBjb21wdXRlZCgkY3VycmVudE9yZywgKG9yZykgPT4gb3JnPy5yb2xlID8/IG51bGwpO1xuXG4vKipcbiAqIEN1cnJlbnQgdXNlcidzIHBlcm1pc3Npb25zIGluIHRoZSBvcmdhbml6YXRpb25cbiAqL1xuZXhwb3J0IGNvbnN0ICR1c2VyUGVybWlzc2lvbnMgPSBjb21wdXRlZCgkY3VycmVudE9yZywgKG9yZykgPT4gb3JnPy5wZXJtaXNzaW9ucyA/PyBbXSk7XG5cbi8qKlxuICogQ2hlY2sgaWYgdXNlciBoYXMgYSBzcGVjaWZpYyBwZXJtaXNzaW9uXG4gKiBcbiAqIEBwYXJhbSBwZXJtaXNzaW9uIC0gUGVybWlzc2lvbiBzdHJpbmcgdG8gY2hlY2sgKGUuZy4sICdiaWxsaW5nOm1hbmFnZScsICdtZW1iZXJzOmludml0ZScpXG4gKiBAcmV0dXJucyB0cnVlIGlmIHVzZXIgaGFzIHRoZSBwZXJtaXNzaW9uXG4gKiBcbiAqIEBleGFtcGxlXG4gKiBpZiAoaGFzUGVybWlzc2lvbignYmlsbGluZzptYW5hZ2UnKSkge1xuICogICByZXR1cm4gPEJpbGxpbmdTZXR0aW5ncyAvPjtcbiAqIH1cbiAqL1xuZXhwb3J0IGNvbnN0IGhhc1Blcm1pc3Npb24gPSAocGVybWlzc2lvbjogc3RyaW5nKTogYm9vbGVhbiA9PiB7XG4gIGNvbnN0IG9yZyA9ICRjdXJyZW50T3JnLmdldCgpO1xuICByZXR1cm4gb3JnPy5wZXJtaXNzaW9ucy5pbmNsdWRlcyhwZXJtaXNzaW9uKSA/PyBmYWxzZTtcbn07XG5cbi8qKlxuICogQ2hlY2sgaWYgdXNlciBoYXMgYSBzcGVjaWZpYyByb2xlIG9yIGhpZ2hlclxuICogUm9sZSBoaWVyYXJjaHk6IG93bmVyID4gYWRtaW4gPiBtZW1iZXIgPiB2aWV3ZXJcbiAqIFxuICogQHBhcmFtIHJlcXVpcmVkUm9sZSAtIE1pbmltdW0gcm9sZSByZXF1aXJlZFxuICogQHJldHVybnMgdHJ1ZSBpZiB1c2VyIGhhcyB0aGUgcm9sZSBvciBoaWdoZXJcbiAqIFxuICogQGV4YW1wbGVcbiAqIGlmIChoYXNSb2xlKCdhZG1pbicpKSB7XG4gKiAgIHJldHVybiA8QWRtaW5QYW5lbCAvPjtcbiAqIH1cbiAqL1xuZXhwb3J0IGNvbnN0IGhhc1JvbGUgPSAocmVxdWlyZWRSb2xlOiBPcmdSb2xlKTogYm9vbGVhbiA9PiB7XG4gIGNvbnN0IG9yZyA9ICRjdXJyZW50T3JnLmdldCgpO1xuICBpZiAoIW9yZykgcmV0dXJuIGZhbHNlO1xuXG4gIGNvbnN0IHJvbGVIaWVyYXJjaHk6IFJlY29yZDxPcmdSb2xlLCBudW1iZXI+ID0ge1xuICAgIHZpZXdlcjogMCxcbiAgICBtZW1iZXI6IDEsXG4gICAgYWRtaW46IDIsXG4gICAgb3duZXI6IDMsXG4gIH07XG5cbiAgcmV0dXJuIHJvbGVIaWVyYXJjaHlbb3JnLnJvbGVdID49IHJvbGVIaWVyYXJjaHlbcmVxdWlyZWRSb2xlXTtcbn07XG5cbi8qKlxuICogQ2hlY2sgaWYgdXNlciBpcyBhbiBvd25lciBvZiB0aGUgb3JnYW5pemF0aW9uXG4gKi9cbmV4cG9ydCBjb25zdCBpc093bmVyID0gKCk6IGJvb2xlYW4gPT4ge1xuICBjb25zdCBvcmcgPSAkY3VycmVudE9yZy5nZXQoKTtcbiAgcmV0dXJuIG9yZz8ucm9sZSA9PT0gJ293bmVyJztcbn07XG5cbi8qKlxuICogQ2hlY2sgaWYgdXNlciBpcyBhbiBhZG1pbiBvciBvd25lciBvZiB0aGUgb3JnYW5pemF0aW9uXG4gKi9cbmV4cG9ydCBjb25zdCBpc0FkbWluT3JPd25lciA9ICgpOiBib29sZWFuID0+IHtcbiAgcmV0dXJuIGhhc1JvbGUoJ2FkbWluJyk7XG59O1xuXG4vKipcbiAqIFNldCB0aGUgY3VycmVudCBvcmdhbml6YXRpb24gd2l0aCBmdWxsIGNvbnRleHRcbiAqIFxuICogQHBhcmFtIG9yZyAtIE9yZ2FuaXphdGlvbiBjb250ZXh0IG9iamVjdCBvciBudWxsIHRvIGNsZWFyXG4gKiBcbiAqIEBleGFtcGxlXG4gKiBzZXRDdXJyZW50T3JnKHtcbiAqICAgaWQ6ICdvcmdfMTIzJyxcbiAqICAgbmFtZTogJ0FjbWUgSW5jJyxcbiAqICAgc2x1ZzogJ2FjbWUtaW5jJyxcbiAqICAgcm9sZTogJ2FkbWluJyxcbiAqICAgcGVybWlzc2lvbnM6IFsnYmlsbGluZzptYW5hZ2UnLCAnbWVtYmVyczppbnZpdGUnXSxcbiAqICAgaW1hZ2U6ICdodHRwczovLy4uLidcbiAqIH0pO1xuICovXG5leHBvcnQgY29uc3Qgc2V0Q3VycmVudE9yZyA9IChvcmc6IE9yZ0NvbnRleHQgfCBudWxsKSA9PiB7XG4gICRjdXJyZW50T3JnLnNldChvcmcpO1xufTtcblxuLyoqXG4gKiBDbGVhciB0aGUgY3VycmVudCBvcmdhbml6YXRpb24gY29udGV4dFxuICovXG5leHBvcnQgY29uc3QgY2xlYXJDdXJyZW50T3JnID0gKCkgPT4ge1xuICAkY3VycmVudE9yZy5zZXQobnVsbCk7XG59O1xuXG4vKipcbiAqIFVwZGF0ZSBzcGVjaWZpYyBmaWVsZHMgb2YgdGhlIGN1cnJlbnQgb3JnYW5pemF0aW9uXG4gKiBcbiAqIEBwYXJhbSB1cGRhdGVzIC0gUGFydGlhbCBvcmcgb2JqZWN0IHdpdGggZmllbGRzIHRvIHVwZGF0ZVxuICogXG4gKiBAZXhhbXBsZVxuICogdXBkYXRlQ3VycmVudE9yZyh7IG9uYm9hcmRpbmdDb21wbGV0ZWQ6IHRydWUgfSk7XG4gKi9cbmV4cG9ydCBjb25zdCB1cGRhdGVDdXJyZW50T3JnID0gKHVwZGF0ZXM6IFBhcnRpYWw8T3JnQ29udGV4dD4pID0+IHtcbiAgY29uc3QgY3VycmVudCA9ICRjdXJyZW50T3JnLmdldCgpO1xuICBpZiAoY3VycmVudCkge1xuICAgICRjdXJyZW50T3JnLnNldCh7IC4uLmN1cnJlbnQsIC4uLnVwZGF0ZXMgfSk7XG4gIH1cbn07XG4iXX0=

@@ -1,100 +1,91 @@
-import { Button } from "@/components/ui/button";
-import { PUBLIC_ROUTES } from "@/constants/routes";
-import { Check } from "lucide-react";
-import { Link } from "react-router";
+/**
+ * Home Pricing Container
+ * 
+ * Phase 3/8: Pricing section for landing page
+ * Placeholder implementation
+ */
 
-export const HomePricing = () => {
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { Check } from "lucide-react";
+
+const plans = [
+  {
+    name: "Starter",
+    price: "$0",
+    description: "Perfect for getting started",
+    features: ["Up to 100 bookings/mo", "Basic AI agents", "Email support"],
+  },
+  {
+    name: "Pro",
+    price: "$49",
+    description: "For growing businesses",
+    features: [
+      "Unlimited bookings",
+      "Advanced AI agents",
+      "Priority support",
+      "Custom branding",
+    ],
+    popular: true,
+  },
+  {
+    name: "Enterprise",
+    price: "Custom",
+    description: "For large organizations",
+    features: [
+      "Everything in Pro",
+      "Dedicated support",
+      "Custom integrations",
+      "SLA guarantee",
+    ],
+  },
+];
+
+/**
+ * Home pricing section component
+ * 
+ * @returns Pricing section JSX
+ */
+export function HomePricing() {
   return (
-    <section className="py-16 md:py-32">
-      <div className="mx-auto max-w-5xl px-6">
-        <div className="mx-auto max-w-2xl space-y-6 text-center">
-          <h1 className="text-center text-4xl font-semibold lg:text-5xl">
-            Pricing that Scales with You
-          </h1>
-          <p>
-            Gemini is evolving to be more than just the models. It supports an
-            entire to the APIs and platforms helping developers and businesses
-            innovate.
+    <section id="pricing" className="py-20">
+      <div className="container mx-auto px-4">
+        <div className="text-center mb-12">
+          <h2 className="text-3xl md:text-4xl font-bold">
+            Simple, Transparent Pricing
+          </h2>
+          <p className="mt-4 text-muted-foreground max-w-2xl mx-auto">
+            Choose the plan that fits your business needs.
           </p>
         </div>
-
-        <div className="mt-8 grid gap-6 md:mt-20 md:grid-cols-5 md:gap-0">
-          <div className="rounded-(--radius) flex flex-col justify-between space-y-8 border p-6 md:col-span-2 md:my-2 md:rounded-r-none md:border-r-0 lg:p-10">
-            <div className="space-y-4">
-              <div>
-                <h2 className="font-medium">Free</h2>
-                <span className="my-3 block text-2xl font-semibold">
-                  $0 / mo
-                </span>
-                <p className="text-muted-foreground text-sm">Per editor</p>
-              </div>
-
-              <Button asChild variant="outline" className="w-full">
-                <Link to={PUBLIC_ROUTES.SIGN_IN}>Get Started</Link>
-              </Button>
-
-              <hr className="border-dashed" />
-
-              <ul className="list-outside space-y-3 text-sm">
-                {[
-                  "Basic Analytics Dashboard",
-                  "5GB Cloud Storage",
-                  "Email and Chat Support",
-                ].map((item, index) => (
-                  <li key={index} className="flex items-center gap-2">
-                    <Check className="size-3" />
-                    {item}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </div>
-
-          <div className="dark:bg-muted rounded-(--radius) border p-6 shadow-lg shadow-gray-950/5 md:col-span-3 lg:p-10 dark:[--color-muted:var(--color-zinc-900)]">
-            <div className="grid gap-6 sm:grid-cols-2">
-              <div className="space-y-4">
-                <div>
-                  <h2 className="font-medium">Pro</h2>
-                  <span className="my-3 block text-2xl font-semibold">
-                    $19 / mo
-                  </span>
-                  <p className="text-muted-foreground text-sm">Per editor</p>
-                </div>
-
-                <Button asChild className="w-full">
-                  <Link to={PUBLIC_ROUTES.SIGN_IN}>Get Started</Link>
-                </Button>
-              </div>
-
-              <div>
-                <div className="text-sm font-medium">
-                  Everything in free plus :
-                </div>
-
-                <ul className="mt-4 list-outside space-y-3 text-sm">
-                  {[
-                    "Everything in Free Plan",
-                    "5GB Cloud Storage",
-                    "Email and Chat Support",
-                    "Access to Community Forum",
-                    "Single User Access",
-                    "Access to Basic Templates",
-                    "Mobile App Access",
-                    "1 Custom Report Per Month",
-                    "Monthly Product Updates",
-                    "Standard Security Features",
-                  ].map((item, index) => (
-                    <li key={index} className="flex items-center gap-2">
-                      <Check className="size-3" />
-                      {item}
+        <div className="grid md:grid-cols-3 gap-6 max-w-5xl mx-auto">
+          {plans.map((plan) => (
+            <Card
+              key={plan.name}
+              className={plan.popular ? "border-primary shadow-lg" : ""}
+            >
+              <CardHeader>
+                <h3 className="text-2xl font-bold">{plan.name}</h3>
+                <p className="text-4xl font-bold">{plan.price}</p>
+                <p className="text-muted-foreground">{plan.description}</p>
+              </CardHeader>
+              <CardContent>
+                <ul className="space-y-3">
+                  {plan.features.map((feature) => (
+                    <li key={feature} className="flex items-center gap-2">
+                      <Check className="h-4 w-4 text-green-500" />
+                      <span className="text-sm">{feature}</span>
                     </li>
                   ))}
                 </ul>
-              </div>
-            </div>
-          </div>
+                <Button className="w-full mt-6" variant={plan.popular ? "default" : "outline"}>
+                  Get Started
+                </Button>
+              </CardContent>
+            </Card>
+          ))}
         </div>
       </div>
     </section>
   );
-};
+}

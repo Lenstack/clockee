@@ -1,0 +1,4 @@
+import { atom } from "/node_modules/.vite/deps/nanostores.js?v=ea95fef6";
+export const $sidebar = atom(false);
+
+//# sourceMappingURL=data:application/json;base64,eyJtYXBwaW5ncyI6IkFBQUEsU0FBUyxZQUFZO0FBRXJCLE9BQU8sTUFBTSxXQUFXLEtBQWMsTUFBTSIsIm5hbWVzIjpbXSwic291cmNlcyI6WyJzaWRlYmFyLnN0b3JlLnRzIl0sInZlcnNpb24iOjMsInNvdXJjZXNDb250ZW50IjpbImltcG9ydCB7IGF0b20gfSBmcm9tIFwibmFub3N0b3Jlc1wiO1xuXG5leHBvcnQgY29uc3QgJHNpZGViYXIgPSBhdG9tPGJvb2xlYW4+KGZhbHNlKTtcbiJdfQ==

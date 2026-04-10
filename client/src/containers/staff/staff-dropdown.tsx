@@ -1,4 +1,4 @@
-import { CustomSheet } from "@/components/custom-sheet";
+import { CustomSheet } from "@/components/business/custom-sheet";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -14,6 +14,11 @@ import { useState } from "react";
 
 type StaffType = "temporal" | "member" | null;
 
+/**
+ * StaffDropdown - Migrated from /old/src/containers/staff/staff-dropdown.tsx
+ * Phase 7 Task P7-T06
+ * TODO: Implement forms for temporal and member staff types
+ */
 export function StaffDropdown() {
   const [sheetOpen, setSheetOpen] = useState(false);
   const [selectedType, setSelectedType] = useState<StaffType>(null);
@@ -23,12 +28,12 @@ export function StaffDropdown() {
       title: "Add Temporary Staff",
       description:
         "Add a staff member with temporary / short-term access or role.",
-      form: <div />,
+      form: <div />, // TODO: Implement TemporalStaffForm
     },
     member: {
       title: "Add Staff Member",
       description: "Add a permanent or full team member to your staff list.",
-      form: <div />,
+      form: <div />, // TODO: Implement StaffMemberForm
     },
   };
 

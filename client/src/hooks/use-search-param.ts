@@ -1,15 +1,48 @@
+/**
+ * useSearchParam Hook
+ * 
+ * Phase 8: URL search parameter management
+ * Provides debounced search parameter handling for URL state
+ * 
+ * TODO: Add server-side rendering support
+ */
+
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
 
-interface UseSearchParamOptions {
+export interface UseSearchParamOptions {
+  /** URL parameter key for search */
   paramKey?: string;
+  /** Debounce delay in milliseconds */
   debounce?: number;
 }
 
+/**
+ * Hook return type
+ */
+export interface UseSearchParamReturn {
+  /** Current search value (immediate) */
+  searchValue: string;
+  /** Debounced search value (for API calls) */
+  debouncedValue: string;
+  /** Update search value handler */
+  onSearchValueChange: (value: string) => void;
+  /** Clear search handler */
+  clearSearch: () => void;
+}
+
+/**
+ * Search parameter hook with debouncing
+ * 
+ * @param options - Configuration options
+ * @returns Search state and handlers
+ * 
+ * TODO: Add option to skip URL update (local state only)
+ */
 export function useSearchParam({
   paramKey = "search",
   debounce = 400,
-}: UseSearchParamOptions = {}) {
+}: UseSearchParamOptions = {}): UseSearchParamReturn {
   const [searchParams, setSearchParams] = useSearchParams();
   const debouncedValue = searchParams.get(paramKey) ?? "";
 
@@ -47,11 +80,28 @@ export function useSearchParam({
     }, latestRef.current.debounce);
   }, []);
 
+  const clearSearch = useCallback(() => {
+    setSearchValue("");
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        next.delete(paramKey);
+        return next;
+      },
+      { replace: true },
+    );
+  }, [paramKey, setSearchParams]);
+
   useEffect(() => {
     return () => {
       if (timerRef.current !== null) clearTimeout(timerRef.current);
     };
   }, []);
 
-  return { searchValue, onSearchValueChange, debouncedValue } as const;
+  // Sync URL changes to local state
+  useEffect(() => {
+    setSearchValue(debouncedValue);
+  }, [debouncedValue]);
+
+  return { searchValue, onSearchValueChange, debouncedValue, clearSearch } as const;
 }

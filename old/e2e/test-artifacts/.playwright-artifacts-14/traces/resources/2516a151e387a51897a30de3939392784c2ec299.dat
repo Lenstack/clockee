@@ -1,0 +1,131 @@
+import { createHotContext as __vite__createHotContext } from "/@vite/client";import.meta.hot = __vite__createHotContext("/src/pages/(protected)/(dashboard)/contacts.tsx");const _jsxDEV = __vite__cjsImport3_react_jsxDevRuntime["jsxDEV"];/**
+* Contacts Page - Placeholder
+* 
+* TODO: This page requires backend API endpoints that don't exist yet:
+* - GetCustomers
+* - CreateCustomer
+* - UpdateCustomer
+* - DeleteCustomer
+* 
+* Uncomment the full implementation once the backend API is ready.
+*/
+import { Button } from "/src/components/ui/button.tsx";
+import { Card, CardDescription, CardHeader, CardTitle, CardContent } from "/src/components/ui/card.tsx";
+import { Users, Plus } from "/node_modules/.vite/deps/lucide-react.js?v=cd73016e";
+var _jsxFileName = "/home/dev/Documents/GitHub/clockee/client/src/pages/(protected)/(dashboard)/contacts.tsx";
+import __vite__cjsImport3_react_jsxDevRuntime from "/node_modules/.vite/deps/react_jsx-dev-runtime.js?v=b1b63c46";
+export const ContactsPage = () => {
+	return /* @__PURE__ */ _jsxDEV("div", {
+		className: "p-4",
+		children: /* @__PURE__ */ _jsxDEV(Card, { children: [/* @__PURE__ */ _jsxDEV(CardHeader, { children: /* @__PURE__ */ _jsxDEV("div", {
+			className: "flex items-center justify-between",
+			children: [/* @__PURE__ */ _jsxDEV("div", { children: [/* @__PURE__ */ _jsxDEV(CardTitle, {
+				className: "flex items-center gap-2",
+				children: [/* @__PURE__ */ _jsxDEV(Users, { className: "w-5 h-5" }, void 0, false, {
+					fileName: _jsxFileName,
+					lineNumber: 31,
+					columnNumber: 17
+				}, this), "Contacts"]
+			}, void 0, true, {
+				fileName: _jsxFileName,
+				lineNumber: 30,
+				columnNumber: 15
+			}, this), /* @__PURE__ */ _jsxDEV(CardDescription, { children: "Manage your customer contacts and relationships" }, void 0, false, {
+				fileName: _jsxFileName,
+				lineNumber: 34,
+				columnNumber: 15
+			}, this)] }, void 0, true, {
+				fileName: _jsxFileName,
+				lineNumber: 29,
+				columnNumber: 13
+			}, this), /* @__PURE__ */ _jsxDEV(Button, {
+				disabled: true,
+				children: [/* @__PURE__ */ _jsxDEV(Plus, { className: "w-4 h-4 mr-2" }, void 0, false, {
+					fileName: _jsxFileName,
+					lineNumber: 39,
+					columnNumber: 15
+				}, this), "Add Contact"]
+			}, void 0, true, {
+				fileName: _jsxFileName,
+				lineNumber: 38,
+				columnNumber: 13
+			}, this)]
+		}, void 0, true, {
+			fileName: _jsxFileName,
+			lineNumber: 28,
+			columnNumber: 11
+		}, this) }, void 0, false, {
+			fileName: _jsxFileName,
+			lineNumber: 27,
+			columnNumber: 9
+		}, this), /* @__PURE__ */ _jsxDEV(CardContent, { children: /* @__PURE__ */ _jsxDEV("div", {
+			className: "text-center py-12 text-muted-foreground",
+			children: [
+				/* @__PURE__ */ _jsxDEV(Users, { className: "w-16 h-16 mx-auto mb-4 opacity-50" }, void 0, false, {
+					fileName: _jsxFileName,
+					lineNumber: 46,
+					columnNumber: 13
+				}, this),
+				/* @__PURE__ */ _jsxDEV("h3", {
+					className: "text-lg font-semibold mb-2",
+					children: "Contacts Coming Soon"
+				}, void 0, false, {
+					fileName: _jsxFileName,
+					lineNumber: 47,
+					columnNumber: 13
+				}, this),
+				/* @__PURE__ */ _jsxDEV("p", {
+					className: "max-w-md mx-auto",
+					children: "The contacts feature requires backend API endpoints that are currently under development. Please check back later or contact support for updates."
+				}, void 0, false, {
+					fileName: _jsxFileName,
+					lineNumber: 48,
+					columnNumber: 13
+				}, this)
+			]
+		}, void 0, true, {
+			fileName: _jsxFileName,
+			lineNumber: 45,
+			columnNumber: 11
+		}, this) }, void 0, false, {
+			fileName: _jsxFileName,
+			lineNumber: 44,
+			columnNumber: 9
+		}, this)] }, void 0, true, {
+			fileName: _jsxFileName,
+			lineNumber: 26,
+			columnNumber: 7
+		}, this)
+	}, void 0, false, {
+		fileName: _jsxFileName,
+		lineNumber: 25,
+		columnNumber: 5
+	}, this);
+};
+_c = ContactsPage;
+var _c;
+$RefreshReg$(_c, "ContactsPage");
+import * as RefreshRuntime from "/@react-refresh";
+const inWebWorker = typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope;
+import * as __vite_react_currentExports from "/src/pages/(protected)/(dashboard)/contacts.tsx?t=1775772976414";
+if (import.meta.hot && !inWebWorker) {
+  if (!window.$RefreshReg$) {
+    throw new Error(
+      "@vitejs/plugin-react can't detect preamble. Something is wrong."
+    );
+  }
+
+  const currentExports = __vite_react_currentExports;
+  queueMicrotask(() => {
+    RefreshRuntime.registerExportsForReactRefresh("/home/dev/Documents/GitHub/clockee/client/src/pages/(protected)/(dashboard)/contacts.tsx", currentExports);
+    import.meta.hot.accept((nextExports) => {
+      if (!nextExports) return;
+      const invalidateMessage = RefreshRuntime.validateRefreshBoundaryAndEnqueueUpdate("/home/dev/Documents/GitHub/clockee/client/src/pages/(protected)/(dashboard)/contacts.tsx", currentExports, nextExports);
+      if (invalidateMessage) import.meta.hot.invalidate(invalidateMessage);
+    });
+  });
+}
+function $RefreshReg$(type, id) { return RefreshRuntime.register(type, "/home/dev/Documents/GitHub/clockee/client/src/pages/(protected)/(dashboard)/contacts.tsx" + ' ' + id); }
+function $RefreshSig$() { return RefreshRuntime.createSignatureFunctionForTransform(); }
+
+//# sourceMappingURL=data:application/json;base64,eyJtYXBwaW5ncyI6Ijs7Ozs7Ozs7Ozs7QUFZQSxTQUFTLGNBQWM7QUFDdkIsU0FDRSxNQUNBLGlCQUNBLFlBQ0EsV0FDQSxtQkFDSztBQUNQLFNBQVMsT0FBTyxZQUFZOzs7QUFFNUIsT0FBTyxNQUFNLHFCQUFxQjtBQUNoQyxRQUNFLHdCQUFDLE9BQUQ7RUFBSyxXQUFVO1lBQ2Isd0JBQUMsTUFBRCxhQUNFLHdCQUFDLFlBQUQsWUFDRSx3QkFBQyxPQUFEO0dBQUssV0FBVTthQUFmLENBQ0Usd0JBQUMsT0FBRCxhQUNFLHdCQUFDLFdBQUQ7SUFBVyxXQUFVO2NBQXJCLENBQ0Usd0JBQUMsT0FBRCxFQUFPLFdBQVUsV0FBWTs7Ozt5QkFFbkI7Ozs7O2FBQ1osd0JBQUMsaUJBQUQsWUFBaUIsbURBRUM7Ozs7WUFDZDs7OzthQUNOLHdCQUFDLFFBQUQ7SUFBUTtjQUFSLENBQ0Usd0JBQUMsTUFBRCxFQUFNLFdBQVUsZ0JBQWlCOzs7OzRCQUUxQjs7Ozs7WUFDTDs7Ozs7WUFDSzs7OztZQUNiLHdCQUFDLGFBQUQsWUFDRSx3QkFBQyxPQUFEO0dBQUssV0FBVTthQUFmO0lBQ0Usd0JBQUMsT0FBRCxFQUFPLFdBQVUscUNBQXNDOzs7OztJQUN2RCx3QkFBQyxNQUFEO0tBQUksV0FBVTtlQUE2QjtLQUF5Qjs7Ozs7SUFDcEUsd0JBQUMsS0FBRDtLQUFHLFdBQVU7ZUFBbUI7S0FHNUI7Ozs7O0lBQ0E7Ozs7O1lBQ007Ozs7V0FDVDs7Ozs7RUFDSCIsIm5hbWVzIjpbXSwic291cmNlcyI6WyJjb250YWN0cy50c3giXSwidmVyc2lvbiI6Mywic291cmNlc0NvbnRlbnQiOlsiLyoqXG4gKiBDb250YWN0cyBQYWdlIC0gUGxhY2Vob2xkZXJcbiAqIFxuICogVE9ETzogVGhpcyBwYWdlIHJlcXVpcmVzIGJhY2tlbmQgQVBJIGVuZHBvaW50cyB0aGF0IGRvbid0IGV4aXN0IHlldDpcbiAqIC0gR2V0Q3VzdG9tZXJzXG4gKiAtIENyZWF0ZUN1c3RvbWVyXG4gKiAtIFVwZGF0ZUN1c3RvbWVyXG4gKiAtIERlbGV0ZUN1c3RvbWVyXG4gKiBcbiAqIFVuY29tbWVudCB0aGUgZnVsbCBpbXBsZW1lbnRhdGlvbiBvbmNlIHRoZSBiYWNrZW5kIEFQSSBpcyByZWFkeS5cbiAqL1xuXG5pbXBvcnQgeyBCdXR0b24gfSBmcm9tIFwiQC9jb21wb25lbnRzL3VpL2J1dHRvblwiO1xuaW1wb3J0IHtcbiAgQ2FyZCxcbiAgQ2FyZERlc2NyaXB0aW9uLFxuICBDYXJkSGVhZGVyLFxuICBDYXJkVGl0bGUsXG4gIENhcmRDb250ZW50LFxufSBmcm9tIFwiQC9jb21wb25lbnRzL3VpL2NhcmRcIjtcbmltcG9ydCB7IFVzZXJzLCBQbHVzIH0gZnJvbSBcImx1Y2lkZS1yZWFjdFwiO1xuXG5leHBvcnQgY29uc3QgQ29udGFjdHNQYWdlID0gKCkgPT4ge1xuICByZXR1cm4gKFxuICAgIDxkaXYgY2xhc3NOYW1lPVwicC00XCI+XG4gICAgICA8Q2FyZD5cbiAgICAgICAgPENhcmRIZWFkZXI+XG4gICAgICAgICAgPGRpdiBjbGFzc05hbWU9XCJmbGV4IGl0ZW1zLWNlbnRlciBqdXN0aWZ5LWJldHdlZW5cIj5cbiAgICAgICAgICAgIDxkaXY+XG4gICAgICAgICAgICAgIDxDYXJkVGl0bGUgY2xhc3NOYW1lPVwiZmxleCBpdGVtcy1jZW50ZXIgZ2FwLTJcIj5cbiAgICAgICAgICAgICAgICA8VXNlcnMgY2xhc3NOYW1lPVwidy01IGgtNVwiIC8+XG4gICAgICAgICAgICAgICAgQ29udGFjdHNcbiAgICAgICAgICAgICAgPC9DYXJkVGl0bGU+XG4gICAgICAgICAgICAgIDxDYXJkRGVzY3JpcHRpb24+XG4gICAgICAgICAgICAgICAgTWFuYWdlIHlvdXIgY3VzdG9tZXIgY29udGFjdHMgYW5kIHJlbGF0aW9uc2hpcHNcbiAgICAgICAgICAgICAgPC9DYXJkRGVzY3JpcHRpb24+XG4gICAgICAgICAgICA8L2Rpdj5cbiAgICAgICAgICAgIDxCdXR0b24gZGlzYWJsZWQ+XG4gICAgICAgICAgICAgIDxQbHVzIGNsYXNzTmFtZT1cInctNCBoLTQgbXItMlwiIC8+XG4gICAgICAgICAgICAgIEFkZCBDb250YWN0XG4gICAgICAgICAgICA8L0J1dHRvbj5cbiAgICAgICAgICA8L2Rpdj5cbiAgICAgICAgPC9DYXJkSGVhZGVyPlxuICAgICAgICA8Q2FyZENvbnRlbnQ+XG4gICAgICAgICAgPGRpdiBjbGFzc05hbWU9XCJ0ZXh0LWNlbnRlciBweS0xMiB0ZXh0LW11dGVkLWZvcmVncm91bmRcIj5cbiAgICAgICAgICAgIDxVc2VycyBjbGFzc05hbWU9XCJ3LTE2IGgtMTYgbXgtYXV0byBtYi00IG9wYWNpdHktNTBcIiAvPlxuICAgICAgICAgICAgPGgzIGNsYXNzTmFtZT1cInRleHQtbGcgZm9udC1zZW1pYm9sZCBtYi0yXCI+Q29udGFjdHMgQ29taW5nIFNvb248L2gzPlxuICAgICAgICAgICAgPHAgY2xhc3NOYW1lPVwibWF4LXctbWQgbXgtYXV0b1wiPlxuICAgICAgICAgICAgICBUaGUgY29udGFjdHMgZmVhdHVyZSByZXF1aXJlcyBiYWNrZW5kIEFQSSBlbmRwb2ludHMgdGhhdCBhcmUgY3VycmVudGx5IHVuZGVyIGRldmVsb3BtZW50LlxuICAgICAgICAgICAgICBQbGVhc2UgY2hlY2sgYmFjayBsYXRlciBvciBjb250YWN0IHN1cHBvcnQgZm9yIHVwZGF0ZXMuXG4gICAgICAgICAgICA8L3A+XG4gICAgICAgICAgPC9kaXY+XG4gICAgICAgIDwvQ2FyZENvbnRlbnQ+XG4gICAgICA8L0NhcmQ+XG4gICAgPC9kaXY+XG4gICk7XG59O1xuIl19
