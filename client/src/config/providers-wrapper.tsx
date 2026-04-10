@@ -8,7 +8,7 @@
 import { useEffect, useState } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Toaster } from 'sonner';
-import { authToken, currentUser, authStore } from '@/stores/auth.store';
+import { authToken, authStore } from '@/stores/auth.store';
 import { ErrorBoundary } from '@/providers/error-boundary';
 import { ThemeProvider } from '@/components/business/theme-provider';
 

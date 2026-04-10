@@ -8,7 +8,6 @@
  * TODO: Add auto-update option
  */
 
-import { useState, useEffect } from "react";
 import { useRegisterSW } from "virtual:pwa-register/react";
 import { Button } from "@/components/ui/button";
 import { RefreshCw, X } from "lucide-react";
@@ -31,8 +30,6 @@ export interface PWABadgeProps {
  * @returns Badge JSX
  */
 export function PWABadge({ className = "" }: PWABadgeProps) {
-  const [isVisible, setIsVisible] = useState(false);
-
   const {
     needRefresh: [needRefresh, setNeedRefresh],
     updateServiceWorker,
@@ -56,29 +53,20 @@ export function PWABadge({ className = "" }: PWABadgeProps) {
     },
     // Auto-show refresh prompt when new version available
     onNeedRefresh() {
-      setIsVisible(true);
       setNeedRefresh(true);
     },
   });
 
   const handleReload = () => {
     updateServiceWorker(true);
-    setIsVisible(false);
-  };
-
-  const handleClose = () => {
-    setIsVisible(false);
     setNeedRefresh(false);
   };
 
-  // Hide badge if not needing refresh
-  useEffect(() => {
-    if (!needRefresh) {
-      setIsVisible(false);
-    }
-  }, [needRefresh]);
+  const handleClose = () => {
+    setNeedRefresh(false);
+  };
 
-  if (!isVisible || !needRefresh) {
+  if (!needRefresh) {
     return null;
   }
 

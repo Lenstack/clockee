@@ -8,7 +8,7 @@
  * TODO: Add subscription management
  */
 
-import React, { createContext, useContext, useState, useCallback, ReactNode } from "react";
+import React, { createContext, useContext, useState, useCallback, type ReactNode } from "react";
 
 export type SubscriptionTier = "free" | "starter" | "pro" | "enterprise";
 

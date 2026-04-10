@@ -29,7 +29,7 @@ interface PlanBadgeProps {
   iconSize?: 'sm' | 'md' | 'lg';
 }
 
-const planConfig: Record<string, { label: string; color: string; description: string; icon: React.ComponentType<any> }> = {
+const planConfig: Record<string, { label: string; color: string; description: string; icon: React.ComponentType<{ className?: string }> }> = {
   free: {
     label: 'Free',
     color: 'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300',

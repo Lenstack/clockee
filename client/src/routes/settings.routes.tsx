@@ -15,7 +15,7 @@
  * - Members
  */
 
-import { type RouteObject } from "react-router";
+import type { RouteObject } from "react-router";
 import { AuthGuard } from "@/guards/auth-guard";
 import { SettingsLayout } from "@/layouts/settings-layout";
 

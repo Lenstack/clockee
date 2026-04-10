@@ -19,7 +19,6 @@ import {
   Cog,
   History,
 } from 'lucide-react';
-import { useConversations } from '@/hooks/use-conversations';
 import type { Conversation, Message } from '@/types';
 
 // Mock messages for UI testing

@@ -34,7 +34,7 @@ export function useCreateAgent() {
       queryClient.invalidateQueries({ queryKey: ['dashboard', 'agents'] });
       toast.success('Agent created successfully');
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       toast.error('Failed to create agent', { description: error.message });
     },
   });
@@ -62,7 +62,7 @@ export function useSendMessage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['dashboard', 'conversations'] });
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       toast.error('Failed to send message', { description: error.message });
     },
   });
@@ -104,7 +104,7 @@ export function useCreateAppointment() {
       queryClient.invalidateQueries({ queryKey: ['dashboard', 'stats'] });
       toast.success('Appointment scheduled successfully');
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       toast.error('Failed to schedule appointment', { description: error.message });
     },
   });
@@ -120,7 +120,7 @@ export function useCancelAppointment() {
       queryClient.invalidateQueries({ queryKey: ['dashboard', 'stats'] });
       toast.success('Appointment cancelled');
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       toast.error('Failed to cancel appointment', { description: error.message });
     },
   });

@@ -49,7 +49,7 @@ type CreateBusinessFormValues = z.infer<typeof createBusinessFormSchema>;
  * Collects: Business name, type, and country
  */
 export const BusinessForm = () => {
-  const { saveBusinessData, nextStep, goToStep } = useOnboarding();
+  const { saveBusinessData, nextStep } = useOnboarding();
 
   const form = useForm<CreateBusinessFormValues>({
     resolver: zodResolver(createBusinessFormSchema),

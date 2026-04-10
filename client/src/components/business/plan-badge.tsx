@@ -54,19 +54,12 @@ export function PlanBadge({
   plan,
   showDescription = false,
   className = '',
-  iconSize = 'sm',
 }: PlanBadgeProps) {
   const config = planConfig[plan.toLowerCase()] || {
     label: plan,
     color: 'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300',
     description: 'Custom plan',
     icon: <Crown className="w-3 h-3" />,
-  };
-
-  const iconSizes = {
-    sm: 'w-3 h-3',
-    md: 'w-4 h-4',
-    lg: 'w-5 h-5',
   };
 
   const badgeContent = (

@@ -54,9 +54,11 @@ export function useSearchParam({
     setSearchParams: typeof setSearchParams;
   }>({ paramKey, debounce, setSearchParams });
 
-  latestRef.current.paramKey = paramKey;
-  latestRef.current.debounce = debounce;
-  latestRef.current.setSearchParams = setSearchParams;
+  useEffect(() => {
+    latestRef.current.paramKey = paramKey;
+    latestRef.current.debounce = debounce;
+    latestRef.current.setSearchParams = setSearchParams;
+  }, [paramKey, debounce, setSearchParams]);
 
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -66,7 +68,7 @@ export function useSearchParam({
     if (timerRef.current !== null) clearTimeout(timerRef.current);
 
     timerRef.current = setTimeout(() => {
-      const { paramKey, debounce: _d, setSearchParams } = latestRef.current;
+      const { paramKey, setSearchParams } = latestRef.current;
 
       setSearchParams(
         (prev) => {

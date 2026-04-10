@@ -114,12 +114,13 @@ function getBaseUrl(): string {
     case 'production':
       return Environment('clockee-3m52');
 
-    case 'preview':
+    case 'preview': {
       const prNumber = import.meta.env.VITE_PR_NUMBER;
       if (prNumber) {
         return Environment(`pr${prNumber}`);
       }
       return Environment('clockee-3m52');
+    }
 
     case 'staging':
       return Environment('staging');

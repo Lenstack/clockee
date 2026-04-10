@@ -1517,32 +1517,28 @@ export namespace dto {
         message: string
     }
 
-    export interface AddAppointmentAttendeeRequest {
-    }
+    export type AddAppointmentAttendeeRequest = {}
 
     export interface AddAppointmentAttendeeResponse {
         code: number
         message: string
     }
 
-    export interface AddBookingPageServiceRequest {
-    }
+    export type AddBookingPageServiceRequest = {}
 
     export interface AddBookingPageServiceResponse {
         code: number
         message: string
     }
 
-    export interface AddMeetingPollParticipantRequest {
-    }
+    export type AddMeetingPollParticipantRequest = {}
 
     export interface AddMeetingPollParticipantResponse {
         code: number
         message: string
     }
 
-    export interface AddStaffPoolMemberRequest {
-    }
+    export type AddStaffPoolMemberRequest = {}
 
     export interface AddStaffPoolMemberResponse {
         code: number
@@ -1551,24 +1547,21 @@ export namespace dto {
 
     export type AppointmentType = string
 
-    export interface AssignFormRequest {
-    }
+    export type AssignFormRequest = {}
 
     export interface AssignFormResponse {
         code: number
         message: string
     }
 
-    export interface AssignServiceRuleRequest {
-    }
+    export type AssignServiceRuleRequest = {}
 
     export interface AssignServiceRuleResponse {
         code: number
         message: string
     }
 
-    export interface AssignServiceStaffRequest {
-    }
+    export type AssignServiceStaffRequest = {}
 
     export interface AssignServiceStaffResponse {
         code: number
@@ -1666,16 +1659,14 @@ export namespace dto {
         message: string
     }
 
-    export interface CreateBookingPageRequest {
-    }
+    export type CreateBookingPageRequest = {}
 
     export interface CreateBookingPageResponse {
         code: number
         message: string
     }
 
-    export interface CreateBusinessRuleRequest {
-    }
+    export type CreateBusinessRuleRequest = {}
 
     export interface CreateBusinessRuleResponse {
         code: number
@@ -1705,32 +1696,28 @@ export namespace dto {
         "redirect_url": string
     }
 
-    export interface CreateCustomerRequest {
-    }
+    export type CreateCustomerRequest = {}
 
     export interface CreateCustomerResponse {
         code: number
         message: string
     }
 
-    export interface CreateFormRequest {
-    }
+    export type CreateFormRequest = {}
 
     export interface CreateFormResponse {
         code: number
         message: string
     }
 
-    export interface CreateFormSubmissionRequest {
-    }
+    export type CreateFormSubmissionRequest = {}
 
     export interface CreateFormSubmissionResponse {
         code: number
         message: string
     }
 
-    export interface CreateIntegrationRequest {
-    }
+    export type CreateIntegrationRequest = {}
 
     export interface CreateIntegrationResponse {
         code: number
@@ -1748,8 +1735,7 @@ export namespace dto {
         invitation: entities.Invitation
     }
 
-    export interface CreateMeetingPollOptionRequest {
-    }
+    export type CreateMeetingPollOptionRequest = {}
 
     export interface CreateMeetingPollOptionResponse {
         code: number
@@ -1757,8 +1743,7 @@ export namespace dto {
         "meeting_poll_option": entities.MeetingPollOption
     }
 
-    export interface CreateMeetingPollRequest {
-    }
+    export type CreateMeetingPollRequest = {}
 
     export interface CreateMeetingPollResponse {
         code: number
@@ -1792,24 +1777,21 @@ export namespace dto {
         message: string
     }
 
-    export interface CreatePaymentRequest {
-    }
+    export type CreatePaymentRequest = {}
 
     export interface CreatePaymentResponse {
         code: number
         message: string
     }
 
-    export interface CreatePromoCodeRequest {
-    }
+    export type CreatePromoCodeRequest = {}
 
     export interface CreatePromoCodeResponse {
         code: number
         message: string
     }
 
-    export interface CreateRecurringPatternRequest {
-    }
+    export type CreateRecurringPatternRequest = {}
 
     export interface CreateRecurringPatternResponse {
         code: number
@@ -1866,8 +1848,7 @@ export namespace dto {
         message: string
     }
 
-    export interface CreateStaffPoolRequest {
-    }
+    export type CreateStaffPoolRequest = {}
 
     export interface CreateStaffPoolResponse {
         code: number
@@ -1883,8 +1864,7 @@ export namespace dto {
         message: string
     }
 
-    export interface CreateWaitlistEntryRequest {
-    }
+    export type CreateWaitlistEntryRequest = {}
 
     export interface CreateWaitlistEntryResponse {
         code: number
@@ -1892,8 +1872,7 @@ export namespace dto {
         "waitlist_entries": entities.Waitlist[]
     }
 
-    export interface CreateWaitlistRequest {
-    }
+    export type CreateWaitlistRequest = {}
 
     export interface CreateWaitlistResponse {
         code: number
@@ -1901,112 +1880,98 @@ export namespace dto {
         waitlist: entities.Waitlist
     }
 
-    export interface CreateWebhookRequest {
-    }
+    export type CreateWebhookRequest = {}
 
     export interface CreateWebhookResponse {
         code: number
         message: string
     }
 
-    export interface DeleteAppointmentAttendeeRequest {
-    }
+    export type DeleteAppointmentAttendeeRequest = {}
 
     export interface DeleteAppointmentAttendeeResponse {
         code: number
         message: string
     }
 
-    export interface DeleteAppointmentRequest {
-    }
+    export type DeleteAppointmentRequest = {}
 
     export interface DeleteAppointmentResponse {
         code: number
         message: string
     }
 
-    export interface DeleteAvailabilityExceptionRequest {
-    }
+    export type DeleteAvailabilityExceptionRequest = {}
 
     export interface DeleteAvailabilityExceptionResponse {
         code: number
         message: string
     }
 
-    export interface DeleteAvailabilityRequest {
-    }
+    export type DeleteAvailabilityRequest = {}
 
     export interface DeleteAvailabilityResponse {
         code: number
         message: string
     }
 
-    export interface DeleteBookingPageRequest {
-    }
+    export type DeleteBookingPageRequest = {}
 
     export interface DeleteBookingPageResponse {
         code: number
         message: string
     }
 
-    export interface DeleteBookingPageServiceRequest {
-    }
+    export type DeleteBookingPageServiceRequest = {}
 
     export interface DeleteBookingPageServiceResponse {
         code: number
         message: string
     }
 
-    export interface DeleteBusinessRuleRequest {
-    }
+    export type DeleteBusinessRuleRequest = {}
 
     export interface DeleteBusinessRuleResponse {
         code: number
         message: string
     }
 
-    export interface DeleteCustomerRequest {
-    }
+    export type DeleteCustomerRequest = {}
 
     export interface DeleteCustomerResponse {
         code: number
         message: string
     }
 
-    export interface DeleteFormRequest {
-    }
+    export type DeleteFormRequest = {}
 
     export interface DeleteFormResponse {
         code: number
         message: string
     }
 
-    export interface DeleteIntegrationRequest {
-    }
+    export type DeleteIntegrationRequest = {}
 
     export interface DeleteIntegrationResponse {
         code: number
         message: string
     }
 
-    export interface DeleteMeetingPollOptionRequest {
-    }
+    export type DeleteMeetingPollOptionRequest = {}
 
     export interface DeleteMeetingPollOptionResponse {
         code: number
         message: string
     }
 
-    export interface DeleteMeetingPollParticipantRequest {
-    }
+    export type DeleteMeetingPollParticipantRequest = {}
 
     export interface DeleteMeetingPollParticipantResponse {
         code: number
         message: string
     }
 
-    export interface DeleteMeetingPollRequest {
-    }
+    export type DeleteMeetingPollRequest = {}
 
     export interface DeleteMeetingPollResponse {
         code: number
@@ -2028,48 +1993,42 @@ export namespace dto {
         message: string
     }
 
-    export interface DeletePromoCodeRequest {
-    }
+    export type DeletePromoCodeRequest = {}
 
     export interface DeletePromoCodeResponse {
         code: number
         message: string
     }
 
-    export interface DeleteRecurringPatternRequest {
-    }
+    export type DeleteRecurringPatternRequest = {}
 
     export interface DeleteRecurringPatternResponse {
         code: number
         message: string
     }
 
-    export interface DeleteResourceRequest {
-    }
+    export type DeleteResourceRequest = {}
 
     export interface DeleteResourceResponse {
         code: number
         message: string
     }
 
-    export interface DeleteServiceRequest {
-    }
+    export type DeleteServiceRequest = {}
 
     export interface DeleteServiceResponse {
         code: number
         message: string
     }
 
-    export interface DeleteServiceRuleRequest {
-    }
+    export type DeleteServiceRuleRequest = {}
 
     export interface DeleteServiceRuleResponse {
         code: number
         message: string
     }
 
-    export interface DeleteServiceStaffRequest {
-    }
+    export type DeleteServiceStaffRequest = {}
 
     export interface DeleteServiceStaffResponse {
         code: number
@@ -2081,48 +2040,42 @@ export namespace dto {
         message: string
     }
 
-    export interface DeleteStaffPoolMemberRequest {
-    }
+    export type DeleteStaffPoolMemberRequest = {}
 
     export interface DeleteStaffPoolMemberResponse {
         code: number
         message: string
     }
 
-    export interface DeleteStaffPoolRequest {
-    }
+    export type DeleteStaffPoolRequest = {}
 
     export interface DeleteStaffPoolResponse {
         code: number
         message: string
     }
 
-    export interface DeleteStaffRequest {
-    }
+    export type DeleteStaffRequest = {}
 
     export interface DeleteStaffResponse {
         code: number
         message: string
     }
 
-    export interface DeleteWaitlistEntryRequest {
-    }
+    export type DeleteWaitlistEntryRequest = {}
 
     export interface DeleteWaitlistEntryResponse {
         code: number
         message: string
     }
 
-    export interface DeleteWaitlistRequest {
-    }
+    export type DeleteWaitlistRequest = {}
 
     export interface DeleteWaitlistResponse {
         code: number
         message: string
     }
 
-    export interface DeleteWebhookRequest {
-    }
+    export type DeleteWebhookRequest = {}
 
     export interface DeleteWebhookResponse {
         code: number
@@ -2145,8 +2098,7 @@ export namespace dto {
         "backup_codes": string[]
     }
 
-    export interface FinalizeMeetingPollRequest {
-    }
+    export type FinalizeMeetingPollRequest = {}
 
     export interface FinalizeMeetingPollResponse {
         code: number
@@ -2168,8 +2120,7 @@ export namespace dto {
         "backup_codes": string[]
     }
 
-    export interface GetAgentRequest {
-    }
+    export type GetAgentRequest = {}
 
     export interface GetAgentResponse {
         code: number
@@ -2183,8 +2134,7 @@ export namespace dto {
         agents: entities.Agent[]
     }
 
-    export interface GetAppointmentAttendeesRequest {
-    }
+    export type GetAppointmentAttendeesRequest = {}
 
     export interface GetAppointmentAttendeesResponse {
         code: number
@@ -2192,8 +2142,7 @@ export namespace dto {
         attendees: entities.AppointmentAttendee[]
     }
 
-    export interface GetAppointmentHistoryRequest {
-    }
+    export type GetAppointmentHistoryRequest = {}
 
     export interface GetAppointmentHistoryResponse {
         code: number
@@ -2201,8 +2150,7 @@ export namespace dto {
         "appointment_history": entities.AppointmentHistory[]
     }
 
-    export interface GetAppointmentRequest {
-    }
+    export type GetAppointmentRequest = {}
 
     export interface GetAppointmentResponse {
         code: number
@@ -2226,8 +2174,7 @@ export namespace dto {
         appointments: entities.Appointment[]
     }
 
-    export interface GetAvailabilitiesRequest {
-    }
+    export type GetAvailabilitiesRequest = {}
 
     export interface GetAvailabilitiesResponse {
         code: number
@@ -2235,8 +2182,7 @@ export namespace dto {
         availabilities: entities.Availability[]
     }
 
-    export interface GetAvailabilityExceptionRequest {
-    }
+    export type GetAvailabilityExceptionRequest = {}
 
     export interface GetAvailabilityExceptionResponse {
         code: number
@@ -2244,8 +2190,7 @@ export namespace dto {
         "availability_exception": entities.AvailabilityException
     }
 
-    export interface GetAvailabilityExceptionsRequest {
-    }
+    export type GetAvailabilityExceptionsRequest = {}
 
     export interface GetAvailabilityExceptionsResponse {
         code: number
@@ -2253,8 +2198,7 @@ export namespace dto {
         "availability_exceptions": entities.AvailabilityException[]
     }
 
-    export interface GetAvailabilityRequest {
-    }
+    export type GetAvailabilityRequest = {}
 
     export interface GetAvailabilityResponse {
         code: number
@@ -2262,8 +2206,7 @@ export namespace dto {
         availability: entities.Availability
     }
 
-    export interface GetAvailableTimesRequest {
-    }
+    export type GetAvailableTimesRequest = {}
 
     export interface GetAvailableTimesResponse {
         code: number
@@ -2271,8 +2214,7 @@ export namespace dto {
         "available_times": entities.AvailableTime[]
     }
 
-    export interface GetBookingPageRequest {
-    }
+    export type GetBookingPageRequest = {}
 
     export interface GetBookingPageResponse {
         code: number
@@ -2280,8 +2222,7 @@ export namespace dto {
         "booking_page": entities.BookingPage
     }
 
-    export interface GetBookingPagesRequest {
-    }
+    export type GetBookingPagesRequest = {}
 
     export interface GetBookingPagesResponse {
         code: number
@@ -2289,8 +2230,7 @@ export namespace dto {
         "booking_pages": entities.BookingPage[]
     }
 
-    export interface GetBusinessRuleRequest {
-    }
+    export type GetBusinessRuleRequest = {}
 
     export interface GetBusinessRuleResponse {
         code: number
@@ -2298,8 +2238,7 @@ export namespace dto {
         "business_rule": entities.BusinessRule
     }
 
-    export interface GetBusinessRulesRequest {
-    }
+    export type GetBusinessRulesRequest = {}
 
     export interface GetBusinessRulesResponse {
         code: number
@@ -2307,8 +2246,7 @@ export namespace dto {
         "business_rules": entities.BusinessRule[]
     }
 
-    export interface GetBusyTimesRequest {
-    }
+    export type GetBusyTimesRequest = {}
 
     export interface GetBusyTimesResponse {
         code: number
@@ -2316,8 +2254,7 @@ export namespace dto {
         "busy_times": entities.BusyTime[]
     }
 
-    export interface GetCustomerRequest {
-    }
+    export type GetCustomerRequest = {}
 
     export interface GetCustomerResponse {
         code: number
@@ -2325,8 +2262,7 @@ export namespace dto {
         customer: entities.Customer
     }
 
-    export interface GetCustomersRequest {
-    }
+    export type GetCustomersRequest = {}
 
     export interface GetCustomersResponse {
         code: number
@@ -2334,8 +2270,7 @@ export namespace dto {
         customers: entities.Customer[]
     }
 
-    export interface GetFormRequest {
-    }
+    export type GetFormRequest = {}
 
     export interface GetFormResponse {
         code: number
@@ -2343,8 +2278,7 @@ export namespace dto {
         form: entities.Form
     }
 
-    export interface GetFormSubmissionsRequest {
-    }
+    export type GetFormSubmissionsRequest = {}
 
     export interface GetFormSubmissionsResponse {
         code: number
@@ -2352,8 +2286,7 @@ export namespace dto {
         "form_submissions": entities.FormSubmission[]
     }
 
-    export interface GetFormsRequest {
-    }
+    export type GetFormsRequest = {}
 
     export interface GetFormsResponse {
         code: number
@@ -2361,8 +2294,7 @@ export namespace dto {
         forms: entities.Form[]
     }
 
-    export interface GetIntegrationLogsRequest {
-    }
+    export type GetIntegrationLogsRequest = {}
 
     export interface GetIntegrationLogsResponse {
         code: number
@@ -2370,8 +2302,7 @@ export namespace dto {
         "integration_logs": entities.IntegrationLog[]
     }
 
-    export interface GetIntegrationRequest {
-    }
+    export type GetIntegrationRequest = {}
 
     export interface GetIntegrationResponse {
         code: number
@@ -2379,8 +2310,7 @@ export namespace dto {
         integration: entities.Integration
     }
 
-    export interface GetIntegrationsRequest {
-    }
+    export type GetIntegrationsRequest = {}
 
     export interface GetIntegrationsResponse {
         code: number
@@ -2400,8 +2330,7 @@ export namespace dto {
         invoices: entities.Invoice[]
     }
 
-    export interface GetMeetingPollOptionsRequest {
-    }
+    export type GetMeetingPollOptionsRequest = {}
 
     export interface GetMeetingPollOptionsResponse {
         code: number
@@ -2409,8 +2338,7 @@ export namespace dto {
         "poll_options": entities.MeetingPollOption[]
     }
 
-    export interface GetMeetingPollParticipantsRequest {
-    }
+    export type GetMeetingPollParticipantsRequest = {}
 
     export interface GetMeetingPollParticipantsResponse {
         code: number
@@ -2418,8 +2346,7 @@ export namespace dto {
         "meeting_poll_participants": entities.MeetingPollParticipant[]
     }
 
-    export interface GetMeetingPollRequest {
-    }
+    export type GetMeetingPollRequest = {}
 
     export interface GetMeetingPollResponse {
         code: number
@@ -2427,8 +2354,7 @@ export namespace dto {
         "meeting_poll": entities.MeetingPoll
     }
 
-    export interface GetMeetingPollVotesRequest {
-    }
+    export type GetMeetingPollVotesRequest = {}
 
     export interface GetMeetingPollVotesResponse {
         code: number
@@ -2436,8 +2362,7 @@ export namespace dto {
         "meeting_poll_votes": entities.PollVote[]
     }
 
-    export interface GetMeetingPollsRequest {
-    }
+    export type GetMeetingPollsRequest = {}
 
     export interface GetMeetingPollsResponse {
         code: number
@@ -2488,8 +2413,7 @@ export namespace dto {
         plans: entities.Plan[]
     }
 
-    export interface GetPromoCodeRequest {
-    }
+    export type GetPromoCodeRequest = {}
 
     export interface GetPromoCodeResponse {
         code: number
@@ -2497,8 +2421,7 @@ export namespace dto {
         "promo_code": entities.PromoCode
     }
 
-    export interface GetPromoCodeUsageRequest {
-    }
+    export type GetPromoCodeUsageRequest = {}
 
     export interface GetPromoCodeUsageResponse {
         code: number
@@ -2506,8 +2429,7 @@ export namespace dto {
         "promo_code_usage": entities.PromoCodeUsage
     }
 
-    export interface GetPromoCodesRequest {
-    }
+    export type GetPromoCodesRequest = {}
 
     export interface GetPromoCodesResponse {
         code: number
@@ -2515,8 +2437,7 @@ export namespace dto {
         "promo_codes": entities.PromoCode[]
     }
 
-    export interface GetResourceRequest {
-    }
+    export type GetResourceRequest = {}
 
     export interface GetResourceResponse {
         code: number
@@ -2534,8 +2455,7 @@ export namespace dto {
         resources: entities.Resource[]
     }
 
-    export interface GetServiceRequest {
-    }
+    export type GetServiceRequest = {}
 
     export interface GetServiceResponse {
         code: number
@@ -2559,8 +2479,7 @@ export namespace dto {
         sessions: entities.Session[]
     }
 
-    export interface GetStaffPoolRequest {
-    }
+    export type GetStaffPoolRequest = {}
 
     export interface GetStaffPoolResponse {
         code: number
@@ -2568,8 +2487,7 @@ export namespace dto {
         "staff_pool": entities.StaffPool
     }
 
-    export interface GetStaffPoolsRequest {
-    }
+    export type GetStaffPoolsRequest = {}
 
     export interface GetStaffPoolsResponse {
         code: number
@@ -2587,8 +2505,7 @@ export namespace dto {
         staff: entities.Staff
     }
 
-    export interface GetStaffsRequest {
-    }
+    export type GetStaffsRequest = {}
 
     export interface GetStaffsResponse {
         code: number
@@ -2602,8 +2519,7 @@ export namespace dto {
         subscription: entities.Subscription
     }
 
-    export interface GetWaitlistEntriesRequest {
-    }
+    export type GetWaitlistEntriesRequest = {}
 
     export interface GetWaitlistEntriesResponse {
         code: number
@@ -2611,8 +2527,7 @@ export namespace dto {
         "waitlist_entries": entities.Waitlist[]
     }
 
-    export interface GetWaitlistRequest {
-    }
+    export type GetWaitlistRequest = {}
 
     export interface GetWaitlistResponse {
         code: number
@@ -2620,8 +2535,7 @@ export namespace dto {
         waitlist: entities.Waitlist
     }
 
-    export interface GetWaitlistsRequest {
-    }
+    export type GetWaitlistsRequest = {}
 
     export interface GetWaitlistsResponse {
         code: number
@@ -2629,8 +2543,7 @@ export namespace dto {
         waitlists: entities.Waitlist[]
     }
 
-    export interface GetWebhookRequest {
-    }
+    export type GetWebhookRequest = {}
 
     export interface GetWebhookResponse {
         code: number
@@ -2638,8 +2551,7 @@ export namespace dto {
         webhook: entities.Webhook
     }
 
-    export interface GetWebhooksRequest {
-    }
+    export type GetWebhooksRequest = {}
 
     export interface GetWebhooksResponse {
         code: number
@@ -2851,8 +2763,7 @@ export namespace dto {
         message: string
     }
 
-    export interface SubmitMeetingPollVoteRequest {
-    }
+    export type SubmitMeetingPollVoteRequest = {}
 
     export interface SubmitMeetingPollVoteResponse {
         code: number
@@ -2868,8 +2779,7 @@ export namespace dto {
         message: string
     }
 
-    export interface SyncIntegrationRequest {
-    }
+    export type SyncIntegrationRequest = {}
 
     export interface SyncIntegrationResponse {
         code: number
@@ -2900,8 +2810,7 @@ export namespace dto {
         message: string
     }
 
-    export interface UpdateAvailabilityExceptionRequest {
-    }
+    export type UpdateAvailabilityExceptionRequest = {}
 
     export interface UpdateAvailabilityExceptionResponse {
         code: number
@@ -2918,56 +2827,49 @@ export namespace dto {
         message: string
     }
 
-    export interface UpdateBookingPageRequest {
-    }
+    export type UpdateBookingPageRequest = {}
 
     export interface UpdateBookingPageResponse {
         code: number
         message: string
     }
 
-    export interface UpdateBusinessRuleRequest {
-    }
+    export type UpdateBusinessRuleRequest = {}
 
     export interface UpdateBusinessRuleResponse {
         code: number
         message: string
     }
 
-    export interface UpdateCustomerRequest {
-    }
+    export type UpdateCustomerRequest = {}
 
     export interface UpdateCustomerResponse {
         code: number
         message: string
     }
 
-    export interface UpdateFormRequest {
-    }
+    export type UpdateFormRequest = {}
 
     export interface UpdateFormResponse {
         code: number
         message: string
     }
 
-    export interface UpdateIntegrationRequest {
-    }
+    export type UpdateIntegrationRequest = {}
 
     export interface UpdateIntegrationResponse {
         code: number
         message: string
     }
 
-    export interface UpdateMeetingPollOptionRequest {
-    }
+    export type UpdateMeetingPollOptionRequest = {}
 
     export interface UpdateMeetingPollOptionResponse {
         code: number
         message: string
     }
 
-    export interface UpdateMeetingPollRequest {
-    }
+    export type UpdateMeetingPollRequest = {}
 
     export interface UpdateMeetingPollResponse {
         code: number
@@ -3001,16 +2903,14 @@ export namespace dto {
         message: string
     }
 
-    export interface UpdatePromoCodeRequest {
-    }
+    export type UpdatePromoCodeRequest = {}
 
     export interface UpdatePromoCodeResponse {
         code: number
         message: string
     }
 
-    export interface UpdateRecurringPatternRequest {
-    }
+    export type UpdateRecurringPatternRequest = {}
 
     export interface UpdateRecurringPatternResponse {
         code: number
@@ -3065,16 +2965,14 @@ export namespace dto {
         message: string
     }
 
-    export interface UpdateStaffPoolRequest {
-    }
+    export type UpdateStaffPoolRequest = {}
 
     export interface UpdateStaffPoolResponse {
         code: number
         message: string
     }
 
-    export interface UpdateStaffRequest {
-    }
+    export type UpdateStaffRequest = {}
 
     export interface UpdateStaffResponse {
         code: number
@@ -3091,16 +2989,14 @@ export namespace dto {
         message: string
     }
 
-    export interface UpdateWaitlistRequest {
-    }
+    export type UpdateWaitlistRequest = {}
 
     export interface UpdateWaitlistResponse {
         code: number
         message: string
     }
 
-    export interface UpdateWebhookRequest {
-    }
+    export type UpdateWebhookRequest = {}
 
     export interface UpdateWebhookResponse {
         code: number
@@ -3127,8 +3023,7 @@ export namespace dto {
 }
 
 export namespace entities {
-    export interface Agent {
-    }
+    export type Agent = {}
 
     export interface Appointment {
         id: string
@@ -3302,11 +3197,9 @@ export namespace entities {
         "updated_at": string
     }
 
-    export interface Integration {
-    }
+    export type Integration = {}
 
-    export interface IntegrationLog {
-    }
+    export type IntegrationLog = {}
 
     export interface Invitation {
         Id: string
@@ -3687,8 +3580,7 @@ export namespace entities {
         "updated_at": string
     }
 
-    export interface Webhook {
-    }
+    export type Webhook = {}
 }
 
 // JSONValue represents an arbitrary JSON value.
@@ -3708,7 +3600,7 @@ function encodeQuery(parts: Record<string, string | string[]>): string {
 
 // makeRecord takes a record and strips any undefined values from it,
 // and returns the same record with a narrower type.
-// @ts-ignore - TS ignore because makeRecord is not always used
+// @ts-expect-error - TS ignore because makeRecord is not always used
 function makeRecord<K extends string | number | symbol, V>(record: Record<K, V | undefined>): Record<K, V> {
     for (const key in record) {
         if (record[key] === undefined) {
@@ -3733,7 +3625,7 @@ class WebSocketConnection {
     private hasUpdateHandlers: (() => void)[] = [];
 
     constructor(url: string, headers?: Record<string, string>) {
-        let protocols = ["encore-ws"];
+        const protocols = ["encore-ws"];
         if (headers) {
             protocols.push(encodeWebSocketHeaders(headers))
         }

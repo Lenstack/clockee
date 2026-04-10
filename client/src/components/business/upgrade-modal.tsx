@@ -9,7 +9,7 @@ import type { ReactNode } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
-import { Check, Zap, Building, Crown } from 'lucide-react';
+import { Check, Zap } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 export interface PlanOption {

@@ -7,7 +7,7 @@
  * - Privacy policy (if exists)
  */
 
-import { type RouteObject } from "react-router";
+import type { RouteObject } from "react-router";
 import HomePage from "@/pages/public/home";
 
 /**

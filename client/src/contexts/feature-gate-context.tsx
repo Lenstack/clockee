@@ -8,7 +8,7 @@
  * TODO: Add A/B testing support
  */
 
-import React, { createContext, useContext, useState, useCallback, ReactNode } from "react";
+import React, { createContext, useContext, useState, useCallback, type ReactNode } from "react";
 
 export interface FeatureGate {
   /** Feature identifier */
@@ -16,7 +16,7 @@ export interface FeatureGate {
   /** Whether feature is enabled */
   enabled: boolean;
   /** Feature metadata */
-  metadata?: Record<string, any>;
+  metadata?: Record<string, unknown>;
 }
 
 export interface FeatureGateContextValue {
@@ -60,6 +60,7 @@ export interface FeatureGateProviderProps {
  * @returns Context provider
  */
 export function FeatureGateProvider({ children, organizationId, userId }: FeatureGateProviderProps) {
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [features, setFeatures] = useState<Record<string, FeatureGate>>(MOCK_FEATURES);
   const [isLoading, setIsLoading] = useState(false);
 

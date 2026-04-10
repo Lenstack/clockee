@@ -16,10 +16,8 @@
  * TODO: Connect to real feature flag and subscription services
  */
 
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Lock, Crown } from 'lucide-react';
+import { Lock } from 'lucide-react';
 
 type FeatureFlag = string;
 type PlanName = 'free' | 'basic' | 'pro' | 'enterprise';
@@ -47,12 +45,7 @@ interface FeatureGateWrapperProps {
  * - Real plan requirement validation
  */
 export function FeatureGateWrapper({
-  feature,
-  requiredPlan,
   children,
-  upgradeUrl,
-  lockedMessage,
-  overlay = false,
 }: FeatureGateWrapperProps) {
   // TODO: Implement real feature gate logic
   // const { isEnabled } = useFeatureGate();
@@ -137,6 +130,7 @@ export function FeatureGateWrapper({
  * Simple Feature Badge
  * Shows "Upgrade Required" badge for locked features
  */
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 export function FeatureLockedBadge({ feature }: { feature: string }) {
   return (
     <Badge variant="secondary" className="gap-1">

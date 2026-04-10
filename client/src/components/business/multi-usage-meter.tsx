@@ -5,7 +5,7 @@
  * Used in billing pages for comprehensive usage overview.
  */
 
-import { UsageMeter, type UsageMeterProps } from './usage-meter';
+import { UsageMeter } from './usage-meter';
 import { cn } from '@/lib/utils';
 
 export interface UsageMetric {

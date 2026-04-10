@@ -60,7 +60,7 @@ export function AppProviders({
   children,
   organizationId,
   userId,
-  enableDevtools = false,
+  enableDevtools = false, // eslint-disable-line @typescript-eslint/no-unused-vars
 }: AppProvidersProps) {
   return (
     <QueryClientProvider client={queryClient}>

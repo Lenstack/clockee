@@ -51,10 +51,6 @@ interface FormErrors {
 }
 
 export const InviteMemberForm = () => {
-  // TODO: Replace with real session hook
-  const currentOrganizationId = "org-123";
-  if (!currentOrganizationId) return null;
-
   // TODO: Replace with real mutation hook
   const [isPending, setIsPending] = useState(false);
 
@@ -64,6 +60,10 @@ export const InviteMemberForm = () => {
   });
   const [errors, setErrors] = useState<FormErrors>({});
   const [isValid, setIsValid] = useState(false);
+
+  // TODO: Replace with real session hook
+  const currentOrganizationId = "org-123";
+  if (!currentOrganizationId) return null;
 
   const validateForm = () => {
     const newErrors: FormErrors = {};
