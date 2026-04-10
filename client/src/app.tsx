@@ -1,13 +1,28 @@
 /**
  * App Component
- * 
- * Main application component with React Router v6.
- * Uses RouterProvider for better integration with data APIs.
+ *
+ * Main application component with providers and router.
  */
 
-import { RouterProvider } from 'react-router';
-import { router } from '@/routes';
+import { RouterProvider } from "react-router";
+import { AppProviders } from "@/config/providers-wrapper";
+import { router } from "@/routes";
 
-export const App = () => {
-  return <RouterProvider router={router} />;
-};
+/**
+ * Root App component
+ *
+ * Wraps the application with all necessary providers:
+ * - ErrorBoundary
+ * - QueryClient (TanStack Query)
+ * - ThemeProvider
+ * - Auth initialization
+ */
+function App() {
+  return (
+    <AppProviders>
+      <RouterProvider router={router} />
+    </AppProviders>
+  );
+}
+
+export default App;

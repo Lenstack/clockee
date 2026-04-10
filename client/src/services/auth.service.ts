@@ -1,242 +1,372 @@
 /**
  * Authentication Service
  * 
- * Phase 2: Placeholder implementation with mock data
- * All functions return mock data for UI testing
- * 
- * TODO: Replace with actual API calls to authentication endpoints
+ * Real implementation using Encore-generated TypeScript client.
+ * Replaces mock implementation from Phase 2.
  */
 
-import type { AuthState } from '@/stores/auth.store';
+import Client, { Local } from '@/generated/client';
+import type { 
+  SignInRequest,
+  SignUpRequest,
+  ForgetPasswordRequest,
+  ResetPasswordRequest,
+  ChangePasswordRequest,
+  EnableTwoFactorRequest,
+  MagicLinkVerifyRequest,
+} from '@/generated/client';
+
+// Initialize Encore client
+const encoreClient = new Client(Local);
 
 /**
- * Credentials for sign in
+ * Authentication response type
+ */
+export interface AuthResult {
+  user: {
+    id: string;
+    email: string;
+    name?: string;
+    avatarUrl?: string;
+    emailVerified: boolean;
+    twoFactorEnabled: boolean;
+    createdAt: string;
+  };
+  token: string;
+  refreshToken?: string;
+  expiresAt?: string;
+  organizations?: Array<{
+    id: string;
+    name: string;
+    slug: string;
+    role: string;
+  }>;
+}
+
+/**
+ * Sign in credentials
  */
 export interface SignInCredentials {
   email: string;
   password: string;
+  twoFactorCode?: string;
+  rememberMe?: boolean;
 }
 
 /**
- * Data for sign up
+ * Sign up data
  */
 export interface SignUpData {
-  name: string;
   email: string;
   password: string;
+  name?: string;
+  organizationName?: string;
 }
 
 /**
- * Forgot password request
+ * Auth service implementation using Encore-generated client
  */
-export interface ForgotPasswordRequest {
-  email: string;
-}
-
-/**
- * Reset password request
- */
-export interface ResetPasswordRequest {
-  token: string;
-  password: string;
-}
-
-/**
- * Two-factor verification request
- */
-export interface TwoFactorVerifyRequest {
-  code: string;
-}
-
-/**
- * Social sign in request
- */
-export interface SocialSignInRequest {
-  provider: 'google' | 'microsoft' | 'discord' | 'apple';
-}
-
-/**
- * Sign in with credentials
- * 
- * @param credentials - Email and password
- * @returns Mock auth state
- * 
- * TODO: Implement API call to /auth/sign-in endpoint
- */
-export async function signIn(credentials: SignInCredentials): Promise<AuthState> {
-  // TODO: Replace with actual API call
-  // const api = getApiClient();
-  // return api.auth.signIn(credentials);
-  
-  console.log('[AuthService] Mock sign in with:', credentials.email);
-  
-  // Simulate network delay
-  await new Promise((resolve) => setTimeout(resolve, 500));
-  
-  return {
-    accessToken: 'mock-access-token',
-    refreshToken: 'mock-refresh-token',
-    expiresAt: Date.now() + 3600000,
-    user: {
-      id: 'user-1',
+export const authService = {
+  /**
+   * Sign in with email/password
+   */
+  async signIn(credentials: SignInCredentials): Promise<AuthResult> {
+    const request: SignInRequest = {
       email: credentials.email,
-      name: credentials.email.split('@')[0],
-      emailVerified: true,
-    },
-  };
-}
+      password: credentials.password,
+    };
+    
+    const response = await encoreClient.authentication.SignIn(request);
+    
+    return {
+      user: {
+        id: response.user.id,
+        email: response.user.email,
+        name: response.user.name,
+        avatarUrl: response.user.avatar_url,
+        emailVerified: response.user.email_verified,
+        twoFactorEnabled: response.user.two_factor_enabled,
+        createdAt: response.user.created_at,
+      },
+      token: response.token,
+      refreshToken: response.refresh_token,
+      expiresAt: response.expires_at,
+      organizations: response.organizations?.map(org => ({
+        id: org.id,
+        name: org.name,
+        slug: org.slug,
+        role: org.role,
+      })),
+    };
+  },
 
-/**
- * Sign up with email and password
- * 
- * @param data - Sign up data (name, email, password)
- * @returns Mock auth state
- * 
- * TODO: Implement API call to /auth/sign-up endpoint
- */
-export async function signUp(data: SignUpData): Promise<AuthState> {
-  // TODO: Replace with actual API call
-  // const api = getApiClient();
-  // return api.auth.signUp(data);
-  
-  console.log('[AuthService] Mock sign up with:', data.email);
-  
-  // Simulate network delay
-  await new Promise((resolve) => setTimeout(resolve, 500));
-  
-  return {
-    accessToken: 'mock-access-token',
-    refreshToken: 'mock-refresh-token',
-    expiresAt: Date.now() + 3600000,
-    user: {
-      id: 'user-1',
+  /**
+   * Sign up with email/password
+   */
+  async signUp(data: SignUpData): Promise<AuthResult> {
+    const request: SignUpRequest = {
       email: data.email,
+      password: data.password,
       name: data.name,
-      emailVerified: false,
-    },
-  };
-}
+      organization_name: data.organizationName,
+    };
+    
+    const response = await encoreClient.authentication.SignUp(request);
+    
+    return {
+      user: {
+        id: response.user.id,
+        email: response.user.email,
+        name: response.user.name,
+        avatarUrl: response.user.avatar_url,
+        emailVerified: response.user.email_verified,
+        twoFactorEnabled: response.user.two_factor_enabled,
+        createdAt: response.user.created_at,
+      },
+      token: response.token,
+      refreshToken: response.refresh_token,
+      expiresAt: response.expires_at,
+      organizations: response.organizations?.map(org => ({
+        id: org.id,
+        name: org.name,
+        slug: org.slug,
+        role: org.role,
+      })),
+    };
+  },
 
-/**
- * Sign out (logout)
- * 
- * TODO: Implement API call to /auth/sign-out endpoint
- */
-export async function signOut(): Promise<void> {
-  // TODO: Replace with actual API call
-  // const api = getApiClient();
-  // await api.auth.signOut();
-  
-  console.log('[AuthService] Mock sign out');
-  
-  // Simulate network delay
-  await new Promise((resolve) => setTimeout(resolve, 300));
-}
+  /**
+   * Sign out (delete current session)
+   */
+  async signOut(): Promise<void> {
+    try {
+      const sessions = await encoreClient.authentication.GetSessions();
+      await Promise.all(
+        sessions.sessions.map(session =>
+          encoreClient.authentication.DeleteSession(session.id)
+        )
+      );
+    } catch (error) {
+      console.error('SignOut failed:', error);
+    }
+  },
 
-/**
- * Send password reset email
- * 
- * @param request - Email address
- * @returns Success message
- * 
- * TODO: Implement API call to /auth/forgot-password endpoint
- */
-export async function forgotPassword(request: ForgotPasswordRequest): Promise<string> {
-  // TODO: Replace with actual API call
-  // const api = getApiClient();
-  // return api.auth.forgotPassword(request);
-  
-  console.log('[AuthService] Mock forgot password for:', request.email);
-  
-  // Simulate network delay
-  await new Promise((resolve) => setTimeout(resolve, 500));
-  
-  return 'If an account exists, you will receive a reset link.';
-}
+  /**
+   * Send magic link
+   */
+  async signInMagicLink(email: string): Promise<{ success: boolean }> {
+    await encoreClient.authentication.SignInMagicLink({ email });
+    return { success: true };
+  },
 
-/**
- * Reset password with token
- * 
- * @param request - Token and new password
- * @returns Success message
- * 
- * TODO: Implement API call to /auth/reset-password endpoint
- */
-export async function resetPassword({ token, password }: ResetPasswordRequest): Promise<string> {
-  // TODO: Replace with actual API call
-  // const api = getApiClient();
-  // return api.auth.resetPassword({ token, password });
-  
-  console.log('[AuthService] Mock reset password with token:', token);
-  
-  // Simulate network delay
-  await new Promise((resolve) => setTimeout(resolve, 500));
-  
-  void password; // Used in production
-  return 'Password reset successfully!';
-}
+  /**
+   * Verify magic link
+   */
+  async verifyMagicLink(token: string): Promise<AuthResult> {
+    const request: MagicLinkVerifyRequest = { token };
+    const response = await encoreClient.authentication.MagicLinkVerify(request);
+    
+    return {
+      user: {
+        id: response.user.id,
+        email: response.user.email,
+        name: response.user.name,
+        avatarUrl: response.user.avatar_url,
+        emailVerified: response.user.email_verified,
+        twoFactorEnabled: response.user.two_factor_enabled,
+        createdAt: response.user.created_at,
+      },
+      token: response.token,
+      refreshToken: response.refresh_token,
+      expiresAt: response.expires_at,
+    };
+  },
 
-/**
- * Verify two-factor authentication code
- * 
- * @param request - Verification code
- * @returns Success status
- * 
- * TODO: Implement API call to /auth/verify-2fa endpoint
- */
-export async function verifyTwoFactor(request: TwoFactorVerifyRequest): Promise<boolean> {
-  // TODO: Replace with actual API call
-  // const api = getApiClient();
-  // return api.auth.verifyTwoFactor(request);
-  
-  console.log('[AuthService] Mock verify two-factor');
-  
-  // Simulate network delay
-  await new Promise((resolve) => setTimeout(resolve, 500));
-  
-  // Mock: always accept "123456" as valid code
-  return request.code === '123456';
-}
+  /**
+   * Get OAuth URL for social sign-in
+   */
+  getSocialSignInUrl(provider: 'google' | 'microsoft' | 'discord' | 'apple'): string {
+    return `${Local}/auth/oauth/${provider}`;
+  },
 
-/**
- * Sign in with social provider
- * 
- * @param request - Social provider
- * @returns Redirect URL for OAuth flow
- * 
- * TODO: Implement OAuth redirect logic
- */
-export async function signInSocial({ provider }: SocialSignInRequest): Promise<string> {
-  // TODO: Replace with actual OAuth redirect
-  // const api = getApiClient();
-  // return api.auth.getOAuthUrl(provider);
-  
-  console.log('[AuthService] Mock social sign in with:', provider);
-  
-  // Simulate network delay
-  await new Promise((resolve) => setTimeout(resolve, 300));
-  
-  // Mock: return a fake redirect URL
-  return `https://mock-oauth.example.com/auth/${provider}`;
-}
+  /**
+   * Request password reset
+   */
+  async forgotPassword(email: string): Promise<{ success: boolean }> {
+    const request: ForgetPasswordRequest = { email };
+    await encoreClient.authentication.ForgetPassword(request);
+    return { success: true };
+  },
 
-/**
- * Send magic link
- * 
- * @param email - Email address to send magic link
- * @returns Success message
- * 
- * TODO: Implement API call to /auth/magic-link endpoint
- */
-export async function sendMagicLink(email: string): Promise<string> {
-  // TODO: Replace with actual API call
-  // const api = getApiClient();
-  // return api.auth.sendMagicLink(email);
-  
-  console.log('[AuthService] Mock send magic link to:', email);
-  
-  // Simulate network delay
-  await new Promise((resolve) => setTimeout(resolve, 500));
-  
-  return 'If an account exists, you will receive a magic link.';
-}
+  /**
+   * Reset password with token
+   */
+  async resetPassword(token: string, newPassword: string): Promise<void> {
+    const request: ResetPasswordRequest = {
+      token,
+      password: newPassword,
+    };
+    await encoreClient.authentication.ResetPassword(request);
+  },
+
+  /**
+   * Change password (authenticated)
+   */
+  async changePassword(currentPassword: string, newPassword: string): Promise<void> {
+    const request: ChangePasswordRequest = {
+      current_password: currentPassword,
+      password: newPassword,
+    };
+    await encoreClient.authentication.ChangePassword(request);
+  },
+
+  /**
+   * Enable two-factor authentication
+   */
+  async enableTwoFactor(): Promise<{
+    qrCodeUrl: string;
+    secret: string;
+    backupCodes: string[];
+  }> {
+    const request: EnableTwoFactorRequest = {};
+    const response = await encoreClient.authentication.EnableTwoFactor(request);
+    
+    return {
+      qrCodeUrl: response.qr_code_url,
+      secret: response.secret,
+      backupCodes: response.backup_codes,
+    };
+  },
+
+  /**
+   * Verify two-factor code
+   */
+  async verifyTwoFactor(code: string): Promise<{ success: boolean }> {
+    await encoreClient.authentication.VerifyTwoFactor({ code });
+    return { success: true };
+  },
+
+  /**
+   * Disable two-factor authentication
+   */
+  async disableTwoFactor(): Promise<void> {
+    await encoreClient.authentication.DisableTwoFactor();
+  },
+
+  /**
+   * Generate backup codes
+   */
+  async generateBackupCodes(): Promise<string[]> {
+    const response = await encoreClient.authentication.GenerateBackupCodes();
+    return response.backup_codes;
+  },
+
+  /**
+   * Get current user
+   */
+  async getMe(): Promise<{
+    id: string;
+    email: string;
+    name?: string;
+    avatarUrl?: string;
+    emailVerified: boolean;
+    twoFactorEnabled: boolean;
+    organizations: Array<{
+      id: string;
+      name: string;
+      slug: string;
+      role: string;
+    }>;
+  } | null> {
+    try {
+      const response = await encoreClient.authentication.Me();
+      
+      return {
+        id: response.user.id,
+        email: response.user.email,
+        name: response.user.name,
+        avatarUrl: response.user.avatar_url,
+        emailVerified: response.user.email_verified,
+        twoFactorEnabled: response.user.two_factor_enabled,
+        organizations: response.organizations.map(org => ({
+          id: org.id,
+          name: org.name,
+          slug: org.slug,
+          role: org.role,
+        })),
+      };
+    } catch (error) {
+      console.error('GetMe failed:', error);
+      return null;
+    }
+  },
+
+  /**
+   * Get organizations
+   */
+  async getOrganizations(): Promise<Array<{
+    id: string;
+    name: string;
+    slug: string;
+    role: string;
+    avatarUrl?: string;
+  }>> {
+    const response = await encoreClient.authentication.GetOrganizations();
+    
+    return response.organizations.map(org => ({
+      id: org.id,
+      name: org.name,
+      slug: org.slug,
+      role: org.role,
+      avatarUrl: org.avatar_url,
+    }));
+  },
+
+  /**
+   * Create organization
+   */
+  async createOrganization(name: string, slug?: string): Promise<{
+    id: string;
+    name: string;
+    slug: string;
+  }> {
+    const response = await encoreClient.authentication.CreateOrganization({
+      name,
+      slug,
+    });
+    
+    return {
+      id: response.organization.id,
+      name: response.organization.name,
+      slug: response.organization.slug,
+    };
+  },
+
+  /**
+   * Switch organization
+   */
+  async switchOrganization(organizationId: string): Promise<void> {
+    await encoreClient.authentication.SwitchOrganization(organizationId);
+  },
+
+  /**
+   * Refresh auth token
+   */
+  async refreshToken(): Promise<{
+    token: string;
+    expiresAt: string;
+  } | null> {
+    try {
+      const response = await encoreClient.authentication.RefreshToken();
+      return {
+        token: response.token,
+        expiresAt: response.expires_at,
+      };
+    } catch (error) {
+      console.error('RefreshToken failed:', error);
+      return null;
+    }
+  },
+};
+
+export default authService;

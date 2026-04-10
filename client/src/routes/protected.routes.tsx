@@ -1,143 +1,115 @@
 /**
  * Protected Routes
- * 
+ *
  * Routes that require authentication.
  */
 
-import { authGuard } from '@/guards/auth-guard';
-import { DashboardLayout } from '@/layouts/dashboard-layout';
+import { authGuard } from "@/guards/auth-guard";
+import { DashboardLayout } from "@/layouts/dashboard-layout";
 
 // Pages
-import DashboardPage from '@/pages/protected/dashboard';
-import AgentsPage from '@/pages/protected/agents';
-import ConversationsPage from '@/pages/protected/conversations';
-import CalendarPage from '@/pages/protected/calendar';
-import SchedulingPage from '@/pages/protected/scheduling';
-import ServicesPage from '@/pages/protected/services';
-import CustomersPage from '@/pages/protected/customers';
-import PaymentsPage from '@/pages/protected/payments';
-import LocationsPage from '@/pages/protected/locations';
-import ResourcesPage from '@/pages/protected/resources';
-import ReviewsPage from '@/pages/protected/reviews';
-import StaffPage from '@/pages/protected/staff';
-import WaitlistPage from '@/pages/protected/waitlist';
-import OrganizationsPage from '@/pages/protected/organizations/organizations';
-import CreateOrganizationPage from '@/pages/protected/organizations/create';
-import OnboardingPage from '@/pages/protected/onboarding/onboarding';
+import DashboardPage from "@/pages/protected/dashboard";
+import AgentsPage from "@/pages/protected/agents";
+import ConversationsPage from "@/pages/protected/conversations";
+import CalendarPage from "@/pages/protected/calendar";
+import SchedulingPage from "@/pages/protected/scheduling";
+import ServicesPage from "@/pages/protected/services";
+import CustomersPage from "@/pages/protected/customers";
+import PaymentsPage from "@/pages/protected/payments";
+import LocationsPage from "@/pages/protected/locations";
+import ResourcesPage from "@/pages/protected/resources";
+import ReviewsPage from "@/pages/protected/reviews";
+import StaffPage from "@/pages/protected/staff";
+import WaitlistPage from "@/pages/protected/waitlist";
+import OrganizationsPage from "@/pages/protected/organizations/organizations";
+import CreateOrganizationPage from "@/pages/protected/organizations/create";
+import OnboardingPage from "@/pages/protected/onboarding/onboarding";
 
 // Nested routes
-import { settingsRoutes } from './settings.routes';
-import { accountRoutes } from './account.routes';
+import { settingsRoutes } from "./settings.routes";
+import { accountRoutes } from "./account.routes";
 
 // Demo (development only - remove in production)
-import CustomSheetDemo from '@/pages/demo/custom-sheet-demo';
+import CustomSheetDemo from "@/pages/demo/custom-sheet-demo";
 
 export const protectedRoutes = authGuard.protect([
   {
-    path: '/dashboard',
+    path: "/dashboard",
     element: <DashboardLayout />,
-    children: [
-      { index: true, element: <DashboardPage /> },
-    ],
+    children: [{ index: true, element: <DashboardPage /> }],
   },
   {
-    path: '/agents',
+    path: "/agents",
     element: <DashboardLayout />,
-    children: [
-      { index: true, element: <AgentsPage /> },
-    ],
+    children: [{ index: true, element: <AgentsPage /> }],
   },
   {
-    path: '/conversations',
+    path: "/conversations",
     element: <DashboardLayout />,
-    children: [
-      { index: true, element: <ConversationsPage /> },
-    ],
+    children: [{ index: true, element: <ConversationsPage /> }],
   },
   {
-    path: '/calendar',
+    path: "/calendar",
     element: <DashboardLayout />,
-    children: [
-      { index: true, element: <CalendarPage /> },
-    ],
+    children: [{ index: true, element: <CalendarPage /> }],
   },
   {
-    path: '/scheduling',
+    path: "/scheduling",
     element: <DashboardLayout />,
-    children: [
-      { index: true, element: <SchedulingPage /> },
-    ],
+    children: [{ index: true, element: <SchedulingPage /> }],
   },
   {
-    path: '/services',
+    path: "/services",
     element: <DashboardLayout />,
-    children: [
-      { index: true, element: <ServicesPage /> },
-    ],
+    children: [{ index: true, element: <ServicesPage /> }],
   },
   {
-    path: '/customers',
+    path: "/customers",
     element: <DashboardLayout />,
-    children: [
-      { index: true, element: <CustomersPage /> },
-    ],
+    children: [{ index: true, element: <CustomersPage /> }],
   },
   {
-    path: '/payments',
+    path: "/payments",
     element: <DashboardLayout />,
-    children: [
-      { index: true, element: <PaymentsPage /> },
-    ],
+    children: [{ index: true, element: <PaymentsPage /> }],
   },
   {
-    path: '/locations',
+    path: "/locations",
     element: <DashboardLayout />,
-    children: [
-      { index: true, element: <LocationsPage /> },
-    ],
+    children: [{ index: true, element: <LocationsPage /> }],
   },
   {
-    path: '/resources',
+    path: "/resources",
     element: <DashboardLayout />,
-    children: [
-      { index: true, element: <ResourcesPage /> },
-    ],
+    children: [{ index: true, element: <ResourcesPage /> }],
   },
   {
-    path: '/reviews',
+    path: "/reviews",
     element: <DashboardLayout />,
-    children: [
-      { index: true, element: <ReviewsPage /> },
-    ],
+    children: [{ index: true, element: <ReviewsPage /> }],
   },
   {
-    path: '/staff',
+    path: "/staff",
     element: <DashboardLayout />,
-    children: [
-      { index: true, element: <StaffPage /> },
-    ],
+    children: [{ index: true, element: <StaffPage /> }],
   },
   {
-    path: '/waitlist',
+    path: "/waitlist",
     element: <DashboardLayout />,
-    children: [
-      { index: true, element: <WaitlistPage /> },
-    ],
+    children: [{ index: true, element: <WaitlistPage /> }],
   },
   {
-    path: '/organizations',
+    path: "/organizations",
     element: <DashboardLayout />,
     children: [
       { index: true, element: <OrganizationsPage /> },
-      { path: 'create', element: <CreateOrganizationPage /> },
+      { path: "create", element: <CreateOrganizationPage /> },
     ],
   },
   {
-    path: '/onboarding',
+    path: "/onboarding",
     element: <DashboardLayout />,
-    children: [
-      { index: true, element: <OnboardingPage /> },
-    ],
+    children: [{ index: true, element: <OnboardingPage /> }],
   },
   // Settings nested routes
   ...settingsRoutes,
@@ -145,11 +117,9 @@ export const protectedRoutes = authGuard.protect([
   ...accountRoutes,
   // Demo routes (development only - remove before production)
   {
-    path: '/demo/custom-sheet',
+    path: "/demo/custom-sheet",
     element: <DashboardLayout />,
-    children: [
-      { index: true, element: <CustomSheetDemo /> },
-    ],
+    children: [{ index: true, element: <CustomSheetDemo /> }],
   },
 ]);
 

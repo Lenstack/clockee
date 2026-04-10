@@ -1,259 +1,177 @@
 /**
- * Organizations Service
+ * Organizations Service - Real Implementation
  * 
- * Phase 6: Organizations - Service layer for organization operations
- * All functions return mock data for UI testing
- * 
- * TODO: Replace with actual API calls to organization endpoints in Phase 7
- * TODO: Implement proper error handling and retry logic
+ * Using Encore-generated TypeScript client.
+ * Organizations managed through authentication service.
  */
 
-import type { Organization, OrganizationItem } from '@/stores/organizations.store';
+import { createServerApi } from '@/lib/encore-client';
 
-/**
- * Request for creating an organization
- */
-export interface CreateOrganizationRequest {
+export interface Organization {
+  id: string;
   name: string;
   slug: string;
+  role: string;
+  avatarUrl?: string;
+  createdAt?: string;
+  updatedAt?: string;
 }
 
-/**
- * Request for updating an organization
- */
+export interface Member {
+  id: string;
+  name: string;
+  email: string;
+  role: string;
+  avatarUrl?: string;
+  joinedAt?: string;
+}
+
+export interface Invitation {
+  id: string;
+  email: string;
+  role: string;
+  status: 'pending' | 'accepted' | 'rejected';
+  createdAt: string;
+  expiresAt?: string;
+}
+
+export interface CreateOrganizationRequest {
+  name: string;
+  slug?: string;
+}
+
 export interface UpdateOrganizationRequest {
-  organizationId: string;
   name?: string;
   slug?: string;
-  image?: string | null;
-  website?: string | null;
-  phone?: string | null;
-  address?: string | null;
-  timezone?: string | null;
-  locale?: string | null;
-  metadata?: Record<string, unknown>;
-  settings?: Record<string, unknown>;
+  avatarUrl?: string;
 }
 
-/**
- * Response for switching organization
- */
-export interface SwitchOrganizationResponse {
-  organization_id: string;
-  redirect_path?: string;
+export interface CreateInvitationRequest {
+  email: string;
+  role: string;
 }
 
-/**
- * Get all organizations with pagination
- * 
- * @param page - Page number (1-indexed)
- * @param limit - Items per page
- * @param search - Optional search query
- * @returns List of organizations
- * 
- * TODO: Implement API call to GET /organizations endpoint
- */
-export async function getOrganizations({
-  page = 1,
-  limit = 20,
-  search = '',
-}: {
-  page?: number;
-  limit?: number;
-  search?: string;
-}): Promise<{ items: OrganizationItem[]; total: number; hasMore: boolean }> {
-  // TODO: Replace with actual API call
-  // const api = getApiClient();
-  // return api.organizations.getOrganizations({ page, limit, search });
-  
-  console.log('[OrganizationService] Mock get organizations:', { page, limit, search });
-  
-  // Simulate network delay
-  await new Promise((resolve) => setTimeout(resolve, 500));
-  
-  // Import mock data
-  const { MOCK_ORGANIZATIONS } = await import('@/stores/organizations.store');
-  
-  // Filter by search if provided
-  let filtered = MOCK_ORGANIZATIONS;
-  if (search) {
-    const searchLower = search.toLowerCase();
-    filtered = MOCK_ORGANIZATIONS.filter(
-      (org) =>
-        org.name.toLowerCase().includes(searchLower) ||
-        org.slug.toLowerCase().includes(searchLower)
-    );
-  }
-  
-  // Paginate
-  const start = (page - 1) * limit;
-  const end = start + limit;
-  const paginated = filtered.slice(start, end);
-  
-  return {
-    items: paginated,
-    total: filtered.length,
-    hasMore: end < filtered.length,
-  };
-}
+export const organizationsService = {
+  async getOrganizations(): Promise<Organization[]> {
+    const api = await createServerApi('private');
+    const response = await api.authentication.GetOrganizations();
+    return response.organizations.map(org => ({
+      id: org.id,
+      name: org.name,
+      slug: org.slug,
+      role: org.role,
+      avatarUrl: org.avatar_url,
+    }));
+  },
 
-/**
- * Get single organization by ID
- * 
- * @param organizationId - Organization ID
- * @returns Organization details
- * 
- * TODO: Implement API call to GET /organizations/:id endpoint
- */
-export async function getOrganization(organizationId: string): Promise<OrganizationItem | null> {
-  // TODO: Replace with actual API call
-  // const api = getApiClient();
-  // return api.organizations.getOrganization(organizationId);
-  
-  console.log('[OrganizationService] Mock get organization:', organizationId);
-  
-  // Simulate network delay
-  await new Promise((resolve) => setTimeout(resolve, 300));
-  
-  // Import mock data
-  const { MOCK_ORGANIZATIONS } = await import('@/stores/organizations.store');
-  
-  return MOCK_ORGANIZATIONS.find((org) => org.id === organizationId) || null;
-}
+  async getOrganization(id: string): Promise<Organization> {
+    const api = await createServerApi('private');
+    const response = await api.authentication.GetOrganization(id);
+    return {
+      id: response.organization.id,
+      name: response.organization.name,
+      slug: response.organization.slug,
+      role: response.organization.role,
+      avatarUrl: response.organization.avatar_url,
+    };
+  },
 
-/**
- * Create new organization
- * 
- * @param request - Organization creation data
- * @returns Created organization
- * 
- * TODO: Implement API call to POST /organizations endpoint
- */
-export async function createOrganization(request: CreateOrganizationRequest): Promise<OrganizationItem> {
-  // TODO: Replace with actual API call
-  // const api = getApiClient();
-  // return api.organizations.createOrganization(request);
-  
-  console.log('[OrganizationService] Mock create organization:', request);
-  
-  // Simulate network delay
-  await new Promise((resolve) => setTimeout(resolve, 800));
-  
-  // Mock: Generate new organization
-  const newOrg: OrganizationItem = {
-    id: `org-${Date.now()}`,
-    name: request.name,
-    slug: request.slug,
-    image: null,
-    website: null,
-    phone: null,
-    address: null,
-    timezone: 'UTC',
-    locale: 'en-US',
-    role: 'owner',
-    permissions: ['all'],
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
-  };
-  
-  return newOrg;
-}
+  async createOrganization(data: CreateOrganizationRequest): Promise<Organization> {
+    const api = await createServerApi('private');
+    const response = await api.authentication.CreateOrganization(data);
+    return {
+      id: response.organization.id,
+      name: response.organization.name,
+      slug: response.organization.slug,
+      role: 'owner',
+      avatarUrl: response.organization.avatar_url,
+    };
+  },
 
-/**
- * Update existing organization
- * 
- * @param request - Organization update data
- * @returns Updated organization
- * 
- * TODO: Implement API call to PUT /organizations/:id endpoint
- */
-export async function updateOrganization(request: UpdateOrganizationRequest): Promise<OrganizationItem> {
-  // TODO: Replace with actual API call
-  // const api = getApiClient();
-  // return api.organizations.updateOrganization(request.organizationId, request);
-  
-  console.log('[OrganizationService] Mock update organization:', request);
-  
-  // Simulate network delay
-  await new Promise((resolve) => setTimeout(resolve, 800));
-  
-  // Import mock data
-  const { MOCK_ORGANIZATIONS } = await import('@/stores/organizations.store');
-  
-  // Find existing org
-  const existing = MOCK_ORGANIZATIONS.find((org) => org.id === request.organizationId);
-  if (!existing) {
-    throw new Error('Organization not found');
-  }
-  
-  // Mock: Return updated organization
-  const updated: OrganizationItem = {
-    ...existing,
-    name: request.name ?? existing.name,
-    slug: request.slug ?? existing.slug,
-    image: request.image !== undefined ? request.image : existing.image,
-    website: request.website !== undefined ? request.website : existing.website,
-    phone: request.phone !== undefined ? request.phone : existing.phone,
-    address: request.address !== undefined ? request.address : existing.address,
-    timezone: request.timezone ?? existing.timezone,
-    locale: request.locale ?? existing.locale,
-    updatedAt: new Date().toISOString(),
-  };
-  
-  return updated;
-}
+  async updateOrganization(id: string, data: UpdateOrganizationRequest): Promise<Organization> {
+    const api = await createServerApi('private');
+    const response = await api.authentication.UpdateOrganization(id, data);
+    return {
+      id: response.organization.id,
+      name: response.organization.name,
+      slug: response.organization.slug,
+      role: response.organization.role,
+      avatarUrl: response.organization.avatar_url,
+    };
+  },
 
-/**
- * Delete organization
- * 
- * @param organizationId - Organization ID to delete
- * 
- * TODO: Implement API call to DELETE /organizations/:id endpoint
- * TODO: Handle cascade deletion of org-related data
- */
-export async function deleteOrganization(organizationId: string): Promise<void> {
-  // TODO: Replace with actual API call
-  // const api = getApiClient();
-  // await api.organizations.deleteOrganization(organizationId);
-  
-  console.log('[OrganizationService] Mock delete organization:', organizationId);
-  
-  // Simulate network delay
-  await new Promise((resolve) => setTimeout(resolve, 800));
-  
-  // Mock: Always succeed
-}
+  async deleteOrganization(id: string): Promise<void> {
+    const api = await createServerApi('private');
+    await api.authentication.DeleteOrganization(id);
+  },
 
-/**
- * Switch to a different organization
- * 
- * @param organizationId - Organization ID to switch to
- * @returns Switch response with redirect info
- * 
- * TODO: Implement API call to POST /organizations/:id/switch endpoint
- * TODO: Invalidate org-scoped queries on switch
- */
-export async function switchOrganization(organizationId: string): Promise<SwitchOrganizationResponse> {
-  // TODO: Replace with actual API call
-  // const api = getApiClient();
-  // return api.organizations.switchOrganization(organizationId);
-  
-  console.log('[OrganizationService] Mock switch organization:', organizationId);
-  
-  // Simulate network delay
-  await new Promise((resolve) => setTimeout(resolve, 500));
-  
-  // Import mock data
-  const { MOCK_ORGANIZATIONS } = await import('@/stores/organizations.store');
-  
-  // Validate org exists
-  const org = MOCK_ORGANIZATIONS.find((o) => o.id === organizationId);
-  if (!org) {
-    throw new Error('Organization not found');
-  }
-  
-  return {
-    organization_id: organizationId,
-    redirect_path: `/${organizationId}/dashboard`,
-  };
-}
+  async switchOrganization(id: string): Promise<void> {
+    const api = await createServerApi('private');
+    await api.authentication.SwitchOrganization(id);
+  },
+
+  async getMembers(organizationId: string): Promise<Member[]> {
+    const api = await createServerApi('private');
+    const response = await api.authentication.GetMembers(organizationId);
+    return response.members.map(member => ({
+      id: member.id,
+      name: member.name,
+      email: member.email,
+      role: member.role,
+      avatarUrl: member.avatar_url,
+    }));
+  },
+
+  async getInvitations(organizationId: string): Promise<Invitation[]> {
+    const api = await createServerApi('private');
+    const response = await api.authentication.GetInvitations(organizationId);
+    return response.invitations.map(inv => ({
+      id: inv.id,
+      email: inv.email,
+      role: inv.role,
+      status: inv.status as 'pending' | 'accepted' | 'rejected',
+      createdAt: inv.created_at,
+      expiresAt: inv.expires_at,
+    }));
+  },
+
+  async createInvitation(organizationId: string, data: CreateInvitationRequest): Promise<Invitation> {
+    const api = await createServerApi('private');
+    const response = await api.authentication.CreateInvitation(organizationId, data);
+    return {
+      id: response.invitation.id,
+      email: response.invitation.email,
+      role: response.invitation.role,
+      status: response.invitation.status as 'pending' | 'accepted' | 'rejected',
+      createdAt: response.invitation.created_at,
+      expiresAt: response.invitation.expires_at,
+    };
+  },
+
+  async cancelInvitation(organizationId: string, invitationId: string): Promise<void> {
+    const api = await createServerApi('private');
+    await api.authentication.CancelInvitation(organizationId, invitationId);
+  },
+
+  async acceptInvitation(organizationId: string, invitationId: string): Promise<void> {
+    const api = await createServerApi('private');
+    await api.authentication.AcceptInvitation(organizationId, invitationId);
+  },
+
+  async rejectInvitation(organizationId: string, invitationId: string): Promise<void> {
+    const api = await createServerApi('private');
+    await api.authentication.RejectInvitation(organizationId, invitationId);
+  },
+
+  async deleteMember(organizationId: string, memberId: string): Promise<void> {
+    const api = await createServerApi('private');
+    await api.authentication.DeleteMember(organizationId, memberId);
+  },
+
+  async updateMemberRole(organizationId: string, memberId: string, role: string): Promise<void> {
+    const api = await createServerApi('private');
+    await api.authentication.UpdateMemberRole(organizationId, memberId, { role });
+  },
+};
+
+export default organizationsService;

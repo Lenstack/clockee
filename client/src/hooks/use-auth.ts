@@ -1,222 +1,367 @@
 /**
- * useAuth Hook
+ * Authentication Hooks
  * 
- * Phase 2: Placeholder implementation
- * Connects to auth store and provides authentication state and actions
- * 
- * TODO: Replace mock implementation with real authentication logic
+ * React hooks for authentication using TanStack Query.
+ * Integrated with real Encore API via auth service.
  */
 
-import { useStore } from '@nanostores/react';
-import { useCallback, useState } from 'react';
-import {
-  $auth,
-  $isAuthenticated,
-  $authHydrated,
-  setAuth,
-  clearAuth,
-  type User,
-} from '@/stores/auth.store';
-import {
-  signIn as signInService,
-  signUp as signUpService,
-  signOut as signOutService,
-  forgotPassword as forgotPasswordService,
-  resetPassword as resetPasswordService,
-  verifyTwoFactor as verifyTwoFactorService,
-  sendMagicLink as sendMagicLinkService,
-  type SignInCredentials,
-  type SignUpData,
-  type ForgotPasswordRequest,
-  type ResetPasswordRequest,
-  type TwoFactorVerifyRequest,
-} from '@/services/auth.service';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useNavigate } from 'react-router-dom';
+import { toast } from 'sonner';
+import { authService } from '@/services/auth.service';
+import { authStore } from '@/stores/auth.store';
 
-/**
- * Auth hook return type
- */
-export interface UseAuthReturn {
-  /** Current user, undefined if not authenticated */
-  user?: User;
-  /** Whether user is authenticated */
-  isAuthenticated: boolean;
-  /** Whether auth state is being loaded/hydrated */
-  isLoading: boolean;
-  /** Whether an auth operation is in progress */
-  isAuthenticating: boolean;
-  /** Sign in with credentials */
-  signIn: (credentials: SignInCredentials) => Promise<void>;
-  /** Sign up with email/password */
-  signUp: (data: SignUpData) => Promise<void>;
-  /** Sign out (logout) */
-  signOut: () => Promise<void>;
-  /** Send password reset email */
-  forgotPassword: (request: ForgotPasswordRequest) => Promise<string>;
-  /** Reset password with token */
-  resetPassword: (request: ResetPasswordRequest) => Promise<string>;
-  /** Verify 2FA code */
-  verifyTwoFactor: (request: TwoFactorVerifyRequest) => Promise<boolean>;
-  /** Send magic link */
-  sendMagicLink: (email: string) => Promise<string>;
-  /** Error from last operation */
-  error: Error | null;
+// ============================================================================
+// Sign In Hook
+// ============================================================================
+
+export interface SignInParams {
+  email: string;
+  password: string;
+  twoFactorCode?: string;
+  rememberMe?: boolean;
 }
 
 /**
- * Authentication hook
+ * Hook for signing in users
  * 
- * Provides authentication state and actions
+ * @example
+ * const signIn = useSignIn();
  * 
- * @returns Authentication state and methods
- * 
- * TODO: Implement real authentication flow
- * TODO: Add error handling and retry logic
+ * signIn.mutate({
+ *   email: 'user@example.com',
+ *   password: 'password123',
+ * });
  */
-export const useAuth = (): UseAuthReturn => {
-  const auth = useStore($auth);
-  const isAuthenticated = useStore($isAuthenticated);
-  const isHydrated = useStore($authHydrated);
+export function useSignIn() {
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
 
-  const [isAuthenticating, setIsAuthenticating] = useState(false);
-  const [error, setError] = useState<Error | null>(null);
-
-  // Mock: Auto-populate with mock data for UI testing
-  // TODO: Remove in production
-  // useEffect(() => {
-  //   if (!auth && isHydrated) {
-  //     // Uncomment to enable mock auth for UI testing
-  //     // setAuth(MOCK_AUTH_STATE);
-  //   }
-  // }, [auth, isHydrated]);
-
-  const signIn = useCallback(async (credentials: SignInCredentials) => {
-    setIsAuthenticating(true);
-    setError(null);
+  return useMutation({
+    mutationFn: authService.signIn,
     
-    try {
-      // TODO: Replace with real sign in
-      const authState = await signInService(credentials);
-      setAuth(authState);
-    } catch (err) {
-      const error = err instanceof Error ? err : new Error('Sign in failed');
-      setError(error);
-      throw error;
-    } finally {
-      setIsAuthenticating(false);
-    }
-  }, []);
-
-  const signUp = useCallback(async (data: SignUpData) => {
-    setIsAuthenticating(true);
-    setError(null);
+    onSuccess: (data) => {
+      // Store auth token
+      authStore.setToken(data.token);
+      
+      // Store user data
+      authStore.setUser(data.user);
+      
+      // Invalidate auth queries
+      queryClient.invalidateQueries({ queryKey: ['auth'] });
+      
+      // Show success message
+      toast.success('Welcome back!', {
+        description: `Signed in as ${data.user.email}`,
+      });
+      
+      // Redirect to dashboard
+      navigate('/dashboard', { replace: true });
+    },
     
-    try {
-      // TODO: Replace with real sign up
-      const authState = await signUpService(data);
-      setAuth(authState);
-    } catch (err) {
-      const error = err instanceof Error ? err : new Error('Sign up failed');
-      setError(error);
-      throw error;
-    } finally {
-      setIsAuthenticating(false);
-    }
-  }, []);
+    onError: (error: any) => {
+      console.error('Sign in failed:', error);
+      
+      // Show error message
+      toast.error('Sign in failed', {
+        description: error.message || 'Invalid email or password',
+      });
+    },
+  });
+}
 
-  const signOut = useCallback(async () => {
-    setIsAuthenticating(true);
-    setError(null);
-    
-    try {
-      // TODO: Replace with real sign out
-      await signOutService();
-      clearAuth();
-    } catch (err) {
-      const error = err instanceof Error ? err : new Error('Sign out failed');
-      setError(error);
-      // Still clear auth even if backend call fails
-      clearAuth();
-    } finally {
-      setIsAuthenticating(false);
-    }
-  }, []);
+// ============================================================================
+// Sign Up Hook
+// ============================================================================
 
-  const forgotPassword = useCallback(async (request: ForgotPasswordRequest): Promise<string> => {
-    setIsAuthenticating(true);
-    setError(null);
-    
-    try {
-      // TODO: Replace with real forgot password
-      return await forgotPasswordService(request);
-    } catch (err) {
-      const error = err instanceof Error ? err : new Error('Forgot password failed');
-      setError(error);
-      throw error;
-    } finally {
-      setIsAuthenticating(false);
-    }
-  }, []);
+export interface SignUpParams {
+  email: string;
+  password: string;
+  name?: string;
+  organizationName?: string;
+}
 
-  const resetPassword = useCallback(async (request: ResetPasswordRequest): Promise<string> => {
-    setIsAuthenticating(true);
-    setError(null);
-    
-    try {
-      // TODO: Replace with real reset password
-      return await resetPasswordService(request);
-    } catch (err) {
-      const error = err instanceof Error ? err : new Error('Reset password failed');
-      setError(error);
-      throw error;
-    } finally {
-      setIsAuthenticating(false);
-    }
-  }, []);
+/**
+ * Hook for signing up new users
+ */
+export function useSignUp() {
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
 
-  const verifyTwoFactor = useCallback(async (request: TwoFactorVerifyRequest): Promise<boolean> => {
-    setIsAuthenticating(true);
-    setError(null);
+  return useMutation({
+    mutationFn: authService.signUp,
     
-    try {
-      // TODO: Replace with real 2FA verification
-      return await verifyTwoFactorService(request);
-    } catch (err) {
-      const error = err instanceof Error ? err : new Error('2FA verification failed');
-      setError(error);
-      throw error;
-    } finally {
-      setIsAuthenticating(false);
-    }
-  }, []);
+    onSuccess: (data) => {
+      // Store auth token
+      authStore.setToken(data.token);
+      
+      // Store user data
+      authStore.setUser(data.user);
+      
+      // Invalidate auth queries
+      queryClient.invalidateQueries({ queryKey: ['auth'] });
+      
+      // Show success message
+      toast.success('Account created!', {
+        description: 'Welcome to Clockee',
+      });
+      
+      // Redirect to onboarding or dashboard
+      navigate(data.organizations?.length ? '/dashboard' : '/onboarding', { 
+        replace: true 
+      });
+    },
+    
+    onError: (error: any) => {
+      console.error('Sign up failed:', error);
+      
+      // Show error message
+      toast.error('Sign up failed', {
+        description: error.message || 'Please try again',
+      });
+    },
+  });
+}
 
-  const sendMagicLink = useCallback(async (email: string): Promise<string> => {
-    setIsAuthenticating(true);
-    setError(null);
+// ============================================================================
+// Sign Out Hook
+// ============================================================================
+
+/**
+ * Hook for signing out users
+ */
+export function useSignOut() {
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: authService.signOut,
     
-    try {
-      // TODO: Replace with real magic link
-      return await sendMagicLinkService(email);
-    } catch (err) {
-      const error = err instanceof Error ? err : new Error('Magic link failed');
-      setError(error);
-      throw error;
-    } finally {
-      setIsAuthenticating(false);
-    }
-  }, []);
+    onSuccess: () => {
+      // Clear auth state
+      authStore.clear();
+      
+      // Clear query cache
+      queryClient.clear();
+      
+      // Show success message
+      toast.success('Signed out successfully');
+      
+      // Redirect to sign in
+      navigate('/auth/sign-in', { replace: true });
+    },
+    
+    onError: (error) => {
+      console.error('Sign out failed:', error);
+      // Clear state anyway
+      authStore.clear();
+      navigate('/auth/sign-in', { replace: true });
+    },
+  });
+}
+
+// ============================================================================
+// Current User Hook
+// ============================================================================
+
+/**
+ * Hook for getting current user
+ * 
+ * @example
+ * const { data: user, isLoading } = useMe();
+ * 
+ * if (isLoading) return <LoadingSpinner />;
+ * if (!user) return <Navigate to="/auth/sign-in" />;
+ * 
+ * return <div>Hello {user.name}</div>;
+ */
+export function useMe() {
+  return useQuery({
+    queryKey: ['auth', 'me'],
+    queryFn: authService.getMe,
+    staleTime: 5 * 60 * 1000, // 5 minutes
+    retry: 1,
+    refetchOnWindowFocus: true,
+  });
+}
+
+// ============================================================================
+// Magic Link Hook
+// ============================================================================
+
+/**
+ * Hook for sending magic link
+ */
+export function useMagicLink() {
+  return useMutation({
+    mutationFn: async (email: string) => {
+      return authService.signInMagicLink(email);
+    },
+    
+    onSuccess: () => {
+      toast.success('Magic link sent!', {
+        description: 'Check your email for the sign-in link',
+      });
+    },
+    
+    onError: (error: any) => {
+      console.error('Magic link failed:', error);
+      toast.error('Failed to send magic link', {
+        description: error.message || 'Please try again',
+      });
+    },
+  });
+}
+
+// ============================================================================
+// Forget Password Hook
+// ============================================================================
+
+/**
+ * Hook for requesting password reset
+ */
+export function useForgotPassword() {
+  return useMutation({
+    mutationFn: async (email: string) => {
+      return authService.forgotPassword(email);
+    },
+    
+    onSuccess: () => {
+      toast.success('Password reset email sent!', {
+        description: 'Check your email for reset instructions',
+      });
+    },
+    
+    onError: (error: any) => {
+      console.error('Forgot password failed:', error);
+      toast.error('Failed to send reset email', {
+        description: error.message || 'Please try again',
+      });
+    },
+  });
+}
+
+// ============================================================================
+// Reset Password Hook
+// ============================================================================
+
+export interface ResetPasswordParams {
+  token: string;
+  password: string;
+}
+
+/**
+ * Hook for resetting password with token
+ */
+export function useResetPassword() {
+  const navigate = useNavigate();
+
+  return useMutation({
+    mutationFn: async (params: ResetPasswordParams) => {
+      return authService.resetPassword(params.token, params.password);
+    },
+    
+    onSuccess: () => {
+      toast.success('Password reset successful!', {
+        description: 'You can now sign in with your new password',
+      });
+      
+      // Redirect to sign in
+      navigate('/auth/sign-in', { replace: true });
+    },
+    
+    onError: (error: any) => {
+      console.error('Reset password failed:', error);
+      toast.error('Failed to reset password', {
+        description: error.message || 'Invalid or expired token',
+      });
+    },
+  });
+}
+
+// ============================================================================
+// Organizations Hook
+// ============================================================================
+
+/**
+ * Hook for getting user's organizations
+ */
+export function useOrganizations() {
+  return useQuery({
+    queryKey: ['auth', 'organizations'],
+    queryFn: authService.getOrganizations,
+    staleTime: 10 * 60 * 1000, // 10 minutes
+  });
+}
+
+// ============================================================================
+// Auth Status Hook
+// ============================================================================
+
+/**
+ * Hook for checking authentication status
+ * 
+ * @example
+ * const { isAuthenticated, isLoading } = useAuthStatus();
+ * 
+ * if (isLoading) return <LoadingSpinner />;
+ * if (!isAuthenticated) return <Navigate to="/auth/sign-in" />;
+ */
+export function useAuthStatus() {
+  const { data: user, isLoading, error } = useMe();
 
   return {
-    user: auth?.user,
-    isAuthenticated,
-    isLoading: !isHydrated,
-    isAuthenticating,
-    signIn,
-    signUp,
-    signOut,
-    forgotPassword,
-    resetPassword,
-    verifyTwoFactor,
-    sendMagicLink,
+    isAuthenticated: !!user,
+    isLoading,
+    user,
     error,
   };
+}
+
+// ============================================================================
+// Protected Route Hook
+// ============================================================================
+
+/**
+ * Hook for protecting routes
+ * 
+ * @example
+ * const { requireAuth } = useRequireAuth();
+ * 
+ * function ProtectedComponent() {
+ *   const user = requireAuth();
+ *   return <div>Hello {user.name}</div>;
+ * }
+ */
+export function useRequireAuth() {
+  const { data: user, isLoading, error } = useMe();
+  const navigate = useNavigate();
+
+  const requireAuth = () => {
+    if (isLoading) {
+      return null;
+    }
+    
+    if (error || !user) {
+      navigate('/auth/sign-in', { replace: true });
+      return null;
+    }
+    
+    return user;
+  };
+
+  return { requireAuth, isAuthenticated: !!user, isLoading, user };
+}
+
+export default {
+  useSignIn,
+  useSignUp,
+  useSignOut,
+  useMe,
+  useMagicLink,
+  useForgotPassword,
+  useResetPassword,
+  useOrganizations,
+  useAuthStatus,
+  useRequireAuth,
 };
