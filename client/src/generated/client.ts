@@ -428,7 +428,13 @@ export namespace authentication {
         public async SignIn(params: dto.SignInRequest): Promise<dto.SignInResponse> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/auth/sign_in`, JSON.stringify(params))
-            return await resp.json() as dto.SignInResponse
+
+            //Populate the return object from the JSON body and received headers
+            const rtn = await resp.json() as dto.SignInResponse
+            if (!BROWSER) {
+                rtn.Session = resp.headers.getSetCookie()
+            }
+            return rtn
         }
 
         public async SignInMagicLink(params: dto.SignInMagicLinkRequest): Promise<dto.SignInMagicLinkResponse> {
@@ -4699,9 +4705,7 @@ export namespace dto {
     export interface SignInResponse {
         code: number
         message: string
-        "access_token": string
-        "refresh_token": string
-        "expires_at": number
+        Session: string[]
     }
 
     export interface SignInSocialCallbackRequest {
@@ -5644,6 +5648,21 @@ function makeRecord<K extends string | number | symbol, V>(record: Record<K, V |
         }
     }
     return record as Record<K, V>
+}
+
+
+// mustBeSet will throw an APIError with the Data Loss code if value is null or undefined
+function mustBeSet<A>(field: string, value: A | null | undefined): A {
+    if (value === null || value === undefined) {
+        throw new APIError(
+            500,
+            {
+                code: ErrCode.DataLoss,
+                message: `${field} was unexpectedly ${value}`, // ${value} will create the string "null" or "undefined"
+            },
+        )
+    }
+    return value
 }
 
 function encodeWebSocketHeaders(headers: Record<string, string>) {
