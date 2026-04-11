@@ -26,7 +26,7 @@
  * </CustomSheet>
  */
 
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect, useRef } from "react";
 import {
   Sheet,
   SheetTrigger,
@@ -156,9 +156,43 @@ export function CustomSheet({
   // Determine if controlled or uncontrolled
   const isControlled = open !== undefined && onOpenChange !== undefined;
 
+  // Keep latest prop values accessible inside the keydown listener
+  const closeOnEscapeRef = useRef(closeOnEscape);
+  const closeOnOverlayClickRef = useRef(closeOnOverlayClick);
+  useEffect(() => {
+    closeOnEscapeRef.current = closeOnEscape;
+  }, [closeOnEscape]);
+  useEffect(() => {
+    closeOnOverlayClickRef.current = closeOnOverlayClick;
+  }, [closeOnOverlayClick]);
+
+  // Block Escape at the document level (capture phase) when closeOnEscape is false
+  useEffect(() => {
+    if (closeOnEscape) return;
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !closeOnEscapeRef.current) {
+        e.stopImmediatePropagation();
+      }
+    };
+
+    document.addEventListener("keydown", handleKeyDown, { capture: true });
+    return () => {
+      document.removeEventListener("keydown", handleKeyDown, { capture: true });
+    };
+  }, [closeOnEscape]);
+
+  // Gate close attempts on closeOnOverlayClick / closeOnEscape
+  const handleOpenChange = (nextOpen: boolean) => {
+    if (!nextOpen && !closeOnOverlayClickRef.current) return;
+    onOpenChange?.(nextOpen);
+  };
+
   return (
     <Sheet
-      {...(isControlled ? { open, onOpenChange } : {})}
+      {...(isControlled
+        ? { open, onOpenChange: handleOpenChange }
+        : { onOpenChange: handleOpenChange })}
       modal={preventOutsideInteraction}
     >
       {/* Trigger */}
@@ -168,8 +202,6 @@ export function CustomSheet({
       <SheetContent
         side={side}
         showCloseButton={showCloseButton}
-        closeOnEscape={closeOnEscape}
-        closeOnOverlayClick={closeOnOverlayClick}
         className={cn(
           "flex flex-col",
           SHEET_SIZE_PRESETS[size],
