@@ -1,8 +1,8 @@
 /**
  * App Banner Component
- * 
+ *
  * Placeholder for application-wide banner notifications.
- * 
+ *
  * Phase 7 Task P7-T11 - Migrated from /old/src/components/app-banner.tsx
  * TODO: Implement banner notification system
  */

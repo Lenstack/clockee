@@ -41,7 +41,7 @@ export function MemberDropdown() {
   return (
     <>
       <DropdownMenu modal={false}>
-        <DropdownMenuTrigger asChild>
+        <DropdownMenuTrigger>
           <Button variant="outline" className="pl-2">
             <Plus className="w-4 h-4 mr-2" />
             Invite Member
@@ -63,7 +63,7 @@ export function MemberDropdown() {
         title={currentConfig?.title ?? ""}
         description={currentConfig?.description ?? ""}
         footer={
-          <SheetClose asChild>
+          <SheetClose>
             <Button variant="outline">Close</Button>
           </SheetClose>
         }

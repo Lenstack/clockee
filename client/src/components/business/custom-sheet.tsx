@@ -162,11 +162,7 @@ export function CustomSheet({
       modal={preventOutsideInteraction}
     >
       {/* Trigger */}
-      {trigger && (
-        <SheetTrigger asChild disabled={disabled}>
-          {trigger}
-        </SheetTrigger>
-      )}
+      {trigger && <SheetTrigger disabled={disabled}>{trigger}</SheetTrigger>}
 
       {/* Content */}
       <SheetContent
@@ -254,7 +250,7 @@ CustomSheet.Trigger = function SheetTriggerComponent({
   onClick,
 }: SheetTriggerProps) {
   return (
-    <SheetTrigger asChild onClick={onClick} className={className}>
+    <SheetTrigger onClick={onClick} className={className}>
       {children}
     </SheetTrigger>
   );
@@ -274,13 +270,8 @@ interface SheetCloseProps {
 CustomSheet.Close = function SheetCloseComponent({
   children,
   className,
-  asChild,
 }: SheetCloseProps) {
-  return (
-    <SheetClose asChild={asChild} className={className}>
-      {children}
-    </SheetClose>
-  );
+  return <SheetClose className={className}>{children}</SheetClose>;
 };
 
 /**

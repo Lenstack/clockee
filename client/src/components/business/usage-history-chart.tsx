@@ -1,12 +1,18 @@
 /**
  * Usage History Chart Component
- * 
+ *
  * Displays usage history over time with a chart.
  * Used in billing pages.
  */
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { cn } from '@/lib/utils';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { cn } from "@/lib/utils";
 
 export interface UsageDataPoint {
   /** Period label (e.g., "Jan", "Week 1") */
@@ -43,12 +49,14 @@ export function UsageHistoryChart({
   title = "Usage History",
   description,
   unit = "",
-  className = '',
+  className = "",
   height = 200,
   showLimit = true,
   color = "bg-primary",
 }: UsageHistoryChartProps) {
-  const maxValue = Math.max(...data.map(d => Math.max(d.value, d.limit || 0)));
+  const maxValue = Math.max(
+    ...data.map((d) => Math.max(d.value, d.limit || 0)),
+  );
   const chartHeight = height - 40; // Account for labels
 
   if (data.length === 0) {
@@ -73,12 +81,12 @@ export function UsageHistoryChart({
         <CardTitle>{title}</CardTitle>
         {description && <CardDescription>{description}</CardDescription>}
       </CardHeader>
-      
+
       <CardContent>
         <div className="space-y-4">
           {/* Simple bar chart */}
-          <div 
-            className="relative flex items-end gap-2 h-[200px] pt-8"
+          <div
+            className="relative flex items-end gap-2 h-50 pt-8"
             style={{ minHeight: `${height}px` }}
           >
             {/* Grid lines */}
@@ -95,12 +103,14 @@ export function UsageHistoryChart({
                 </div>
               ))}
             </div>
-            
+
             {/* Bars */}
             {data.map((point, index) => {
               const barHeight = (point.value / maxValue) * chartHeight;
-              const limitHeight = point.limit ? (point.limit / maxValue) * chartHeight : 0;
-              
+              const limitHeight = point.limit
+                ? (point.limit / maxValue) * chartHeight
+                : 0;
+
               return (
                 <div
                   key={index}
@@ -110,14 +120,14 @@ export function UsageHistoryChart({
                   <div
                     className={cn(
                       "w-full rounded-t transition-all hover:opacity-80",
-                      color
+                      color,
                     )}
-                    style={{ 
+                    style={{
                       height: `${Math.max(barHeight, 4)}px`,
-                      marginBottom: '4px'
+                      marginBottom: "4px",
                     }}
                   />
-                  
+
                   {/* Limit line indicator */}
                   {showLimit && point.limit && (
                     <div
@@ -125,18 +135,22 @@ export function UsageHistoryChart({
                       style={{ bottom: `${limitHeight + 4}px` }}
                     />
                   )}
-                  
+
                   {/* Tooltip */}
                   <div className="absolute bottom-full mb-2 opacity-0 group-hover:opacity-100 transition-opacity bg-popover text-popover-foreground p-2 rounded shadow-lg text-xs whitespace-nowrap z-10">
                     <div className="font-semibold">{point.label}</div>
-                    <div>{point.value.toLocaleString()} {unit}</div>
-                    {point.cost && <div className="text-muted-foreground">${point.cost}</div>}
+                    <div>
+                      {point.value.toLocaleString()} {unit}
+                    </div>
+                    {point.cost && (
+                      <div className="text-muted-foreground">${point.cost}</div>
+                    )}
                   </div>
                 </div>
               );
             })}
           </div>
-          
+
           {/* Labels */}
           <div className="flex gap-2 pt-2">
             {data.map((point, index) => (
@@ -148,7 +162,7 @@ export function UsageHistoryChart({
               </div>
             ))}
           </div>
-          
+
           {/* Legend */}
           <div className="flex items-center justify-center gap-4 text-xs text-muted-foreground">
             <div className="flex items-center gap-1">

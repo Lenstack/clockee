@@ -1,16 +1,20 @@
 /**
  * Plan Badge Component
- * 
+ *
  * Displays plan tier badge with appropriate styling.
  * Used in pricing cards, user profiles, and billing pages.
  */
 
-import { Badge } from '@/components/ui/badge';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
-import { Crown, Zap, Building, User } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { Badge } from "@/components/ui/badge";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+import { Crown, Zap, Building, User } from "lucide-react";
+import type { ReactNode } from "react";
 
-export type PlanName = 'free' | 'basic' | 'pro' | 'enterprise';
+export type PlanName = "free" | "basic" | "pro" | "enterprise";
 
 export interface PlanBadgeProps {
   /** Plan tier name */
@@ -20,32 +24,36 @@ export interface PlanBadgeProps {
   /** Custom className */
   className?: string;
   /** Icon size */
-  iconSize?: 'sm' | 'md' | 'lg';
+  iconSize?: "sm" | "md" | "lg";
 }
 
-const planConfig: Record<string, { label: string; color: string; description: string; icon: ReactNode }> = {
+const planConfig: Record<
+  string,
+  { label: string; color: string; description: string; icon: ReactNode }
+> = {
   free: {
-    label: 'Free',
-    color: 'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300',
-    description: 'Basic features for individuals',
+    label: "Free",
+    color: "bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300",
+    description: "Basic features for individuals",
     icon: <User className="w-3 h-3" />,
   },
   basic: {
-    label: 'Basic',
-    color: 'bg-blue-100 text-blue-700 dark:bg-blue-900 dark:text-blue-300',
-    description: 'Essential features for small teams',
+    label: "Basic",
+    color: "bg-blue-100 text-blue-700 dark:bg-blue-900 dark:text-blue-300",
+    description: "Essential features for small teams",
     icon: <Zap className="w-3 h-3" />,
   },
   pro: {
-    label: 'Pro',
-    color: 'bg-purple-100 text-purple-700 dark:bg-purple-900 dark:text-purple-300',
-    description: 'Advanced features for growing businesses',
+    label: "Pro",
+    color:
+      "bg-purple-100 text-purple-700 dark:bg-purple-900 dark:text-purple-300",
+    description: "Advanced features for growing businesses",
     icon: <Zap className="w-3 h-3" />,
   },
   enterprise: {
-    label: 'Enterprise',
-    color: 'bg-amber-100 text-amber-700 dark:bg-amber-900 dark:text-amber-300',
-    description: 'Full features for large organizations',
+    label: "Enterprise",
+    color: "bg-amber-100 text-amber-700 dark:bg-amber-900 dark:text-amber-300",
+    description: "Full features for large organizations",
     icon: <Building className="w-3 h-3" />,
   },
 };
@@ -53,12 +61,12 @@ const planConfig: Record<string, { label: string; color: string; description: st
 export function PlanBadge({
   plan,
   showDescription = false,
-  className = '',
+  className = "",
 }: PlanBadgeProps) {
   const config = planConfig[plan.toLowerCase()] || {
     label: plan,
-    color: 'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300',
-    description: 'Custom plan',
+    color: "bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300",
+    description: "Custom plan",
     icon: <Crown className="w-3 h-3" />,
   };
 
@@ -92,24 +100,27 @@ export function PlanBadge({
  */
 export interface PlanHighlightBadgeProps {
   /** Highlight type */
-  type: 'popular' | 'value' | 'new';
+  type: "popular" | "value" | "new";
   /** Custom className */
   className?: string;
 }
 
-export function PlanHighlightBadge({ type, className = '' }: PlanHighlightBadgeProps) {
+export function PlanHighlightBadge({
+  type,
+  className = "",
+}: PlanHighlightBadgeProps) {
   const config = {
     popular: {
-      label: 'Most Popular',
-      color: 'bg-gradient-to-r from-purple-500 to-pink-500 text-white',
+      label: "Most Popular",
+      color: "bg-gradient-to-r from-purple-500 to-pink-500 text-white",
     },
     value: {
-      label: 'Best Value',
-      color: 'bg-gradient-to-r from-green-500 to-teal-500 text-white',
+      label: "Best Value",
+      color: "bg-gradient-to-r from-green-500 to-teal-500 text-white",
     },
     new: {
-      label: 'New',
-      color: 'bg-gradient-to-r from-blue-500 to-cyan-500 text-white',
+      label: "New",
+      color: "bg-gradient-to-r from-blue-500 to-cyan-500 text-white",
     },
   };
 

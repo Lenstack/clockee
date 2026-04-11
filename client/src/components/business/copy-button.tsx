@@ -1,10 +1,8 @@
 /**
  * Copy Button
- * 
+ *
  * Accessible button that copies text to clipboard with visual feedback.
  */
-
-"use client";
 
 import { useState } from "react";
 import { Copy, CheckCheck } from "lucide-react";
@@ -32,7 +30,7 @@ export function CopyButton({
 
   const handleCopy = async () => {
     if (disabled) return;
-    
+
     try {
       await navigator.clipboard.writeText(value);
       setCopied(true);

@@ -1,13 +1,13 @@
 /**
  * Confirm Dialog
- * 
+ *
  * Reusable confirmation dialog component.
  * Phase 1: Placeholder implementation - uses shadcn AlertDialog
- * 
+ *
  * TODO: Add variant support for different confirmation types
  */
 
-import type { ReactNode } from 'react';
+import type { ReactNode } from "react";
 import {
   AlertDialog,
   AlertDialogTrigger,
@@ -18,8 +18,8 @@ import {
   AlertDialogDescription,
   AlertDialogCancel,
   AlertDialogAction,
-} from '@/components/ui/alert-dialog';
-import { cn } from '@/lib/utils';
+} from "@/components/ui/alert-dialog";
+import { cn } from "@/lib/utils";
 
 interface ConfirmDialogProps {
   /** Trigger element to open the dialog */
@@ -39,7 +39,7 @@ interface ConfirmDialogProps {
   /** Destructive variant (red) */
   destructive?: boolean;
   /** Size: sm or default */
-  size?: 'sm' | 'default';
+  size?: "sm" | "default";
   /** Custom className */
   className?: string;
 }
@@ -49,11 +49,11 @@ export function ConfirmDialog({
   title,
   description,
   icon,
-  confirmText = 'Confirm',
-  cancelText = 'Cancel',
+  confirmText = "Confirm",
+  cancelText = "Cancel",
   onConfirm,
   destructive = false,
-  size = 'sm',
+  size = "sm",
   className,
 }: ConfirmDialogProps) {
   return (
@@ -64,23 +64,25 @@ export function ConfirmDialog({
           {icon && (
             <div
               className={cn(
-                'flex h-10 w-10 items-center justify-center rounded',
+                "flex h-10 w-10 items-center justify-center rounded",
                 destructive
-                  ? 'bg-destructive/10 text-destructive dark:bg-destructive/20'
-                  : 'bg-primary/10 text-primary dark:bg-primary/20'
+                  ? "bg-destructive/10 text-destructive dark:bg-destructive/20"
+                  : "bg-primary/10 text-primary dark:bg-primary/20",
               )}
             >
               {icon}
             </div>
           )}
           <AlertDialogTitle>{title}</AlertDialogTitle>
-          {description && <AlertDialogDescription>{description}</AlertDialogDescription>}
+          {description && (
+            <AlertDialogDescription>{description}</AlertDialogDescription>
+          )}
         </AlertDialogHeader>
 
         <AlertDialogFooter>
           <AlertDialogCancel variant="outline">{cancelText}</AlertDialogCancel>
           <AlertDialogAction
-            variant={destructive ? 'destructive' : 'default'}
+            variant={destructive ? "destructive" : "default"}
             onClick={onConfirm}
           >
             {confirmText}

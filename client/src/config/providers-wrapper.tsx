@@ -5,12 +5,12 @@
  * Validates token on app load and refreshes user data.
  */
 
-import { useEffect, useState } from 'react';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { Toaster } from 'sonner';
-import { authToken, authStore } from '@/stores/auth.store';
-import { ErrorBoundary } from '@/providers/error-boundary';
-import { ThemeProvider } from '@/components/business/theme-provider';
+import { useEffect, useState } from "react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { Toaster } from "sonner";
+import { authToken, authStore } from "@/stores/auth.store";
+import { ErrorBoundary } from "@/providers/error-boundary";
+import { ThemeProvider } from "@/components/business/theme-provider";
 
 // Create query client
 const queryClient = new QueryClient({
@@ -43,7 +43,7 @@ export function AppProviders({ children }: AppProvidersProps) {
         // Validate token and fetch user
         await authStore.validateToken();
       } catch (error) {
-        console.error('Auth initialization failed:', error);
+        console.error("Auth initialization failed:", error);
         authStore.clear();
       } finally {
         setIsAuthInitialized(true);

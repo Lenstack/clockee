@@ -1,13 +1,13 @@
 /**
  * Service Dropdown Container
- * 
+ *
  * Phase 3: Migrated from old/src/containers/services/service-dropdown.tsx
  * Wraps service dropdown with data loading and form handling
- * 
+ *
  * TODO: Replace mock data with real API calls
  */
 
-import { Button } from '@/components/ui/button';
+import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -15,18 +15,18 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
-import { SheetClose } from '@/components/ui/sheet';
-import { CalendarSync, Hand, Plus, Repeat } from 'lucide-react';
-import { useState } from 'react';
-import { CustomSheet } from '@/components/business/custom-sheet';
-import { useServices } from '@/hooks/use-dashboard-stats';
+} from "@/components/ui/dropdown-menu";
+import { SheetClose } from "@/components/ui/sheet";
+import { CalendarSync, Hand, Plus, Repeat } from "lucide-react";
+import { useState } from "react";
+import { CustomSheet } from "@/components/business/custom-sheet";
+import { useServices } from "@/hooks/use-dashboard-stats";
 
-type ServiceType = 'one-time' | 'recurring' | 'subscription' | null;
+type ServiceType = "one-time" | "recurring" | "subscription" | null;
 
 /**
  * Service dropdown container component
- * 
+ *
  * Provides service creation dropdown with sheet modal
  */
 export function ServiceDropdownContainer() {
@@ -35,9 +35,9 @@ export function ServiceDropdownContainer() {
   const { services, isLoading } = useServices();
 
   const config = {
-    'one-time': {
-      title: 'Create One-time Service',
-      description: 'A service performed once for a specific task or need.',
+    "one-time": {
+      title: "Create One-time Service",
+      description: "A service performed once for a specific task or need.",
       form: (
         <div className="space-y-4">
           {/* TODO: Create actual service form */}
@@ -45,14 +45,14 @@ export function ServiceDropdownContainer() {
             Service form placeholder - {services.length} services loaded
           </p>
           <div className="text-xs text-muted-foreground">
-            {isLoading ? 'Loading...' : 'Ready to create service'}
+            {isLoading ? "Loading..." : "Ready to create service"}
           </div>
         </div>
       ),
     },
     recurring: {
-      title: 'Create Recurring Service',
-      description: 'A service that repeats periodically based on a schedule.',
+      title: "Create Recurring Service",
+      description: "A service that repeats periodically based on a schedule.",
       form: (
         <div className="space-y-4">
           {/* TODO: Create actual recurring service form */}
@@ -60,14 +60,14 @@ export function ServiceDropdownContainer() {
             Recurring service form placeholder
           </p>
           <div className="text-xs text-muted-foreground">
-            {isLoading ? 'Loading...' : 'Ready to create service'}
+            {isLoading ? "Loading..." : "Ready to create service"}
           </div>
         </div>
       ),
     },
     subscription: {
-      title: 'Create Subscription Service',
-      description: 'An ongoing service with a subscription-based model.',
+      title: "Create Subscription Service",
+      description: "An ongoing service with a subscription-based model.",
       form: (
         <div className="space-y-4">
           {/* TODO: Create actual subscription service form */}
@@ -75,7 +75,7 @@ export function ServiceDropdownContainer() {
             Subscription service form placeholder
           </p>
           <div className="text-xs text-muted-foreground">
-            {isLoading ? 'Loading...' : 'Ready to create service'}
+            {isLoading ? "Loading..." : "Ready to create service"}
           </div>
         </div>
       ),
@@ -92,7 +92,7 @@ export function ServiceDropdownContainer() {
   return (
     <>
       <DropdownMenu modal={false}>
-        <DropdownMenuTrigger asChild>
+        <DropdownMenuTrigger>
           <Button variant="outline" className="pl-2">
             <Plus className="w-4 h-4 mr-2" />
             Create Service
@@ -100,15 +100,15 @@ export function ServiceDropdownContainer() {
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="[--radius:1rem]">
           <DropdownMenuGroup>
-            <DropdownMenuItem onSelect={() => handleSelect('one-time')}>
+            <DropdownMenuItem onSelect={() => handleSelect("one-time")}>
               <Hand className="h-4 w-4 mr-2" />
               One-time
             </DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => handleSelect('recurring')}>
+            <DropdownMenuItem onSelect={() => handleSelect("recurring")}>
               <Repeat className="h-4 w-4 mr-2" />
               Recurring
             </DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => handleSelect('subscription')}>
+            <DropdownMenuItem onSelect={() => handleSelect("subscription")}>
               <CalendarSync className="h-4 w-4 mr-2" />
               Subscription
             </DropdownMenuItem>
@@ -119,10 +119,10 @@ export function ServiceDropdownContainer() {
       <CustomSheet
         open={sheetOpen}
         onOpenChange={setSheetOpen}
-        title={currentConfig?.title ?? ''}
-        description={currentConfig?.description ?? ''}
+        title={currentConfig?.title ?? ""}
+        description={currentConfig?.description ?? ""}
         footer={
-          <SheetClose asChild>
+          <SheetClose>
             <Button variant="outline">Close</Button>
           </SheetClose>
         }

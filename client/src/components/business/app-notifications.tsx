@@ -1,8 +1,8 @@
 /**
  * App Notifications Component
- * 
+ *
  * Displays user notifications in a sheet/drawer.
- * 
+ *
  * Phase 7 Task P7-T11 - Migrated from /old/src/components/app-notifications.tsx
  * TODO: Connect to real notifications service
  */
@@ -39,14 +39,19 @@ interface Notification {
 
 // Mock data for UI testing - TODO: Replace with real API
 const MOCK_NOTIFICATIONS: Notification[] = [
-  { Id: '1', Title: 'Welcome', Message: 'Welcome to Clockee!', Priority: 0 },
-  { Id: '2', Title: 'New Feature', Message: 'Check out our latest updates', Priority: 1 },
+  { Id: "1", Title: "Welcome", Message: "Welcome to Clockee!", Priority: 0 },
+  {
+    Id: "2",
+    Title: "New Feature",
+    Message: "Check out our latest updates",
+    Priority: 1,
+  },
 ];
 
 export function AppNotifications() {
   // TODO: Replace with real notifications hook
   // const { data, isLoading, isError } = useInfiniteGetNotifications(orgId);
-  
+
   const [isOpen, setIsOpen] = useState(false);
   const notifications = MOCK_NOTIFICATIONS;
   const isLoading = false;
@@ -125,7 +130,7 @@ export function AppNotifications() {
       title="Notifications"
       description="Your recent notifications"
       footer={
-        <SheetClose asChild>
+        <SheetClose>
           <Button variant="outline">Close</Button>
         </SheetClose>
       }

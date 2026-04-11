@@ -1,17 +1,17 @@
 /**
  * Billing Alert Component
- * 
+ *
  * Displays billing-related alerts and notifications.
  * Used on billing page and dashboard.
  */
 
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { Button } from '@/components/ui/button';
-import { AlertTriangle, Info, CheckCircle, XCircle } from 'lucide-react';
-import { cn } from '@/lib/utils';
-import type { ReactNode } from 'react';
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { AlertTriangle, Info, CheckCircle, XCircle } from "lucide-react";
+import { cn } from "@/lib/utils";
+import type { ReactNode } from "react";
 
-export type AlertType = 'info' | 'warning' | 'error' | 'success';
+export type AlertType = "info" | "warning" | "error" | "success";
 
 export interface BillingAlertProps {
   /** Alert type */
@@ -35,28 +35,32 @@ export interface BillingAlertProps {
 const alertConfig = {
   info: {
     icon: <Info className="h-5 w-5" />,
-    className: 'bg-blue-50 text-blue-900 dark:bg-blue-900/20 dark:text-blue-300 border-blue-200',
+    className:
+      "bg-blue-50 text-blue-900 dark:bg-blue-900/20 dark:text-blue-300 border-blue-200",
   },
   warning: {
     icon: <AlertTriangle className="h-5 w-5" />,
-    className: 'bg-amber-50 text-amber-900 dark:bg-amber-900/20 dark:text-amber-300 border-amber-200',
+    className:
+      "bg-amber-50 text-amber-900 dark:bg-amber-900/20 dark:text-amber-300 border-amber-200",
   },
   error: {
     icon: <XCircle className="h-5 w-5" />,
-    className: 'bg-red-50 text-red-900 dark:bg-red-900/20 dark:text-red-300 border-red-200',
+    className:
+      "bg-red-50 text-red-900 dark:bg-red-900/20 dark:text-red-300 border-red-200",
   },
   success: {
     icon: <CheckCircle className="h-5 w-5" />,
-    className: 'bg-green-50 text-green-900 dark:bg-green-900/20 dark:text-green-300 border-green-200',
+    className:
+      "bg-green-50 text-green-900 dark:bg-green-900/20 dark:text-green-300 border-green-200",
   },
 };
 
 export function BillingAlert({
-  type = 'info',
+  type = "info",
   title,
   description,
   icon,
-  className = '',
+  className = "",
   action,
   dismissible,
   onDismiss,
@@ -64,13 +68,7 @@ export function BillingAlert({
   const config = alertConfig[type];
 
   return (
-    <Alert
-      className={cn(
-        'relative',
-        config.className,
-        className
-      )}
-    >
+    <Alert className={cn("relative", config.className, className)}>
       {icon || config.icon}
       <AlertTitle className="font-semibold">{title}</AlertTitle>
       {description && (
@@ -78,9 +76,7 @@ export function BillingAlert({
           {description}
         </AlertDescription>
       )}
-      {action && (
-        <div className="mt-3">{action}</div>
-      )}
+      {action && <div className="mt-3">{action}</div>}
       {dismissible && onDismiss && (
         <Button
           variant="ghost"

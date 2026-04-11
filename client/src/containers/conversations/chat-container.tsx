@@ -1,15 +1,15 @@
 /**
  * Chat Container
- * 
+ *
  * Phase 3: Migrated from old/src/containers/conversations/chat.tsx
  * Wraps the Chat component with data loading and error handling
- * 
+ *
  * TODO: Replace mock data with real API calls
  */
 
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { cn } from '@/lib/utils';
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { cn } from "@/lib/utils";
 import {
   ArrowLeft,
   ArrowUp,
@@ -18,41 +18,41 @@ import {
   Bot,
   Cog,
   History,
-} from 'lucide-react';
-import type { Conversation, Message } from '@/types';
+} from "lucide-react";
+import type { Conversation, Message } from "@/types";
 
 // Mock messages for UI testing
 const MOCK_MESSAGES: Message[] = [
   {
-    id: '1',
-    role: 'assistant',
-    content: 'Hello! How can I help you today?',
+    id: "1",
+    role: "assistant",
+    content: "Hello! How can I help you today?",
     createdAt: new Date().toISOString(),
   },
   {
-    id: '2',
-    role: 'user',
-    content: 'Can you explain how this chat UI works?',
+    id: "2",
+    role: "user",
+    content: "Can you explain how this chat UI works?",
     createdAt: new Date().toISOString(),
   },
   {
-    id: '3',
-    role: 'assistant',
+    id: "3",
+    role: "assistant",
     content:
-      'Sure. Messages are rendered from an array, and their alignment and styling change based on the role (user vs assistant).',
+      "Sure. Messages are rendered from an array, and their alignment and styling change based on the role (user vs assistant).",
     createdAt: new Date().toISOString(),
   },
   {
-    id: '4',
-    role: 'user',
-    content: 'That makes sense. Can I customize the styles?',
+    id: "4",
+    role: "user",
+    content: "That makes sense. Can I customize the styles?",
     createdAt: new Date().toISOString(),
   },
   {
-    id: '5',
-    role: 'assistant',
+    id: "5",
+    role: "assistant",
     content:
-      'Yes. You can modify the Tailwind classes or extend them conditionally using your `cn` utility.',
+      "Yes. You can modify the Tailwind classes or extend them conditionally using your `cn` utility.",
     createdAt: new Date().toISOString(),
   },
 ];
@@ -66,7 +66,7 @@ interface ChatContainerProps {
 
 /**
  * Chat container component
- * 
+ *
  * Displays chat interface with messages and input
  */
 export const ChatContainer = ({
@@ -79,7 +79,7 @@ export const ChatContainer = ({
 
   const handleSend = () => {
     // TODO: Implement message sending
-    console.log('[ChatContainer] Send message clicked');
+    console.log("[ChatContainer] Send message clicked");
   };
 
   return (
@@ -95,7 +95,9 @@ export const ChatContainer = ({
           >
             <ArrowLeft className="h-5 w-5" />
           </Button>
-          <h2 className="text-base font-medium">{conversation?.channel || 'Chat'}</h2>
+          <h2 className="text-base font-medium">
+            {conversation?.channel || "Chat"}
+          </h2>
         </div>
         <div className="flex items-center gap-2">
           <Button variant="outline" size="icon" className="rounded-full">
@@ -113,20 +115,20 @@ export const ChatContainer = ({
           <div
             key={message.id}
             className={cn(
-              'flex max-w-3xl gap-3',
-              message.role === 'user' && 'ml-auto flex-row-reverse',
+              "flex max-w-3xl gap-3",
+              message.role === "user" && "ml-auto flex-row-reverse",
             )}
           >
             <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border text-xs font-medium">
-              {message.role === 'assistant' ? 'AI' : 'U'}
+              {message.role === "assistant" ? "AI" : "U"}
             </div>
 
             <div
               className={cn(
-                'rounded-lg px-4 py-3 text-sm leading-relaxed',
-                message.role === 'assistant'
-                  ? 'bg-secondary text-secondary-foreground'
-                  : 'bg-foreground text-primary-foreground',
+                "rounded-lg px-4 py-3 text-sm leading-relaxed",
+                message.role === "assistant"
+                  ? "bg-secondary text-secondary-foreground"
+                  : "bg-foreground text-primary-foreground",
               )}
             >
               {message.content}
@@ -150,7 +152,7 @@ export const ChatContainer = ({
             placeholder="Type / for commands"
             className="rounded-full border-0 focus-visible:ring-0 bg-background dark:bg-background"
             onKeyDown={(e) => {
-              if (e.key === 'Enter') {
+              if (e.key === "Enter") {
                 handleSend();
               }
             }}

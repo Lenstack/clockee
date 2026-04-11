@@ -1,14 +1,21 @@
 /**
  * Plan Comparison Component
- * 
+ *
  * Displays feature comparison table for pricing plans.
  * Used in pricing pages.
  */
 
-import type { ReactNode } from 'react';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Check, X } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import type { ReactNode } from "react";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Check, X } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 export interface PlanFeature {
   /** Feature name */
@@ -40,17 +47,17 @@ export interface PlanComparisonProps {
 export function PlanComparison({
   plans,
   features,
-  className = '',
+  className = "",
   ctas,
 }: PlanComparisonProps) {
   return (
-    <div className={cn('overflow-x-auto', className)}>
+    <div className={cn("overflow-x-auto", className)}>
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead className="w-[300px]">Features</TableHead>
+            <TableHead className="w-75">Features</TableHead>
             {plans.map((plan) => (
-              <TableHead key={plan.id} className="text-center min-w-[150px]">
+              <TableHead key={plan.id} className="text-center min-w-37.5">
                 <div className="space-y-2">
                   <div className="font-semibold">{plan.name}</div>
                   <div className="text-lg font-bold">{plan.price}</div>
@@ -67,12 +74,12 @@ export function PlanComparison({
             ))}
           </TableRow>
         </TableHeader>
-        
+
         <TableBody>
           {features.map((feature, index) => (
-            <TableRow 
+            <TableRow
               key={index}
-              className={cn(feature.highlight && 'bg-muted/50')}
+              className={cn(feature.highlight && "bg-muted/50")}
             >
               <TableCell className="font-medium">
                 <div>
@@ -98,18 +105,18 @@ export function PlanComparison({
 }
 
 function renderFeatureValue(value: boolean | string | ReactNode) {
-  if (typeof value === 'boolean') {
+  if (typeof value === "boolean") {
     return value ? (
       <Check className="w-5 h-5 text-green-600 inline" />
     ) : (
       <X className="w-5 h-5 text-muted-foreground/30 inline" />
     );
   }
-  
-  if (typeof value === 'string') {
+
+  if (typeof value === "string") {
     return <span className="text-sm">{value}</span>;
   }
-  
+
   return value;
 }
 

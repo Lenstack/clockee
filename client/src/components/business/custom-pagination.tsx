@@ -1,17 +1,14 @@
 /**
  * Custom Pagination
- * 
+ *
  * Pagination component with page size selector.
  * Phase 1: Placeholder implementation - uses URL search params
- * 
+ *
  * TODO: Connect to real data fetching hooks
  */
 
-import { useSearchParams } from 'react-router';
-import {
-  Card,
-  CardContent,
-} from '@/components/ui/card';
+import { useSearchParams } from "react-router";
+import { Card, CardContent } from "@/components/ui/card";
 import {
   Pagination,
   PaginationContent,
@@ -20,7 +17,7 @@ import {
   PaginationLink,
   PaginationNext,
   PaginationPrevious,
-} from '@/components/ui/pagination';
+} from "@/components/ui/pagination";
 import {
   Select,
   SelectContent,
@@ -29,7 +26,7 @@ import {
   SelectLabel,
   SelectTrigger,
   SelectValue,
-} from '@/components/ui/select';
+} from "@/components/ui/select";
 
 interface CustomPaginationProps {
   /** Total number of pages */
@@ -49,20 +46,20 @@ export const CustomPagination = ({
   className,
 }: CustomPaginationProps) => {
   const [searchParams, setSearchParams] = useSearchParams();
-  const page = Number(searchParams.get('page') ?? '1');
-  const limit = Number(searchParams.get('limit') ?? '20');
+  const page = Number(searchParams.get("page") ?? "1");
+  const limit = Number(searchParams.get("limit") ?? "20");
 
   const handlePageChange = (newPage: number) => {
     const newParams = new URLSearchParams(searchParams);
-    newParams.set('page', newPage.toString());
+    newParams.set("page", newPage.toString());
     setSearchParams(newParams);
   };
 
   const handleLimitChange = (newLimit: string | null) => {
     if (!newLimit) return;
     const newParams = new URLSearchParams(searchParams);
-    newParams.set('limit', newLimit);
-    newParams.set('page', '1'); // Reset to page 1 when changing limit
+    newParams.set("limit", newLimit);
+    newParams.set("page", "1"); // Reset to page 1 when changing limit
     setSearchParams(newParams);
   };
 
@@ -73,7 +70,7 @@ export const CustomPagination = ({
 
     if (start > 1) {
       pages.push(1);
-      if (start > 2) pages.push('ellipsis-start');
+      if (start > 2) pages.push("ellipsis-start");
     }
 
     for (let i = start; i <= end; i++) {
@@ -81,7 +78,7 @@ export const CustomPagination = ({
     }
 
     if (end < totalPages) {
-      if (end < totalPages - 1) pages.push('ellipsis-end');
+      if (end < totalPages - 1) pages.push("ellipsis-end");
       pages.push(totalPages);
     }
 
@@ -95,7 +92,7 @@ export const CustomPagination = ({
   }
 
   return (
-    <Card className={className ?? 'shadow-none p-2'}>
+    <Card className={className ?? "shadow-none p-2"}>
       <CardContent className="p-0">
         <div className="flex items-center justify-between gap-2">
           <Select value={limit.toString()} onValueChange={handleLimitChange}>
@@ -121,7 +118,7 @@ export const CustomPagination = ({
                 />
               </PaginationItem>
               {pagesToRender.map((p, index) =>
-                typeof p === 'string' ? (
+                typeof p === "string" ? (
                   <PaginationItem key={p + index}>
                     <PaginationEllipsis />
                   </PaginationItem>
@@ -135,12 +132,14 @@ export const CustomPagination = ({
                       {p}
                     </PaginationLink>
                   </PaginationItem>
-                )
+                ),
               )}
               <PaginationItem>
                 <PaginationNext
                   className="cursor-pointer border"
-                  onClick={() => page < totalPages && handlePageChange(page + 1)}
+                  onClick={() =>
+                    page < totalPages && handlePageChange(page + 1)
+                  }
                   aria-disabled={!hasNext}
                 />
               </PaginationItem>

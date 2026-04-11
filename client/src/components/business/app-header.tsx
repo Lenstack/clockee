@@ -1,21 +1,21 @@
 /**
  * App Header
- * 
+ *
  * Main application header with logo, navigation, and user menu.
  * Phase 1: Placeholder implementation - accepts children for flexible content
- * 
+ *
  * TODO: Connect to auth store for user menu in Phase 2
  * TODO: Add real nav items from routes config
  */
 
-import { useState, type ReactNode } from 'react';
-import { Link } from 'react-router';
-import { Menu, User, X } from 'lucide-react';
-import { AppLogo } from '@/components/business/app-logo';
-import { AppDropdown } from '@/components/business/app-dropdown';
-import { ModeToggle } from '@/components/business/mode-toggle';
-import { Button } from '@/components/ui/button';
-import { cn } from '@/lib/utils';
+import { useState, type ReactNode } from "react";
+import { Link } from "react-router";
+import { Menu, User, X } from "lucide-react";
+import { AppLogo } from "@/components/business/app-logo";
+import { AppDropdown } from "@/components/business/app-dropdown";
+import { ModeToggle } from "@/components/business/mode-toggle";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 interface NavItem {
   href: string;
@@ -37,9 +37,9 @@ interface AppHeaderProps {
 
 // User is logged in, so default nav items should go to dashboard
 const DEFAULT_NAV_ITEMS: NavItem[] = [
-  { href: '/dashboard', label: 'Dashboard' },
-  { href: '/agents', label: 'Agents' },
-  { href: '/settings', label: 'Settings' },
+  { href: "/dashboard", label: "Dashboard" },
+  { href: "/agents", label: "Agents" },
+  { href: "/settings", label: "Settings" },
 ];
 
 export const AppHeader = ({
@@ -54,20 +54,25 @@ export const AppHeader = ({
   // User menu items with correct routes
   const userDropdownItems = [
     {
-      label: 'Account',
-      href: '/account/profile',
+      label: "Account",
+      href: "/account/profile",
       icon: <User className="h-4 w-4" />,
     },
     {
-      label: 'Settings',
-      href: '/settings',
+      label: "Settings",
+      href: "/settings",
       icon: null,
     },
   ];
 
   return (
-    <header className={cn('fixed z-50 w-full border-b bg-background/80 backdrop-blur-lg', className)}>
-      <nav data-state={menuState && 'active'} className="px-6">
+    <header
+      className={cn(
+        "fixed z-50 w-full border-b bg-background/80 backdrop-blur-lg",
+        className,
+      )}
+    >
+      <nav data-state={menuState && "active"} className="px-6">
         <div className="relative flex flex-wrap items-center justify-between gap-6 py-3 lg:gap-0 lg:py-4">
           {/* Logo + Mobile Toggle */}
           <div className="flex w-full items-center justify-between gap-12 lg:w-auto">
@@ -81,19 +86,21 @@ export const AppHeader = ({
 
             <button
               onClick={() => setMenuState(!menuState)}
-              aria-label={menuState ? 'Close Menu' : 'Open Menu'}
+              aria-label={menuState ? "Close Menu" : "Open Menu"}
               className="relative z-20 -m-2.5 -mr-4 block p-2.5 lg:hidden"
             >
               <Menu
                 className={cn(
-                  'm-auto size-6 duration-200',
-                  menuState && 'rotate-180 scale-0 opacity-0'
+                  "m-auto size-6 duration-200",
+                  menuState && "rotate-180 scale-0 opacity-0",
                 )}
               />
               <X
                 className={cn(
-                  'absolute inset-0 m-auto size-6 duration-200',
-                  menuState ? 'rotate-0 scale-100 opacity-100' : '-rotate-180 scale-0 opacity-0'
+                  "absolute inset-0 m-auto size-6 duration-200",
+                  menuState
+                    ? "rotate-0 scale-100 opacity-100"
+                    : "-rotate-180 scale-0 opacity-0",
                 )}
               />
             </button>
@@ -117,10 +124,10 @@ export const AppHeader = ({
 
           {/* Mobile / Expanded Menu */}
           <div
-            data-state={menuState && 'active'}
+            data-state={menuState && "active"}
             className={cn(
-              'mb-6 hidden w-full flex-wrap items-center justify-end space-y-8 rounded-3xl border p-6 shadow-2xl shadow-zinc-300/20 md:flex-nowrap lg:m-0 lg:flex lg:w-fit lg:gap-6 lg:space-y-0 lg:border-transparent lg:bg-transparent lg:p-0 lg:shadow-none dark:shadow-none',
-              menuState && 'block'
+              "mb-6 hidden w-full flex-wrap items-center justify-end space-y-8 rounded-3xl border p-6 shadow-2xl shadow-zinc-300/20 md:flex-nowrap lg:m-0 lg:flex lg:w-fit lg:gap-6 lg:space-y-0 lg:border-transparent lg:bg-transparent lg:p-0 lg:shadow-none dark:shadow-none",
+              menuState && "block",
             )}
           >
             {/* Mobile Nav */}
