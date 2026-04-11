@@ -1,109 +1,101 @@
 /**
- * Subscribe Hook
+ * useSubscribe Hook
  *
- * Manages subscription state and plan selection.
- * Placeholder for backend integration.
+ * TanStack Query implementation for subscription management
  */
 
-"use client";
-
-import { useState, useCallback } from "react";
+import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
 import type { PlanName } from "@/components/business/plan-badge";
 
-export interface PlanDetails {
-  id: string;
-  name: PlanName;
-  price: number;
-  interval: "month" | "year";
-  features: string[];
+/**
+ * Hook return type
+ */
+export interface UseSubscribeReturn {
+  /** Upgrade plan (mutation) */
+  upgrade: (plan: PlanName) => void;
+  /** Downgrade plan (mutation) */
+  downgrade: (plan: PlanName) => void;
+  /** Cancel subscription (mutation) */
+  cancelSubscription: () => void;
+  /** Is upgrading */
+  isUpgrading: boolean;
+  /** Is downgrading */
+  isDowngrading: boolean;
+  /** Is cancelling */
+  isCancelling: boolean;
 }
 
-export function useSubscribe() {
-  const [selectedPlan, setSelectedPlan] = useState<PlanName | null>(null);
-  const [isLoading, setIsLoading] = useState(false);
-  const [isUpgradeModalOpen, setIsUpgradeModalOpen] = useState(false);
-
-  const selectPlan = useCallback((plan: PlanName) => {
-    setSelectedPlan(plan);
-  }, []);
-
-  const openUpgradeModal = useCallback(() => {
-    setIsUpgradeModalOpen(true);
-  }, []);
-
-  const closeUpgradeModal = useCallback(() => {
-    setIsUpgradeModalOpen(false);
-    setSelectedPlan(null);
-  }, []);
-
-  const upgrade = useCallback(
-    async (plan: PlanName) => {
-      setIsLoading(true);
-      try {
-        // TODO: Replace with actual API call
-        // await upgradeSubscription(plan);
-
-        await new Promise((resolve) => setTimeout(resolve, 1000));
-
-        toast.success("Plan upgraded successfully!");
-        closeUpgradeModal();
-      } catch (error) {
-        console.error("Failed to upgrade:", error);
-        toast.error("Failed to upgrade plan. Please try again.");
-      } finally {
-        setIsLoading(false);
-      }
+/**
+ * Subscribe hook with TanStack Query mutations
+ *
+ * @returns Subscription actions and loading states
+ */
+export function useSubscribe(): UseSubscribeReturn {
+  // Upgrade subscription mutation
+  const upgradeMutation = useMutation({
+    mutationFn: async (plan: PlanName) => {
+      // TODO: Replace with actual API call
+      // await upgradeSubscription(plan);
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+      return { success: true, plan };
     },
-    [closeUpgradeModal],
-  );
+    onSuccess: (_, plan) => {
+      toast.success("Plan upgraded successfully!", {
+        description: `You're now on the ${plan} plan`,
+      });
+    },
+    onError: (error: unknown) => {
+      const message = error instanceof Error ? error.message : "Failed to upgrade plan";
+      toast.error("Failed to upgrade plan", { description: message });
+    },
+  });
 
-  const downgrade = useCallback(async (plan: PlanName) => {
-    setIsLoading(true);
-    try {
+  // Downgrade subscription mutation
+  const downgradeMutation = useMutation({
+    mutationFn: async (plan: PlanName) => {
       // TODO: Replace with actual API call
       // await downgradeSubscription(plan);
-
       await new Promise((resolve) => setTimeout(resolve, 1000));
+      return { success: true, plan };
+    },
+    onSuccess: (_, plan) => {
+      toast.success("Plan downgraded successfully!", {
+        description: `Changed to ${plan} plan`,
+      });
+    },
+    onError: (error: unknown) => {
+      const message = error instanceof Error ? error.message : "Failed to downgrade plan";
+      toast.error("Failed to downgrade plan", { description: message });
+    },
+  });
 
-      toast.success("Plan downgraded successfully!");
-    } catch (error) {
-      console.error("Failed to downgrade:", error);
-      toast.error("Failed to downgrade plan. Please try again.");
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
-
-  const cancelSubscription = useCallback(async () => {
-    setIsLoading(true);
-    try {
+  // Cancel subscription mutation
+  const cancelMutation = useMutation({
+    mutationFn: async () => {
       // TODO: Replace with actual API call
       // await cancelSubscription();
-
       await new Promise((resolve) => setTimeout(resolve, 1000));
-
-      toast.success(
-        "Subscription cancelled. Access until end of billing period.",
-      );
-    } catch (error) {
-      console.error("Failed to cancel:", error);
-      toast.error("Failed to cancel subscription. Please try again.");
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
+      return { success: true };
+    },
+    onSuccess: () => {
+      toast.success("Subscription cancelled", {
+        description: "Access continues until end of billing period",
+      });
+    },
+    onError: (error: unknown) => {
+      const message = error instanceof Error ? error.message : "Failed to cancel subscription";
+      toast.error("Failed to cancel subscription", { description: message });
+    },
+  });
 
   return {
-    selectedPlan,
-    isLoading,
-    isUpgradeModalOpen,
-    selectPlan,
-    openUpgradeModal,
-    closeUpgradeModal,
-    upgrade,
-    downgrade,
-    cancelSubscription,
+    upgrade: upgradeMutation.mutate,
+    downgrade: downgradeMutation.mutate,
+    cancelSubscription: cancelMutation.mutate,
+    isUpgrading: upgradeMutation.isPending,
+    isDowngrading: downgradeMutation.isPending,
+    isCancelling: cancelMutation.isPending,
   };
 }
 

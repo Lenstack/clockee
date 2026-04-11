@@ -1,14 +1,11 @@
 /**
  * useMembers Hook
  *
- * Phase 8: Placeholder implementation
- * Provides organization members list and management
- *
- * TODO: Connect to real members API when backend is ready
+ * TanStack Query implementation for members management
  */
 
-import { useCallback } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 
 /**
  * Member role types
@@ -49,52 +46,23 @@ export interface UseMembersReturn {
   isLoading: boolean;
   /** Error state */
   error: Error | null;
-  /** Invite member */
-  inviteMember: (email: string, role: MemberRole) => Promise<void>;
-  /** Update member role */
-  updateMemberRole: (memberId: string, role: MemberRole) => Promise<void>;
-  /** Remove member */
-  removeMember: (memberId: string) => Promise<void>;
-  /** Resend invitation */
-  resendInvitation: (invitationId: string) => Promise<void>;
-  /** Cancel invitation */
-  cancelInvitation: (invitationId: string) => Promise<void>;
+  /** Invite member (mutation) */
+  inviteMember: (email: string, role: MemberRole) => void;
+  /** Update member role (mutation) */
+  updateMemberRole: (memberId: string, role: MemberRole) => void;
+  /** Remove member (mutation) */
+  removeMember: (memberId: string) => void;
+  /** Resend invitation (mutation) */
+  resendInvitation: (invitationId: string) => void;
+  /** Cancel invitation (mutation) */
+  cancelInvitation: (invitationId: string) => void;
+  /** Is inviting member */
+  isInviting: boolean;
+  /** Is updating member */
+  isUpdating: boolean;
+  /** Is removing member */
+  isRemoving: boolean;
 }
-
-// Mock members for UI testing
-// TODO: Remove when implementing real API
-const MOCK_MEMBERS: Member[] = [
-  {
-    id: "mem-1",
-    userId: "user-1",
-    email: "john.doe@example.com",
-    name: "John Doe",
-    role: "owner",
-    avatarUrl: null,
-    joinedAt: new Date().toISOString(),
-    status: "active",
-  },
-  {
-    id: "mem-2",
-    userId: "user-2",
-    email: "jane.smith@example.com",
-    name: "Jane Smith",
-    role: "admin",
-    avatarUrl: null,
-    joinedAt: new Date(Date.now() - 86400000).toISOString(),
-    status: "active",
-  },
-  {
-    id: "mem-3",
-    userId: "user-3",
-    email: "bob.wilson@example.com",
-    name: "Bob Wilson",
-    role: "member",
-    avatarUrl: null,
-    invitedAt: new Date(Date.now() - 172800000).toISOString(),
-    status: "pending",
-  },
-];
 
 /**
  * Members hook
@@ -103,9 +71,6 @@ const MOCK_MEMBERS: Member[] = [
  * @param page - Page number
  * @param limit - Members per page
  * @returns Members state and CRUD actions
- *
- * TODO: Implement real members management
- * TODO: Add role validation
  */
 export const useMembers = (
   organizationId?: string,
@@ -114,126 +79,115 @@ export const useMembers = (
 ): UseMembersReturn => {
   const queryClient = useQueryClient();
 
-  // Placeholder: Return mock members
-  // TODO: Replace with actual API call
   const { data, isLoading, error } = useQuery({
     queryKey: ["members", organizationId, page, limit],
     queryFn: async () => {
       // TODO: Replace with real API call
-      // const api = await createServerApi("private");
-      // return await api.authentication.GetMembers(organizationId, { page, limit });
-
-      // Mock response
       return {
-        members: MOCK_MEMBERS,
-        totalCount: MOCK_MEMBERS.length,
+        members: [] as Member[],
+        totalCount: 0,
         hasMore: false,
       };
     },
     enabled: !!organizationId,
+    staleTime: 5 * 60 * 1000,
   });
 
-  const members = data?.members || MOCK_MEMBERS;
-
-  const inviteMember = useCallback(
-    async (email: string, role: MemberRole) => {
+  // Invite member mutation
+  const inviteMutation = useMutation({
+    mutationFn: async ({ email, role }: { email: string; role: MemberRole }) => {
       // TODO: Replace with real API call
-      // const api = await createServerApi("private");
-      // await api.authentication.InviteMember(organizationId, { email, role });
-
       console.log(`[MOCK] Inviting ${email} as ${role}`);
-
-      // Optimistic update - add pending member
-      const newMember: Member = {
-        id: `mem-${Date.now()}`,
-        userId: "",
-        email,
-        name: email.split("@")[0],
-        role,
-        status: "pending",
-        invitedAt: new Date().toISOString(),
-      };
-
-      queryClient.setQueryData(["members", organizationId], (old: any) => ({
-        ...old,
-        members: [...(old?.members || []), newMember],
-      }));
+      return { success: true };
     },
-    [organizationId, queryClient],
-  );
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["members"] });
+      toast.success("Member invited successfully");
+    },
+    onError: (err) => {
+      const message = err instanceof Error ? err.message : "Failed to invite member";
+      toast.error("Failed to invite member", { description: message });
+    },
+  });
 
-  const updateMemberRole = useCallback(
-    async (memberId: string, role: MemberRole) => {
+  // Update member role mutation
+  const updateRoleMutation = useMutation({
+    mutationFn: async ({ memberId, role }: { memberId: string; role: MemberRole }) => {
       // TODO: Replace with real API call
-      // const api = await createServerApi("private");
-      // await api.authentication.UpdateMemberRole(organizationId, memberId, role);
-
       console.log(`[MOCK] Updating ${memberId} role to ${role}`);
-
-      // Optimistic update
-      queryClient.setQueryData(["members", organizationId], (old: any) => ({
-        ...old,
-        members: old.members.map((m: Member) =>
-          m.id === memberId ? { ...m, role } : m,
-        ),
-      }));
+      return { success: true };
     },
-    [organizationId, queryClient],
-  );
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["members"] });
+      toast.success("Member role updated");
+    },
+    onError: (err) => {
+      const message = err instanceof Error ? err.message : "Failed to update member role";
+      toast.error("Failed to update member role", { description: message });
+    },
+  });
 
-  const removeMember = useCallback(
-    async (memberId: string) => {
+  // Remove member mutation
+  const removeMutation = useMutation({
+    mutationFn: async (memberId: string) => {
       // TODO: Replace with real API call
-      // const api = await createServerApi("private");
-      // await api.authentication.RemoveMember(organizationId, memberId);
-
       console.log(`[MOCK] Removing member ${memberId}`);
-
-      // Optimistic update
-      queryClient.setQueryData(["members", organizationId], (old: any) => ({
-        ...old,
-        members: old.members.filter((m: Member) => m.id !== memberId),
-      }));
+      return { success: true };
     },
-    [organizationId, queryClient],
-  );
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["members"] });
+      toast.success("Member removed successfully");
+    },
+    onError: (err) => {
+      const message = err instanceof Error ? err.message : "Failed to remove member";
+      toast.error("Failed to remove member", { description: message });
+    },
+  });
 
-  const resendInvitation = useCallback(
-    async (invitationId: string) => {
+  // Resend invitation mutation
+  const resendMutation = useMutation({
+    mutationFn: async (invitationId: string) => {
       // TODO: Replace with real API call
-      // const api = await createServerApi("private");
-      // await api.authentication.ResendInvitation(organizationId, invitationId);
-
       console.log(`[MOCK] Resending invitation ${invitationId}`);
+      return { success: true };
     },
-    [organizationId],
-  );
+    onSuccess: () => {
+      toast.success("Invitation resent");
+    },
+    onError: (err) => {
+      const message = err instanceof Error ? err.message : "Failed to resend invitation";
+      toast.error("Failed to resend invitation", { description: message });
+    },
+  });
 
-  const cancelInvitation = useCallback(
-    async (invitationId: string) => {
+  // Cancel invitation mutation
+  const cancelMutation = useMutation({
+    mutationFn: async (invitationId: string) => {
       // TODO: Replace with real API call
-      // const api = await createServerApi("private");
-      // await api.authentication.CancelInvitation(organizationId, invitationId);
-
       console.log(`[MOCK] Cancelling invitation ${invitationId}`);
-
-      // Optimistic update
-      queryClient.setQueryData(["members", organizationId], (old: any) => ({
-        ...old,
-        members: old.members.filter((m: Member) => m.id !== invitationId),
-      }));
+      return { success: true };
     },
-    [organizationId, queryClient],
-  );
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["members"] });
+      toast.success("Invitation cancelled");
+    },
+    onError: (err) => {
+      const message = err instanceof Error ? err.message : "Failed to cancel invitation";
+      toast.error("Failed to cancel invitation", { description: message });
+    },
+  });
 
   return {
-    members,
+    members: data?.members || [],
     isLoading,
     error: error as Error | null,
-    inviteMember,
-    updateMemberRole,
-    removeMember,
-    resendInvitation,
-    cancelInvitation,
+    inviteMember: inviteMutation.mutate,
+    updateMemberRole: updateRoleMutation.mutate,
+    removeMember: removeMutation.mutate,
+    resendInvitation: resendMutation.mutate,
+    cancelInvitation: cancelMutation.mutate,
+    isInviting: inviteMutation.isPending,
+    isUpdating: updateRoleMutation.isPending,
+    isRemoving: removeMutation.isPending,
   };
 };

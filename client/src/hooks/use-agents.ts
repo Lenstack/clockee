@@ -1,13 +1,11 @@
 /**
  * useAgents Hook
  *
- * Phase 3: Placeholder implementation
- * Returns mock agents data for UI testing
- *
- * TODO: Replace with real API integration using TanStack Query
+ * TanStack Query implementation for agents management
  */
 
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
+import { useQuery, useMutation, useQueryClient, useInfiniteQuery } from "@tanstack/react-query";
 import type { Agent } from "@/types";
 import {
   getAgents,
@@ -16,6 +14,7 @@ import {
   updateAgent,
   deleteAgent,
 } from "@/services/agents.service";
+import { toast } from "sonner";
 
 /**
  * Agents hook return type
@@ -27,132 +26,119 @@ export interface UseAgentsReturn {
   isLoading: boolean;
   /** Error if any */
   error: Error | null;
-  /** Refresh agents list */
-  refresh: () => Promise<void>;
-  /** Get single agent by ID */
-  getAgent: (id: string) => Promise<Agent | undefined>;
-  /** Create new agent */
-  create: (data: Partial<Agent>) => Promise<Agent>;
-  /** Update agent */
-  update: (id: string, data: Partial<Agent>) => Promise<Agent>;
-  /** Delete agent */
-  remove: (id: string) => Promise<void>;
+  /** Get single agent by ID (query) */
+  getAgentQuery: (id: string) => { data?: Agent; isLoading: boolean };
+  /** Create new agent (mutation) */
+  createAgent: (data: Partial<Agent>) => void;
+  /** Update agent (mutation) */
+  updateAgent: (id: string, data: Partial<Agent>) => void;
+  /** Delete agent (mutation) */
+  removeAgent: (id: string) => void;
   /** Search query */
   searchQuery: string;
   /** Update search query */
   setSearchQuery: (query: string) => void;
+  /** Is creating agent */
+  isCreating: boolean;
+  /** Is updating agent */
+  isUpdating: boolean;
+  /** Is deleting agent */
+  isDeleting: boolean;
 }
 
 /**
  * Agents hook
  *
- * Provides agents list and management functions
+ * Provides agents list and management functions using TanStack Query
  *
  * @returns Agents state and methods
- *
- * TODO: Implement real data fetching
- * TODO: Add caching and refetch logic
  */
 export const useAgents = (): UseAgentsReturn => {
-  const [data, setData] = useState<Agent[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<Error | null>(null);
+  const queryClient = useQueryClient();
   const [searchQuery, setSearchQuery] = useState("");
 
-  const loadAgents = useCallback(async () => {
-    setIsLoading(true);
-    setError(null);
+  const { data, isLoading, error } = useQuery({
+    queryKey: ["agents", searchQuery],
+    queryFn: () => getAgents(undefined, searchQuery || undefined),
+    staleTime: 5 * 60 * 1000,
+  });
 
-    try {
-      // TODO: Replace with real data fetching
-      const agents = await getAgents(undefined, searchQuery || undefined);
-      setData(agents);
-    } catch (err) {
-      const error =
-        err instanceof Error ? err : new Error("Failed to load agents");
-      setError(error);
-      console.error("[useAgents] Error loading agents:", error);
-    } finally {
-      setIsLoading(false);
-    }
-  }, [searchQuery]);
-
-  useEffect(() => {
-    loadAgents();
-  }, [loadAgents]);
-
-  const refresh = useCallback(async () => {
-    await loadAgents();
-  }, [loadAgents]);
-
-  const getAgent = useCallback(
-    async (id: string): Promise<Agent | undefined> => {
-      try {
-        return await getAgentById(id);
-      } catch (err) {
-        console.error("[useAgents] Error getting agent:", err);
-        return undefined;
-      }
+  // Create agent mutation
+  const createMutation = useMutation({
+    mutationFn: async (agentData: Partial<Agent>) => {
+      return await createAgent({
+        name: agentData.name,
+        description: agentData.description,
+        type: agentData.type,
+      });
     },
-    [],
-  );
-
-  const create = useCallback(
-    async (agentData: Partial<Agent>): Promise<Agent> => {
-      try {
-        const newAgent = await createAgent({
-          name: agentData.name,
-          description: agentData.description,
-          type: agentData.type,
-        });
-        setData((prev) => [...prev, newAgent]);
-        return newAgent;
-      } catch (err) {
-        const error =
-          err instanceof Error ? err : new Error("Failed to create agent");
-        throw error;
-      }
+    onSuccess: (newAgent) => {
+      queryClient.invalidateQueries({ queryKey: ["agents"] });
+      toast.success("Agent created successfully");
     },
-    [],
-  );
-
-  const update = useCallback(
-    async (id: string, agentData: Partial<Agent>): Promise<Agent> => {
-      try {
-        const updatedAgent = await updateAgent(id, agentData);
-        setData((prev) => prev.map((a) => (a.id === id ? updatedAgent : a)));
-        return updatedAgent;
-      } catch (err) {
-        const error =
-          err instanceof Error ? err : new Error("Failed to update agent");
-        throw error;
-      }
+    onError: (err) => {
+      const message =
+        err instanceof Error ? err.message : "Failed to create agent";
+      toast.error("Failed to create agent", { description: message });
     },
-    [],
-  );
+  });
 
-  const remove = useCallback(async (id: string): Promise<void> => {
-    try {
+  // Update agent mutation
+  const updateMutation = useMutation({
+    mutationFn: async ({ id, data }: { id: string; data: Partial<Agent> }) => {
+      return await updateAgent(id, data);
+    },
+    onSuccess: (updatedAgent) => {
+      queryClient.invalidateQueries({ queryKey: ["agents"] });
+      toast.success("Agent updated successfully");
+    },
+    onError: (err) => {
+      const message =
+        err instanceof Error ? err.message : "Failed to update agent";
+      toast.error("Failed to update agent", { description: message });
+    },
+  });
+
+  // Delete agent mutation
+  const deleteMutation = useMutation({
+    mutationFn: async (id: string) => {
       await deleteAgent(id);
-      setData((prev) => prev.filter((a) => a.id !== id));
-    } catch (err) {
-      const error =
-        err instanceof Error ? err : new Error("Failed to delete agent");
-      throw error;
-    }
-  }, []);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["agents"] });
+      toast.success("Agent deleted successfully");
+    },
+    onError: (err) => {
+      const message =
+        err instanceof Error ? err.message : "Failed to delete agent";
+      toast.error("Failed to delete agent", { description: message });
+    },
+  });
+
+  // Get single agent query factory (must be called within component)
+  const getAgentQuery = (id: string) => {
+    const { data, isLoading } = useQuery({
+      queryKey: ["agents", id],
+      queryFn: () => getAgentById(id),
+      enabled: !!id,
+      staleTime: 5 * 60 * 1000,
+    });
+    return { data, isLoading };
+  };
 
   return {
-    data,
+    data: data || [],
     isLoading,
-    error,
-    refresh,
-    getAgent,
-    create,
-    update,
-    remove,
+    error: error as Error | null,
+    getAgentQuery,
+    createAgent: createMutation.mutate,
+    updateAgent: updateMutation.mutate,
+    removeAgent: deleteMutation.mutate,
     searchQuery,
     setSearchQuery,
+    isCreating: createMutation.isPending,
+    isUpdating: updateMutation.isPending,
+    isDeleting: deleteMutation.isPending,
   };
 };
 
@@ -162,8 +148,6 @@ export const useAgents = (): UseAgentsReturn => {
  * @param limit - Items per page
  * @param search - Search query
  * @returns Paginated agents data and methods
- *
- * TODO: Implement proper cursor-based pagination
  */
 export const useInfiniteAgents = (
   limit: number = 20,
@@ -171,62 +155,31 @@ export const useInfiniteAgents = (
 ): {
   data: { pages: { items: Agent[] }[] };
   hasNextPage: boolean;
-  fetchNextPage: () => Promise<void>;
+  fetchNextPage: () => void;
   isFetchingNextPage: boolean;
   isLoading: boolean;
   isError: boolean;
 } => {
-  const [pages, setPages] = useState<{ items: Agent[] }[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [isFetchingNextPage, setIsFetchingNextPage] = useState(false);
-  const [isError, setIsError] = useState(false);
-  const [hasMore, setHasMore] = useState(true);
-
-  const fetchPage = useCallback(
-    async (page: number) => {
-      setIsFetchingNextPage(true);
-      setIsError(false);
-
-      try {
-        // TODO: Replace with real pagination
-        const allAgents = await getAgents(limit * (page + 1), search);
-        const newItems = allAgents.slice(page * limit, (page + 1) * limit);
-
-        if (page === 0) {
-          setPages([{ items: newItems }]);
-          setHasMore(allAgents.length >= limit);
-        } else {
-          setPages((prev) => [...prev, { items: newItems }]);
-          setHasMore(allAgents.length > (page + 1) * limit);
-        }
-      } catch (err) {
-        console.error("[useInfiniteAgents] Error fetching page:", err);
-        setIsError(true);
-      } finally {
-        setIsLoading(false);
-        setIsFetchingNextPage(false);
-      }
+  const { data, isLoading, isError, hasNextPage, fetchNextPage, isFetchingNextPage } = useInfiniteQuery({
+    queryKey: ["agents", "infinite", limit, search],
+    queryFn: async ({ pageParam = 1 }) => {
+      const page = pageParam as number;
+      const allAgents = await getAgents(limit * (page + 1), search);
+      const newItems = allAgents.slice(page * limit, (page + 1) * limit);
+      return { items: newItems };
     },
-    [limit, search],
-  );
-
-  useEffect(() => {
-    if (pages.length === 0 && !isLoading) {
-      fetchPage(0);
-    }
-  }, [fetchPage, pages.length, isLoading]);
-
-  const fetchNextPage = useCallback(async () => {
-    if (!isFetchingNextPage && hasMore) {
-      await fetchPage(pages.length);
-    }
-  }, [fetchPage, pages.length, isFetchingNextPage, hasMore]);
+    initialPageParam: 1,
+    getNextPageParam: (lastPage, allPages) => {
+      return lastPage.items.length === limit ? allPages.length + 1 : undefined;
+    },
+    staleTime: 5 * 60 * 1000,
+  });
 
   return {
-    data: { pages },
-    hasNextPage: hasMore,
-    fetchNextPage,
-    isFetchingNextPage,
+    data: { pages: data?.pages || [] },
+    hasNextPage: !!hasNextPage,
+    fetchNextPage: fetchNextPage,
+    isFetchingNextPage: !!isFetchingNextPage,
     isLoading,
     isError,
   };

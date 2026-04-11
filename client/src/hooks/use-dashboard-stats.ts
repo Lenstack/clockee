@@ -1,13 +1,10 @@
 /**
  * useDashboardStats Hook
  *
- * Phase 3: Placeholder implementation
- * Returns mock dashboard statistics for UI testing
- *
- * TODO: Replace with real API integration using TanStack Query
+ * TanStack Query implementation for dashboard statistics
  */
 
-import { useCallback, useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import type {
   DashboardStats,
   ActivityItem,
@@ -34,7 +31,7 @@ export interface UseDashboardStatsReturn {
   /** Error if any */
   error: Error | null;
   /** Refresh stats */
-  refresh: () => Promise<void>;
+  refresh: () => void;
 }
 
 /**
@@ -44,50 +41,22 @@ export interface UseDashboardStatsReturn {
  *
  * @param dateRange - Date range for stats (e.g., '7d', '30d')
  * @returns Dashboard stats state and methods
- *
- * TODO: Implement real data fetching
- * TODO: Add auto-refresh interval
  */
 export const useDashboardStats = (
   dateRange?: string,
 ): UseDashboardStatsReturn => {
-  const [stats, setStats] = useState<DashboardStats | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<Error | null>(null);
-
-  const loadStats = useCallback(async () => {
-    setIsLoading(true);
-    setError(null);
-
-    try {
-      // TODO: Replace with real data fetching
-      const data = await getDashboardStats(dateRange);
-      setStats(data);
-    } catch (err) {
-      const error =
-        err instanceof Error
-          ? err
-          : new Error("Failed to load dashboard stats");
-      setError(error);
-      console.error("[useDashboardStats] Error loading stats:", error);
-    } finally {
-      setIsLoading(false);
-    }
-  }, [dateRange]);
-
-  useEffect(() => {
-    loadStats();
-  }, [loadStats]);
-
-  const refresh = useCallback(async () => {
-    await loadStats();
-  }, [loadStats]);
+  const { data, isLoading, error, refetch } = useQuery({
+    queryKey: ["dashboard", "stats", dateRange],
+    queryFn: () => getDashboardStats(dateRange),
+    staleTime: 1 * 60 * 1000,
+    refetchInterval: 60000,
+  });
 
   return {
-    stats,
+    stats: data || null,
     isLoading,
-    error,
-    refresh,
+    error: error as Error | null,
+    refresh: () => refetch(),
   };
 };
 
@@ -98,45 +67,20 @@ export const useDashboardStats = (
  *
  * @param limit - Maximum items to load
  * @returns Activity state and methods
- *
- * TODO: Implement real data fetching
  */
 export const useDashboardActivity = (limit: number = 5) => {
-  const [activity, setActivity] = useState<ActivityItem[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<Error | null>(null);
-
-  const loadActivity = useCallback(async () => {
-    setIsLoading(true);
-    setError(null);
-
-    try {
-      // TODO: Replace with real data fetching
-      const data = await getRecentActivity(limit);
-      setActivity(data);
-    } catch (err) {
-      const error =
-        err instanceof Error ? err : new Error("Failed to load activity");
-      setError(error);
-      console.error("[useDashboardActivity] Error loading activity:", error);
-    } finally {
-      setIsLoading(false);
-    }
-  }, [limit]);
-
-  useEffect(() => {
-    loadActivity();
-  }, [loadActivity]);
-
-  const refresh = useCallback(async () => {
-    await loadActivity();
-  }, [loadActivity]);
+  const { data, isLoading, error, refetch } = useQuery({
+    queryKey: ["dashboard", "activity", limit],
+    queryFn: () => getRecentActivity(limit),
+    staleTime: 2 * 60 * 1000,
+    refetchInterval: 30000,
+  });
 
   return {
-    activity,
+    activity: data || [],
     isLoading,
-    error,
-    refresh,
+    error: error as Error | null,
+    refresh: () => refetch(),
   };
 };
 
@@ -146,45 +90,19 @@ export const useDashboardActivity = (limit: number = 5) => {
  * Provides services list
  *
  * @returns Services state and methods
- *
- * TODO: Implement real data fetching
  */
 export const useServices = () => {
-  const [services, setServices] = useState<Service[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<Error | null>(null);
-
-  const loadServices = useCallback(async () => {
-    setIsLoading(true);
-    setError(null);
-
-    try {
-      // TODO: Replace with real data fetching
-      const data = await getServices();
-      setServices(data);
-    } catch (err) {
-      const error =
-        err instanceof Error ? err : new Error("Failed to load services");
-      setError(error);
-      console.error("[useServices] Error loading services:", error);
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    loadServices();
-  }, [loadServices]);
-
-  const refresh = useCallback(async () => {
-    await loadServices();
-  }, [loadServices]);
+  const { data, isLoading, error, refetch } = useQuery({
+    queryKey: ["services"],
+    queryFn: () => getServices(),
+    staleTime: 5 * 60 * 1000,
+  });
 
   return {
-    services,
+    services: data || [],
     isLoading,
-    error,
-    refresh,
+    error: error as Error | null,
+    refresh: () => refetch(),
   };
 };
 
@@ -196,45 +114,20 @@ export const useServices = () => {
  * @param date - Date to check (ISO string)
  * @param serviceId - Optional service filter
  * @returns Schedule state and methods
- *
- * TODO: Implement real data fetching
  */
 export const useScheduling = (date?: string, serviceId?: string) => {
-  const [slots, setSlots] = useState<ScheduleSlot[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<Error | null>(null);
-
-  const loadSlots = useCallback(async () => {
-    setIsLoading(true);
-    setError(null);
-
-    try {
-      // TODO: Replace with real data fetching
-      const data = await getScheduleSlots(date, serviceId);
-      setSlots(data);
-    } catch (err) {
-      const error =
-        err instanceof Error ? err : new Error("Failed to load schedule slots");
-      setError(error);
-      console.error("[useScheduling] Error loading slots:", error);
-    } finally {
-      setIsLoading(false);
-    }
-  }, [date, serviceId]);
-
-  useEffect(() => {
-    loadSlots();
-  }, [loadSlots]);
-
-  const refresh = useCallback(async () => {
-    await loadSlots();
-  }, [loadSlots]);
+  const { data, isLoading, error, refetch } = useQuery({
+    queryKey: ["schedule", "slots", date, serviceId],
+    queryFn: () => getScheduleSlots(date, serviceId),
+    enabled: !!date,
+    staleTime: 5 * 60 * 1000,
+  });
 
   return {
-    slots,
+    slots: data || [],
     isLoading,
-    error,
-    refresh,
+    error: error as Error | null,
+    refresh: () => refetch(),
   };
 };
 
@@ -245,45 +138,19 @@ export const useScheduling = (date?: string, serviceId?: string) => {
  *
  * @param limit - Maximum customers to load
  * @returns Customers state and methods
- *
- * TODO: Implement real data fetching
  */
 export const useCustomers = (limit?: number) => {
-  const [customers, setCustomers] = useState<Customer[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<Error | null>(null);
-
-  const loadCustomers = useCallback(async () => {
-    setIsLoading(true);
-    setError(null);
-
-    try {
-      // TODO: Replace with real data fetching
-      const data = await getCustomers(limit);
-      setCustomers(data);
-    } catch (err) {
-      const error =
-        err instanceof Error ? err : new Error("Failed to load customers");
-      setError(error);
-      console.error("[useCustomers] Error loading customers:", error);
-    } finally {
-      setIsLoading(false);
-    }
-  }, [limit]);
-
-  useEffect(() => {
-    loadCustomers();
-  }, [loadCustomers]);
-
-  const refresh = useCallback(async () => {
-    await loadCustomers();
-  }, [loadCustomers]);
+  const { data, isLoading, error, refetch } = useQuery({
+    queryKey: ["customers", limit],
+    queryFn: () => getCustomers(limit),
+    staleTime: 5 * 60 * 1000,
+  });
 
   return {
-    customers,
+    customers: data || [],
     isLoading,
-    error,
-    refresh,
+    error: error as Error | null,
+    refresh: () => refetch(),
   };
 };
 
@@ -291,43 +158,21 @@ export const useCustomers = (limit?: number) => {
  * Payments hook
  *
  * Provides payment/transaction data placeholder
- *
- * TODO: Implement service and data fetching
  */
 export const usePayments = () => {
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<Error | null>(null);
-
-  // TODO: Add real payment data structure and fetching
-  const loadPayments = useCallback(async () => {
-    setIsLoading(true);
-    setError(null);
-
-    try {
-      // TODO: Replace with real data fetching
+  const { data, isLoading, error, refetch } = useQuery({
+    queryKey: ["payments"],
+    queryFn: async () => {
       await new Promise((resolve) => setTimeout(resolve, 300));
-    } catch (err) {
-      const error =
-        err instanceof Error ? err : new Error("Failed to load payments");
-      setError(error);
-      console.error("[usePayments] Error loading payments:", error);
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    loadPayments();
-  }, [loadPayments]);
-
-  const refresh = useCallback(async () => {
-    await loadPayments();
-  }, [loadPayments]);
+      return [];
+    },
+    staleTime: 5 * 60 * 1000,
+  });
 
   return {
-    data: [],
+    data: data || [],
     isLoading,
-    error,
-    refresh,
+    error: error as Error | null,
+    refresh: () => refetch(),
   };
 };

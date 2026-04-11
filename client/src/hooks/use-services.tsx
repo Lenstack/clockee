@@ -1,19 +1,11 @@
 /**
  * useServices Hook
  *
- * Phase 8: Placeholder implementation
- * Provides services list and CRUD operations
- *
- * TODO: Connect to real services API when backend is ready
+ * TanStack Query implementation for services management
  */
 
-import { useCallback } from "react";
-import {
-  useQuery,
-  useInfiniteQuery,
-  useMutation,
-  useQueryClient,
-} from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient, useInfiniteQuery } from "@tanstack/react-query";
+import { toast } from "sonner";
 
 /**
  * Service data structure
@@ -29,14 +21,6 @@ export interface Service {
   is_active: boolean;
   image_url?: string;
   color?: string;
-}
-
-/**
- * Services list response
- */
-export interface ServicesResponse {
-  services: Service[];
-  hasMore: boolean;
 }
 
 /**
@@ -64,14 +48,16 @@ export interface UseServicesReturn {
   isLoading: boolean;
   /** Error state */
   error: Error | null;
-  /** Create service */
-  createService: (data: CreateServiceRequest) => Promise<Service>;
+  /** Create service (mutation) */
+  createService: (data: CreateServiceRequest) => void;
   /** Fetch more services */
   fetchMore: () => void;
   /** Has more pages */
   hasNextPage: boolean;
   /** Is fetching more */
   isFetchingMore: boolean;
+  /** Is creating service */
+  isCreating: boolean;
 }
 
 // Mock services for UI testing
@@ -119,16 +105,12 @@ const MOCK_SERVICES: Service[] = [
  * @param limit - Number of services per page
  * @param search - Search query
  * @returns Services state and pagination
- *
- * TODO: Implement real services fetch
  */
 export const useInfiniteGetServices = (
   organizationId: string,
   limit: number = 20,
   search: string = "",
 ) => {
-  // Placeholder: Return mock services
-  // TODO: Replace with actual API call
   const {
     data,
     isLoading,
@@ -141,13 +123,10 @@ export const useInfiniteGetServices = (
     initialPageParam: 1,
     queryFn: async ({ pageParam = 1 }) => {
       // TODO: Replace with real API call
-      // const api = await createServerApi("private");
-      // return await api.scheduling.GetServices({ organizationId, page: pageParam, limit, search });
-
-      // Mock response
+      const page = pageParam as number;
       return {
         items: MOCK_SERVICES,
-        nextPage: pageParam < 2 ? pageParam + 1 : undefined,
+        nextPage: page < 2 ? page + 1 : undefined,
       };
     },
     getNextPageParam: (lastPage) => lastPage.nextPage,
@@ -162,7 +141,7 @@ export const useInfiniteGetServices = (
     error: error as Error | null,
     fetchMore: fetchNextPage,
     hasNextPage: !!hasNextPage,
-    isFetchingMore: isFetchingNextPage,
+    isFetchingMore: !!isFetchingNextPage,
   };
 };
 
@@ -172,8 +151,6 @@ export const useInfiniteGetServices = (
  * @param organizationId - Organization ID to scope services
  * @param limit - Number of services per page
  * @returns Services state and CRUD actions
- *
- * TODO: Implement real CRUD operations
  */
 export const useServices = (
   organizationId?: string,
@@ -202,47 +179,37 @@ export const useServices = (
     enabled: !!organizationId,
   });
 
-  const services =
-    data?.pages.flatMap((page) => page.services) || MOCK_SERVICES;
+  const services = data?.pages.flatMap((page) => page.services) || MOCK_SERVICES;
 
-  const createService = useCallback(
-    async (data: CreateServiceRequest): Promise<Service> => {
+  // Create service mutation
+  const createMutation = useMutation({
+    mutationFn: async (data: CreateServiceRequest) => {
       // TODO: Replace with real API call
-      // const api = await createServerApi("private");
-      // const response = await api.scheduling.CreateService({ ...data, organizationId });
-
-      // Mock response
       const newService: Service = {
         ...data,
         id: `svc-${Date.now()}`,
         is_active: data.is_active ?? true,
       };
-
-      // Optimistic update
-      queryClient.setQueryData(["services", organizationId], (old: any) => {
-        if (!old) return old;
-        return {
-          ...old,
-          pages: old.pages.map((page: any, i: number) =>
-            i === 0
-              ? { ...page, services: [newService, ...page.services] }
-              : page,
-          ),
-        };
-      });
-
       return newService;
     },
-    [organizationId, queryClient],
-  );
+    onSuccess: (newService) => {
+      queryClient.invalidateQueries({ queryKey: ["services"] });
+      toast.success("Service created successfully");
+    },
+    onError: (err) => {
+      const message = err instanceof Error ? err.message : "Failed to create service";
+      toast.error("Failed to create service", { description: message });
+    },
+  });
 
   return {
     services,
     isLoading,
     error: error as Error | null,
-    createService,
+    createService: createMutation.mutate,
     fetchMore: fetchNextPage,
     hasNextPage: !!hasNextPage,
-    isFetchingMore: isFetchingNextPage,
+    isFetchingMore: !!isFetchingNextPage,
+    isCreating: createMutation.isPending,
   };
 };

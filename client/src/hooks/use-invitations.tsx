@@ -1,14 +1,11 @@
 /**
  * useInvitations Hook
  *
- * Phase 8: Placeholder implementation
- * Provides organization invitations management
- *
- * TODO: Connect to real invitations API when backend is ready
+ * TanStack Query implementation for invitations management
  */
 
-import { useCallback } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 
 /**
  * Invitation role types
@@ -49,49 +46,25 @@ export interface UseInvitationsReturn {
   isLoading: boolean;
   /** Error state */
   error: Error | null;
-  /** Create invitation */
-  createInvitation: (
-    email: string,
-    role: InvitationRole,
-  ) => Promise<Invitation>;
-  /** Cancel invitation */
-  cancelInvitation: (invitationId: string) => Promise<void>;
-  /** Resend invitation */
-  resendInvitation: (invitationId: string) => Promise<void>;
-  /** Accept invitation */
-  acceptInvitation: (invitationId: string) => Promise<void>;
-  /** Decline invitation */
-  declineInvitation: (invitationId: string) => Promise<void>;
+  /** Create invitation (mutation) */
+  createInvitation: (email: string, role: InvitationRole) => void;
+  /** Cancel invitation (mutation) */
+  cancelInvitation: (invitationId: string) => void;
+  /** Resend invitation (mutation) */
+  resendInvitation: (invitationId: string) => void;
+  /** Accept invitation (mutation) */
+  acceptInvitation: (invitationId: string) => void;
+  /** Decline invitation (mutation) */
+  declineInvitation: (invitationId: string) => void;
+  /** Is creating invitation */
+  isCreating: boolean;
+  /** Is cancelling invitation */
+  isCancelling: boolean;
+  /** Is accepting invitation */
+  isAccepting: boolean;
+  /** Is declining invitation */
+  isDeclining: boolean;
 }
-
-// Mock invitations for UI testing
-// TODO: Remove when implementing real API
-const MOCK_INVITATIONS: Invitation[] = [
-  {
-    id: "inv-1",
-    email: "newuser@example.com",
-    role: "member",
-    inviterId: "user-1",
-    inviterName: "John Doe",
-    organizationId: "org-1",
-    organizationName: "Acme Inc",
-    status: "pending",
-    createdAt: new Date(Date.now() - 172800000).toISOString(),
-    expiresAt: new Date(Date.now() + 604800000).toISOString(),
-  },
-  {
-    id: "inv-2",
-    email: "another@example.com",
-    role: "viewer",
-    inviterId: "user-1",
-    inviterName: "John Doe",
-    organizationId: "org-1",
-    organizationName: "Acme Inc",
-    status: "pending",
-    createdAt: new Date(Date.now() - 86400000).toISOString(),
-    expiresAt: new Date(Date.now() + 604800000).toISOString(),
-  },
-];
 
 /**
  * Invitations hook
@@ -100,9 +73,6 @@ const MOCK_INVITATIONS: Invitation[] = [
  * @param page - Page number
  * @param limit - Invitations per page
  * @returns Invitations state and CRUD actions
- *
- * TODO: Implement real invitations management
- * TODO: Add invitation expiration logic
  */
 export const useInvitations = (
   organizationId?: string,
@@ -111,35 +81,24 @@ export const useInvitations = (
 ): UseInvitationsReturn => {
   const queryClient = useQueryClient();
 
-  // Placeholder: Return mock invitations
-  // TODO: Replace with actual API call
   const { data, isLoading, error } = useQuery({
     queryKey: ["invitations", organizationId, page, limit],
     queryFn: async () => {
       // TODO: Replace with real API call
-      // const api = await createServerApi("private");
-      // return await api.organizations.GetInvitations(organizationId, { page, limit });
-
-      // Mock response
       return {
-        invitations: MOCK_INVITATIONS,
-        totalCount: MOCK_INVITATIONS.length,
+        invitations: [] as Invitation[],
+        totalCount: 0,
       };
     },
     enabled: !!organizationId,
+    staleTime: 5 * 60 * 1000,
   });
 
-  const invitations = data?.invitations || MOCK_INVITATIONS;
-
-  const createInvitation = useCallback(
-    async (email: string, role: InvitationRole): Promise<Invitation> => {
+  // Create invitation mutation
+  const createMutation = useMutation({
+    mutationFn: async ({ email, role }: { email: string; role: InvitationRole }) => {
       // TODO: Replace with real API call
-      // const api = await createServerApi("private");
-      // return await api.organizations.CreateInvitation(organizationId, { email, role });
-
       console.log(`[MOCK] Creating invitation for ${email} as ${role}`);
-
-      // Mock response
       const newInvitation: Invitation = {
         id: `inv-${Date.now()}`,
         email,
@@ -152,94 +111,97 @@ export const useInvitations = (
         createdAt: new Date().toISOString(),
         expiresAt: new Date(Date.now() + 604800000).toISOString(),
       };
-
-      // Optimistic update
-      queryClient.setQueryData(["invitations", organizationId], (old: any) => ({
-        ...old,
-        invitations: [...(old?.invitations || []), newInvitation],
-      }));
-
       return newInvitation;
     },
-    [organizationId, queryClient],
-  );
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["invitations"] });
+      toast.success("Invitation sent successfully");
+    },
+    onError: (err) => {
+      const message = err instanceof Error ? err.message : "Failed to send invitation";
+      toast.error("Failed to send invitation", { description: message });
+    },
+  });
 
-  const cancelInvitation = useCallback(
-    async (invitationId: string) => {
+  // Cancel invitation mutation
+  const cancelMutation = useMutation({
+    mutationFn: async (invitationId: string) => {
       // TODO: Replace with real API call
-      // const api = await createServerApi("private");
-      // await api.organizations.CancelInvitation(organizationId, invitationId);
-
       console.log(`[MOCK] Cancelling invitation ${invitationId}`);
-
-      // Optimistic update
-      queryClient.setQueryData(["invitations", organizationId], (old: any) => ({
-        ...old,
-        invitations: old.invitations.filter(
-          (i: Invitation) => i.id !== invitationId,
-        ),
-      }));
+      return { success: true };
     },
-    [organizationId, queryClient],
-  );
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["invitations"] });
+      toast.success("Invitation cancelled");
+    },
+    onError: (err) => {
+      const message = err instanceof Error ? err.message : "Failed to cancel invitation";
+      toast.error("Failed to cancel invitation", { description: message });
+    },
+  });
 
-  const resendInvitation = useCallback(
-    async (invitationId: string) => {
+  // Resend invitation mutation
+  const resendMutation = useMutation({
+    mutationFn: async (invitationId: string) => {
       // TODO: Replace with real API call
-      // const api = await createServerApi("private");
-      // await api.organizations.ResendInvitation(organizationId, invitationId);
-
       console.log(`[MOCK] Resending invitation ${invitationId}`);
+      return { success: true };
     },
-    [organizationId],
-  );
+    onSuccess: () => {
+      toast.success("Invitation resent");
+    },
+    onError: (err) => {
+      const message = err instanceof Error ? err.message : "Failed to resend invitation";
+      toast.error("Failed to resend invitation", { description: message });
+    },
+  });
 
-  const acceptInvitation = useCallback(
-    async (invitationId: string) => {
+  // Accept invitation mutation
+  const acceptMutation = useMutation({
+    mutationFn: async (invitationId: string) => {
       // TODO: Replace with real API call
-      // const api = await createServerApi("private");
-      // await api.organizations.AcceptInvitation(invitationId);
-
       console.log(`[MOCK] Accepting invitation ${invitationId}`);
-
-      // Optimistic update
-      queryClient.setQueryData(["invitations", organizationId], (old: any) => ({
-        ...old,
-        invitations: old.invitations.map((i: Invitation) =>
-          i.id === invitationId ? { ...i, status: "accepted" as const } : i,
-        ),
-      }));
+      return { success: true };
     },
-    [organizationId, queryClient],
-  );
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["invitations"] });
+      toast.success("Invitation accepted");
+    },
+    onError: (err) => {
+      const message = err instanceof Error ? err.message : "Failed to accept invitation";
+      toast.error("Failed to accept invitation", { description: message });
+    },
+  });
 
-  const declineInvitation = useCallback(
-    async (invitationId: string) => {
+  // Decline invitation mutation
+  const declineMutation = useMutation({
+    mutationFn: async (invitationId: string) => {
       // TODO: Replace with real API call
-      // const api = await createServerApi("private");
-      // await api.organizations.DeclineInvitation(invitationId);
-
       console.log(`[MOCK] Declining invitation ${invitationId}`);
-
-      // Optimistic update
-      queryClient.setQueryData(["invitations", organizationId], (old: any) => ({
-        ...old,
-        invitations: old.invitations.map((i: Invitation) =>
-          i.id === invitationId ? { ...i, status: "declined" as const } : i,
-        ),
-      }));
+      return { success: true };
     },
-    [organizationId, queryClient],
-  );
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["invitations"] });
+      toast.success("Invitation declined");
+    },
+    onError: (err) => {
+      const message = err instanceof Error ? err.message : "Failed to decline invitation";
+      toast.error("Failed to decline invitation", { description: message });
+    },
+  });
 
   return {
-    invitations,
+    invitations: data?.invitations || [],
     isLoading,
     error: error as Error | null,
-    createInvitation,
-    cancelInvitation,
-    resendInvitation,
-    acceptInvitation,
-    declineInvitation,
+    createInvitation: createMutation.mutate,
+    cancelInvitation: cancelMutation.mutate,
+    resendInvitation: resendMutation.mutate,
+    acceptInvitation: acceptMutation.mutate,
+    declineInvitation: declineMutation.mutate,
+    isCreating: createMutation.isPending,
+    isCancelling: cancelMutation.isPending,
+    isAccepting: acceptMutation.isPending,
+    isDeclining: declineMutation.isPending,
   };
 };
