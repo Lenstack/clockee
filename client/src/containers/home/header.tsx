@@ -1,6 +1,6 @@
 /**
  * Home Header Container
- * 
+ *
  * Phase 3/8: Header for landing page
  * Placeholder implementation
  */
@@ -11,7 +11,7 @@ import { useNavigate } from "react-router";
 
 /**
  * Home header component
- * 
+ *
  * @returns Header JSX
  */
 export function HomeHeader() {
@@ -25,24 +25,28 @@ export function HomeHeader() {
             Clockee
           </a>
           <nav className="hidden md:flex gap-6">
-            <a href="#features" className="text-sm text-muted-foreground hover:text-foreground">
+            <a
+              href="#features"
+              className="text-sm text-muted-foreground hover:text-foreground"
+            >
               Features
             </a>
-            <a href="#pricing" className="text-sm text-muted-foreground hover:text-foreground">
+            <a
+              href="#pricing"
+              className="text-sm text-muted-foreground hover:text-foreground"
+            >
               Pricing
             </a>
-            <a href="#" className="text-sm text-muted-foreground hover:text-foreground">
+            <a
+              href="#"
+              className="text-sm text-muted-foreground hover:text-foreground"
+            >
               About
             </a>
           </nav>
         </div>
         <div className="flex items-center gap-4">
-          <Button variant="ghost" onClick={() => navigate("/auth/sign-in")}>
-            Sign In
-          </Button>
-          <Button onClick={() => navigate("/auth/sign-up")}>
-            Get Started
-          </Button>
+          <Button onClick={() => navigate("/auth/sign-in")}>Get Started</Button>
           <Button variant="ghost" size="icon" className="md:hidden">
             <Menu className="h-5 w-5" />
           </Button>
