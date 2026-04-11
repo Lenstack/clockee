@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { CalendarHeader } from "./calendar-header";
-import { DayView } from "./day-view";
-import { WeekView } from "./week-view";
-import { MonthView } from "./month-view";
-import { TeamView } from "./team-view";
-import { EventSheet } from "./event-sheet";
+import { DayView } from "@/components/calendar/day-view";
+import { WeekView } from "@/components/calendar/week-view";
+import { MonthView } from "@/components/calendar/month-view";
+import { TeamView } from "@/components/calendar/team-view";
+import { EventSheet } from "@/components/calendar/event-sheet";
 
 export type CalendarView = "day" | "week" | "month" | "list" | "team";
 

@@ -15,7 +15,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import type { CalendarView } from "./calendar";
+import type { CalendarView } from "@/components/calendar/calendar";
 
 interface CalendarHeaderProps {
   view: CalendarView;
@@ -139,7 +139,7 @@ export function CalendarHeader({
           </Button>
         </div>
         <DropdownMenu>
-          <DropdownMenuTrigger asChild>
+          <DropdownMenuTrigger>
             <Button
               variant="outline"
               className="h-9 w-full sm:w-auto bg-transparent"

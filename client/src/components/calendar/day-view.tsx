@@ -1,4 +1,4 @@
-import { CurrentTimeIndicator } from "./current-time-indicator";
+import { CurrentTimeIndicator } from "@/components/calendar/current-time-indicator";
 import { cn } from "@/lib/utils";
 
 interface DayViewProps {

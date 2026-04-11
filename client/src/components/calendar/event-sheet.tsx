@@ -1,4 +1,4 @@
-import type { CalendarEvent } from "./calendar";
+import type { CalendarEvent } from "@/components/calendar/calendar";
 import {
   Sheet,
   SheetContent,
