@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"math/big"
+	"net/http"
 	"strings"
 	"time"
 
@@ -51,10 +52,11 @@ var (
 )
 
 var (
-	databaseManager = sqldb.NewDatabase("authentication", sqldb.DatabaseConfig{Migrations: "./migrations"})
-	cacheManager    = cache.NewCluster("cache-sessions", cache.ClusterConfig{EvictionPolicy: cache.AllKeysLRU})
-	oauthManager    = shared.NewOAuthClient(shared.OAuthWithProviders(*googleOAuthProvider, *discordOAuthProvider))
-	jwtManager      = shared.NewJWTClient(shared.JWTWithSigningPrivateKeyPEM(secrets.SigningPrivPEM), shared.JWTWithIssuer(secrets.Issuer), shared.JWTWithAudience(secrets.Audience), shared.JWTWithSigningKid(secrets.SigningKid))
+	databaseManager  = sqldb.NewDatabase("authentication", sqldb.DatabaseConfig{Migrations: "./migrations"})
+	cacheManager     = cache.NewCluster("cache-sessions", cache.ClusterConfig{EvictionPolicy: cache.AllKeysLRU})
+	oauthManager     = shared.NewOAuthClient(shared.OAuthWithProviders(*googleOAuthProvider, *discordOAuthProvider))
+	jwtManager       = shared.NewJWTClient(shared.JWTWithSigningPrivateKeyPEM(secrets.SigningPrivPEM), shared.JWTWithIssuer(secrets.Issuer), shared.JWTWithAudience(secrets.Audience), shared.JWTWithSigningKid(secrets.SigningKid))
+	cookieManager, _ = shared.NewCookieManager(shared.WithDefaultConfig())
 )
 
 // Cache keyspaces
@@ -438,9 +440,54 @@ func SignIn(ctx context.Context, req *dto.SignInRequest) (*dto.SignInResponse, e
 		),
 	)
 
+	csrfToken, err := shared.GenerateRandomToken(32)
+	if err != nil {
+		return nil, err
+	}
+
+	cookiesStr, err := cookieManager.SetCookies([]shared.CookieSecure{
+		{
+			Name:     "rt",
+			Value:    refreshToken,
+			Path:     "/",
+			Domain:   "",
+			MaxAge:   0,
+			Expires:  time.Time{},
+			Secure:   true,
+			HttpOnly: true,
+			SameSite: http.SameSiteStrictMode,
+		},
+		{
+			Name:     "at",
+			Value:    accessToken,
+			Path:     "/",
+			Domain:   "",
+			MaxAge:   0,
+			Expires:  time.Time{},
+			Secure:   true,
+			HttpOnly: true,
+			SameSite: http.SameSiteStrictMode,
+		},
+		{
+			Name:     "csrf",
+			Value:    csrfToken,
+			Path:     "/",
+			Domain:   "",
+			MaxAge:   0,
+			Expires:  time.Time{},
+			Secure:   true,
+			HttpOnly: true,
+			SameSite: http.SameSiteStrictMode,
+		},
+	})
+	if err != nil {
+		return nil, err
+	}
+
 	return &dto.SignInResponse{
 		Code:         200,
 		Message:      "Sign in has been successful",
+		Session:      cookiesStr,
 		AccessToken:  accessToken,
 		RefreshToken: refreshToken,
 		ExpiresAt:    time.Now().Add(shared.JWTAccessTTL).Unix(),
