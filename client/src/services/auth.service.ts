@@ -32,9 +32,9 @@ export const authService = {
   /**
    * Sign out (delete current session)
    */
-  async signOut(): Promise<void> {
+  async signOut(): Promise<dto.SignOutResponse> {
     const api = await createServerApi("private");
-    await api.authentication.SignOut({});
+    return await api.authentication.SignOut();
   },
 
   /**
