@@ -21,7 +21,7 @@ export function HomeHeader() {
     <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur">
       <div className="container mx-auto px-4 h-16 flex items-center justify-between">
         <div className="flex items-center gap-6">
-          <a href="/" className="font-bold text-xl">
+          <a href="#" className="font-bold text-xl">
             Clockee
           </a>
           <nav className="hidden md:flex gap-6">

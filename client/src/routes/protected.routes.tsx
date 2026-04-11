@@ -23,8 +23,8 @@ import { StaffPage } from "@/pages/(protected)/(dashboard)/staff";
 import { WaitlistPage } from "@/pages/(protected)/(dashboard)/waitlist";
 
 // Organizations
-import { OrganizationsPage } from "@/pages/(protected)/(organizations)/organizations";
-import { CreateOrganizationPage } from "@/pages/protected/organizations/create";
+import { OrganizationsPage } from "@/pages/(protected)/(organizations)/organizations/organizations";
+import { CreateOrganizationPage } from "@/pages/(protected)/(organizations)/organizations/create";
 
 // Onboarding
 import { OnboardingPage } from "@/pages/protected/onboarding/onboarding";

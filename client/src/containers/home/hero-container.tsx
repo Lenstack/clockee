@@ -1,18 +1,18 @@
 /**
  * Hero Container
- * 
+ *
  * Phase 3: Migrated from old/src/containers/home/hero.tsx
  * Landing page hero section with CTAs
- * 
+ *
  * TODO: Update with real routing and tracking
  */
 
-import { Button } from '@/components/ui/button';
-import { Link } from 'react-router';
+import { Button } from "@/components/ui/button";
+import { Link } from "react-router";
 
 /**
  * Hero container component
- * 
+ *
  * Displays the main landing page hero section
  */
 export const HeroContainer = () => {
@@ -30,14 +30,13 @@ export const HeroContainer = () => {
           </p>
 
           <div className="mt-12 flex flex-col items-center justify-center gap-2 sm:flex-row lg:justify-start">
-            <Button asChild size="lg" className="px-5 text-base">
+            <Button size="lg" className="px-5 text-base">
               <Link to="/auth/sign-in">
                 <span className="text-nowrap">Watch Now</span>
               </Link>
             </Button>
             <Button
               key={2}
-              asChild
               size="lg"
               variant="ghost"
               className="px-5 text-base"

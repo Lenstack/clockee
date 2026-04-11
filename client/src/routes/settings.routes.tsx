@@ -21,13 +21,13 @@ import { SettingsLayout } from "@/layouts/settings-layout";
 
 // Settings Pages
 import { SettingsPage } from "@/pages/protected/settings/settings";
-import { BillingPage } from "@/pages/protected/settings/billing";
-import { BrandingPage } from "@/pages/protected/settings/branding";
-import { IntegrationsPage } from "@/pages/protected/settings/integrations";
-import { WebhooksPage } from "@/pages/protected/settings/webhooks";
-import { ApiKeysPage } from "@/pages/protected/settings/api-keys";
-import { NotificationsPage } from "@/pages/protected/settings/notifications";
-import { MembersPage } from "@/pages/protected/settings/members";
+import { BillingPage } from "@/pages/(protected)/(settings)/settings/billing";
+import { BrandingPage } from "@/pages/(protected)/(settings)/settings/branding";
+import { IntegrationsPage } from "@/pages/(protected)/(settings)/settings/integrations";
+import { WebhooksPage } from "@/pages/(protected)/(settings)/settings/webhooks";
+import { ApiKeysPage } from "@/pages/(protected)/(settings)/settings/api-keys";
+import { NotificationsPage } from "@/pages/(protected)/(settings)/settings/notifications";
+import { MembersPage } from "@/pages/(protected)/(settings)/settings/members";
 
 /**
  * Settings routes configuration

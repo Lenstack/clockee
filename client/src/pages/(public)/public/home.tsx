@@ -1,9 +1,9 @@
 /**
  * Home Page (Public)
- * 
+ *
  * Phase 8: Public landing page
  * Composes home containers for the landing experience
- * 
+ *
  * TODO: Add dynamic content from CMS
  * TODO: A/B test hero variations
  */
@@ -17,7 +17,7 @@ import { LogoCloud } from "@/containers/home/logo-cloud";
 
 /**
  * Public home page component
- * 
+ *
  * Landing page with:
  * - Header with navigation
  * - Hero section
@@ -25,7 +25,7 @@ import { LogoCloud } from "@/containers/home/logo-cloud";
  * - Solution overview
  * - Pricing tiers
  * - Logo cloud (social proof)
- * 
+ *
  * @returns Home page JSX
  */
 export default function HomePage() {
@@ -46,13 +46,22 @@ export default function HomePage() {
               © {new Date().getFullYear()} Clockee. All rights reserved.
             </p>
             <div className="flex gap-6">
-              <a href="#" className="text-muted-foreground hover:text-foreground text-sm">
+              <a
+                href="#"
+                className="text-muted-foreground hover:text-foreground text-sm"
+              >
                 Privacy
               </a>
-              <a href="#" className="text-muted-foreground hover:text-foreground text-sm">
+              <a
+                href="#"
+                className="text-muted-foreground hover:text-foreground text-sm"
+              >
                 Terms
               </a>
-              <a href="#" className="text-muted-foreground hover:text-foreground text-sm">
+              <a
+                href="#"
+                className="text-muted-foreground hover:text-foreground text-sm"
+              >
                 Contact
               </a>
             </div>

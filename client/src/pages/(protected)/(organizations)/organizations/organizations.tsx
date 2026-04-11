@@ -14,23 +14,23 @@
  * TODO: Implement infinite scroll pagination
  */
 
-import { AppHeader } from '@/components/business/app-header';
-import { CustomSheet } from '@/components/business/custom-sheet';
-import { Button } from '@/components/ui/button';
+import { AppHeader } from "@/components/business/app-header";
+import { CustomSheet } from "@/components/business/custom-sheet";
+import { Button } from "@/components/ui/button";
 import {
   Item,
   ItemActions,
   ItemContent,
   ItemDescription,
   ItemTitle,
-} from '@/components/ui/item';
-import { Skeleton } from '@/components/ui/skeleton';
-import { CreateOrganizationForm } from '@/forms/organizations/create-organization-form';
+} from "@/components/ui/item";
+import { Skeleton } from "@/components/ui/skeleton";
+import { CreateOrganizationForm } from "@/forms/organizations/create-organization-form";
 import {
   useInfiniteGetOrganizations,
   useSwitchOrganization,
-} from '@/hooks/use-organizations';
-import { Forward, Plus, RefreshCcw } from 'lucide-react';
+} from "@/hooks/use-organizations";
+import { Forward, Plus, RefreshCcw } from "lucide-react";
 
 /**
  * Organizations page component
@@ -49,7 +49,7 @@ export const OrganizationsPage = () => {
 
   const organizations =
     resOrganizations?.pages.flatMap(
-      (resOrganization) => resOrganization.items,
+      (resOrganization) => resOrganization.data,
     ) ?? [];
 
   const { mutate: switchOrganization } = useSwitchOrganization();
@@ -149,7 +149,7 @@ export const OrganizationsPage = () => {
               className="rounded-full"
             >
               <RefreshCcw
-                className={`w-4 h-4 transition-transform duration-500 ${isFetchingNextPageOrganizations ? 'animate-spin' : ''}`}
+                className={`w-4 h-4 transition-transform duration-500 ${isFetchingNextPageOrganizations ? "animate-spin" : ""}`}
               />
             </Button>
           </div>

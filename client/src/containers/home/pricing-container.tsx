@@ -1,59 +1,66 @@
 /**
  * Pricing Container
- * 
+ *
  * Phase 3: Migrated from old/src/containers/home/pricing.tsx
  * Landing page pricing section
- * 
+ *
  * TODO: Update with real pricing data
  */
 
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
-import { Check } from 'lucide-react';
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Check } from "lucide-react";
 
 const PLANS = [
   {
-    name: 'Starter',
-    price: '$29',
-    description: 'Perfect for small businesses',
+    name: "Starter",
+    price: "$29",
+    description: "Perfect for small businesses",
     features: [
-      '1 AI Agent',
-      '100 conversations/month',
-      'Basic analytics',
-      'Email support',
+      "1 AI Agent",
+      "100 conversations/month",
+      "Basic analytics",
+      "Email support",
     ],
   },
   {
-    name: 'Professional',
-    price: '$79',
-    description: 'For growing businesses',
+    name: "Professional",
+    price: "$79",
+    description: "For growing businesses",
     features: [
-      '3 AI Agents',
-      '1000 conversations/month',
-      'Advanced analytics',
-      'Priority support',
-      'Custom integrations',
+      "3 AI Agents",
+      "1000 conversations/month",
+      "Advanced analytics",
+      "Priority support",
+      "Custom integrations",
     ],
     popular: true,
   },
   {
-    name: 'Enterprise',
-    price: '$199',
-    description: 'For large organizations',
+    name: "Enterprise",
+    price: "$199",
+    description: "For large organizations",
     features: [
-      'Unlimited AI Agents',
-      'Unlimited conversations',
-      'Custom analytics',
-      '24/7 support',
-      'Dedicated account manager',
-      'SLA guarantee',
+      "Unlimited AI Agents",
+      "Unlimited conversations",
+      "Custom analytics",
+      "24/7 support",
+      "Dedicated account manager",
+      "SLA guarantee",
     ],
   },
 ];
 
 /**
  * Pricing container component
- * 
+ *
  * Displays pricing plans
  */
 export const PricingContainer = () => {
@@ -73,7 +80,7 @@ export const PricingContainer = () => {
             <Card
               key={index}
               className={`relative flex flex-col ${
-                plan.popular ? 'border-primary shadow-lg' : ''
+                plan.popular ? "border-primary shadow-lg" : ""
               }`}
             >
               {plan.popular && (
@@ -100,7 +107,10 @@ export const PricingContainer = () => {
                 </ul>
               </CardContent>
               <CardFooter>
-                <Button className="w-full" variant={plan.popular ? 'default' : 'outline'}>
+                <Button
+                  className="w-full"
+                  variant={plan.popular ? "default" : "outline"}
+                >
                   Get Started
                 </Button>
               </CardFooter>

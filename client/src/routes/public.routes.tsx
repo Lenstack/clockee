@@ -8,7 +8,7 @@
  */
 
 import type { RouteObject } from "react-router";
-import HomePage from "@/pages/public/home";
+import HomePage from "@/pages/(public)/public/home";
 
 /**
  * Root route - redirects to home by default

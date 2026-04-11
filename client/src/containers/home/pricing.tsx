@@ -1,6 +1,6 @@
 /**
  * Home Pricing Container
- * 
+ *
  * Phase 3/8: Pricing section for landing page
  * Placeholder implementation
  */
@@ -43,7 +43,7 @@ const plans = [
 
 /**
  * Home pricing section component
- * 
+ *
  * @returns Pricing section JSX
  */
 export function HomePricing() {
@@ -78,7 +78,10 @@ export function HomePricing() {
                     </li>
                   ))}
                 </ul>
-                <Button className="w-full mt-6" variant={plan.popular ? "default" : "outline"}>
+                <Button
+                  className="w-full mt-6"
+                  variant={plan.popular ? "default" : "outline"}
+                >
                   Get Started
                 </Button>
               </CardContent>

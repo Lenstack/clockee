@@ -1,6 +1,6 @@
 /**
  * Home Features Container
- * 
+ *
  * Phase 3/8: Features showcase for landing page
  * Simplified placeholder implementation
  */
@@ -28,7 +28,7 @@ const features = [
 
 /**
  * Home features section component
- * 
+ *
  * @returns Features section JSX
  */
 export function HomeFeatures() {
@@ -48,12 +48,8 @@ export function HomeFeatures() {
             <Card key={feature.title} className="border-0 shadow-lg">
               <CardContent className="pt-6">
                 <feature.icon className="h-12 w-12 text-primary mb-4" />
-                <h3 className="text-xl font-semibold mb-2">
-                  {feature.title}
-                </h3>
-                <p className="text-muted-foreground">
-                  {feature.description}
-                </p>
+                <h3 className="text-xl font-semibold mb-2">{feature.title}</h3>
+                <p className="text-muted-foreground">{feature.description}</p>
               </CardContent>
             </Card>
           ))}

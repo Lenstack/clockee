@@ -1,42 +1,46 @@
 /**
  * Features Container
- * 
+ *
  * Phase 3: Migrated from old/src/containers/home/features.tsx
  * Landing page features section
- * 
+ *
  * TODO: Update with real data and tracking
  */
 
-import { Shield, Users, Calendar, Bot } from 'lucide-react';
-import { Card, CardContent } from '@/components/ui/card';
+import { Shield, Users, Calendar, Bot } from "lucide-react";
+import { Card, CardContent } from "@/components/ui/card";
 
 const FEATURES = [
   {
     icon: Bot,
-    title: 'AI-Powered Scheduling',
-    description: 'Our AI agents automatically manage your appointments across all social media platforms.',
-    stat: '100%',
+    title: "AI-Powered Scheduling",
+    description:
+      "Our AI agents automatically manage your appointments across all social media platforms.",
+    stat: "100%",
   },
   {
     icon: Shield,
-    title: 'Secure by default',
-    description: 'Enterprise-grade security with end-to-end encryption for all conversations.',
+    title: "Secure by default",
+    description:
+      "Enterprise-grade security with end-to-end encryption for all conversations.",
   },
   {
     icon: Users,
-    title: 'Multi-platform Support',
-    description: 'Connect with customers on Instagram, Facebook, WhatsApp, and more.',
+    title: "Multi-platform Support",
+    description:
+      "Connect with customers on Instagram, Facebook, WhatsApp, and more.",
   },
   {
     icon: Calendar,
-    title: 'Smart Calendar',
-    description: 'Automated scheduling with timezone detection and conflict resolution.',
+    title: "Smart Calendar",
+    description:
+      "Automated scheduling with timezone detection and conflict resolution.",
   },
 ];
 
 /**
  * Features container component
- * 
+ *
  * Displays key features of the platform
  */
 export const FeaturesContainer = () => {
