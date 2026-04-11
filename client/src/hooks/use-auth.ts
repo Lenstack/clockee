@@ -5,12 +5,12 @@
  * Integrated with real Encore API via auth service.
  */
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useNavigate } from 'react-router';
-import { toast } from 'sonner';
-import { authService } from '@/services/auth.service';
-import { authStore, type User } from '@/stores/auth.store';
-import { organizationsService } from '@/services/organizations.service';
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useNavigate } from "react-router";
+import { toast } from "sonner";
+import { authService } from "@/services/auth.service";
+import { authStore, type User } from "@/stores/auth.store";
+import { organizationsService } from "@/services/organizations.service";
 
 // ============================================================================
 // Sign In Hook
@@ -45,19 +45,22 @@ export function useSignIn() {
       // First store the auth tokens
       authStore.setState({
         accessToken: data.accessToken,
-        refreshToken: data.refreshToken ?? '',
+        refreshToken: data.refreshToken ?? "",
         expiresAt: data.expiresAt ?? 0,
         user: undefined,
       });
 
       // Wait a tick for the store to update, then fetch user data
       // This ensures the private API client has the new token
-      await new Promise(resolve => setTimeout(resolve, 10));
+      await new Promise((resolve) => setTimeout(resolve, 10));
 
       // Fetch user data separately after successful sign-in (with timeout)
       let userData = null;
       const userFetchPromise = authService.getMe().catch((error) => {
-        console.warn('Failed to fetch user data (will retry automatically):', (error as any)?.message || error);
+        console.warn(
+          "Failed to fetch user data (will retry automatically):",
+          (error as any)?.message || error,
+        );
         return null;
       });
 
@@ -65,24 +68,23 @@ export function useSignIn() {
       try {
         userData = await Promise.race([
           userFetchPromise,
-          new Promise<null>(resolve => setTimeout(() => resolve(null), 2000))
+          new Promise<null>((resolve) => setTimeout(() => resolve(null), 2000)),
         ]);
-        
+
         if (userData) {
           const user: User = {
             id: userData.id,
             email: userData.email,
-            name: userData.name ?? '',
+            name: userData.name ?? "",
             avatarUrl: userData.avatarUrl ?? null,
             emailVerified: userData.emailVerified,
-            twoFactorEnabled: userData.twoFactorEnabled,
           };
 
           // Update auth store with user data
           authStore.setUser(user);
         }
       } catch (error) {
-        console.warn('User fetch failed (will retry):', error);
+        console.warn("User fetch failed (will retry):", error);
       }
 
       // Fetch organizations (may not be implemented yet - skip to avoid errors)
@@ -91,7 +93,7 @@ export function useSignIn() {
       try {
         const orgs = await Promise.race([
           organizationsService.getOrganizations(1, 20),
-          new Promise<[]>(resolve => setTimeout(() => resolve([]), 1500))
+          new Promise<[]>((resolve) => setTimeout(() => resolve([]), 1500)),
         ]);
         if (orgs && orgs.length > 0) {
           authStore.setOrganizations(orgs);
@@ -103,23 +105,23 @@ export function useSignIn() {
       }
 
       // Invalidate auth queries
-      queryClient.invalidateQueries({ queryKey: ['auth'] });
+      queryClient.invalidateQueries({ queryKey: ["auth"] });
 
       // Show success message
-      toast.success('Welcome back!', {
-        description: `Signed in as ${userData?.email || 'user'}`,
+      toast.success("Welcome back!", {
+        description: `Signed in as ${userData?.email || "user"}`,
       });
 
       // Redirect to dashboard (most important!)
-      navigate('/dashboard', { replace: true });
+      navigate("/dashboard", { replace: true });
     },
 
     onError: (error: any) => {
-      console.error('Sign in failed:', error);
+      console.error("Sign in failed:", error);
 
       // Show error message
-      toast.error('Sign in failed', {
-        description: error.message || 'Invalid email or password',
+      toast.error("Sign in failed", {
+        description: error.message || "Invalid email or password",
       });
     },
   });
@@ -148,20 +150,20 @@ export function useSignUp() {
 
     onSuccess: () => {
       // Show success message
-      toast.success('Account created!', {
-        description: 'Please sign in with your credentials',
+      toast.success("Account created!", {
+        description: "Please sign in with your credentials",
       });
 
       // Redirect to sign-in page (signup doesn't return tokens, user must sign in)
-      navigate('/auth/sign-in', { replace: true });
+      navigate("/auth/sign-in", { replace: true });
     },
 
     onError: (error: any) => {
-      console.error('Sign up failed:', error);
+      console.error("Sign up failed:", error);
 
       // Show error message
-      toast.error('Sign up failed', {
-        description: error.message || 'Please try again',
+      toast.error("Sign up failed", {
+        description: error.message || "Please try again",
       });
     },
   });
@@ -189,17 +191,17 @@ export function useSignOut() {
       queryClient.clear();
 
       // Show success message
-      toast.success('Signed out successfully');
+      toast.success("Signed out successfully");
 
       // Redirect to sign in
-      navigate('/auth/sign-in', { replace: true });
+      navigate("/auth/sign-in", { replace: true });
     },
 
     onError: (error) => {
-      console.error('Sign out failed:', error);
+      console.error("Sign out failed:", error);
       // Clear state anyway
       authStore.clear();
-      navigate('/auth/sign-in', { replace: true });
+      navigate("/auth/sign-in", { replace: true });
     },
   });
 }
@@ -221,7 +223,7 @@ export function useSignOut() {
  */
 export function useMe() {
   return useQuery({
-    queryKey: ['auth', 'me'],
+    queryKey: ["auth", "me"],
     queryFn: authService.getMe,
     staleTime: 5 * 60 * 1000, // 5 minutes
     retry: 1,
@@ -243,15 +245,15 @@ export function useMagicLink() {
     },
 
     onSuccess: () => {
-      toast.success('Magic link sent!', {
-        description: 'Check your email for the sign-in link',
+      toast.success("Magic link sent!", {
+        description: "Check your email for the sign-in link",
       });
     },
 
     onError: (error: any) => {
-      console.error('Magic link failed:', error);
-      toast.error('Failed to send magic link', {
-        description: error.message || 'Please try again',
+      console.error("Magic link failed:", error);
+      toast.error("Failed to send magic link", {
+        description: error.message || "Please try again",
       });
     },
   });
@@ -271,15 +273,15 @@ export function useForgotPassword() {
     },
 
     onSuccess: () => {
-      toast.success('Password reset email sent!', {
-        description: 'Check your email for reset instructions',
+      toast.success("Password reset email sent!", {
+        description: "Check your email for reset instructions",
       });
     },
 
     onError: (error: any) => {
-      console.error('Forgot password failed:', error);
-      toast.error('Failed to send reset email', {
-        description: error.message || 'Please try again',
+      console.error("Forgot password failed:", error);
+      toast.error("Failed to send reset email", {
+        description: error.message || "Please try again",
       });
     },
   });
@@ -306,18 +308,18 @@ export function useResetPassword() {
     },
 
     onSuccess: () => {
-      toast.success('Password reset successful!', {
-        description: 'You can now sign in with your new password',
+      toast.success("Password reset successful!", {
+        description: "You can now sign in with your new password",
       });
 
       // Redirect to sign in
-      navigate('/auth/sign-in', { replace: true });
+      navigate("/auth/sign-in", { replace: true });
     },
 
     onError: (error: any) => {
-      console.error('Reset password failed:', error);
-      toast.error('Failed to reset password', {
-        description: error.message || 'Invalid or expired token',
+      console.error("Reset password failed:", error);
+      toast.error("Failed to reset password", {
+        description: error.message || "Invalid or expired token",
       });
     },
   });
@@ -332,8 +334,8 @@ export function useResetPassword() {
  */
 export function useOrganizations() {
   return useQuery({
-    queryKey: ['auth', 'organizations'],
-    queryFn: organizationsService.getOrganizations,
+    queryKey: ["auth", "organizations"],
+    queryFn: async () => await organizationsService.getOrganizations(1, 100),
     staleTime: 10 * 60 * 1000, // 10 minutes
   });
 }
@@ -387,7 +389,7 @@ export function useRequireAuth() {
     }
 
     if (error || !user) {
-      navigate('/auth/sign-in', { replace: true });
+      navigate("/auth/sign-in", { replace: true });
       return null;
     }
 
@@ -400,7 +402,7 @@ export function useRequireAuth() {
 /**
  * useAuth Hook
  * Combined authentication hook with all auth methods
- * 
+ *
  * @example
  * const { sendMagicLink, forgotPassword, resetPassword, verifyTwoFactor, signUp, isAuthenticating } = useAuth();
  */
@@ -417,42 +419,45 @@ export function useAuth() {
     // Sign in
     signIn: signIn.mutate,
     isSigningIn: signIn.isPending,
-    
+
     // Sign up
     signUp: signUpMutation.mutate,
     isSigningUp: signUpMutation.isPending,
-    
+
     // Sign out
     signOut: signOut.mutate,
     isSigningOut: signOut.isPending,
-    
+
     // Magic link
     sendMagicLink: magicLink.mutate,
     isSendingMagicLink: magicLink.isPending,
-    
+
     // Forgot password
     forgotPassword: forgotPasswordMutation.mutate,
     isSendingForgotPassword: forgotPasswordMutation.isPending,
-    
+
     // Reset password
     resetPassword: resetPasswordMutation.mutate,
     isResettingPassword: resetPasswordMutation.isPending,
-    
+
     // Two-factor (placeholder)
     verifyTwoFactor: async (_code: string) => {
       // TODO: Implement when backend supports 2FA
-      console.warn('2FA not yet implemented');
+      console.warn("2FA not yet implemented");
       return true;
     },
     isVerifyingTwoFactor: false,
-    
+
     // Auth status
     ...authStatus,
-    
+
     // Combined loading state
-    isAuthenticating: signIn.isPending || signUpMutation.isPending || 
-                      magicLink.isPending || forgotPasswordMutation.isPending ||
-                      resetPasswordMutation.isPending,
+    isAuthenticating:
+      signIn.isPending ||
+      signUpMutation.isPending ||
+      magicLink.isPending ||
+      forgotPasswordMutation.isPending ||
+      resetPasswordMutation.isPending,
   };
 }
 

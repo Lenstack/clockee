@@ -1,28 +1,28 @@
 /**
  * Magic Link Form
- * 
+ *
  * Phase 2: Migrated from /old/src/forms/(auth)/magic-link.tsx
  * Uses React Hook Form + Zod for validation
- * 
+ *
  * TODO: Replace mock submission with real API call
  */
 
-import { Button } from '@/components/ui/button';
+import { Button } from "@/components/ui/button";
 import {
   Field,
   FieldError,
   FieldGroup,
   FieldLabel,
   FieldSet,
-} from '@/components/ui/field';
-import { Input } from '@/components/ui/input';
-import { useMagicLink } from '@/hooks/use-auth';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { Controller, useForm } from 'react-hook-form';
-import * as z from 'zod';
+} from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { useMagicLink } from "@/hooks/use-auth";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Controller, useForm } from "react-hook-form";
+import * as z from "zod";
 
 const magicLinkFormSchema = z.object({
-  email: z.string().email('Please enter a valid email address.'),
+  email: z.string().email("Please enter a valid email address."),
 });
 
 type MagicLinkFormValues = z.infer<typeof magicLinkFormSchema>;
@@ -33,7 +33,7 @@ export const MagicLinkForm = () => {
   const form = useForm<MagicLinkFormValues>({
     resolver: zodResolver(magicLinkFormSchema),
     defaultValues: {
-      email: '',
+      email: "",
     },
   });
 
@@ -71,7 +71,9 @@ export const MagicLinkForm = () => {
               className="w-full"
               disabled={sendMagicLinkMutation.isPending}
             >
-              {sendMagicLinkMutation.isPending ? 'Sending...' : 'Send Magic Link'}
+              {sendMagicLinkMutation.isPending
+                ? "Sending..."
+                : "Send Magic Link"}
             </Button>
           </Field>
         </FieldGroup>

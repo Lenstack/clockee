@@ -1,21 +1,28 @@
 /**
  * Sign In Page Wrapper
- * 
+ *
  * Demonstrates integration of real auth service with useSignIn hook.
  * Replace existing sign-in page content with this.
  */
 
-import { useState } from 'react';
-import { Link } from 'react-router';
-import { useSignIn } from '@/hooks/use-auth';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import { useState } from "react";
+import { Link } from "react-router";
+import { useSignIn } from "@/hooks/use-auth";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 
 export default function SignInPageWrapper() {
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const signIn = useSignIn();
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -32,7 +39,7 @@ export default function SignInPageWrapper() {
             Enter your email and password to access your account
           </CardDescription>
         </CardHeader>
-        
+
         <form onSubmit={handleSubmit}>
           <CardContent className="space-y-4">
             <div className="space-y-2">
@@ -47,7 +54,7 @@ export default function SignInPageWrapper() {
                 disabled={signIn.isPending}
               />
             </div>
-            
+
             <div className="space-y-2">
               <div className="flex items-center justify-between">
                 <Label htmlFor="password">Password</Label>
@@ -69,18 +76,18 @@ export default function SignInPageWrapper() {
               />
             </div>
           </CardContent>
-          
+
           <CardFooter className="flex flex-col space-y-4">
             <Button
               type="submit"
               className="w-full"
               disabled={signIn.isPending}
             >
-              {signIn.isPending ? 'Signing in...' : 'Sign In'}
+              {signIn.isPending ? "Signing in..." : "Sign In"}
             </Button>
-            
+
             <p className="text-sm text-center text-muted-foreground">
-              Don't have an account?{' '}
+              Don't have an account?{" "}
               <Link
                 to="/auth/sign-up"
                 className="text-primary hover:underline font-medium"

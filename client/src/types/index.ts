@@ -1,8 +1,8 @@
 /**
  * Global Type Definitions
- * 
+ *
  * Phase 2: Basic types for authentication and user management
- * 
+ *
  * TODO: Expand with all domain types as needed
  */
 
@@ -37,7 +37,7 @@ export interface Organization {
   /** Organization slug for URLs */
   slug: string;
   /** User's role in the organization */
-  role: 'owner' | 'admin' | 'member';
+  role: "owner" | "admin" | "member";
   /** URL to organization logo */
   logoUrl?: string | null;
   /** Organization creation timestamp */
@@ -52,10 +52,12 @@ export interface Agent {
   id: string;
   /** Agent name */
   name: string;
+  /** Agent description */
+  description?: string;
   /** Agent status */
-  status: 'active' | 'inactive' | 'pending';
+  status: "active" | "inactive" | "pending";
   /** Agent type */
-  type: 'custom' | 'template';
+  type: "custom" | "template";
   /** Organization ID */
   organizationId?: string;
   /** Agent creation timestamp */
@@ -95,7 +97,7 @@ export interface Conversation {
   /** Unread message count */
   unreadCount?: number;
   /** Conversation status */
-  status: 'open' | 'closed' | 'pending';
+  status: "open" | "closed" | "pending";
   /** Assigned agent ID */
   assignedAgentId?: string;
   /** Messages in the conversation */
@@ -117,7 +119,7 @@ export interface Message {
   /** Message content */
   content: string;
   /** Message sender role */
-  role: 'user' | 'assistant' | 'agent';
+  role: "user" | "assistant" | "agent";
   /** Sender ID */
   senderId?: string;
   /** Message timestamp */
@@ -157,7 +159,7 @@ export interface Service {
   /** Service description */
   description?: string;
   /** Service type */
-  type: 'one-time' | 'recurring' | 'subscription';
+  type: "one-time" | "recurring" | "subscription";
   /** Service duration in minutes */
   duration?: number;
   /** Service price */
@@ -219,7 +221,7 @@ export interface ActivityItem {
   /** Unique activity identifier */
   id: string;
   /** Activity type */
-  type: 'conversation' | 'appointment' | 'agent' | 'system';
+  type: "conversation" | "appointment" | "agent" | "system";
   /** Activity title */
   title: string;
   /** Activity description */

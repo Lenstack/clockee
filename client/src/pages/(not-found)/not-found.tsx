@@ -1,9 +1,9 @@
 /**
  * Not Found Page (404)
- * 
+ *
  * Phase 8: 404 error page
  * Displays when route is not found
- * 
+ *
  * TODO: Add suggested pages based on user role
  */
 
@@ -19,7 +19,7 @@ import { useNavigate } from "react-router";
 
 /**
  * Not found page component
- * 
+ *
  * @returns 404 page JSX
  */
 export default function NotFoundPage() {
@@ -35,9 +35,7 @@ export default function NotFoundPage() {
           </EmptyDescription>
         </EmptyHeader>
         <EmptyContent className="space-y-4">
-          <p className="text-muted-foreground">
-            This might be because:
-          </p>
+          <p className="text-muted-foreground">This might be because:</p>
           <ul className="text-muted-foreground list-disc list-inside space-y-1">
             <li>The page was moved or deleted</li>
             <li>The URL is incorrect</li>
@@ -47,12 +45,13 @@ export default function NotFoundPage() {
             <Button onClick={() => navigate(-1)} variant="outline">
               Go back
             </Button>
-            <Button onClick={() => navigate("/")}>
-              Go home
-            </Button>
+            <Button onClick={() => navigate("/")}>Go home</Button>
           </div>
           <EmptyDescription className="pt-4">
-            Need help? <a href="/support" className="underline hover:text-foreground">Contact support</a>
+            Need help?{" "}
+            <a href="/support" className="underline hover:text-foreground">
+              Contact support
+            </a>
           </EmptyDescription>
         </EmptyContent>
       </Empty>

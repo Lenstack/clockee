@@ -1,12 +1,12 @@
 /**
  * Onboarding Step Hook
- * 
+ *
  * Manages multi-step onboarding wizard state.
  */
 
 "use client";
 
-import { useState, useCallback } from 'react';
+import { useState, useCallback } from "react";
 
 export interface OnboardingStepConfig {
   /** Step identifier */
@@ -24,15 +24,16 @@ export function useOnboardingStep(steps: OnboardingStepConfig[] = []) {
 
   const currentStep = steps[currentStepIndex];
   const totalSteps = steps.length;
-  const progress = totalSteps > 0 ? ((currentStepIndex + 1) / totalSteps) * 100 : 0;
+  const progress =
+    totalSteps > 0 ? ((currentStepIndex + 1) / totalSteps) * 100 : 0;
 
   const nextStep = useCallback(() => {
     if (currentStep) {
-      setCompletedSteps(prev => new Set(prev).add(currentStep.id));
+      setCompletedSteps((prev) => new Set(prev).add(currentStep.id));
     }
-    
+
     if (currentStepIndex < totalSteps - 1) {
-      setCurrentStepIndex(prev => prev + 1);
+      setCurrentStepIndex((prev) => prev + 1);
     } else {
       setIsComplete(true);
     }
@@ -40,15 +41,18 @@ export function useOnboardingStep(steps: OnboardingStepConfig[] = []) {
 
   const prevStep = useCallback(() => {
     if (currentStepIndex > 0) {
-      setCurrentStepIndex(prev => prev - 1);
+      setCurrentStepIndex((prev) => prev - 1);
     }
   }, [currentStepIndex]);
 
-  const goToStep = useCallback((index: number) => {
-    if (index >= 0 && index < totalSteps) {
-      setCurrentStepIndex(index);
-    }
-  }, [totalSteps]);
+  const goToStep = useCallback(
+    (index: number) => {
+      if (index >= 0 && index < totalSteps) {
+        setCurrentStepIndex(index);
+      }
+    },
+    [totalSteps],
+  );
 
   const reset = useCallback(() => {
     setCurrentStepIndex(0);

@@ -1,13 +1,16 @@
 /**
  * Notifications Hooks - Real Implementation
- * 
+ *
  * TanStack Query hooks for notifications with SSE support.
  */
 
-import { useEffect, useCallback } from 'react';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { toast } from 'sonner';
-import { notificationsService, type Notification } from '@/services/notifications.service';
+import { useEffect } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import {
+  notificationsService,
+  type Notification,
+} from "@/services/notifications.service";
 
 // ============================================================================
 // Get Notifications
@@ -15,7 +18,7 @@ import { notificationsService, type Notification } from '@/services/notification
 
 export function useNotifications(limit = 50) {
   return useQuery({
-    queryKey: ['notifications', 'list', limit],
+    queryKey: ["notifications", "list", limit],
     queryFn: () => notificationsService.getNotifications(limit),
     staleTime: 1 * 60 * 1000, // 1 minute
     refetchInterval: 30000, // Poll every 30 seconds
@@ -28,7 +31,7 @@ export function useNotifications(limit = 50) {
 
 export function useUnreadNotificationsCount() {
   return useQuery({
-    queryKey: ['notifications', 'unread-count'],
+    queryKey: ["notifications", "unread-count"],
     queryFn: notificationsService.getUnreadCount,
     staleTime: 30 * 1000, // 30 seconds
     refetchInterval: 15000, // Poll every 15 seconds
@@ -45,11 +48,13 @@ export function useMarkAsRead() {
   return useMutation({
     mutationFn: (id: string) => notificationsService.markAsRead(id),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['notifications'] });
-      queryClient.invalidateQueries({ queryKey: ['notifications', 'unread-count'] });
+      queryClient.invalidateQueries({ queryKey: ["notifications"] });
+      queryClient.invalidateQueries({
+        queryKey: ["notifications", "unread-count"],
+      });
     },
     onError: (error: any) => {
-      toast.error('Failed to mark as read', { description: error.message });
+      toast.error("Failed to mark as read", { description: error.message });
     },
   });
 }
@@ -64,12 +69,14 @@ export function useMarkAllAsRead() {
   return useMutation({
     mutationFn: () => notificationsService.markAllAsRead(),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['notifications'] });
-      queryClient.invalidateQueries({ queryKey: ['notifications', 'unread-count'] });
-      toast.success('All notifications marked as read');
+      queryClient.invalidateQueries({ queryKey: ["notifications"] });
+      queryClient.invalidateQueries({
+        queryKey: ["notifications", "unread-count"],
+      });
+      toast.success("All notifications marked as read");
     },
     onError: (error: any) => {
-      toast.error('Failed to mark all as read', { description: error.message });
+      toast.error("Failed to mark all as read", { description: error.message });
     },
   });
 }
@@ -84,12 +91,16 @@ export function useDeleteNotification() {
   return useMutation({
     mutationFn: (id: string) => notificationsService.deleteNotification(id),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['notifications'] });
-      queryClient.invalidateQueries({ queryKey: ['notifications', 'unread-count'] });
-      toast.success('Notification deleted');
+      queryClient.invalidateQueries({ queryKey: ["notifications"] });
+      queryClient.invalidateQueries({
+        queryKey: ["notifications", "unread-count"],
+      });
+      toast.success("Notification deleted");
     },
     onError: (error: any) => {
-      toast.error('Failed to delete notification', { description: error.message });
+      toast.error("Failed to delete notification", {
+        description: error.message,
+      });
     },
   });
 }
@@ -100,7 +111,7 @@ export function useDeleteNotification() {
 
 export function useNotificationSettings() {
   return useQuery({
-    queryKey: ['notifications', 'settings'],
+    queryKey: ["notifications", "settings"],
     queryFn: notificationsService.getSettings,
     staleTime: 5 * 60 * 1000,
   });
@@ -110,13 +121,16 @@ export function useUpdateNotificationSettings() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (settings: any) => notificationsService.updateSettings(settings),
+    mutationFn: (settings: any) =>
+      notificationsService.updateSettings(settings),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['notifications', 'settings'] });
-      toast.success('Notification settings updated');
+      queryClient.invalidateQueries({
+        queryKey: ["notifications", "settings"],
+      });
+      toast.success("Notification settings updated");
     },
     onError: (error: any) => {
-      toast.error('Failed to update settings', { description: error.message });
+      toast.error("Failed to update settings", { description: error.message });
     },
   });
 }
@@ -125,7 +139,9 @@ export function useUpdateNotificationSettings() {
 // SSE Subscription (Real-time Notifications)
 // ============================================================================
 
-export function useRealtimeNotifications(onNotification?: (notification: Notification) => void) {
+export function useRealtimeNotifications(
+  onNotification?: (notification: Notification) => void,
+) {
   const queryClient = useQueryClient();
 
   useEffect(() => {
@@ -135,16 +151,19 @@ export function useRealtimeNotifications(onNotification?: (notification: Notific
       try {
         cleanup = await notificationsService.subscribeToSSE((notification) => {
           // Invalidate queries to fetch new data
-          queryClient.invalidateQueries({ queryKey: ['notifications'] });
-          queryClient.invalidateQueries({ queryKey: ['notifications', 'unread-count'] });
+          queryClient.invalidateQueries({ queryKey: ["notifications"] });
+          queryClient.invalidateQueries({
+            queryKey: ["notifications", "unread-count"],
+          });
 
           // Show toast notification
           toast[notification.type](notification.title, {
             description: notification.message,
             action: notification.actionUrl
               ? {
-                  label: notification.actionLabel || 'View',
-                  onClick: () => window.location.href = notification.actionUrl!,
+                  label: notification.actionLabel || "View",
+                  onClick: () =>
+                    (window.location.href = notification.actionUrl!),
                 }
               : undefined,
           });
@@ -153,7 +172,7 @@ export function useRealtimeNotifications(onNotification?: (notification: Notific
           onNotification?.(notification);
         });
       } catch (error) {
-        console.error('Failed to subscribe to SSE:', error);
+        console.error("Failed to subscribe to SSE:", error);
       }
     };
 
@@ -176,7 +195,7 @@ export function useNotificationsManager() {
   const markAllAsRead = useMarkAllAsRead();
   const deleteNotification = useDeleteNotification();
 
-  const unreadNotifications = notifications?.filter(n => !n.read) || [];
+  const unreadNotifications = notifications?.filter((n) => !n.read) || [];
 
   return {
     notifications: notifications || [],

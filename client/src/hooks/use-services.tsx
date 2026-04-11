@@ -1,14 +1,19 @@
 /**
  * useServices Hook
- * 
+ *
  * Phase 8: Placeholder implementation
  * Provides services list and CRUD operations
- * 
+ *
  * TODO: Connect to real services API when backend is ready
  */
 
 import { useCallback } from "react";
-import { useQuery, useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import {
+  useQuery,
+  useInfiniteQuery,
+  useMutation,
+  useQueryClient,
+} from "@tanstack/react-query";
 
 /**
  * Service data structure
@@ -109,12 +114,12 @@ const MOCK_SERVICES: Service[] = [
 
 /**
  * Infinite services list hook
- * 
+ *
  * @param organizationId - Organization ID to scope services
  * @param limit - Number of services per page
  * @param search - Search query
  * @returns Services state and pagination
- * 
+ *
  * TODO: Implement real services fetch
  */
 export const useInfiniteGetServices = (
@@ -124,24 +129,30 @@ export const useInfiniteGetServices = (
 ) => {
   // Placeholder: Return mock services
   // TODO: Replace with actual API call
-  const { data, isLoading, error, fetchNextPage, hasNextPage, isFetchingNextPage } = 
-    useInfiniteQuery({
-      queryKey: ["services", organizationId, search],
-      initialPageParam: 1,
-      queryFn: async ({ pageParam = 1 }) => {
-        // TODO: Replace with real API call
-        // const api = await createServerApi("private");
-        // return await api.scheduling.GetServices({ organizationId, page: pageParam, limit, search });
-        
-        // Mock response
-        return {
-          items: MOCK_SERVICES,
-          nextPage: pageParam < 2 ? pageParam + 1 : undefined,
-        };
-      },
-      getNextPageParam: (lastPage) => lastPage.nextPage,
-      enabled: !!organizationId,
-    });
+  const {
+    data,
+    isLoading,
+    error,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+  } = useInfiniteQuery({
+    queryKey: ["services", organizationId, search],
+    initialPageParam: 1,
+    queryFn: async ({ pageParam = 1 }) => {
+      // TODO: Replace with real API call
+      // const api = await createServerApi("private");
+      // return await api.scheduling.GetServices({ organizationId, page: pageParam, limit, search });
+
+      // Mock response
+      return {
+        items: MOCK_SERVICES,
+        nextPage: pageParam < 2 ? pageParam + 1 : undefined,
+      };
+    },
+    getNextPageParam: (lastPage) => lastPage.nextPage,
+    enabled: !!organizationId,
+  });
 
   const services = data?.pages.flatMap((page) => page.items) || MOCK_SERVICES;
 
@@ -157,11 +168,11 @@ export const useInfiniteGetServices = (
 
 /**
  * Services hook with CRUD operations
- * 
+ *
  * @param organizationId - Organization ID to scope services
  * @param limit - Number of services per page
  * @returns Services state and CRUD actions
- * 
+ *
  * TODO: Implement real CRUD operations
  */
 export const useServices = (
@@ -170,29 +181,36 @@ export const useServices = (
 ): UseServicesReturn => {
   const queryClient = useQueryClient();
 
-  const { data, isLoading, error, fetchNextPage, hasNextPage, isFetchingNextPage } = 
-    useInfiniteQuery({
-      queryKey: ["services", organizationId],
-      initialPageParam: 1,
-      queryFn: async ({ pageParam = 1 }) => {
-        // TODO: Replace with real API call
-        return {
-          services: MOCK_SERVICES,
-          nextPage: pageParam < 2 ? pageParam + 1 : undefined,
-        };
-      },
-      getNextPageParam: (lastPage) => lastPage.nextPage,
-      enabled: !!organizationId,
-    });
+  const {
+    data,
+    isLoading,
+    error,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+  } = useInfiniteQuery({
+    queryKey: ["services", organizationId],
+    initialPageParam: 1,
+    queryFn: async ({ pageParam = 1 }) => {
+      // TODO: Replace with real API call
+      return {
+        services: MOCK_SERVICES,
+        nextPage: pageParam < 2 ? pageParam + 1 : undefined,
+      };
+    },
+    getNextPageParam: (lastPage) => lastPage.nextPage,
+    enabled: !!organizationId,
+  });
 
-  const services = data?.pages.flatMap((page) => page.services) || MOCK_SERVICES;
+  const services =
+    data?.pages.flatMap((page) => page.services) || MOCK_SERVICES;
 
   const createService = useCallback(
     async (data: CreateServiceRequest): Promise<Service> => {
       // TODO: Replace with real API call
       // const api = await createServerApi("private");
       // const response = await api.scheduling.CreateService({ ...data, organizationId });
-      
+
       // Mock response
       const newService: Service = {
         ...data,
@@ -206,7 +224,9 @@ export const useServices = (
         return {
           ...old,
           pages: old.pages.map((page: any, i: number) =>
-            i === 0 ? { ...page, services: [newService, ...page.services] } : page
+            i === 0
+              ? { ...page, services: [newService, ...page.services] }
+              : page,
           ),
         };
       });

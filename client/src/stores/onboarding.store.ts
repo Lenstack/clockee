@@ -1,20 +1,25 @@
 /**
  * Onboarding Store
- * 
+ *
  * Phase 5: Placeholder implementation using Nanostores
  * Stores onboarding state with localStorage persistence
- * 
+ *
  * TODO: Replace mock data with real onboarding logic
  * TODO: Connect to backend onboarding endpoints
  */
 
-import { persistentAtom } from '@nanostores/persistent';
-import { computed } from 'nanostores';
+import { persistentAtom } from "@nanostores/persistent";
+import { computed } from "nanostores";
 
 /**
  * Onboarding step type
  */
-export type OnboardingStep = 'business' | 'services' | 'availability' | 'subscription' | 'complete';
+export type OnboardingStep =
+  | "business"
+  | "services"
+  | "availability"
+  | "subscription"
+  | "complete";
 
 /**
  * Business information collected during onboarding
@@ -60,18 +65,18 @@ export interface OnboardingState {
  * Default onboarding steps
  */
 export const ONBOARDING_STEPS: OnboardingStep[] = [
-  'business',
-  'services',
-  'availability',
-  'subscription',
-  'complete',
+  "business",
+  "services",
+  "availability",
+  "subscription",
+  "complete",
 ];
 
 /**
  * Initial onboarding state
  */
 export const INITIAL_ONBOARDING_STATE: OnboardingState = {
-  currentStep: 'business',
+  currentStep: "business",
   stepIndex: 0,
   completed: false,
   businessData: undefined,
@@ -82,13 +87,17 @@ export const INITIAL_ONBOARDING_STATE: OnboardingState = {
 /**
  * Onboarding state
  * Persisted to localStorage for step recovery
- * 
+ *
  * TODO: Implement real onboarding state management
  */
-export const $onboarding = persistentAtom<OnboardingState>('onboarding', INITIAL_ONBOARDING_STATE, {
-  encode: JSON.stringify,
-  decode: JSON.parse,
-});
+export const $onboarding = persistentAtom<OnboardingState>(
+  "onboarding",
+  INITIAL_ONBOARDING_STATE,
+  {
+    encode: JSON.stringify,
+    decode: JSON.parse,
+  },
+);
 
 /**
  * Whether onboarding has been hydrated from localStorage
@@ -100,25 +109,25 @@ export const $onboardingHydrated = computed($onboarding, () => true);
  */
 export const $isOnboardingComplete = computed(
   $onboarding,
-  (state) => state.completed || state.currentStep === 'complete'
+  (state) => state.completed || state.currentStep === "complete",
 );
 
 /**
  * Set onboarding step
- * 
+ *
  * @param step - The step to navigate to
- * 
+ *
  * TODO: Validate step transitions
  */
 export function setOnboardingStep(step: OnboardingStep) {
   const current = $onboarding.get();
   const stepIndex = ONBOARDING_STEPS.indexOf(step);
-  
+
   if (stepIndex === -1) {
-    console.error('[OnboardingStore] Invalid step:', step);
+    console.error("[OnboardingStore] Invalid step:", step);
     return;
   }
-  
+
   $onboarding.set({
     ...current,
     currentStep: step,
@@ -128,21 +137,21 @@ export function setOnboardingStep(step: OnboardingStep) {
 
 /**
  * Go to next step
- * 
+ *
  * TODO: Validate current step data before advancing
  */
 export function nextOnboardingStep() {
   const current = $onboarding.get();
   const currentIndex = current.stepIndex;
-  
+
   if (currentIndex >= ONBOARDING_STEPS.length - 1) {
     // Already at last step
     return;
   }
-  
+
   const nextIndex = currentIndex + 1;
   const nextStep = ONBOARDING_STEPS[nextIndex];
-  
+
   $onboarding.set({
     ...current,
     currentStep: nextStep,
@@ -156,15 +165,15 @@ export function nextOnboardingStep() {
 export function prevOnboardingStep() {
   const current = $onboarding.get();
   const currentIndex = current.stepIndex;
-  
+
   if (currentIndex <= 0) {
     // Already at first step
     return;
   }
-  
+
   const prevIndex = currentIndex - 1;
   const prevStep = ONBOARDING_STEPS[prevIndex];
-  
+
   $onboarding.set({
     ...current,
     currentStep: prevStep,
@@ -174,7 +183,7 @@ export function prevOnboardingStep() {
 
 /**
  * Set business data
- * 
+ *
  * @param data - Business information
  */
 export function setBusinessData(data: BusinessData) {
@@ -187,15 +196,15 @@ export function setBusinessData(data: BusinessData) {
 
 /**
  * Add service to onboarding
- * 
+ *
  * @param service - Service data
- * 
+ *
  * TODO: Support multiple services
  */
 export function addService(service: ServiceData) {
   const current = $onboarding.get();
   const services = current.services || [];
-  
+
   $onboarding.set({
     ...current,
     services: [...services, service],
@@ -204,7 +213,7 @@ export function addService(service: ServiceData) {
 
 /**
  * Set availability data
- * 
+ *
  * @param data - Availability information
  */
 export function setAvailabilityData(data: AvailabilityData) {
@@ -217,7 +226,7 @@ export function setAvailabilityData(data: AvailabilityData) {
 
 /**
  * Mark onboarding as complete
- * 
+ *
  * TODO: Call backend to finalize onboarding
  */
 export function completeOnboarding() {
@@ -225,14 +234,14 @@ export function completeOnboarding() {
   $onboarding.set({
     ...current,
     completed: true,
-    currentStep: 'complete',
+    currentStep: "complete",
     stepIndex: ONBOARDING_STEPS.length - 1,
   });
 }
 
 /**
  * Reset onboarding state
- * 
+ *
  * TODO: Only allow reset from admin or in specific conditions
  */
 export function resetOnboarding() {

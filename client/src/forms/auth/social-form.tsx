@@ -1,36 +1,37 @@
 /**
  * Social Sign In Form
- * 
+ *
  * Phase 2: Migrated from /old/src/forms/(auth)/social.tsx
  * Provides social authentication buttons (Google, Microsoft, Discord)
- * 
+ *
  * TODO: Implement real OAuth redirect logic
  */
 
-import { Button } from '@/components/ui/button';
-import { toast } from 'sonner';
+import { Button } from "@/components/ui/button";
+import { toast } from "sonner";
 
 export const SocialForm = () => {
   // TODO: Implement OAuth redirect logic
   const isAuthenticating = false;
 
   const handleSocialSignIn = async (
-    provider: 'google' | 'microsoft' | 'discord' | 'apple'
+    provider: "google" | "microsoft" | "discord" | "apple",
   ) => {
     // TODO: Replace with real OAuth redirect
     try {
       // For mock purposes, just show a toast
-      toast.info('Social sign in', {
+      toast.info("Social sign in", {
         description: `Redirecting to ${provider}...`,
       });
-      
+
       // TODO: Implement actual OAuth flow
       // 1. Get redirect URL from backend
       // 2. Redirect user to OAuth provider
       // 3. Handle callback with auth token
     } catch (error) {
-      toast.error('Social sign in failed', {
-        description: error instanceof Error ? error.message : 'Please try again',
+      toast.error("Social sign in failed", {
+        description:
+          error instanceof Error ? error.message : "Please try again",
       });
     }
   };
@@ -41,7 +42,7 @@ export const SocialForm = () => {
         <Button
           variant="outline"
           type="button"
-          onClick={() => handleSocialSignIn('google')}
+          onClick={() => handleSocialSignIn("google")}
           disabled={isAuthenticating}
           className="w-full"
         >
@@ -75,7 +76,7 @@ export const SocialForm = () => {
         <Button
           variant="outline"
           type="button"
-          onClick={() => handleSocialSignIn('microsoft')}
+          onClick={() => handleSocialSignIn("microsoft")}
           disabled={isAuthenticating}
           className="w-full"
         >
@@ -97,7 +98,7 @@ export const SocialForm = () => {
         <Button
           variant="outline"
           type="button"
-          onClick={() => handleSocialSignIn('discord')}
+          onClick={() => handleSocialSignIn("discord")}
           disabled={isAuthenticating}
           className="w-full"
         >
@@ -121,7 +122,7 @@ export const SocialForm = () => {
         <Button
           variant="outline"
           type="button"
-          onClick={() => handleSocialSignIn('apple')}
+          onClick={() => handleSocialSignIn("apple")}
           disabled={isAuthenticating}
           className="w-full"
         >

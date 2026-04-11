@@ -1,14 +1,14 @@
 /**
  * Billing Page
- * 
+ *
  * Phase 4 Task P4-T01: Migrate settings pages
  * Migrated from: /old/src/pages/(protected)/(settings)/billing.tsx
- * 
+ *
  * Displays subscription details, usage metrics, and billing history.
  * Uses new SaaS components for polished UX.
  */
 
-import { Button } from '@/components/ui/button';
+import { Button } from "@/components/ui/button";
 import {
   Card,
   CardHeader,
@@ -16,7 +16,7 @@ import {
   CardDescription,
   CardContent,
   CardFooter,
-} from '@/components/ui/card';
+} from "@/components/ui/card";
 import {
   Item,
   ItemActions,
@@ -24,8 +24,8 @@ import {
   ItemDescription,
   ItemMedia,
   ItemTitle,
-} from '@/components/ui/item';
-import { Badge } from '@/components/ui/badge';
+} from "@/components/ui/item";
+import { Badge } from "@/components/ui/badge";
 // TODO: Implement SaaS components
 // import { MultiUsageMeter, BillingAlert, PlanBadge } from '@/components/business';
 // TODO: Implement subscription context
@@ -34,20 +34,20 @@ import { Badge } from '@/components/ui/badge';
 // import { PLANS } from '@/constants/plans';
 // import type { entities } from '@/generated/client';
 // import { createServerApi } from '@/lib/api-client';
-import { ArrowUpRight, BadgeCheck, Plus, Scroll } from 'lucide-react';
-import { useState } from 'react';
-import { CopyButton } from '@/components/business/copy-button';
+import { ArrowUpRight, BadgeCheck, Plus, Scroll } from "lucide-react";
+import { useState } from "react";
+import { CopyButton } from "@/components/business/copy-button";
 
 // TODO: Replace with real contexts when available
 const useMockSubscription = () => ({
   subscription: {
-    status: 'active',
+    status: "active",
     usage: {
       credits: 500,
       users: 3,
     },
     plan: {
-      name: 'Pro',
+      name: "Pro",
       limits: {
         credits: 1000,
         users: 10,
@@ -58,7 +58,7 @@ const useMockSubscription = () => ({
   isUsageExceeded: false,
 });
 
-const useMockCurrentOrgId = () => 'org-123';
+const useMockCurrentOrgId = () => "org-123";
 
 // TODO: Define proper types
 interface Invoice {
@@ -69,13 +69,21 @@ interface Invoice {
 }
 
 // Placeholder for SaaS components
-const BillingAlert = () => <div className="p-4 bg-yellow-50 text-yellow-800 rounded-lg">TODO: Implement BillingAlert</div>;
-const MultiUsageMeter = () => <div className="p-4 bg-blue-50 text-blue-800 rounded-lg">TODO: Implement MultiUsageMeter</div>;
+const BillingAlert = () => (
+  <div className="p-4 bg-yellow-50 text-yellow-800 rounded-lg">
+    TODO: Implement BillingAlert
+  </div>
+);
+const MultiUsageMeter = () => (
+  <div className="p-4 bg-blue-50 text-blue-800 rounded-lg">
+    TODO: Implement MultiUsageMeter
+  </div>
+);
 const PLANS = [
-  { name: 'Free', price: 0, limits: { credits: 100, users: 1 } },
-  { name: 'Pro', price: 29, limits: { credits: 1000, users: 10 } },
-  { name: 'Business', price: 99, limits: { credits: 10000, users: 50 } },
-  { name: 'Enterprise', price: 299, limits: { credits: 100000, users: 100 } },
+  { name: "Free", price: 0, limits: { credits: 100, users: 1 } },
+  { name: "Pro", price: 29, limits: { credits: 1000, users: 10 } },
+  { name: "Business", price: 99, limits: { credits: 10000, users: 50 } },
+  { name: "Enterprise", price: 299, limits: { credits: 100000, users: 100 } },
 ];
 
 export const BillingPage = () => {
@@ -86,11 +94,21 @@ export const BillingPage = () => {
 
   // TODO: Implement real API call
   const getInvoices = async () => {
-    console.log('TODO: Fetch invoices for', orgId);
+    console.log("TODO: Fetch invoices for", orgId);
     // Mock invoices
     setInvoices([
-      { Id: 'inv-1234567890abcdef', Status: 'paid', AmountDue: 2900, CreatedAt: '2024-01-01' },
-      { Id: 'inv-0987654321fedcba', Status: 'pending', AmountDue: 2900, CreatedAt: '2024-02-01' },
+      {
+        Id: "inv-1234567890abcdef",
+        Status: "paid",
+        AmountDue: 2900,
+        CreatedAt: "2024-01-01",
+      },
+      {
+        Id: "inv-0987654321fedcba",
+        Status: "pending",
+        AmountDue: 2900,
+        CreatedAt: "2024-02-01",
+      },
     ]);
   };
 
@@ -153,11 +171,15 @@ export const BillingPage = () => {
             </CardContent>
             <CardFooter>
               <Button
-                variant={subscription.plan.name === plan.name ? 'default' : 'outline'}
+                variant={
+                  subscription.plan.name === plan.name ? "default" : "outline"
+                }
                 className="w-full"
                 disabled={subscription.plan.name === plan.name}
               >
-                {subscription.plan.name === plan.name ? 'Current Plan' : 'Upgrade'}
+                {subscription.plan.name === plan.name
+                  ? "Current Plan"
+                  : "Upgrade"}
               </Button>
             </CardFooter>
           </Card>
@@ -176,8 +198,8 @@ export const BillingPage = () => {
               >
                 <BadgeCheck className="w-4 h-4 inline" />
                 {invoices && invoices.length > 0
-                  ? 'Available'
-                  : 'No billing history available'}
+                  ? "Available"
+                  : "No billing history available"}
               </Badge>
             </CardTitle>
             <CardDescription className="font-semibold">

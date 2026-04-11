@@ -1,25 +1,26 @@
 /**
  * Customers Page
- * 
+ *
  * Phase 3: Customers/Contacts management view
  * TODO: Replace with real customer data
  */
 
-import { Card, CardContent } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Badge } from '@/components/ui/badge';
-import { User, Search, Mail, Phone, Calendar } from 'lucide-react';
-import { useCustomers } from '@/hooks/use-dashboard-stats';
-import { useState } from 'react';
+import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
+import { User, Search, Mail, Phone, Calendar } from "lucide-react";
+import { useCustomers } from "@/hooks/use-dashboard-stats";
+import { useState } from "react";
 
 export const CustomersPage = () => {
   const { customers, isLoading, refresh } = useCustomers(20);
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchQuery, setSearchQuery] = useState("");
 
-  const filteredCustomers = customers.filter(customer =>
-    customer.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    customer.email?.toLowerCase().includes(searchQuery.toLowerCase())
+  const filteredCustomers = customers.filter(
+    (customer) =>
+      customer.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      customer.email?.toLowerCase().includes(searchQuery.toLowerCase()),
   );
 
   return (
@@ -45,61 +46,62 @@ export const CustomersPage = () => {
       </div>
 
       <div className="grid grid-cols-1 gap-4">
-        {isLoading ? (
-          Array.from({ length: 5 }).map((_, i) => (
-            <Card key={i}>
-              <CardContent className="p-4">
-                <div className="flex items-center gap-4">
-                  <div className="h-12 w-12 rounded-full bg-muted animate-pulse" />
-                  <div className="flex-1 space-y-2">
-                    <div className="h-4 w-32 bg-muted rounded animate-pulse" />
-                    <div className="h-3 w-48 bg-muted rounded animate-pulse" />
+        {isLoading
+          ? Array.from({ length: 5 }).map((_, i) => (
+              <Card key={i}>
+                <CardContent className="p-4">
+                  <div className="flex items-center gap-4">
+                    <div className="h-12 w-12 rounded-full bg-muted animate-pulse" />
+                    <div className="flex-1 space-y-2">
+                      <div className="h-4 w-32 bg-muted rounded animate-pulse" />
+                      <div className="h-3 w-48 bg-muted rounded animate-pulse" />
+                    </div>
                   </div>
-                </div>
-              </CardContent>
-            </Card>
-          ))
-        ) : (
-          filteredCustomers.map((customer) => (
-            <Card key={customer.id}>
-              <CardContent className="p-4">
-                <div className="flex items-center gap-4">
-                  <div className="h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center">
-                    <User className="h-6 w-6 text-primary" />
-                  </div>
-                  <div className="flex-1">
-                    <h3 className="font-semibold">{customer.name}</h3>
-                    <div className="flex items-center gap-4 text-sm text-muted-foreground mt-1">
-                      {customer.email && (
-                        <span className="flex items-center gap-1">
-                          <Mail className="h-3 w-3" />
-                          {customer.email}
-                        </span>
-                      )}
-                      {customer.phone && (
-                        <span className="flex items-center gap-1">
-                          <Phone className="h-3 w-3" />
-                          {customer.phone}
-                        </span>
+                </CardContent>
+              </Card>
+            ))
+          : filteredCustomers.map((customer) => (
+              <Card key={customer.id}>
+                <CardContent className="p-4">
+                  <div className="flex items-center gap-4">
+                    <div className="h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center">
+                      <User className="h-6 w-6 text-primary" />
+                    </div>
+                    <div className="flex-1">
+                      <h3 className="font-semibold">{customer.name}</h3>
+                      <div className="flex items-center gap-4 text-sm text-muted-foreground mt-1">
+                        {customer.email && (
+                          <span className="flex items-center gap-1">
+                            <Mail className="h-3 w-3" />
+                            {customer.email}
+                          </span>
+                        )}
+                        {customer.phone && (
+                          <span className="flex items-center gap-1">
+                            <Phone className="h-3 w-3" />
+                            {customer.phone}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                    <div className="text-right">
+                      <Badge variant="secondary">
+                        <Calendar className="h-3 w-3 mr-1" />
+                        {customer.totalAppointments ?? 0} appointments
+                      </Badge>
+                      {customer.lastAppointmentAt && (
+                        <p className="text-xs text-muted-foreground mt-1">
+                          Last:{" "}
+                          {new Date(
+                            customer.lastAppointmentAt,
+                          ).toLocaleDateString()}
+                        </p>
                       )}
                     </div>
                   </div>
-                  <div className="text-right">
-                    <Badge variant="secondary">
-                      <Calendar className="h-3 w-3 mr-1" />
-                      {customer.totalAppointments ?? 0} appointments
-                    </Badge>
-                    {customer.lastAppointmentAt && (
-                      <p className="text-xs text-muted-foreground mt-1">
-                        Last: {new Date(customer.lastAppointmentAt).toLocaleDateString()}
-                      </p>
-                    )}
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          ))
-        )}
+                </CardContent>
+              </Card>
+            ))}
       </div>
 
       {filteredCustomers.length === 0 && !isLoading && (

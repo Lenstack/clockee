@@ -1,50 +1,50 @@
 /**
  * Business Form
- * 
+ *
  * Phase 5: Onboarding - Business Information Step
  * Migrated from: /old/src/forms/(onboarding)/business.tsx
- * 
+ *
  * Collects business name, type, and country during onboarding
  * Uses react-hook-form pattern from Phase 2
  */
 
-import { Button } from '@/components/ui/button';
+import { Button } from "@/components/ui/button";
 import {
   Field,
   FieldError,
   FieldGroup,
   FieldLabel,
   FieldSet,
-} from '@/components/ui/field';
-import { Input } from '@/components/ui/input';
+} from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from '@/components/ui/select';
-import { useOnboarding } from '@/hooks/use-onboarding';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { Controller, useForm } from 'react-hook-form';
-import { toast } from 'sonner';
-import * as z from 'zod';
-import type { BusinessData } from '@/stores/onboarding.store';
+} from "@/components/ui/select";
+import { useOnboarding } from "@/hooks/use-onboarding";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Controller, useForm } from "react-hook-form";
+import { toast } from "sonner";
+import * as z from "zod";
+import type { BusinessData } from "@/stores/onboarding.store";
 
 const createBusinessFormSchema = z.object({
   name: z
     .string()
-    .min(2, 'Business name must be at least 2 characters.')
-    .max(100, 'Business name must be at most 100 characters.'),
-  type: z.string().min(1, 'Please select a business type.'),
-  country: z.string().min(1, 'Please select a country.'),
+    .min(2, "Business name must be at least 2 characters.")
+    .max(100, "Business name must be at most 100 characters."),
+  type: z.string().min(1, "Please select a business type."),
+  country: z.string().min(1, "Please select a country."),
 });
 
 type CreateBusinessFormValues = z.infer<typeof createBusinessFormSchema>;
 
 /**
  * Business Information Form Component
- * 
+ *
  * First step of the onboarding wizard
  * Collects: Business name, type, and country
  */
@@ -54,11 +54,11 @@ export const BusinessForm = () => {
   const form = useForm<CreateBusinessFormValues>({
     resolver: zodResolver(createBusinessFormSchema),
     defaultValues: {
-      name: '',
-      type: '',
-      country: '',
+      name: "",
+      type: "",
+      country: "",
     },
-    mode: 'onChange',
+    mode: "onChange",
   });
 
   async function onSubmit(data: CreateBusinessFormValues) {
@@ -74,15 +74,15 @@ export const BusinessForm = () => {
       // TODO: Call API when backend is ready
       // await submitBusinessInfo(businessData);
 
-      toast.success('Business details saved');
-      
+      toast.success("Business details saved");
+
       // Navigate to next step
       nextStep();
     } catch (error) {
       toast.error(
         error instanceof Error
           ? error.message
-          : 'Failed to save business details',
+          : "Failed to save business details",
       );
     }
   }
@@ -168,10 +168,7 @@ export const BusinessForm = () => {
           />
 
           <Field>
-            <Button
-              type="submit"
-              disabled={!form.formState.isValid}
-            >
+            <Button type="submit" disabled={!form.formState.isValid}>
               Continue to Services
             </Button>
           </Field>

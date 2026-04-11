@@ -1,18 +1,18 @@
 /**
  * Reset Password Page
- * 
+ *
  * Phase 2: Migrated from /old/src/pages/(auth)/reset-password.tsx
  * Allows users to reset their password with a valid token
  */
 
-import { AppLogo } from '@/components/business/app-logo';
-import { ResetPasswordForm } from '@/forms/auth/reset-password-form';
-import { Link, useSearchParams } from 'react-router';
-import { PUBLIC_ROUTES } from '@/constants/routes';
+import { AppLogo } from "@/components/business/app-logo";
+import { ResetPasswordForm } from "@/forms/auth/reset-password-form";
+import { Link, useSearchParams } from "react-router";
+import { PUBLIC_ROUTES } from "@/constants/routes";
 
 export const ResetPasswordPage = () => {
   const [searchParams] = useSearchParams();
-  const token = searchParams.get('token');
+  const token = searchParams.get("token");
 
   const isInvalidToken = !token;
 

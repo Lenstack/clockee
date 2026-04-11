@@ -1,9 +1,9 @@
 /**
  * useSearchParam Hook
- * 
+ *
  * Phase 8: URL search parameter management
  * Provides debounced search parameter handling for URL state
- * 
+ *
  * TODO: Add server-side rendering support
  */
 
@@ -33,10 +33,10 @@ export interface UseSearchParamReturn {
 
 /**
  * Search parameter hook with debouncing
- * 
+ *
  * @param options - Configuration options
  * @returns Search state and handlers
- * 
+ *
  * TODO: Add option to skip URL update (local state only)
  */
 export function useSearchParam({
@@ -105,5 +105,10 @@ export function useSearchParam({
     setSearchValue(debouncedValue);
   }, [debouncedValue]);
 
-  return { searchValue, onSearchValueChange, debouncedValue, clearSearch } as const;
+  return {
+    searchValue,
+    onSearchValueChange,
+    debouncedValue,
+    clearSearch,
+  } as const;
 }

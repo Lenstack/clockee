@@ -8,8 +8,8 @@
  * TODO: Implement token refresh mechanism
  */
 
-import { persistentAtom } from '@nanostores/persistent';
-import { computed } from 'nanostores';
+import { persistentAtom } from "@nanostores/persistent";
+import { computed } from "nanostores";
 
 export interface User {
   id: string;
@@ -38,7 +38,7 @@ export interface Organization {
  *
  * TODO: Implement real auth state management
  */
-export const $auth = persistentAtom<AuthState | null>('auth', null, {
+export const $auth = persistentAtom<AuthState | null>("auth", null, {
   encode: JSON.stringify,
   decode: JSON.parse,
 });
@@ -46,7 +46,7 @@ export const $auth = persistentAtom<AuthState | null>('auth', null, {
 /**
  * Auth token atom - used for quick token access
  */
-export const authToken = persistentAtom<string>('authToken', '', {
+export const authToken = persistentAtom<string>("authToken", "", {
   encode: String,
   decode: String,
 });
@@ -54,7 +54,7 @@ export const authToken = persistentAtom<string>('authToken', '', {
 /**
  * User atom - for quick user access
  */
-export const $user = persistentAtom<User | null>('user', null, {
+export const $user = persistentAtom<User | null>("user", null, {
   encode: JSON.stringify,
   decode: JSON.parse,
 });
@@ -62,18 +62,26 @@ export const $user = persistentAtom<User | null>('user', null, {
 /**
  * Organizations atom
  */
-export const $organizations = persistentAtom<Organization[]>('organizations', [], {
-  encode: JSON.stringify,
-  decode: JSON.parse,
-});
+export const $organizations = persistentAtom<Organization[]>(
+  "organizations",
+  [],
+  {
+    encode: JSON.stringify,
+    decode: JSON.parse,
+  },
+);
 
 /**
  * Current organization atom
  */
-export const $currentOrg = persistentAtom<Organization | null>('currentOrg', null, {
-  encode: JSON.stringify,
-  decode: JSON.parse,
-});
+export const $currentOrg = persistentAtom<Organization | null>(
+  "currentOrg",
+  null,
+  {
+    encode: JSON.stringify,
+    decode: JSON.parse,
+  },
+);
 
 /**
  * Whether auth has been hydrated from localStorage
@@ -84,9 +92,8 @@ export const $authHydrated = computed($auth, () => true);
 /**
  * Computed: Is user authenticated?
  */
-export const $isAuthenticated = computed(
-  $auth,
-  (auth) => Boolean(auth?.accessToken)
+export const $isAuthenticated = computed($auth, (auth) =>
+  Boolean(auth?.accessToken),
 );
 
 /**
@@ -115,9 +122,9 @@ export function clearAuth() {
  * TODO: Remove when implementing real authentication
  */
 export const MOCK_USER: User = {
-  id: 'user-1',
-  email: 'john.doe@example.com',
-  name: 'John Doe',
+  id: "user-1",
+  email: "john.doe@example.com",
+  name: "John Doe",
   avatarUrl: null,
   emailVerified: true,
 };
@@ -127,8 +134,8 @@ export const MOCK_USER: User = {
  * TODO: Remove when implementing real authentication
  */
 export const MOCK_AUTH_STATE: AuthState = {
-  accessToken: 'mock-access-token',
-  refreshToken: 'mock-refresh-token',
+  accessToken: "mock-access-token",
+  refreshToken: "mock-refresh-token",
   expiresAt: Date.now() + 3600000, // 1 hour from now
   user: MOCK_USER,
 };
@@ -139,26 +146,26 @@ export const MOCK_AUTH_STATE: AuthState = {
 export const authStore = {
   /** Get current auth state */
   getState: () => $auth.get(),
-  
+
   /** Set authentication state */
   setState: setAuth,
-  
+
   /** Subscribe to auth state changes */
   subscribe: $auth.subscribe,
-  
+
   /** Validate token (mock implementation) */
   validateToken: async () => {
     // TODO: Implement real token validation with backend
-    console.log('[authStore] validateToken called (mock)');
+    console.log("[authStore] validateToken called (mock)");
     return true;
   },
-  
+
   /** Clear authentication state */
   clear: clearAuth,
-  
+
   /** Get current user */
   getUser: () => $auth.get()?.user ?? null,
-  
+
   /** Set just the token */
   setToken: (token: string) => {
     authToken.set(token);
@@ -167,7 +174,7 @@ export const authStore = {
       $auth.set({ ...current, accessToken: token });
     }
   },
-  
+
   /** Set just the user */
   setUser: (user: User) => {
     $user.set(user);
@@ -176,25 +183,25 @@ export const authStore = {
       $auth.set({ ...current, user });
     }
   },
-  
+
   /** Logout */
   logout: () => {
     clearAuth();
     $user.set(null);
-    authToken.set('');
+    authToken.set("");
   },
-  
+
   /** Get organizations */
   getOrganizations: () => $organizations.get(),
-  
+
   /** Set organizations */
   setOrganizations: (orgs: Organization[]) => {
     $organizations.set(orgs);
   },
-  
+
   /** Get current organization */
   getCurrentOrg: () => $currentOrg.get(),
-  
+
   /** Set current organization */
   setCurrentOrg: (org: Organization | null) => {
     $currentOrg.set(org);

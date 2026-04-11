@@ -1,11 +1,11 @@
 /**
  * Other Services Hooks - Real Implementation
- * 
+ *
  * Customers, Reviews, Integrations, Messaging, Staff, Waitlist
  */
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { toast } from 'sonner';
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import {
   customersService,
   reviewsService,
@@ -13,7 +13,7 @@ import {
   messagingService,
   staffService,
   waitlistService,
-} from '@/services/other-services.service';
+} from "@/services/other-services.service";
 
 // ============================================================================
 // Customers Hooks
@@ -21,7 +21,7 @@ import {
 
 export function useCustomers(limit = 100) {
   return useQuery({
-    queryKey: ['customers', 'list', limit],
+    queryKey: ["customers", "list", limit],
     queryFn: () => customersService.getCustomers(limit),
     staleTime: 5 * 60 * 1000,
   });
@@ -29,8 +29,8 @@ export function useCustomers(limit = 100) {
 
 export function useCustomer(id: string | null) {
   return useQuery({
-    queryKey: ['customers', id],
-    queryFn: () => id ? customersService.getCustomer(id) : null,
+    queryKey: ["customers", id],
+    queryFn: () => (id ? customersService.getCustomer(id) : null),
     enabled: !!id,
     staleTime: 5 * 60 * 1000,
   });
@@ -42,11 +42,11 @@ export function useCreateCustomer() {
   return useMutation({
     mutationFn: customersService.createCustomer,
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['customers'] });
-      toast.success('Customer created successfully');
+      queryClient.invalidateQueries({ queryKey: ["customers"] });
+      toast.success("Customer created successfully");
     },
     onError: (error: any) => {
-      toast.error('Failed to create customer', { description: error.message });
+      toast.error("Failed to create customer", { description: error.message });
     },
   });
 }
@@ -55,14 +55,15 @@ export function useUpdateCustomer() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({ id, ...data }: any) => customersService.updateCustomer(id, data),
+    mutationFn: ({ id, ...data }: any) =>
+      customersService.updateCustomer(id, data),
     onSuccess: (_, { id }) => {
-      queryClient.invalidateQueries({ queryKey: ['customers', id] });
-      queryClient.invalidateQueries({ queryKey: ['customers', 'list'] });
-      toast.success('Customer updated');
+      queryClient.invalidateQueries({ queryKey: ["customers", id] });
+      queryClient.invalidateQueries({ queryKey: ["customers", "list"] });
+      toast.success("Customer updated");
     },
     onError: (error: any) => {
-      toast.error('Failed to update customer', { description: error.message });
+      toast.error("Failed to update customer", { description: error.message });
     },
   });
 }
@@ -73,11 +74,11 @@ export function useDeleteCustomer() {
   return useMutation({
     mutationFn: customersService.deleteCustomer,
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['customers'] });
-      toast.success('Customer deleted');
+      queryClient.invalidateQueries({ queryKey: ["customers"] });
+      toast.success("Customer deleted");
     },
     onError: (error: any) => {
-      toast.error('Failed to delete customer', { description: error.message });
+      toast.error("Failed to delete customer", { description: error.message });
     },
   });
 }
@@ -88,7 +89,7 @@ export function useDeleteCustomer() {
 
 export function useReviews(limit = 50) {
   return useQuery({
-    queryKey: ['reviews', 'list', limit],
+    queryKey: ["reviews", "list", limit],
     queryFn: () => reviewsService.getReviews(limit),
     staleTime: 5 * 60 * 1000,
   });
@@ -98,14 +99,19 @@ export function useRespondToReview() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({ reviewId, response }: { reviewId: string; response: string }) =>
-      reviewsService.respondToReview(reviewId, response),
+    mutationFn: ({
+      reviewId,
+      response,
+    }: {
+      reviewId: string;
+      response: string;
+    }) => reviewsService.respondToReview(reviewId, response),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['reviews'] });
-      toast.success('Response posted');
+      queryClient.invalidateQueries({ queryKey: ["reviews"] });
+      toast.success("Response posted");
     },
     onError: (error: any) => {
-      toast.error('Failed to post response', { description: error.message });
+      toast.error("Failed to post response", { description: error.message });
     },
   });
 }
@@ -116,11 +122,11 @@ export function useHideReview() {
   return useMutation({
     mutationFn: reviewsService.hideReview,
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['reviews'] });
-      toast.success('Review hidden');
+      queryClient.invalidateQueries({ queryKey: ["reviews"] });
+      toast.success("Review hidden");
     },
     onError: (error: any) => {
-      toast.error('Failed to hide review', { description: error.message });
+      toast.error("Failed to hide review", { description: error.message });
     },
   });
 }
@@ -131,11 +137,11 @@ export function usePublishReview() {
   return useMutation({
     mutationFn: reviewsService.publishReview,
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['reviews'] });
-      toast.success('Review published');
+      queryClient.invalidateQueries({ queryKey: ["reviews"] });
+      toast.success("Review published");
     },
     onError: (error: any) => {
-      toast.error('Failed to publish review', { description: error.message });
+      toast.error("Failed to publish review", { description: error.message });
     },
   });
 }
@@ -146,7 +152,7 @@ export function usePublishReview() {
 
 export function useIntegrations() {
   return useQuery({
-    queryKey: ['integrations'],
+    queryKey: ["integrations"],
     queryFn: integrationsService.getIntegrations,
     staleTime: 10 * 60 * 1000,
   });
@@ -159,11 +165,13 @@ export function useConnectIntegration() {
     mutationFn: ({ provider, credentials }: any) =>
       integrationsService.connectIntegration(provider, credentials),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['integrations'] });
-      toast.success('Integration connected successfully');
+      queryClient.invalidateQueries({ queryKey: ["integrations"] });
+      toast.success("Integration connected successfully");
     },
     onError: (error: any) => {
-      toast.error('Failed to connect integration', { description: error.message });
+      toast.error("Failed to connect integration", {
+        description: error.message,
+      });
     },
   });
 }
@@ -174,11 +182,13 @@ export function useDisconnectIntegration() {
   return useMutation({
     mutationFn: integrationsService.disconnectIntegration,
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['integrations'] });
-      toast.success('Integration disconnected');
+      queryClient.invalidateQueries({ queryKey: ["integrations"] });
+      toast.success("Integration disconnected");
     },
     onError: (error: any) => {
-      toast.error('Failed to disconnect integration', { description: error.message });
+      toast.error("Failed to disconnect integration", {
+        description: error.message,
+      });
     },
   });
 }
@@ -193,19 +203,20 @@ export function useSendMessage() {
   return useMutation({
     mutationFn: messagingService.sendMessage,
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['messages'] });
-      toast.success('Message sent');
+      queryClient.invalidateQueries({ queryKey: ["messages"] });
+      toast.success("Message sent");
     },
     onError: (error: any) => {
-      toast.error('Failed to send message', { description: error.message });
+      toast.error("Failed to send message", { description: error.message });
     },
   });
 }
 
 export function useMessageHistory(recipient: string | null, limit = 50) {
   return useQuery({
-    queryKey: ['messages', 'history', recipient, limit],
-    queryFn: () => recipient ? messagingService.getMessageHistory(recipient, limit) : [],
+    queryKey: ["messages", "history", recipient, limit],
+    queryFn: () =>
+      recipient ? messagingService.getMessageHistory(recipient, limit) : [],
     enabled: !!recipient,
     staleTime: 2 * 60 * 1000,
   });
@@ -217,7 +228,7 @@ export function useMessageHistory(recipient: string | null, limit = 50) {
 
 export function useStaff() {
   return useQuery({
-    queryKey: ['staff'],
+    queryKey: ["staff"],
     queryFn: staffService.getStaff,
     staleTime: 5 * 60 * 1000,
   });
@@ -229,11 +240,11 @@ export function useCreateStaff() {
   return useMutation({
     mutationFn: staffService.createStaff,
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['staff'] });
-      toast.success('Staff member added');
+      queryClient.invalidateQueries({ queryKey: ["staff"] });
+      toast.success("Staff member added");
     },
     onError: (error: any) => {
-      toast.error('Failed to add staff member', { description: error.message });
+      toast.error("Failed to add staff member", { description: error.message });
     },
   });
 }
@@ -244,11 +255,11 @@ export function useUpdateStaff() {
   return useMutation({
     mutationFn: ({ id, ...data }: any) => staffService.updateStaff(id, data),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['staff'] });
-      toast.success('Staff updated');
+      queryClient.invalidateQueries({ queryKey: ["staff"] });
+      toast.success("Staff updated");
     },
     onError: (error: any) => {
-      toast.error('Failed to update staff', { description: error.message });
+      toast.error("Failed to update staff", { description: error.message });
     },
   });
 }
@@ -259,11 +270,13 @@ export function useDeleteStaff() {
   return useMutation({
     mutationFn: staffService.deleteStaff,
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['staff'] });
-      toast.success('Staff member removed');
+      queryClient.invalidateQueries({ queryKey: ["staff"] });
+      toast.success("Staff member removed");
     },
     onError: (error: any) => {
-      toast.error('Failed to remove staff member', { description: error.message });
+      toast.error("Failed to remove staff member", {
+        description: error.message,
+      });
     },
   });
 }
@@ -274,7 +287,7 @@ export function useDeleteStaff() {
 
 export function useWaitlist(limit = 100) {
   return useQuery({
-    queryKey: ['waitlist', 'list', limit],
+    queryKey: ["waitlist", "list", limit],
     queryFn: () => waitlistService.getWaitlist(limit),
     staleTime: 5 * 60 * 1000,
   });
@@ -286,11 +299,11 @@ export function useAddToWaitlist() {
   return useMutation({
     mutationFn: waitlistService.addToWaitlist,
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['waitlist'] });
-      toast.success('Added to waitlist');
+      queryClient.invalidateQueries({ queryKey: ["waitlist"] });
+      toast.success("Added to waitlist");
     },
     onError: (error: any) => {
-      toast.error('Failed to add to waitlist', { description: error.message });
+      toast.error("Failed to add to waitlist", { description: error.message });
     },
   });
 }
@@ -302,11 +315,11 @@ export function useUpdateWaitlistStatus() {
     mutationFn: ({ id, status }: { id: string; status: string }) =>
       waitlistService.updateWaitlistStatus(id, status),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['waitlist'] });
-      toast.success('Status updated');
+      queryClient.invalidateQueries({ queryKey: ["waitlist"] });
+      toast.success("Status updated");
     },
     onError: (error: any) => {
-      toast.error('Failed to update status', { description: error.message });
+      toast.error("Failed to update status", { description: error.message });
     },
   });
 }
@@ -317,11 +330,13 @@ export function useRemoveFromWaitlist() {
   return useMutation({
     mutationFn: waitlistService.removeFromWaitlist,
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['waitlist'] });
-      toast.success('Removed from waitlist');
+      queryClient.invalidateQueries({ queryKey: ["waitlist"] });
+      toast.success("Removed from waitlist");
     },
     onError: (error: any) => {
-      toast.error('Failed to remove from waitlist', { description: error.message });
+      toast.error("Failed to remove from waitlist", {
+        description: error.message,
+      });
     },
   });
 }

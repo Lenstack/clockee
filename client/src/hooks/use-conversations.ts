@@ -1,14 +1,14 @@
 /**
  * useConversations Hook
- * 
+ *
  * Phase 3: Placeholder implementation
  * Returns mock conversations data for UI testing
- * 
+ *
  * TODO: Replace with real API integration using TanStack Query
  */
 
-import { useCallback, useEffect, useState } from 'react';
-import type { Conversation } from '@/types';
+import { useCallback, useEffect, useState } from "react";
+import type { Conversation } from "@/types";
 import {
   getConversations,
   getConversationById,
@@ -16,7 +16,7 @@ import {
   updateConversation,
   deleteConversation,
   sendMessage,
-} from '@/services/conversations.service';
+} from "@/services/conversations.service";
 
 /**
  * Conversations hook return type
@@ -48,32 +48,34 @@ export interface UseConversationsReturn {
 
 /**
  * Conversations hook
- * 
+ *
  * Provides conversations list and management functions
- * 
+ *
  * @returns Conversations state and methods
- * 
+ *
  * TODO: Implement real data fetching
  * TODO: Add caching and refetch logic
  */
 export const useConversations = (): UseConversationsReturn => {
   const [data, setData] = useState<Conversation[]>([]);
-  const [selectedConversation, setSelectedConversation] = useState<Conversation | null>(null);
+  const [selectedConversation, setSelectedConversation] =
+    useState<Conversation | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
 
   const loadConversations = useCallback(async () => {
     setIsLoading(true);
     setError(null);
-    
+
     try {
       // TODO: Replace with real data fetching
       const conversations = await getConversations();
       setData(conversations);
     } catch (err) {
-      const error = err instanceof Error ? err : new Error('Failed to load conversations');
+      const error =
+        err instanceof Error ? err : new Error("Failed to load conversations");
       setError(error);
-      console.error('[useConversations] Error loading conversations:', error);
+      console.error("[useConversations] Error loading conversations:", error);
     } finally {
       setIsLoading(false);
     }
@@ -85,7 +87,7 @@ export const useConversations = (): UseConversationsReturn => {
 
   const selectConversation = useCallback(async (id: string) => {
     setError(null);
-    
+
     try {
       // TODO: Replace with real data fetching
       const conversation = await getConversationById(id);
@@ -93,9 +95,10 @@ export const useConversations = (): UseConversationsReturn => {
         setSelectedConversation(conversation);
       }
     } catch (err) {
-      const error = err instanceof Error ? err : new Error('Failed to load conversation');
+      const error =
+        err instanceof Error ? err : new Error("Failed to load conversation");
       setError(error);
-      console.error('[useConversations] Error selecting conversation:', error);
+      console.error("[useConversations] Error selecting conversation:", error);
     }
   }, []);
 
@@ -107,84 +110,116 @@ export const useConversations = (): UseConversationsReturn => {
     await loadConversations();
   }, [loadConversations]);
 
-  const create = useCallback(async (conversationData: Partial<Conversation>): Promise<Conversation> => {
-    try {
-      const newConversation = await createConversation(conversationData);
-      setData(prev => [...prev, newConversation]);
-      return newConversation;
-    } catch (err) {
-      const error = err instanceof Error ? err : new Error('Failed to create conversation');
-      throw error;
-    }
-  }, []);
-
-  const update = useCallback(async (id: string, conversationData: Partial<Conversation>): Promise<Conversation> => {
-    try {
-      const updatedConversation = await updateConversation(id, conversationData);
-      setData(prev => prev.map(c => c.id === id ? updatedConversation : c));
-      if (selectedConversation?.id === id) {
-        setSelectedConversation(updatedConversation);
+  const create = useCallback(
+    async (conversationData: Partial<Conversation>): Promise<Conversation> => {
+      try {
+        const newConversation = await createConversation(conversationData);
+        setData((prev) => [...prev, newConversation]);
+        return newConversation;
+      } catch (err) {
+        const error =
+          err instanceof Error
+            ? err
+            : new Error("Failed to create conversation");
+        throw error;
       }
-      return updatedConversation;
-    } catch (err) {
-      const error = err instanceof Error ? err : new Error('Failed to update conversation');
-      throw error;
-    }
-  }, [selectedConversation]);
+    },
+    [],
+  );
 
-  const remove = useCallback(async (id: string): Promise<void> => {
-    try {
-      await deleteConversation(id);
-      setData(prev => prev.filter(c => c.id !== id));
-      if (selectedConversation?.id === id) {
-        setSelectedConversation(null);
-      }
-    } catch (err) {
-      const error = err instanceof Error ? err : new Error('Failed to delete conversation');
-      throw error;
-    }
-  }, [selectedConversation]);
-
-  const send = useCallback(async (conversationId: string, content: string): Promise<void> => {
-    try {
-      await sendMessage(conversationId, content);
-      
-      // Update local state with new message
-      const newMessage = {
-        id: `msg-${Date.now()}`,
-        content,
-        role: 'assistant' as const,
-        createdAt: new Date().toISOString(),
-      };
-      
-      setData(prev => prev.map(c => {
-        if (c.id === conversationId) {
-          return {
-            ...c,
-            messages: [...(c.messages || []), newMessage],
-            lastMessage: content,
-            lastMessageAt: new Date().toISOString(),
-          };
+  const update = useCallback(
+    async (
+      id: string,
+      conversationData: Partial<Conversation>,
+    ): Promise<Conversation> => {
+      try {
+        const updatedConversation = await updateConversation(
+          id,
+          conversationData,
+        );
+        setData((prev) =>
+          prev.map((c) => (c.id === id ? updatedConversation : c)),
+        );
+        if (selectedConversation?.id === id) {
+          setSelectedConversation(updatedConversation);
         }
-        return c;
-      }));
-      
-      if (selectedConversation?.id === conversationId) {
-        setSelectedConversation(prev => {
-          if (!prev) return null;
-          return {
-            ...prev,
-            messages: [...(prev.messages || []), newMessage],
-            lastMessage: content,
-            lastMessageAt: new Date().toISOString(),
-          };
-        });
+        return updatedConversation;
+      } catch (err) {
+        const error =
+          err instanceof Error
+            ? err
+            : new Error("Failed to update conversation");
+        throw error;
       }
-    } catch (err) {
-      const error = err instanceof Error ? err : new Error('Failed to send message');
-      throw error;
-    }
-  }, [selectedConversation]);
+    },
+    [selectedConversation],
+  );
+
+  const remove = useCallback(
+    async (id: string): Promise<void> => {
+      try {
+        await deleteConversation(id);
+        setData((prev) => prev.filter((c) => c.id !== id));
+        if (selectedConversation?.id === id) {
+          setSelectedConversation(null);
+        }
+      } catch (err) {
+        const error =
+          err instanceof Error
+            ? err
+            : new Error("Failed to delete conversation");
+        throw error;
+      }
+    },
+    [selectedConversation],
+  );
+
+  const send = useCallback(
+    async (conversationId: string, content: string): Promise<void> => {
+      try {
+        await sendMessage(conversationId, content);
+
+        // Update local state with new message
+        const newMessage = {
+          id: `msg-${Date.now()}`,
+          content,
+          role: "assistant" as const,
+          createdAt: new Date().toISOString(),
+        };
+
+        setData((prev) =>
+          prev.map((c) => {
+            if (c.id === conversationId) {
+              return {
+                ...c,
+                messages: [...(c.messages || []), newMessage],
+                lastMessage: content,
+                lastMessageAt: new Date().toISOString(),
+              };
+            }
+            return c;
+          }),
+        );
+
+        if (selectedConversation?.id === conversationId) {
+          setSelectedConversation((prev) => {
+            if (!prev) return null;
+            return {
+              ...prev,
+              messages: [...(prev.messages || []), newMessage],
+              lastMessage: content,
+              lastMessageAt: new Date().toISOString(),
+            };
+          });
+        }
+      } catch (err) {
+        const error =
+          err instanceof Error ? err : new Error("Failed to send message");
+        throw error;
+      }
+    },
+    [selectedConversation],
+  );
 
   return {
     data,
@@ -203,16 +238,16 @@ export const useConversations = (): UseConversationsReturn => {
 
 /**
  * Infinite conversations hook for pagination
- * 
+ *
  * @param limit - Items per page
  * @param status - Filter by status
  * @returns Paginated conversations data and methods
- * 
+ *
  * TODO: Implement proper cursor-based pagination
  */
 export const useInfiniteConversations = (
   limit: number = 20,
-  status?: string
+  status?: string,
 ): {
   data: { pages: { items: Conversation[] }[] };
   hasNextPage: boolean;
@@ -227,30 +262,33 @@ export const useInfiniteConversations = (
   const [isError, setIsError] = useState(false);
   const [hasMore, setHasMore] = useState(true);
 
-  const fetchPage = useCallback(async (page: number) => {
-    setIsFetchingNextPage(true);
-    setIsError(false);
-    
-    try {
-      // TODO: Replace with real pagination
-      const allConvs = await getConversations(limit * (page + 1), status);
-      const newItems = allConvs.slice(page * limit, (page + 1) * limit);
-      
-      if (page === 0) {
-        setPages([{ items: newItems }]);
-        setHasMore(allConvs.length >= limit);
-      } else {
-        setPages(prev => [...prev, { items: newItems }]);
-        setHasMore(allConvs.length > (page + 1) * limit);
+  const fetchPage = useCallback(
+    async (page: number) => {
+      setIsFetchingNextPage(true);
+      setIsError(false);
+
+      try {
+        // TODO: Replace with real pagination
+        const allConvs = await getConversations(limit * (page + 1), status);
+        const newItems = allConvs.slice(page * limit, (page + 1) * limit);
+
+        if (page === 0) {
+          setPages([{ items: newItems }]);
+          setHasMore(allConvs.length >= limit);
+        } else {
+          setPages((prev) => [...prev, { items: newItems }]);
+          setHasMore(allConvs.length > (page + 1) * limit);
+        }
+      } catch (err) {
+        console.error("[useInfiniteConversations] Error fetching page:", err);
+        setIsError(true);
+      } finally {
+        setIsLoading(false);
+        setIsFetchingNextPage(false);
       }
-    } catch (err) {
-      console.error('[useInfiniteConversations] Error fetching page:', err);
-      setIsError(true);
-    } finally {
-      setIsLoading(false);
-      setIsFetchingNextPage(false);
-    }
-  }, [limit, status]);
+    },
+    [limit, status],
+  );
 
   useEffect(() => {
     if (pages.length === 0 && !isLoading) {

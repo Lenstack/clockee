@@ -1,15 +1,15 @@
 /**
  * Organizations Store
- * 
+ *
  * Phase 6: Organizations - Nanostore for organization state management
  * Stores organization list, current organization, and loading states
- * 
+ *
  * TODO: Replace mock data with real organization logic in Phase 7
  * TODO: Implement organization persistence and sync
  */
 
-import { persistentAtom, persistentMap } from '@nanostores/persistent';
-import { computed, map } from 'nanostores';
+import { persistentAtom, persistentMap } from "@nanostores/persistent";
+import { computed, map } from "nanostores";
 
 /**
  * Organization interface matching backend DTO
@@ -62,7 +62,7 @@ export interface OrganizationsStoreState {
  * TODO: Implement proper pagination state
  */
 export const $organizationsList = persistentMap<OrganizationsListState>(
-  'organizations:list',
+  "organizations:list",
   {
     items: [],
     total: 0,
@@ -73,7 +73,7 @@ export const $organizationsList = persistentMap<OrganizationsListState>(
   {
     encode: JSON.stringify,
     decode: JSON.parse,
-  }
+  },
 );
 
 /**
@@ -81,12 +81,12 @@ export const $organizationsList = persistentMap<OrganizationsListState>(
  * TODO: Sync with backend on org switch
  */
 export const $currentOrganizationId = persistentAtom<string>(
-  'organizations:current-id',
-  '',
+  "organizations:current-id",
+  "",
   {
     encode: JSON.stringify,
     decode: JSON.parse,
-  }
+  },
 );
 
 /**
@@ -97,7 +97,7 @@ export const $currentOrganization = computed(
   (list, currentId) => {
     if (!currentId) return null;
     return list.items.find((org) => org.id === currentId) || null;
-  }
+  },
 );
 
 /**
@@ -119,13 +119,16 @@ export const $organizationsLoading = map<{
 
 /**
  * Set organizations list
- * 
+ *
  * @param items - Organization items to set
  * @param hasMore - Whether there are more pages
- * 
+ *
  * TODO: Add deduplication logic
  */
-export function setOrganizationsList(items: OrganizationItem[], hasMore: boolean = false) {
+export function setOrganizationsList(
+  items: OrganizationItem[],
+  hasMore: boolean = false,
+) {
   const currentItems = $organizationsList.get();
   $organizationsList.set({
     items: currentItems.page === 1 ? items : [...currentItems.items, ...items],
@@ -138,9 +141,9 @@ export function setOrganizationsList(items: OrganizationItem[], hasMore: boolean
 
 /**
  * Set current organization ID
- * 
+ *
  * @param orgId - Organization ID to set as current
- * 
+ *
  * TODO: Validate org exists before setting
  */
 export function setCurrentOrganizationId(orgId: string) {
@@ -151,14 +154,14 @@ export function setCurrentOrganizationId(orgId: string) {
  * Clear current organization (logout/org deleted)
  */
 export function clearCurrentOrganization() {
-  $currentOrganizationId.set('');
+  $currentOrganizationId.set("");
 }
 
 /**
  * Add organization to list
- * 
+ *
  * @param org - Organization to add
- * 
+ *
  * TODO: Check for duplicates
  */
 export function addOrganization(org: OrganizationItem) {
@@ -172,22 +175,25 @@ export function addOrganization(org: OrganizationItem) {
 
 /**
  * Update organization in list
- * 
+ *
  * @param orgId - Organization ID to update
  * @param updates - Partial organization data to update
- * 
+ *
  * TODO: Optimistic update with rollback on error
  */
-export function updateOrganization(orgId: string, updates: Partial<OrganizationItem>) {
+export function updateOrganization(
+  orgId: string,
+  updates: Partial<OrganizationItem>,
+) {
   const current = $organizationsList.get();
   const updatedItems = current.items.map((org) =>
-    org.id === orgId ? { ...org, ...updates } : org
+    org.id === orgId ? { ...org, ...updates } : org,
   );
   $organizationsList.set({
     ...current,
     items: updatedItems,
   });
-  
+
   // Update current if it's the one being updated
   const currentOrgId = $currentOrganizationId.get();
   if (currentOrgId === orgId) {
@@ -200,21 +206,21 @@ export function updateOrganization(orgId: string, updates: Partial<OrganizationI
 
 /**
  * Remove organization from list
- * 
+ *
  * @param orgId - Organization ID to remove
- * 
+ *
  * TODO: Clear current if removed org is current
  */
 export function removeOrganization(orgId: string) {
   const current = $organizationsList.get();
   const currentOrgId = $currentOrganizationId.get();
-  
+
   $organizationsList.set({
     ...current,
     items: current.items.filter((org) => org.id !== orgId),
     total: current.total - 1,
   });
-  
+
   // Clear current if it was removed
   if (currentOrgId === orgId) {
     clearCurrentOrganization();
@@ -223,13 +229,13 @@ export function removeOrganization(orgId: string) {
 
 /**
  * Set loading state
- * 
+ *
  * @param operation - Operation name (list, create, update, delete, switch)
  * @param loading - Loading state
  */
 export function setOrganizationsLoading(
-  operation: 'list' | 'create' | 'update' | 'delete' | 'switch',
-  loading: boolean
+  operation: "list" | "create" | "update" | "delete" | "switch",
+  loading: boolean,
 ) {
   $organizationsLoading.setKey(operation, loading);
 }
@@ -240,43 +246,43 @@ export function setOrganizationsLoading(
  */
 export const MOCK_ORGANIZATIONS: OrganizationItem[] = [
   {
-    id: 'org-1',
-    name: 'Acme Corporation',
-    slug: 'acme-corporation',
+    id: "org-1",
+    name: "Acme Corporation",
+    slug: "acme-corporation",
     image: null,
-    website: 'https://acme.example.com',
-    phone: '+1-555-0100',
-    address: '123 Business Ave, Tech City, TC 12345',
-    timezone: 'America/New_York',
-    locale: 'en-US',
-    role: 'owner',
-    permissions: ['all'],
+    website: "https://acme.example.com",
+    phone: "+1-555-0100",
+    address: "123 Business Ave, Tech City, TC 12345",
+    timezone: "America/New_York",
+    locale: "en-US",
+    role: "owner",
+    permissions: ["all"],
   },
   {
-    id: 'org-2',
-    name: 'Stark Industries',
-    slug: 'stark-industries',
+    id: "org-2",
+    name: "Stark Industries",
+    slug: "stark-industries",
     image: null,
-    website: 'https://stark.example.com',
-    phone: '+1-555-0200',
-    address: '456 Innovation Blvd, Malibu, CA 90265',
-    timezone: 'America/Los_Angeles',
-    locale: 'en-US',
-    role: 'admin',
-    permissions: ['manage_users', 'manage_settings', 'view_analytics'],
+    website: "https://stark.example.com",
+    phone: "+1-555-0200",
+    address: "456 Innovation Blvd, Malibu, CA 90265",
+    timezone: "America/Los_Angeles",
+    locale: "en-US",
+    role: "admin",
+    permissions: ["manage_users", "manage_settings", "view_analytics"],
   },
   {
-    id: 'org-3',
-    name: 'Wayne Enterprises',
-    slug: 'wayne-enterprises',
+    id: "org-3",
+    name: "Wayne Enterprises",
+    slug: "wayne-enterprises",
     image: null,
-    website: 'https://wayne.example.com',
-    phone: '+1-555-0300',
-    address: '789 Gotham Plaza, Gotham, NY 10001',
-    timezone: 'America/New_York',
-    locale: 'en-US',
-    role: 'member',
-    permissions: ['view_analytics'],
+    website: "https://wayne.example.com",
+    phone: "+1-555-0300",
+    address: "789 Gotham Plaza, Gotham, NY 10001",
+    timezone: "America/New_York",
+    locale: "en-US",
+    role: "member",
+    permissions: ["view_analytics"],
   },
 ];
 
@@ -292,7 +298,7 @@ export function initializeOrganizationsWithMock() {
     limit: 20,
     hasMore: false,
   });
-  
+
   // Set first org as current if none set
   if (!$currentOrganizationId.get() && MOCK_ORGANIZATIONS.length > 0) {
     setCurrentOrganizationId(MOCK_ORGANIZATIONS[0].id);

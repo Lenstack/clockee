@@ -1,13 +1,19 @@
 /**
  * Payments Page
- * 
+ *
  * Phase 3: Payments overview
  * TODO: Replace with real payment data
  */
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { DollarSign, TrendingUp, CreditCard } from 'lucide-react';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { DollarSign, TrendingUp, CreditCard } from "lucide-react";
 
 export const PaymentsPage = () => {
   return (

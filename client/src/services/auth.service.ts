@@ -5,8 +5,8 @@
  * Replaces mock implementation from Phase 2.
  */
 
-import Client, { Local, type dto } from '@/generated/client';
-import { createServerApi } from '@/lib/encore-client';
+import Client, { Local, type dto } from "@/generated/client";
+import { createServerApi } from "@/lib/encore-client";
 
 // Initialize Encore client (public only - use createServerApi for private calls)
 const encoreClient = new Client(Local, {});
@@ -51,7 +51,9 @@ export const authService = {
     const request: dto.SignInRequest = {
       email: credentials.email,
       password: credentials.password,
-      ...(credentials.twoFactorCode && { two_factor_code: credentials.twoFactorCode }),
+      ...(credentials.twoFactorCode && {
+        two_factor_code: credentials.twoFactorCode,
+      }),
     };
 
     const response = await encoreClient.authentication.SignIn(request);
@@ -72,7 +74,9 @@ export const authService = {
       email: data.email,
       password: data.password,
       ...(data.name && { name: data.name }),
-      ...(data.organizationName && { organization_name: data.organizationName }),
+      ...(data.organizationName && {
+        organization_name: data.organizationName,
+      }),
     };
 
     const response = await encoreClient.authentication.SignUp(request);
@@ -88,10 +92,10 @@ export const authService = {
    */
   async signOut(): Promise<void> {
     try {
-      const api = await createServerApi('private');
+      const api = await createServerApi("private");
       await api.authentication.SignOut({});
     } catch (error) {
-      console.error('SignOut failed:', error);
+      console.error("SignOut failed:", error);
     }
   },
 
@@ -120,7 +124,9 @@ export const authService = {
   /**
    * Get OAuth URL for social sign-in
    */
-  getSocialSignInUrl(provider: 'google' | 'microsoft' | 'discord' | 'apple'): string {
+  getSocialSignInUrl(
+    provider: "google" | "microsoft" | "discord" | "apple",
+  ): string {
     return `${Local}/auth/social/${provider}`;
   },
 
@@ -147,16 +153,19 @@ export const authService = {
   /**
    * Change password (authenticated)
    */
-  async changePassword(currentPassword: string, newPassword: string): Promise<void> {
+  async changePassword(
+    currentPassword: string,
+    newPassword: string,
+  ): Promise<void> {
     try {
-      const api = await createServerApi('private');
+      const api = await createServerApi("private");
       const request: dto.ChangePasswordRequest = {
         current_password: currentPassword,
         password: newPassword,
       };
       await api.authentication.ChangePassword(request);
     } catch (error) {
-      console.error('ChangePassword failed:', error);
+      console.error("ChangePassword failed:", error);
       throw error;
     }
   },
@@ -201,7 +210,8 @@ export const authService = {
    */
   async generateBackupCodes(): Promise<string[]> {
     const request: dto.GenerateBackupCodesRequest = {};
-    const response = await encoreClient.authentication.GenerateBackupCodes(request);
+    const response =
+      await encoreClient.authentication.GenerateBackupCodes(request);
     return response.backup_codes;
   },
 
@@ -218,7 +228,7 @@ export const authService = {
     twoFactorEnabled: boolean;
   } | null> {
     try {
-      const api = await createServerApi('private');
+      const api = await createServerApi("private");
       const response = await api.authentication.Me();
 
       return {
@@ -230,7 +240,7 @@ export const authService = {
         twoFactorEnabled: response.user.two_factor_enabled,
       };
     } catch (error) {
-      console.error('GetMe failed:', error);
+      console.error("GetMe failed:", error);
       return null;
     }
   },
@@ -252,18 +262,22 @@ export const authService = {
         expiresAt: response.expires_at,
       };
     } catch (error) {
-      console.error('RefreshToken failed:', error);
+      console.error("RefreshToken failed:", error);
       return null;
     }
   },
 };
 
 // Standalone function exports
-export async function signIn(credentials: SignInCredentials): Promise<AuthResult> {
+export async function signIn(
+  credentials: SignInCredentials,
+): Promise<AuthResult> {
   return authService.signIn(credentials);
 }
 
-export async function signUp(data: SignUpData): Promise<{ code: number; message: string }> {
+export async function signUp(
+  data: SignUpData,
+): Promise<{ code: number; message: string }> {
   return authService.signUp(data);
 }
 

@@ -1,9 +1,9 @@
 /**
  * useInvitations Hook
- * 
+ *
  * Phase 8: Placeholder implementation
  * Provides organization invitations management
- * 
+ *
  * TODO: Connect to real invitations API when backend is ready
  */
 
@@ -50,7 +50,10 @@ export interface UseInvitationsReturn {
   /** Error state */
   error: Error | null;
   /** Create invitation */
-  createInvitation: (email: string, role: InvitationRole) => Promise<Invitation>;
+  createInvitation: (
+    email: string,
+    role: InvitationRole,
+  ) => Promise<Invitation>;
   /** Cancel invitation */
   cancelInvitation: (invitationId: string) => Promise<void>;
   /** Resend invitation */
@@ -92,12 +95,12 @@ const MOCK_INVITATIONS: Invitation[] = [
 
 /**
  * Invitations hook
- * 
+ *
  * @param organizationId - Organization ID to scope invitations
  * @param page - Page number
  * @param limit - Invitations per page
  * @returns Invitations state and CRUD actions
- * 
+ *
  * TODO: Implement real invitations management
  * TODO: Add invitation expiration logic
  */
@@ -116,7 +119,7 @@ export const useInvitations = (
       // TODO: Replace with real API call
       // const api = await createServerApi("private");
       // return await api.organizations.GetInvitations(organizationId, { page, limit });
-      
+
       // Mock response
       return {
         invitations: MOCK_INVITATIONS,
@@ -133,9 +136,9 @@ export const useInvitations = (
       // TODO: Replace with real API call
       // const api = await createServerApi("private");
       // return await api.organizations.CreateInvitation(organizationId, { email, role });
-      
+
       console.log(`[MOCK] Creating invitation for ${email} as ${role}`);
-      
+
       // Mock response
       const newInvitation: Invitation = {
         id: `inv-${Date.now()}`,
@@ -166,13 +169,15 @@ export const useInvitations = (
       // TODO: Replace with real API call
       // const api = await createServerApi("private");
       // await api.organizations.CancelInvitation(organizationId, invitationId);
-      
+
       console.log(`[MOCK] Cancelling invitation ${invitationId}`);
-      
+
       // Optimistic update
       queryClient.setQueryData(["invitations", organizationId], (old: any) => ({
         ...old,
-        invitations: old.invitations.filter((i: Invitation) => i.id !== invitationId),
+        invitations: old.invitations.filter(
+          (i: Invitation) => i.id !== invitationId,
+        ),
       }));
     },
     [organizationId, queryClient],
@@ -183,7 +188,7 @@ export const useInvitations = (
       // TODO: Replace with real API call
       // const api = await createServerApi("private");
       // await api.organizations.ResendInvitation(organizationId, invitationId);
-      
+
       console.log(`[MOCK] Resending invitation ${invitationId}`);
     },
     [organizationId],
@@ -194,14 +199,14 @@ export const useInvitations = (
       // TODO: Replace with real API call
       // const api = await createServerApi("private");
       // await api.organizations.AcceptInvitation(invitationId);
-      
+
       console.log(`[MOCK] Accepting invitation ${invitationId}`);
-      
+
       // Optimistic update
       queryClient.setQueryData(["invitations", organizationId], (old: any) => ({
         ...old,
         invitations: old.invitations.map((i: Invitation) =>
-          i.id === invitationId ? { ...i, status: "accepted" as const } : i
+          i.id === invitationId ? { ...i, status: "accepted" as const } : i,
         ),
       }));
     },
@@ -213,14 +218,14 @@ export const useInvitations = (
       // TODO: Replace with real API call
       // const api = await createServerApi("private");
       // await api.organizations.DeclineInvitation(invitationId);
-      
+
       console.log(`[MOCK] Declining invitation ${invitationId}`);
-      
+
       // Optimistic update
       queryClient.setQueryData(["invitations", organizationId], (old: any) => ({
         ...old,
         invitations: old.invitations.map((i: Invitation) =>
-          i.id === invitationId ? { ...i, status: "declined" as const } : i
+          i.id === invitationId ? { ...i, status: "declined" as const } : i,
         ),
       }));
     },

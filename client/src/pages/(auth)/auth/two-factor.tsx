@@ -1,21 +1,21 @@
 /**
  * Two-Factor Authentication Page
- * 
+ *
  * Phase 2: Two-factor verification page
  * Allows users to verify their identity with a 6-digit code
  */
 
-import { AppLogo } from '@/components/business/app-logo';
-import { TwoFactorVerifyForm } from '@/forms/auth/two-factor-verify-form';
-import { Link, useNavigate } from 'react-router';
-import { PUBLIC_ROUTES } from '@/constants/routes';
+import { AppLogo } from "@/components/business/app-logo";
+import { TwoFactorVerifyForm } from "@/forms/auth/two-factor-verify-form";
+import { Link, useNavigate } from "react-router";
+import { PUBLIC_ROUTES } from "@/constants/routes";
 
 export const TwoFactorPage = () => {
   const navigate = useNavigate();
 
   const handleSuccess = () => {
     // Redirect to dashboard after successful 2FA verification
-    navigate('/dashboard');
+    navigate("/dashboard");
   };
 
   return (
@@ -49,7 +49,7 @@ export const TwoFactorPage = () => {
 
         <div className="border-t px-8 py-4 text-center">
           <p className="text-sm text-muted-foreground">
-            Lost access to your authenticator app?{' '}
+            Lost access to your authenticator app?{" "}
             <Link
               to={PUBLIC_ROUTES.SIGN_IN}
               className="text-muted-foreground font-medium hover:underline"

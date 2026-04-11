@@ -1,12 +1,12 @@
 /**
  * Members Service
- * 
+ *
  * Real implementation using Encore-generated TypeScript client (organizations namespace).
  * Provides team member CRUD operations.
  */
 
-import { createServerApi } from '@/lib/encore-client';
-import type { dto } from '@/generated/client';
+import { createServerApi } from "@/lib/encore-client";
+import type { dto } from "@/generated/client";
 
 export interface Member {
   id: string;
@@ -15,7 +15,7 @@ export interface Member {
   email?: string;
   role: string;
   avatarUrl?: string;
-  status?: 'active' | 'inactive';
+  status?: "active" | "inactive";
   joinedAt?: string;
 }
 
@@ -26,7 +26,7 @@ export interface CreateMemberRequest {
 
 export interface UpdateMemberRequest {
   role?: string;
-  status?: 'active' | 'inactive';
+  status?: "active" | "inactive";
 }
 
 /**
@@ -37,12 +37,12 @@ export async function getMembers(
   page: number = 1,
   limit: number = 20,
 ): Promise<{ members: Member[]; totalCount: number }> {
-  const api = await createServerApi('private');
+  const api = await createServerApi("private");
   const request: dto.GetMembersRequest = {};
   const response = await api.organizations.GetMembers(organizationId, request);
-  
+
   return {
-    members: response.members.map(member => ({
+    members: response.members.map((member) => ({
       id: member.id,
       userId: member.user_id,
       name: member.name,
@@ -50,7 +50,7 @@ export async function getMembers(
       role: member.role,
       avatarUrl: member.avatar_url,
       joinedAt: member.joined_at,
-      status: 'active',
+      status: "active",
     })),
     totalCount: response.members.length,
   };
@@ -66,9 +66,9 @@ export async function getMember(
   try {
     // Get all members and find the specific one
     const { members } = await getMembers(organizationId);
-    return members.find(m => m.id === memberId) || null;
+    return members.find((m) => m.id === memberId) || null;
   } catch (error) {
-    console.error('Failed to get member:', error);
+    console.error("Failed to get member:", error);
     return null;
   }
 }
@@ -81,19 +81,22 @@ export async function inviteMember(
   data: CreateMemberRequest,
 ): Promise<{ success: boolean; invitationId?: string }> {
   try {
-    const api = await createServerApi('private');
+    const api = await createServerApi("private");
     const request: dto.CreateInvitationRequest = {
       email: data.email,
       role: data.role,
     };
-    const response = await api.organizations.CreateInvitation(organizationId, request);
-    
+    const response = await api.organizations.CreateInvitation(
+      organizationId,
+      request,
+    );
+
     return {
       success: true,
       invitationId: response.invitation.id,
     };
   } catch (error) {
-    console.error('Failed to invite member:', error);
+    console.error("Failed to invite member:", error);
     return { success: false };
   }
 }
@@ -107,12 +110,12 @@ export async function updateMemberRole(
   role: string,
 ): Promise<{ success: boolean }> {
   try {
-    const api = await createServerApi('private');
+    const api = await createServerApi("private");
     const request: dto.UpdateMemberRoleRequest = { role };
     await api.organizations.UpdateMember(organizationId, memberId, request);
     return { success: true };
   } catch (error) {
-    console.error('Failed to update member role:', error);
+    console.error("Failed to update member role:", error);
     return { success: false };
   }
 }
@@ -125,11 +128,11 @@ export async function removeMember(
   memberId: string,
 ): Promise<{ success: boolean }> {
   try {
-    const api = await createServerApi('private');
+    const api = await createServerApi("private");
     await api.organizations.RemoveMember(organizationId, memberId);
     return { success: true };
   } catch (error) {
-    console.error('Failed to remove member:', error);
+    console.error("Failed to remove member:", error);
     return { success: false };
   }
 }
@@ -139,16 +142,27 @@ export async function removeMember(
  */
 export async function getInvitations(
   organizationId: string,
-): Promise<Array<{ id: string; email: string; role: string; status: string; createdAt: string }>> {
-  const api = await createServerApi('private');
+): Promise<
+  Array<{
+    id: string;
+    email: string;
+    role: string;
+    status: string;
+    createdAt: string;
+  }>
+> {
+  const api = await createServerApi("private");
   const request: dto.GetInvitationsRequest = {};
-  const response = await api.organizations.GetInvitations(organizationId, request);
-  
-  return response.invitations.map(inv => ({
+  const response = await api.organizations.GetInvitations(
+    organizationId,
+    request,
+  );
+
+  return response.invitations.map((inv) => ({
     id: inv.id,
     email: inv.email,
     role: inv.role,
-    status: inv.status || 'pending',
+    status: inv.status || "pending",
     createdAt: inv.created_at,
   }));
 }
@@ -161,11 +175,11 @@ export async function cancelInvitation(
   invitationId: string,
 ): Promise<{ success: boolean }> {
   try {
-    const api = await createServerApi('private');
+    const api = await createServerApi("private");
     await api.organizations.CancelInvitation(organizationId, invitationId);
     return { success: true };
   } catch (error) {
-    console.error('Failed to cancel invitation:', error);
+    console.error("Failed to cancel invitation:", error);
     return { success: false };
   }
 }
@@ -178,12 +192,16 @@ export async function acceptInvitation(
   invitationId: string,
 ): Promise<{ success: boolean }> {
   try {
-    const api = await createServerApi('private');
+    const api = await createServerApi("private");
     const request: dto.AcceptInvitationRequest = {};
-    await api.organizations.AcceptInvitation(organizationId, invitationId, request);
+    await api.organizations.AcceptInvitation(
+      organizationId,
+      invitationId,
+      request,
+    );
     return { success: true };
   } catch (error) {
-    console.error('Failed to accept invitation:', error);
+    console.error("Failed to accept invitation:", error);
     return { success: false };
   }
 }
@@ -196,12 +214,16 @@ export async function declineInvitation(
   invitationId: string,
 ): Promise<{ success: boolean }> {
   try {
-    const api = await createServerApi('private');
+    const api = await createServerApi("private");
     const request: dto.DeclineInvitationRequest = {};
-    await api.organizations.DeclineInvitation(organizationId, invitationId, request);
+    await api.organizations.DeclineInvitation(
+      organizationId,
+      invitationId,
+      request,
+    );
     return { success: true };
   } catch (error) {
-    console.error('Failed to decline invitation:', error);
+    console.error("Failed to decline invitation:", error);
     return { success: false };
   }
 }

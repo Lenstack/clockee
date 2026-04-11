@@ -1,15 +1,21 @@
 /**
  * Scheduling Page
- * 
+ *
  * Phase 3: Scheduling management view
  * TODO: Replace with real scheduling data
  */
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { Calendar, Clock, Users } from 'lucide-react';
-import { useScheduling } from '@/hooks/use-dashboard-stats';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Calendar, Clock, Users } from "lucide-react";
+import { useScheduling } from "@/hooks/use-dashboard-stats";
 
 export const SchedulingPage = () => {
   const { slots, isLoading } = useScheduling();
@@ -41,15 +47,22 @@ export const SchedulingPage = () => {
             ) : (
               <div className="space-y-2">
                 {slots.slice(0, 5).map((slot) => (
-                  <div key={slot.id} className="flex items-center justify-between p-3 rounded-lg border">
+                  <div
+                    key={slot.id}
+                    className="flex items-center justify-between p-3 rounded-lg border"
+                  >
                     <div className="flex items-center gap-3">
                       <Clock className="h-4 w-4 text-muted-foreground" />
                       <span className="text-sm">
-                        {new Date(slot.startTime).toLocaleDateString()} - {new Date(slot.startTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                        {new Date(slot.startTime).toLocaleDateString()} -{" "}
+                        {new Date(slot.startTime).toLocaleTimeString([], {
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        })}
                       </span>
                     </div>
-                    <Badge variant={slot.isAvailable ? 'default' : 'secondary'}>
-                      {slot.isAvailable ? 'Available' : 'Booked'}
+                    <Badge variant={slot.isAvailable ? "default" : "secondary"}>
+                      {slot.isAvailable ? "Available" : "Booked"}
                     </Badge>
                   </div>
                 ))}
@@ -68,17 +81,23 @@ export const SchedulingPage = () => {
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="flex justify-between">
-              <span className="text-sm text-muted-foreground">Available Slots</span>
+              <span className="text-sm text-muted-foreground">
+                Available Slots
+              </span>
               <span className="font-medium">
-                {slots.filter(s => s.isAvailable).length} / {slots.length}
+                {slots.filter((s) => s.isAvailable).length} / {slots.length}
               </span>
             </div>
             <div className="flex justify-between">
-              <span className="text-sm text-muted-foreground">Bookings This Week</span>
+              <span className="text-sm text-muted-foreground">
+                Bookings This Week
+              </span>
               <span className="font-medium">12</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-sm text-muted-foreground">No-show Rate</span>
+              <span className="text-sm text-muted-foreground">
+                No-show Rate
+              </span>
               <span className="font-medium">5%</span>
             </div>
           </CardContent>

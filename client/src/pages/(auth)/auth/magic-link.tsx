@@ -1,14 +1,14 @@
 /**
  * Magic Link Page
- * 
+ *
  * Phase 2: Magic link authentication page
  * Allows users to sign in with a link sent to their email
  */
 
-import { AppLogo } from '@/components/business/app-logo';
-import { MagicLinkForm } from '@/forms/auth/magic-link-form';
-import { Link } from 'react-router';
-import { PUBLIC_ROUTES } from '@/constants/routes';
+import { AppLogo } from "@/components/business/app-logo";
+import { MagicLinkForm } from "@/forms/auth/magic-link-form";
+import { Link } from "react-router";
+import { PUBLIC_ROUTES } from "@/constants/routes";
 
 export const MagicLinkPage = () => {
   return (
@@ -26,7 +26,9 @@ export const MagicLinkPage = () => {
           </div>
 
           <div>
-            <h1 className="mb-1 mt-4 text-xl font-semibold">Sign in with Magic Link</h1>
+            <h1 className="mb-1 mt-4 text-xl font-semibold">
+              Sign in with Magic Link
+            </h1>
             <p className="text-sm text-muted-foreground">
               Enter your email address and we&apos;ll send you a link to sign in
               without a password.

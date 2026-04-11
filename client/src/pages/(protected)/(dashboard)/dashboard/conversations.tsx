@@ -1,43 +1,37 @@
 /**
  * Conversations Page
- * 
+ *
  * Phase 3: Migrated from old/src/pages/(protected)/(dashboard)/conversations.tsx
  * Conversations list and chat view
- * 
+ *
  * TODO: Replace with real data and actions
  */
 
-import { Button } from '@/components/ui/button';
+import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
-} from '@/components/ui/card';
+} from "@/components/ui/card";
 import {
   Item,
   ItemContent,
   ItemDescription,
   ItemMedia,
   ItemTitle,
-} from '@/components/ui/item';
-import { Skeleton } from '@/components/ui/skeleton';
-import { useConversations } from '@/hooks/use-conversations';
-import { ChatContainer } from '@/containers/conversations/chat-container';
-import {
-  MessageSquare,
-  RefreshCcw,
-  Search,
-  Send,
-  User,
-} from 'lucide-react';
-import { useState } from 'react';
-import { Input } from '@/components/ui/input';
+} from "@/components/ui/item";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useConversations } from "@/hooks/use-conversations";
+import { ChatContainer } from "@/containers/conversations/chat-container";
+import { MessageSquare, RefreshCcw, Search, Send, User } from "lucide-react";
+import { useState } from "react";
+import { Input } from "@/components/ui/input";
 
 /**
  * Conversations page component
- * 
+ *
  * Displays list of conversations with chat view
  */
 export const ConversationsPage = () => {
@@ -49,11 +43,12 @@ export const ConversationsPage = () => {
     unSelectConversation,
     refresh,
   } = useConversations();
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchQuery, setSearchQuery] = useState("");
 
-  const filteredConversations = conversations.filter(conv =>
-    conv.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    conv.contactName?.toLowerCase().includes(searchQuery.toLowerCase())
+  const filteredConversations = conversations.filter(
+    (conv) =>
+      conv.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      conv.contactName?.toLowerCase().includes(searchQuery.toLowerCase()),
   );
 
   // If a conversation is selected, show chat view
@@ -143,10 +138,10 @@ export const ConversationsPage = () => {
                   ) : null}
                 </ItemTitle>
                 <ItemDescription>
-                  {conv.contactName} • {conv.channel} •{' '}
+                  {conv.contactName} • {conv.channel} •{" "}
                   {conv.lastMessageAt
                     ? new Date(conv.lastMessageAt).toLocaleDateString()
-                    : 'No messages'}
+                    : "No messages"}
                 </ItemDescription>
                 {conv.lastMessage && (
                   <p className="text-sm text-muted-foreground mt-1 line-clamp-1">

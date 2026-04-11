@@ -1,11 +1,11 @@
 /**
  * Auth Layout
- * 
+ *
  * Phase 2: Layout wrapper for authentication pages
  * Provides centered card layout for sign-in, sign-up, etc.
  */
 
-import { Outlet } from 'react-router';
+import { Outlet } from "react-router";
 
 export const AuthLayout = () => {
   return (

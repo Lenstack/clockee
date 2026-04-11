@@ -1,22 +1,28 @@
 /**
  * Create Organization Page
- * 
+ *
  * Phase 6: Organizations - Standalone page for creating organizations
  * Alternative to using CustomSheet in organizations list
- * 
+ *
  * Features:
  * - Uses CreateOrganizationForm
  * - Provides dedicated page for org creation
  * - Back navigation to organizations list
- * 
+ *
  * TODO: Add navigation after successful creation
  */
 
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { CreateOrganizationForm } from '@/forms/organizations/create-organization-form';
-import { ArrowLeft } from 'lucide-react';
-import { useNavigate } from 'react-router';
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { CreateOrganizationForm } from "@/forms/organizations/create-organization-form";
+import { ArrowLeft } from "lucide-react";
+import { useNavigate } from "react-router";
 
 /**
  * Create organization page component
@@ -40,7 +46,8 @@ export const CreateOrganizationPage = () => {
           </div>
           <CardTitle>Create Organization</CardTitle>
           <CardDescription>
-            Create a new organization to manage your business operations and team collaboration.
+            Create a new organization to manage your business operations and
+            team collaboration.
           </CardDescription>
         </CardHeader>
         <CardContent>

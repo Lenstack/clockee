@@ -1,6 +1,6 @@
 /**
  * Reviews Service
- * 
+ *
  * Mock implementation - reviews may not have a dedicated namespace in the generated client.
  * Provides review operations for services/agents.
  */
@@ -42,8 +42,8 @@ export async function getReviews(
   _page: number = 1,
   _limit: number = 20,
 ): Promise<ReviewsResponse> {
-  console.log('[Reviews] Getting reviews (mock - endpoint may not exist)');
-  
+  console.log("[Reviews] Getting reviews (mock - endpoint may not exist)");
+
   return {
     reviews: [],
     averageRating: 0,
@@ -56,18 +56,16 @@ export async function getReviews(
  * Get review by ID - MOCK IMPLEMENTATION
  */
 export async function getReview(reviewId: string): Promise<Review | null> {
-  console.log('[Reviews] Getting review (mock):', reviewId);
+  console.log("[Reviews] Getting review (mock):", reviewId);
   return null;
 }
 
 /**
  * Create review - MOCK IMPLEMENTATION
  */
-export async function createReview(
-  data: CreateReviewRequest,
-): Promise<Review> {
-  console.log('[Reviews] Creating review (mock):', data);
-  
+export async function createReview(data: CreateReviewRequest): Promise<Review> {
+  console.log("[Reviews] Creating review (mock):", data);
+
   return {
     id: `review-${Date.now()}`,
     authorId: "user-1",
@@ -85,8 +83,8 @@ export async function updateReview(
   reviewId: string,
   data: Partial<CreateReviewRequest>,
 ): Promise<Review> {
-  console.log('[Reviews] Updating review (mock):', reviewId, data);
-  
+  console.log("[Reviews] Updating review (mock):", reviewId, data);
+
   return {
     id: reviewId,
     authorId: "user-1",
@@ -103,16 +101,20 @@ export async function updateReview(
 /**
  * Delete review - MOCK IMPLEMENTATION
  */
-export async function deleteReview(reviewId: string): Promise<{ success: boolean }> {
-  console.log('[Reviews] Deleting review (mock):', reviewId);
+export async function deleteReview(
+  reviewId: string,
+): Promise<{ success: boolean }> {
+  console.log("[Reviews] Deleting review (mock):", reviewId);
   return { success: false };
 }
 
 /**
  * Approve review - MOCK IMPLEMENTATION
  */
-export async function approveReview(reviewId: string): Promise<{ success: boolean }> {
-  console.log('[Reviews] Approving review (mock):', reviewId);
+export async function approveReview(
+  reviewId: string,
+): Promise<{ success: boolean }> {
+  console.log("[Reviews] Approving review (mock):", reviewId);
   return { success: false };
 }
 
@@ -123,7 +125,7 @@ export async function rejectReview(
   reviewId: string,
   _reason?: string,
 ): Promise<{ success: boolean }> {
-  console.log('[Reviews] Rejecting review (mock):', reviewId);
+  console.log("[Reviews] Rejecting review (mock):", reviewId);
   return { success: false };
 }
 

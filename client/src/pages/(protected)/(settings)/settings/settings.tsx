@@ -1,6 +1,6 @@
 /**
  * Settings Page - Organization Settings
- * 
+ *
  * Phase 4 Task P4-T01: Migrate settings pages
  * Migrated from: /old/src/pages/(protected)/(settings)/settings.tsx
  */
@@ -55,10 +55,18 @@ export const SettingsPage = () => {
   if (!currentOrganizationId) return null;
 
   // TODO: Replace with real hooks
-  const { data: organization, isLoading, error } = useMockOrganization(currentOrganizationId);
+  const {
+    data: organization,
+    isLoading,
+    error,
+  } = useMockOrganization(currentOrganizationId);
   const { mutate: deleteOrganization } = useMockDeleteOrganization();
 
-  const renderOrganizationForm = (org: { name: string; slug: string; logo_url: string | null }) => (
+  const renderOrganizationForm = (org: {
+    name: string;
+    slug: string;
+    logo_url: string | null;
+  }) => (
     <Card className="shadow-none">
       <CardContent>
         <FieldSet>

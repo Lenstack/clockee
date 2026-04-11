@@ -1,53 +1,53 @@
 /**
  * Services Form
- * 
+ *
  * Phase 5: Onboarding - Services Selection Step
  * Migrated from: /old/src/forms/(onboarding)/services.tsx
- * 
+ *
  * Collects service name, duration, and price during onboarding
  * Uses react-hook-form pattern from Phase 2
  */
 
-import { Button } from '@/components/ui/button';
+import { Button } from "@/components/ui/button";
 import {
   Field,
   FieldError,
   FieldGroup,
   FieldLabel,
   FieldSet,
-} from '@/components/ui/field';
-import { Input } from '@/components/ui/input';
-import { useOnboarding } from '@/hooks/use-onboarding';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { Controller, useForm } from 'react-hook-form';
-import type { SubmitHandler } from 'react-hook-form';
-import { toast } from 'sonner';
-import * as z from 'zod';
-import type { ServiceData } from '@/stores/onboarding.store';
+} from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { useOnboarding } from "@/hooks/use-onboarding";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Controller, useForm } from "react-hook-form";
+import type { SubmitHandler } from "react-hook-form";
+import { toast } from "sonner";
+import * as z from "zod";
+import type { ServiceData } from "@/stores/onboarding.store";
 
 const createServiceFormSchema = z.object({
   name: z
     .string()
-    .min(2, 'Service name must be at least 2 characters.')
-    .max(100, 'Service name must be at most 100 characters.'),
+    .min(2, "Service name must be at least 2 characters.")
+    .max(100, "Service name must be at most 100 characters."),
   duration: z
     .string()
-    .min(1, 'Duration is required')
-    .refine((val) => /^\d+$/.test(val), 'Duration must be a valid number')
+    .min(1, "Duration is required")
+    .refine((val) => /^\d+$/.test(val), "Duration must be a valid number")
     .refine(
       (val) => parseInt(val, 10) >= 5,
-      'Duration must be at least 5 minutes',
+      "Duration must be at least 5 minutes",
     ),
   price: z
     .string()
-    .min(1, 'Price is required')
+    .min(1, "Price is required")
     .refine(
       (val) => /^\d+(\.\d{1,2})?$/.test(val),
-      'Price must be a valid number',
+      "Price must be a valid number",
     )
     .refine(
       (val) => parseFloat(val) >= 0,
-      'Price must be greater than or equal to 0',
+      "Price must be greater than or equal to 0",
     ),
 });
 
@@ -55,7 +55,7 @@ type CreateServiceFormValues = z.infer<typeof createServiceFormSchema>;
 
 /**
  * Services Form Component
- * 
+ *
  * Second step of the onboarding wizard
  * Collects: Service name, duration (minutes), and price
  */
@@ -65,11 +65,11 @@ export const ServicesForm = () => {
   const form = useForm<CreateServiceFormValues>({
     resolver: zodResolver(createServiceFormSchema),
     defaultValues: {
-      name: '',
-      duration: '',
-      price: '',
+      name: "",
+      duration: "",
+      price: "",
     },
-    mode: 'onChange',
+    mode: "onChange",
   });
 
   const onSubmit: SubmitHandler<CreateServiceFormValues> = async (data) => {
@@ -85,13 +85,13 @@ export const ServicesForm = () => {
       // TODO: Call API when backend is ready
       // await submitServices([serviceData]);
 
-      toast.success('Service created successfully');
-      
+      toast.success("Service created successfully");
+
       // Navigate to next step
       nextStep();
     } catch (error) {
       toast.error(
-        error instanceof Error ? error.message : 'Failed to create service',
+        error instanceof Error ? error.message : "Failed to create service",
       );
     }
   };
@@ -164,10 +164,7 @@ export const ServicesForm = () => {
           />
 
           <Field>
-            <Button
-              type="submit"
-              disabled={!form.formState.isValid}
-            >
+            <Button type="submit" disabled={!form.formState.isValid}>
               Continue to Availability
             </Button>
           </Field>

@@ -1,6 +1,6 @@
 /**
  * Integrations Page
- * 
+ *
  * Phase 4 Task P4-T01: Migrate settings pages
  * Migrated from: /old/src/pages/(protected)/(settings)/integrations.tsx
  */

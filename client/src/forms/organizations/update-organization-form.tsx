@@ -1,35 +1,35 @@
 /**
  * Update Organization Form
- * 
+ *
  * Phase 6: Organizations - Form for updating existing organizations
  * Migrated from old/src/forms/(organizations)/update.tsx
- * 
+ *
  * Features:
  * - react-hook-form with Zod validation
  * - Comprehensive organization fields (name, slug, image, website, etc.)
  * - Pre-populated with existing organization data
  * - Loading state during update
  * - Success/error toast notifications
- * 
+ *
  * TODO: Replace mock API calls with real backend integration
  * TODO: Add image upload functionality
  * TODO: Add metadata and settings form fields
  */
 
-import { Button } from '@/components/ui/button';
+import { Button } from "@/components/ui/button";
 import {
   Field,
   FieldError,
   FieldGroup,
   FieldLabel,
   FieldSet,
-} from '@/components/ui/field';
-import { Input } from '@/components/ui/input';
-import { useUpdateOrganization } from '@/hooks/use-organizations';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { Controller, useForm } from 'react-hook-form';
-import { toast } from 'sonner';
-import * as z from 'zod';
+} from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { useUpdateOrganization } from "@/hooks/use-organizations";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Controller, useForm } from "react-hook-form";
+import { toast } from "sonner";
+import * as z from "zod";
 
 /**
  * Update organization form schema
@@ -37,45 +37,45 @@ import * as z from 'zod';
 const updateOrganizationFormSchema = z.object({
   name: z
     .string()
-    .min(2, 'Name must be at least 2 characters.')
-    .max(100, 'Name must be at most 100 characters.'),
+    .min(2, "Name must be at least 2 characters.")
+    .max(100, "Name must be at most 100 characters."),
   slug: z
     .string()
-    .min(3, 'Slug must be at least 3 characters.')
-    .max(50, 'Slug must be at most 50 characters.')
-    .regex(/^[a-zA-Z0-9-]+$/, 'Slug must be alphanumeric (dashes allowed).'),
+    .min(3, "Slug must be at least 3 characters.")
+    .max(50, "Slug must be at most 50 characters.")
+    .regex(/^[a-zA-Z0-9-]+$/, "Slug must be alphanumeric (dashes allowed)."),
   image: z
     .string()
-    .url('Image must be a valid URL.')
-    .or(z.literal(''))
+    .url("Image must be a valid URL.")
+    .or(z.literal(""))
     .optional(),
   website: z
     .string()
-    .url('Website must be a valid URL.')
-    .or(z.literal(''))
+    .url("Website must be a valid URL.")
+    .or(z.literal(""))
     .optional(),
   phone: z
     .string()
-    .min(10, 'Phone must be at least 10 characters.')
-    .max(20, 'Phone must be at most 20 characters.')
-    .or(z.literal(''))
+    .min(10, "Phone must be at least 10 characters.")
+    .max(20, "Phone must be at most 20 characters.")
+    .or(z.literal(""))
     .optional(),
   address: z
     .string()
-    .min(5, 'Address must be at least 5 characters.')
-    .max(255, 'Address must be at most 255 characters.')
-    .or(z.literal(''))
+    .min(5, "Address must be at least 5 characters.")
+    .max(255, "Address must be at most 255 characters.")
+    .or(z.literal(""))
     .optional(),
   timezone: z
     .string()
-    .min(3, 'Timezone must be at least 3 characters.')
-    .max(50, 'Timezone must be at most 50 characters.')
-    .default('UTC'),
+    .min(3, "Timezone must be at least 3 characters.")
+    .max(50, "Timezone must be at most 50 characters.")
+    .default("UTC"),
   locale: z
     .string()
-    .min(2, 'Locale must be at least 2 characters.')
-    .max(50, 'Locale must be at most 50 characters.')
-    .default('en-US'),
+    .min(2, "Locale must be at least 2 characters.")
+    .max(50, "Locale must be at most 50 characters.")
+    .default("en-US"),
   metadata: z.record(z.unknown()).optional(),
   settings: z.record(z.unknown()).optional(),
 });
@@ -108,7 +108,7 @@ interface UpdateOrganizationFormProps {
 
 /**
  * Update organization form component
- * 
+ *
  * Allows users to update organization details
  */
 export const UpdateOrganizationForm = ({
@@ -120,18 +120,18 @@ export const UpdateOrganizationForm = ({
   const form = useForm<UpdateOrganizationFormValues>({
     resolver: zodResolver(updateOrganizationFormSchema),
     defaultValues: {
-      name: defaultValues.name || '',
-      slug: defaultValues.slug || '',
-      image: defaultValues.image || '',
-      website: defaultValues.website || '',
-      phone: defaultValues.phone || '',
-      address: defaultValues.address || '',
-      timezone: defaultValues.timezone || 'UTC',
-      locale: defaultValues.locale || 'en-US',
+      name: defaultValues.name || "",
+      slug: defaultValues.slug || "",
+      image: defaultValues.image || "",
+      website: defaultValues.website || "",
+      phone: defaultValues.phone || "",
+      address: defaultValues.address || "",
+      timezone: defaultValues.timezone || "UTC",
+      locale: defaultValues.locale || "en-US",
       metadata: defaultValues.metadata || {},
       settings: defaultValues.settings || {},
     },
-    mode: 'onChange',
+    mode: "onChange",
   });
 
   /**
@@ -153,12 +153,12 @@ export const UpdateOrganizationForm = ({
         settings: data.settings,
       });
 
-      toast.success('Organization updated successfully');
+      toast.success("Organization updated successfully");
     } catch (error) {
       toast.error(
         error instanceof Error
           ? error.message
-          : 'Failed to update organization',
+          : "Failed to update organization",
       );
     }
   }
@@ -287,12 +287,7 @@ export const UpdateOrganizationForm = ({
             render={({ field, fieldState }) => (
               <Field>
                 <FieldLabel htmlFor="locale">Locale</FieldLabel>
-                <Input
-                  {...field}
-                  id="locale"
-                  type="text"
-                  placeholder="en-US"
-                />
+                <Input {...field} id="locale" type="text" placeholder="en-US" />
                 {fieldState.error && (
                   <FieldError>{fieldState.error.message}</FieldError>
                 )}
@@ -305,7 +300,7 @@ export const UpdateOrganizationForm = ({
               type="submit"
               disabled={isPending || !form.formState.isValid}
             >
-              {isPending ? 'Updating...' : 'Update Organization'}
+              {isPending ? "Updating..." : "Update Organization"}
             </Button>
           </Field>
         </FieldGroup>

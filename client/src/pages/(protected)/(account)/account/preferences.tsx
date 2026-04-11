@@ -1,14 +1,11 @@
 /**
  * Account Preferences Page
- * 
+ *
  * Phase 4 Task P4-T02: Migrate account pages
  * Created new page for user preferences (not in old source)
  */
 
-import {
-  Card,
-  CardContent,
-} from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 import {
   Field,
@@ -50,7 +47,8 @@ export const AccountPreferencesPage = () => {
                 <FieldContent>
                   <FieldLabel>Dark Mode</FieldLabel>
                   <FieldDescription>
-                    Enable dark mode for a better viewing experience in low light.
+                    Enable dark mode for a better viewing experience in low
+                    light.
                   </FieldDescription>
                 </FieldContent>
                 <Switch
@@ -122,7 +120,10 @@ export const AccountPreferencesPage = () => {
                 <Switch
                   checked={preferences.emailNotifications}
                   onCheckedChange={(checked) =>
-                    setPreferences({ ...preferences, emailNotifications: checked })
+                    setPreferences({
+                      ...preferences,
+                      emailNotifications: checked,
+                    })
                   }
                 />
               </Field>
@@ -137,7 +138,10 @@ export const AccountPreferencesPage = () => {
                 <Switch
                   checked={preferences.pushNotifications}
                   onCheckedChange={(checked) =>
-                    setPreferences({ ...preferences, pushNotifications: checked })
+                    setPreferences({
+                      ...preferences,
+                      pushNotifications: checked,
+                    })
                   }
                 />
               </Field>

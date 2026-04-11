@@ -118,7 +118,9 @@ function getBaseUrl(): string {
  * @param currentToken - Current access token
  * @returns New token if refreshed, null otherwise
  */
-async function refreshExpiringToken(currentToken: string): Promise<string | null> {
+async function refreshExpiringToken(
+  currentToken: string,
+): Promise<string | null> {
   const authState = $auth.get();
 
   if (!authState?.expiresAt) {
@@ -169,7 +171,10 @@ async function refreshExpiringToken(currentToken: string): Promise<string | null
       return response.access_token;
     }
 
-    console.warn("[encore-client] Refresh returned non-success code:", response.code);
+    console.warn(
+      "[encore-client] Refresh returned non-success code:",
+      response.code,
+    );
     return null;
   } catch (error) {
     console.error("[encore-client] Token refresh failed:", error);
@@ -188,7 +193,9 @@ async function refreshExpiringToken(currentToken: string): Promise<string | null
  * Clears all auth state and notifies listeners via a custom DOM event.
  */
 function handleUnauthorized(): void {
-  console.warn("[encore-client] API request unauthorized (401) - clearing auth state");
+  console.warn(
+    "[encore-client] API request unauthorized (401) - clearing auth state",
+  );
 
   // authStore.logout() clears $auth, $user, and the authToken atom
   authStore.logout();

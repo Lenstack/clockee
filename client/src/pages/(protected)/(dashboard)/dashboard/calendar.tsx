@@ -1,20 +1,30 @@
 /**
  * Calendar Page
- * 
+ *
  * Phase 3: Migrated from old/src/pages/(protected)/(dashboard)/calendar.tsx
  * Calendar view page
- * 
+ *
  * TODO: Integrate with real calendar library and data
  */
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Calendar as CalendarIcon, ChevronLeft, ChevronRight } from 'lucide-react';
-import { useState } from 'react';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import {
+  Calendar as CalendarIcon,
+  ChevronLeft,
+  ChevronRight,
+} from "lucide-react";
+import { useState } from "react";
 
 /**
  * Calendar page component
- * 
+ *
  * Shows monthly calendar view with appointments
  */
 export const CalendarPage = () => {
@@ -38,7 +48,10 @@ export const CalendarPage = () => {
             <ChevronLeft className="h-4 w-4" />
           </Button>
           <span className="font-medium min-w-[200px] text-center">
-            {currentDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
+            {currentDate.toLocaleDateString("en-US", {
+              month: "long",
+              year: "numeric",
+            })}
           </span>
           <Button variant="outline" size="icon">
             <ChevronRight className="h-4 w-4" />
@@ -50,7 +63,10 @@ export const CalendarPage = () => {
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <CalendarIcon className="h-5 w-5" />
-            {currentDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
+            {currentDate.toLocaleDateString("en-US", {
+              month: "long",
+              year: "numeric",
+            })}
           </CardTitle>
           <CardDescription>
             Your scheduled appointments and events
@@ -60,12 +76,15 @@ export const CalendarPage = () => {
           {/* Calendar Grid Placeholder */}
           <div className="grid grid-cols-7 gap-1">
             {/* Day headers */}
-            {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((day) => (
-              <div key={day} className="text-center text-sm font-medium py-2 text-muted-foreground">
+            {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((day) => (
+              <div
+                key={day}
+                className="text-center text-sm font-medium py-2 text-muted-foreground"
+              >
                 {day}
               </div>
             ))}
-            
+
             {/* Calendar days */}
             {days.map((day) => (
               <div
@@ -97,16 +116,23 @@ export const CalendarPage = () => {
         <CardContent>
           <ul className="space-y-3">
             {[1, 2, 3].map((i) => (
-              <li key={i} className="flex items-center gap-4 p-3 rounded-lg border">
+              <li
+                key={i}
+                className="flex items-center gap-4 p-3 rounded-lg border"
+              >
                 <div className="text-center min-w-[60px]">
                   <div className="text-xs text-muted-foreground">APR</div>
                   <div className="text-lg font-bold">{10 + i}</div>
                 </div>
                 <div className="flex-1">
                   <p className="font-medium">Appointment with Customer {i}</p>
-                  <p className="text-sm text-muted-foreground">10:00 AM - 10:30 AM</p>
+                  <p className="text-sm text-muted-foreground">
+                    10:00 AM - 10:30 AM
+                  </p>
                 </div>
-                <Button variant="outline" size="sm">Details</Button>
+                <Button variant="outline" size="sm">
+                  Details
+                </Button>
               </li>
             ))}
           </ul>

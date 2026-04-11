@@ -1,14 +1,14 @@
 /**
  * useMe Hook
- * 
+ *
  * Phase 8: Placeholder implementation
  * Returns current user data from auth store
- * 
+ *
  * TODO: Connect to real user API when backend is ready
  */
 
-import { useStore } from '@nanostores/react';
-import { $auth, type User } from '@/stores/auth.store';
+import { useStore } from "@nanostores/react";
+import { $auth, type User } from "@/stores/auth.store";
 
 /**
  * Hook return type
@@ -24,9 +24,9 @@ export interface UseMeReturn {
 
 /**
  * Get current user (me) hook
- * 
+ *
  * @returns Current user data and loading state
- * 
+ *
  * TODO: Implement real user fetching logic
  * TODO: Add refetch capability
  */

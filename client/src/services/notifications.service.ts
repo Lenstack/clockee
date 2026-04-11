@@ -1,16 +1,16 @@
 /**
  * Notifications Service - Real Implementation
- * 
+ *
  * Using Encore-generated TypeScript client.
  * Real-time notifications with SSE support.
  */
 
-import { createServerApi } from '@/lib/encore-client';
-import type { dto } from '@/generated/client';
+import { createServerApi } from "@/lib/encore-client";
+import type { dto } from "@/generated/client";
 
 export interface Notification {
   id: string;
-  type: 'info' | 'warning' | 'error' | 'success';
+  type: "info" | "warning" | "error" | "success";
   title: string;
   message: string;
   read: boolean;
@@ -28,15 +28,15 @@ export interface NotificationSettings {
 
 export const notificationsService = {
   async getNotifications(limit = 50): Promise<Notification[]> {
-    const api = await createServerApi('private');
+    const api = await createServerApi("private");
     const request: dto.GetNotificationsRequest = {
       limit,
       page: 1,
     };
     const response = await api.notifications.GetNotifications(request);
-    return response.notifications.map(n => ({
+    return response.notifications.map((n) => ({
       id: n.id,
-      type: (n.type as Notification['type']) || 'info',
+      type: (n.type as Notification["type"]) || "info",
       title: n.title,
       message: n.message,
       read: n.read || false,
@@ -47,33 +47,33 @@ export const notificationsService = {
   },
 
   async getUnreadCount(): Promise<number> {
-    const api = await createServerApi('private');
+    const api = await createServerApi("private");
     const response = await api.notifications.GetUnreadCount();
     return response.unread_count || 0;
   },
 
   async markAsRead(id: string): Promise<void> {
-    const api = await createServerApi('private');
+    const api = await createServerApi("private");
     await api.notifications.MarkNotificationRead(id);
   },
 
   async markAllAsRead(): Promise<void> {
-    const api = await createServerApi('private');
+    const api = await createServerApi("private");
     await api.notifications.MarkAllNotificationRead();
   },
 
   async deleteNotification(id: string): Promise<void> {
-    const api = await createServerApi('private');
+    const api = await createServerApi("private");
     await api.notifications.DeleteNotifications();
   },
 
   async getNotification(id: string): Promise<Notification | null> {
     try {
-      const api = await createServerApi('private');
+      const api = await createServerApi("private");
       const response = await api.notifications.GetNotification(id);
       return {
         id: response.notification.id,
-        type: (response.notification.type as Notification['type']) || 'info',
+        type: (response.notification.type as Notification["type"]) || "info",
         title: response.notification.title,
         message: response.notification.message,
         read: response.notification.read || false,
@@ -82,7 +82,7 @@ export const notificationsService = {
         actionLabel: response.notification.action_label,
       };
     } catch (error) {
-      console.error('Failed to get notification:', error);
+      console.error("Failed to get notification:", error);
       return null;
     }
   },
@@ -93,7 +93,7 @@ export const notificationsService = {
     type?: string;
     recipientIds?: string[];
   }): Promise<Notification> {
-    const api = await createServerApi('private');
+    const api = await createServerApi("private");
     const request: dto.CreateNotificationRequest = {
       title: data.title,
       message: data.message,
@@ -103,7 +103,7 @@ export const notificationsService = {
     const response = await api.notifications.CreateNotification(request);
     return {
       id: response.notification.id,
-      type: (response.notification.type as Notification['type']) || 'info',
+      type: (response.notification.type as Notification["type"]) || "info",
       title: response.notification.title,
       message: response.notification.message,
       read: response.notification.read || false,
@@ -111,8 +111,11 @@ export const notificationsService = {
     };
   },
 
-  async subscribeToSSE(onNotification: (notification: Notification) => void): Promise<() => void> {
-    const baseUrl = import.meta.env.VITE_ENCORE_BASE_URL || 'http://localhost:4000';
+  async subscribeToSSE(
+    onNotification: (notification: Notification) => void,
+  ): Promise<() => void> {
+    const baseUrl =
+      import.meta.env.VITE_ENCORE_BASE_URL || "http://localhost:4000";
     const eventSource = new EventSource(`${baseUrl}/sse/notifications`, {
       withCredentials: true,
     });
@@ -122,19 +125,19 @@ export const notificationsService = {
         const data = JSON.parse(event.data);
         onNotification({
           id: data.id,
-          type: (data.type as Notification['type']) || 'info',
+          type: (data.type as Notification["type"]) || "info",
           title: data.title,
           message: data.message,
           read: data.read || false,
           createdAt: data.created_at,
         });
       } catch (error) {
-        console.error('Failed to parse SSE notification:', error);
+        console.error("Failed to parse SSE notification:", error);
       }
     };
 
     eventSource.onerror = (error) => {
-      console.error('SSE connection error:', error);
+      console.error("SSE connection error:", error);
     };
 
     // Return cleanup function

@@ -1,15 +1,15 @@
 /**
  * Sign Up Page
- * 
+ *
  * Phase 2: Migrated from /old/src/pages/(auth)/sign-up.tsx
  * Provides account creation with credentials and social options
  */
 
-import { AppLogo } from '@/components/business/app-logo';
-import { SignUpForm } from '@/forms/auth/sign-up-form';
-import { SocialForm } from '@/forms/auth/social-form';
-import { Link } from 'react-router';
-import { PUBLIC_ROUTES } from '@/constants/routes';
+import { AppLogo } from "@/components/business/app-logo";
+import { SignUpForm } from "@/forms/auth/sign-up-form";
+import { SocialForm } from "@/forms/auth/social-form";
+import { Link } from "react-router";
+import { PUBLIC_ROUTES } from "@/constants/routes";
 
 export const SignUpPage = () => {
   return (

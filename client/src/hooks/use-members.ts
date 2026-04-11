@@ -1,14 +1,14 @@
 /**
  * useMembers Hook
- * 
+ *
  * Phase 8: Placeholder implementation
  * Provides organization members list and management
- * 
+ *
  * TODO: Connect to real members API when backend is ready
  */
 
 import { useCallback } from "react";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 /**
  * Member role types
@@ -98,12 +98,12 @@ const MOCK_MEMBERS: Member[] = [
 
 /**
  * Members hook
- * 
+ *
  * @param organizationId - Organization ID to scope members
  * @param page - Page number
  * @param limit - Members per page
  * @returns Members state and CRUD actions
- * 
+ *
  * TODO: Implement real members management
  * TODO: Add role validation
  */
@@ -122,7 +122,7 @@ export const useMembers = (
       // TODO: Replace with real API call
       // const api = await createServerApi("private");
       // return await api.authentication.GetMembers(organizationId, { page, limit });
-      
+
       // Mock response
       return {
         members: MOCK_MEMBERS,
@@ -140,9 +140,9 @@ export const useMembers = (
       // TODO: Replace with real API call
       // const api = await createServerApi("private");
       // await api.authentication.InviteMember(organizationId, { email, role });
-      
+
       console.log(`[MOCK] Inviting ${email} as ${role}`);
-      
+
       // Optimistic update - add pending member
       const newMember: Member = {
         id: `mem-${Date.now()}`,
@@ -167,14 +167,14 @@ export const useMembers = (
       // TODO: Replace with real API call
       // const api = await createServerApi("private");
       // await api.authentication.UpdateMemberRole(organizationId, memberId, role);
-      
+
       console.log(`[MOCK] Updating ${memberId} role to ${role}`);
-      
+
       // Optimistic update
       queryClient.setQueryData(["members", organizationId], (old: any) => ({
         ...old,
         members: old.members.map((m: Member) =>
-          m.id === memberId ? { ...m, role } : m
+          m.id === memberId ? { ...m, role } : m,
         ),
       }));
     },
@@ -186,9 +186,9 @@ export const useMembers = (
       // TODO: Replace with real API call
       // const api = await createServerApi("private");
       // await api.authentication.RemoveMember(organizationId, memberId);
-      
+
       console.log(`[MOCK] Removing member ${memberId}`);
-      
+
       // Optimistic update
       queryClient.setQueryData(["members", organizationId], (old: any) => ({
         ...old,
@@ -203,7 +203,7 @@ export const useMembers = (
       // TODO: Replace with real API call
       // const api = await createServerApi("private");
       // await api.authentication.ResendInvitation(organizationId, invitationId);
-      
+
       console.log(`[MOCK] Resending invitation ${invitationId}`);
     },
     [organizationId],
@@ -214,9 +214,9 @@ export const useMembers = (
       // TODO: Replace with real API call
       // const api = await createServerApi("private");
       // await api.authentication.CancelInvitation(organizationId, invitationId);
-      
+
       console.log(`[MOCK] Cancelling invitation ${invitationId}`);
-      
+
       // Optimistic update
       queryClient.setQueryData(["members", organizationId], (old: any) => ({
         ...old,

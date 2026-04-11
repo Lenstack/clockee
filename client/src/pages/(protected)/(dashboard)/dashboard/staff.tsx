@@ -1,20 +1,44 @@
 /**
  * Staff Page
- * 
+ *
  * Phase 3: Staff management
  * TODO: Replace with real staff data
  */
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { User, Plus, Mail, Phone } from 'lucide-react';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { User, Plus, Mail, Phone } from "lucide-react";
 
 export const StaffPage = () => {
   const mockStaff = [
-    { id: 1, name: 'Alice Johnson', role: 'Manager', email: 'alice@example.com', status: 'active' },
-    { id: 2, name: 'Bob Smith', role: 'Agent', email: 'bob@example.com', status: 'active' },
-    { id: 3, name: 'Carol White', role: 'Agent', email: 'carol@example.com', status: 'inactive' },
+    {
+      id: 1,
+      name: "Alice Johnson",
+      role: "Manager",
+      email: "alice@example.com",
+      status: "active",
+    },
+    {
+      id: 2,
+      name: "Bob Smith",
+      role: "Agent",
+      email: "bob@example.com",
+      status: "active",
+    },
+    {
+      id: 3,
+      name: "Carol White",
+      role: "Agent",
+      email: "carol@example.com",
+      status: "inactive",
+    },
   ];
 
   return (
@@ -50,8 +74,10 @@ export const StaffPage = () => {
                     </span>
                   </div>
                 </div>
-                <Badge variant={staff.status === 'active' ? 'default' : 'secondary'}>
-                  {staff.status === 'active' ? 'Active' : 'Inactive'}
+                <Badge
+                  variant={staff.status === "active" ? "default" : "secondary"}
+                >
+                  {staff.status === "active" ? "Active" : "Inactive"}
                 </Badge>
               </div>
             </CardContent>

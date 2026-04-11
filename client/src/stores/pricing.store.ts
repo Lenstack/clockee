@@ -1,9 +1,9 @@
 /**
  * Pricing Store
- * 
+ *
  * Phase 8: Pricing page state management using Nanostores
  * Tracks pricing-related UI state
- * 
+ *
  * TODO: Add pricing tier selection state
  */
 
@@ -12,7 +12,7 @@ import { atom } from "nanostores";
 /**
  * Whether pricing section should be shown/highlighted
  * Used for promotional displays
- * 
+ *
  * TODO: Implement pricing state management
  */
 export const $showPricing = atom<boolean>(false);

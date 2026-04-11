@@ -7,23 +7,23 @@
  * TODO: Replace mock submission with real API call
  */
 
-import { Button } from '@/components/ui/button';
+import { Button } from "@/components/ui/button";
 import {
   Field,
   FieldError,
   FieldGroup,
   FieldLabel,
   FieldSet,
-} from '@/components/ui/field';
-import { Input } from '@/components/ui/input';
-import { useSignIn } from '@/hooks/use-auth';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { Controller, useForm } from 'react-hook-form';
-import * as z from 'zod';
+} from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { useSignIn } from "@/hooks/use-auth";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Controller, useForm } from "react-hook-form";
+import * as z from "zod";
 
 const credentialsFormSchema = z.object({
-  email: z.string().email('Please enter a valid email address.'),
-  password: z.string().min(8, 'Password must be at least 8 characters.'),
+  email: z.string().email("Please enter a valid email address."),
+  password: z.string().min(8, "Password must be at least 8 characters."),
 });
 
 type CredentialsFormValues = z.infer<typeof credentialsFormSchema>;
@@ -34,8 +34,8 @@ export const CredentialsForm = () => {
   const form = useForm<CredentialsFormValues>({
     resolver: zodResolver(credentialsFormSchema),
     defaultValues: {
-      email: '',
-      password: '',
+      email: "",
+      password: "",
     },
   });
 
@@ -95,7 +95,7 @@ export const CredentialsForm = () => {
               className="w-full"
               disabled={signInMutation.isPending || !form.formState.isValid}
             >
-              {signInMutation.isPending ? 'Signing in...' : 'Sign In'}
+              {signInMutation.isPending ? "Signing in..." : "Sign In"}
             </Button>
           </Field>
         </FieldGroup>

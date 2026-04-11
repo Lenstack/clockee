@@ -8,8 +8,8 @@
  * TODO: Add API integration for saving progress
  */
 
-import { useStore } from '@nanostores/react';
-import { useCallback } from 'react';
+import { useStore } from "@nanostores/react";
+import { useCallback } from "react";
 import {
   $onboarding,
   $onboardingHydrated,
@@ -25,7 +25,7 @@ import {
   type BusinessData,
   type ServiceData,
   type AvailabilityData,
-} from '@/stores/onboarding.store';
+} from "@/stores/onboarding.store";
 
 /**
  * Onboarding hook return type

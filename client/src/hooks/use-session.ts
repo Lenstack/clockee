@@ -1,15 +1,15 @@
 /**
  * useSession Hook
- * 
+ *
  * Phase 8: Placeholder implementation
  * Returns session state including user, subscription, and current org
- * 
+ *
  * TODO: Connect to real session API when backend is ready
  */
 
-import { useStore } from '@nanostores/react';
-import { $auth } from '@/stores/auth.store';
-import { $organizations } from '@/stores/organizations.store';
+import { useStore } from "@nanostores/react";
+import { $auth } from "@/stores/auth.store";
+import { $organizations } from "@/stores/organizations.store";
 
 /**
  * Session data return type
@@ -27,9 +27,9 @@ export interface UseSessionReturn {
 
 /**
  * Get session state hook
- * 
+ *
  * @returns Session data including user, subscription, and org
- * 
+ *
  * TODO: Implement real session management
  * TODO: Add session refresh logic
  */
@@ -42,7 +42,7 @@ export const useSession = (): UseSessionReturn => {
   return {
     user: auth?.user || {},
     subscription: {},
-    currentOrganizationId: orgs?.currentOrg?.id || '',
+    currentOrganizationId: orgs?.currentOrg?.id || "",
     isLoaded: true,
   };
 };

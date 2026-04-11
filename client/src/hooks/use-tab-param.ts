@@ -1,9 +1,9 @@
 /**
  * useTabParam Hook
- * 
+ *
  * Phase 8: URL tab parameter management
  * Provides typed tab selection via URL search params
- * 
+ *
  * TODO: Add validation for allowed tab values
  */
 
@@ -33,10 +33,10 @@ export interface UseTabParamReturn<T extends string> {
 
 /**
  * Tab parameter hook for URL-based tab state
- * 
+ *
  * @param options - Configuration options with typed tabs
  * @returns Tab state and setter
- * 
+ *
  * TODO: Add transition animations between tabs
  */
 export function useTabParam<T extends string>({
@@ -47,7 +47,7 @@ export function useTabParam<T extends string>({
   const [searchParams, setSearchParams] = useSearchParams();
 
   const urlTab = searchParams.get(paramKey);
-  
+
   // Validate tab against allowed values
   const isValid = !allowedTabs || !urlTab || allowedTabs.includes(urlTab as T);
   const activeTab = (isValid && urlTab ? urlTab : defaultValue) as T;

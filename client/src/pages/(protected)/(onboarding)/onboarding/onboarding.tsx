@@ -1,25 +1,25 @@
 /**
  * Onboarding Page
- * 
+ *
  * Phase 5: Onboarding Flow - Main Page
  * Migrated from: /old/src/pages/(protected)/(onboarding)/onboarding.tsx
- * 
+ *
  * Multi-step wizard with progress indicator
  * Composes business, services, and availability forms
  */
 
-import { useOnboarding } from '@/hooks/use-onboarding';
-import { BusinessForm } from '@/forms/onboarding/business-form';
-import { ServicesForm } from '@/forms/onboarding/services-form';
-import { AvailabilityForm } from '@/forms/onboarding/availability-form';
-import { Button } from '@/components/ui/button';
+import { useOnboarding } from "@/hooks/use-onboarding";
+import { BusinessForm } from "@/forms/onboarding/business-form";
+import { ServicesForm } from "@/forms/onboarding/services-form";
+import { AvailabilityForm } from "@/forms/onboarding/availability-form";
+import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
-} from '@/components/ui/card';
+} from "@/components/ui/card";
 import {
   Briefcase,
   Building2,
@@ -27,9 +27,14 @@ import {
   CheckCircle2,
   PartyPopper,
   Sprout,
-} from 'lucide-react';
+} from "lucide-react";
 
-type OnboardingStep = 'business' | 'services' | 'availability' | 'subscription' | 'complete';
+type OnboardingStep =
+  | "business"
+  | "services"
+  | "availability"
+  | "subscription"
+  | "complete";
 
 interface StepConfig {
   id: OnboardingStep;
@@ -41,7 +46,7 @@ interface StepConfig {
 
 /**
  * Onboarding Page Component
- * 
+ *
  * Main onboarding wizard page
  * Displays current step form based on onboarding state
  */
@@ -50,37 +55,37 @@ export const OnboardingPage = () => {
 
   const steps: StepConfig[] = [
     {
-      id: 'business',
+      id: "business",
       icon: <Building2 className="w-4 h-4" />,
-      title: 'Business',
-      description: 'Add your business details',
+      title: "Business",
+      description: "Add your business details",
       content: <BusinessForm />,
     },
     {
-      id: 'services',
+      id: "services",
       icon: <Briefcase className="w-4 h-4" />,
-      title: 'Services',
-      description: 'Add your services',
+      title: "Services",
+      description: "Add your services",
       content: <ServicesForm />,
     },
     {
-      id: 'availability',
+      id: "availability",
       icon: <CalendarClock className="w-4 h-4" />,
-      title: 'Availability',
-      description: 'Set your availability',
+      title: "Availability",
+      description: "Set your availability",
       content: <AvailabilityForm />,
     },
     {
-      id: 'subscription',
+      id: "subscription",
       icon: <Sprout className="w-4 h-4" />,
-      title: 'Subscription',
-      description: 'Choose your subscription plan',
+      title: "Subscription",
+      description: "Choose your subscription plan",
       content: <div />,
     },
     {
-      id: 'complete',
+      id: "complete",
       icon: <PartyPopper className="w-4 h-4" />,
-      title: 'Complete',
+      title: "Complete",
       description: "We're all set! You can now start using Clockee.",
       content: <CompleteStep />,
     },
@@ -98,19 +103,19 @@ export const OnboardingPage = () => {
             {steps.map((step, index) => {
               const isActive = step.id === currentStep;
               const isCompleted = index < currentStepIndex;
-              
+
               return (
                 <button
                   key={step.id}
                   onClick={() => goToStep(step.id)}
-                  disabled={index > currentStepIndex && step.id !== 'complete'}
+                  disabled={index > currentStepIndex && step.id !== "complete"}
                   className="flex items-start gap-3 w-full text-left group"
                 >
                   <div
                     className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 transition-all duration-300 ${
                       isActive || isCompleted
-                        ? 'border-primary bg-primary text-primary-foreground'
-                        : 'border-muted bg-background text-muted-foreground'
+                        ? "border-primary bg-primary text-primary-foreground"
+                        : "border-muted bg-background text-muted-foreground"
                     }`}
                   >
                     {isCompleted ? (
@@ -123,8 +128,8 @@ export const OnboardingPage = () => {
                     <p
                       className={`text-sm font-medium ${
                         isActive || isCompleted
-                          ? 'text-foreground'
-                          : 'text-muted-foreground'
+                          ? "text-foreground"
+                          : "text-muted-foreground"
                       }`}
                     >
                       {step.title}
@@ -132,8 +137,8 @@ export const OnboardingPage = () => {
                     <p
                       className={`text-xs ${
                         isActive || isCompleted
-                          ? 'text-muted-foreground'
-                          : 'text-muted-foreground'
+                          ? "text-muted-foreground"
+                          : "text-muted-foreground"
                       }`}
                     >
                       {step.description}
@@ -162,7 +167,7 @@ export const OnboardingPage = () => {
 
 /**
  * Complete Step Component
- * 
+ *
  * Final step of onboarding - success message
  * Redirects to dashboard when clicked
  */
@@ -188,10 +193,7 @@ const CompleteStep = () => {
         availability. You can now start accepting bookings and manage your
         schedule.
       </p>
-      <Button
-        onClick={handleComplete}
-        size="lg"
-      >
+      <Button onClick={handleComplete} size="lg">
         Go to Dashboard
       </Button>
     </div>

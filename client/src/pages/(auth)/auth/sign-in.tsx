@@ -1,15 +1,15 @@
 /**
  * Sign In Page
- * 
+ *
  * Phase 2: Migrated from /old/src/pages/(auth)/sign-in.tsx
  * Provides credentials and social sign in options
  */
 
-import { AppLogo } from '@/components/business/app-logo';
-import { CredentialsForm } from '@/forms/auth/credentials-form';
-import { SocialForm } from '@/forms/auth/social-form';
-import { Link } from 'react-router';
-import { PUBLIC_ROUTES } from '@/constants/routes';
+import { AppLogo } from "@/components/business/app-logo";
+import { CredentialsForm } from "@/forms/auth/credentials-form";
+import { SocialForm } from "@/forms/auth/social-form";
+import { Link } from "react-router";
+import { PUBLIC_ROUTES } from "@/constants/routes";
 
 export const SignInPage = () => {
   return (

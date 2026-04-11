@@ -1,6 +1,6 @@
 /**
  * Account Notifications Page
- * 
+ *
  * Phase 4 Task P4-T02: Migrate account pages
  * Migrated from: /old/src/pages/(protected)/(account)/notifications.tsx
  */

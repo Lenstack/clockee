@@ -1,9 +1,9 @@
 /**
  * SSE (Server-Sent Events) Service
- * 
+ *
  * Phase 8: Real-time event streaming service
  * Provides SSE connection management for real-time updates
- * 
+ *
  * TODO: Implement proper reconnection logic
  * TODO: Add event typing and validation
  * TODO: Connect to real SSE endpoint
@@ -40,10 +40,10 @@ const connections = new Map<string, SSEConnection>();
 
 /**
  * Create SSE connection
- * 
+ *
  * @param options - SSE configuration
  * @returns Connection control object
- * 
+ *
  * TODO: Add retry backoff strategy
  * TODO: Implement heartbeat/ping
  */
@@ -72,8 +72,10 @@ export function createSSEConnection(options: SSEOptions): SSEConnection {
     try {
       // Note: EventSource doesn't support custom headers in browser
       // For auth, include token in URL or use cookies
-      const connectUrl = token ? `${url}?token=${encodeURIComponent(token)}` : url;
-      
+      const connectUrl = token
+        ? `${url}?token=${encodeURIComponent(token)}`
+        : url;
+
       eventSource = new EventSource(connectUrl);
       status = "connecting";
 
@@ -90,7 +92,7 @@ export function createSSEConnection(options: SSEOptions): SSEConnection {
         if (status === "closed") return;
         status = "error";
         onError?.(error);
-        
+
         if (autoReconnect) {
           eventSource?.close();
           reconnectTimeout = setTimeout(() => {
@@ -104,7 +106,7 @@ export function createSSEConnection(options: SSEOptions): SSEConnection {
       if (status === "closed") return;
       status = "error";
       onError?.(error as Event);
-      
+
       if (autoReconnect) {
         reconnectTimeout = setTimeout(() => {
           if (status !== "closed") {
@@ -149,7 +151,7 @@ export function createSSEConnection(options: SSEOptions): SSEConnection {
 
 /**
  * Close SSE connection by URL
- * 
+ *
  * @param url - Connection URL
  */
 export function closeSSEConnection(url: string): void {
@@ -170,7 +172,7 @@ export function closeAllSSEConnections(): void {
 
 /**
  * Get connection status by URL
- * 
+ *
  * @param url - Connection URL
  * @returns Connection status or undefined
  */
@@ -180,7 +182,7 @@ export function getSSEStatus(url: string): SSEConnection["status"] | undefined {
 
 /**
  * SSE service singleton
- * 
+ *
  * TODO: Add connection pooling
  * TODO: Implement event type routing
  */

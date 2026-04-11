@@ -1,32 +1,32 @@
 /**
  * Sign Up Form
- * 
+ *
  * Phase 2: Migrated from /old/src/forms/(auth)/sign-up.tsx
  * Uses React Hook Form + Zod for validation
- * 
+ *
  * TODO: Replace mock submission with real API call
  * TODO: Add terms and conditions checkbox
  */
 
-import { Button } from '@/components/ui/button';
+import { Button } from "@/components/ui/button";
 import {
   Field,
   FieldError,
   FieldGroup,
   FieldLabel,
   FieldSet,
-} from '@/components/ui/field';
-import { Input } from '@/components/ui/input';
-import { useAuth } from '@/hooks/use-auth';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { Controller, useForm } from 'react-hook-form';
-import { toast } from 'sonner';
-import * as z from 'zod';
+} from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { useAuth } from "@/hooks/use-auth";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Controller, useForm } from "react-hook-form";
+import { toast } from "sonner";
+import * as z from "zod";
 
 const signUpFormSchema = z.object({
-  name: z.string().min(2, 'Name must be at least 2 characters.'),
-  email: z.string().email('Please enter a valid email address.'),
-  password: z.string().min(8, 'Password must be at least 8 characters.'),
+  name: z.string().min(2, "Name must be at least 2 characters."),
+  email: z.string().email("Please enter a valid email address."),
+  password: z.string().min(8, "Password must be at least 8 characters."),
 });
 
 type SignUpFormValues = z.infer<typeof signUpFormSchema>;
@@ -37,22 +37,28 @@ export const SignUpForm = () => {
   const form = useForm<SignUpFormValues>({
     resolver: zodResolver(signUpFormSchema),
     defaultValues: {
-      name: '',
-      email: '',
-      password: '',
+      name: "",
+      email: "",
+      password: "",
     },
   });
 
   async function onSubmit(data: SignUpFormValues) {
     // TODO: Replace with real sign up logic
     try {
-      await signUp(data);
-      toast.success('Account created!', {
-        description: 'Welcome to Clockee!',
+      signUp({
+        name: data.name,
+        email: data.email,
+        password: data.password,
+      });
+
+      toast.success("Account created!", {
+        description: "Welcome to Clockee!",
       });
     } catch (error) {
-      toast.error('Sign up failed', {
-        description: error instanceof Error ? error.message : 'Please try again',
+      toast.error("Sign up failed", {
+        description:
+          error instanceof Error ? error.message : "Please try again",
       });
     }
   }
@@ -124,7 +130,7 @@ export const SignUpForm = () => {
               className="w-full"
               disabled={isAuthenticating || !form.formState.isValid}
             >
-              {isAuthenticating ? 'Creating account...' : 'Create Account'}
+              {isAuthenticating ? "Creating account..." : "Create Account"}
             </Button>
           </Field>
         </FieldGroup>

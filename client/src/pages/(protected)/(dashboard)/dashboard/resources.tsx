@@ -1,13 +1,19 @@
 /**
  * Resources Page
- * 
+ *
  * Phase 3: Resources management
  * TODO: Replace with real resources data
  */
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { FileText, Plus, Folder } from 'lucide-react';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { FileText, Plus, Folder } from "lucide-react";
 
 export const ResourcesPage = () => {
   return (
@@ -26,7 +32,7 @@ export const ResourcesPage = () => {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        {['Documents', 'Images', 'Templates'].map((folder, i) => (
+        {["Documents", "Images", "Templates"].map((folder, i) => (
           <Card key={i} className="cursor-pointer hover:bg-accent">
             <CardContent className="pt-6">
               <div className="flex items-center gap-3">
@@ -48,8 +54,15 @@ export const ResourcesPage = () => {
         </CardHeader>
         <CardContent>
           <div className="space-y-3">
-            {['Employee Handbook.pdf', 'Booking Policy.docx', 'FAQ Template.txt'].map((file, i) => (
-              <div key={i} className="flex items-center gap-3 p-3 rounded-lg border">
+            {[
+              "Employee Handbook.pdf",
+              "Booking Policy.docx",
+              "FAQ Template.txt",
+            ].map((file, i) => (
+              <div
+                key={i}
+                className="flex items-center gap-3 p-3 rounded-lg border"
+              >
                 <FileText className="h-5 w-5 text-muted-foreground" />
                 <span className="text-sm">{file}</span>
               </div>

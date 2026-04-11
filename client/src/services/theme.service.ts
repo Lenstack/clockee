@@ -1,9 +1,9 @@
 /**
  * Theme Service
- * 
+ *
  * Phase 8: Theme management service
  * Provides theme switching and persistence utilities
- * 
+ *
  * TODO: Add system theme detection
  * TODO: Implement theme customization
  */
@@ -49,10 +49,11 @@ function systemPrefersDark(): boolean {
  */
 function applyTheme(theme: Theme): void {
   if (typeof document === "undefined") return;
-  
+
   const root = document.documentElement;
-  const isDark = theme === "dark" || (theme === "system" && systemPrefersDark());
-  
+  const isDark =
+    theme === "dark" || (theme === "system" && systemPrefersDark());
+
   if (isDark) {
     root.classList.add("dark");
   } else {
@@ -62,12 +63,13 @@ function applyTheme(theme: Theme): void {
 
 /**
  * Get current theme configuration
- * 
+ *
  * @returns Theme configuration object
  */
 export function getThemeConfig(): ThemeConfig {
   const theme = getStoredTheme();
-  const isDark = theme === "dark" || (theme === "system" && systemPrefersDark());
+  const isDark =
+    theme === "dark" || (theme === "system" && systemPrefersDark());
 
   const toggle = () => {
     const newTheme: Theme = isDark ? "light" : "dark";

@@ -1,18 +1,28 @@
 /**
  * Locations Page
- * 
+ *
  * Phase 3: Locations management
  * TODO: Replace with real location data
  */
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { MapPin, Plus } from 'lucide-react';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { MapPin, Plus } from "lucide-react";
 
 export const LocationsPage = () => {
   const mockLocations = [
-    { id: '1', name: 'Main Office', address: '123 Main St, City, State 12345' },
-    { id: '2', name: 'Downtown Branch', address: '456 Oak Ave, City, State 12345' },
+    { id: "1", name: "Main Office", address: "123 Main St, City, State 12345" },
+    {
+      id: "2",
+      name: "Downtown Branch",
+      address: "456 Oak Ave, City, State 12345",
+    },
   ];
 
   return (
@@ -43,7 +53,9 @@ export const LocationsPage = () => {
             <CardContent>
               <div className="h-48 bg-muted rounded-lg flex items-center justify-center">
                 <MapPin className="h-8 w-8 text-muted-foreground" />
-                <span className="text-muted-foreground ml-2">Map placeholder</span>
+                <span className="text-muted-foreground ml-2">
+                  Map placeholder
+                </span>
               </div>
             </CardContent>
           </Card>

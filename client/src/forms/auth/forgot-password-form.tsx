@@ -1,28 +1,28 @@
 /**
  * Forgot Password Form
- * 
+ *
  * Phase 2: Migrated from /old/src/forms/(auth)/forgot-password.tsx
  * Uses React Hook Form + Zod for validation
- * 
+ *
  * TODO: Replace mock submission with real API call
  */
 
-import { Button } from '@/components/ui/button';
+import { Button } from "@/components/ui/button";
 import {
   Field,
   FieldError,
   FieldGroup,
   FieldLabel,
   FieldSet,
-} from '@/components/ui/field';
-import { Input } from '@/components/ui/input';
-import { useForgotPassword } from '@/hooks/use-auth';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { Controller, useForm } from 'react-hook-form';
-import * as z from 'zod';
+} from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { useForgotPassword } from "@/hooks/use-auth";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Controller, useForm } from "react-hook-form";
+import * as z from "zod";
 
 const forgotPasswordFormSchema = z.object({
-  email: z.string().email('Please enter a valid email address.'),
+  email: z.string().email("Please enter a valid email address."),
 });
 
 type ForgotPasswordFormValues = z.infer<typeof forgotPasswordFormSchema>;
@@ -33,7 +33,7 @@ export const ForgotPasswordForm = () => {
   const form = useForm<ForgotPasswordFormValues>({
     resolver: zodResolver(forgotPasswordFormSchema),
     defaultValues: {
-      email: '',
+      email: "",
     },
   });
 
@@ -43,10 +43,7 @@ export const ForgotPasswordForm = () => {
   }
 
   return (
-    <form
-      id="form-forgot-password"
-      onSubmit={form.handleSubmit(onSubmit)}
-    >
+    <form id="form-forgot-password" onSubmit={form.handleSubmit(onSubmit)}>
       <FieldSet>
         <FieldGroup>
           <Controller
@@ -74,7 +71,9 @@ export const ForgotPasswordForm = () => {
               className="w-full"
               disabled={forgotPasswordMutation.isPending}
             >
-              {forgotPasswordMutation.isPending ? 'Sending...' : 'Send Reset Link'}
+              {forgotPasswordMutation.isPending
+                ? "Sending..."
+                : "Send Reset Link"}
             </Button>
           </Field>
         </FieldGroup>

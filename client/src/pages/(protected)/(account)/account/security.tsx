@@ -1,6 +1,6 @@
 /**
  * Account Security Page
- * 
+ *
  * Phase 4 Task P4-T02: Migrate account pages
  * Migrated from: /old/src/pages/(protected)/(account)/security.tsx
  */
@@ -40,7 +40,14 @@ import {
   ItemTitle,
 } from "@/components/ui/item";
 import { Switch } from "@/components/ui/switch";
-import { BadgeX, Cookie, LogOut, Shield, ShieldAlert, ShieldCheck } from "lucide-react";
+import {
+  BadgeX,
+  Cookie,
+  LogOut,
+  Shield,
+  ShieldAlert,
+  ShieldCheck,
+} from "lucide-react";
 import { useState } from "react";
 // TODO: Implement toast notification
 // import { toast } from "sonner";
@@ -64,7 +71,8 @@ export const AccountSecurityPage = () => {
   const [showDisableDialog, setShowDisableDialog] = useState(false);
   const [showBackupCodesDialog, setShowBackupCodesDialog] = useState(false);
   const [showRevokeDialog, setShowRevokeDialog] = useState(false);
-  const [showChangePasswordDialog, setShowChangePasswordDialog] = useState(false);
+  const [showChangePasswordDialog, setShowChangePasswordDialog] =
+    useState(false);
   const [sessionToRevoke, setSessionToRevoke] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [twoFactorSecret, setTwoFactorSecret] = useState("");
@@ -169,10 +177,13 @@ export const AccountSecurityPage = () => {
     {
       id: 1,
       name: "Two-Factor Authentication",
-      description: "Enable two-factor authentication for enhanced account security.",
+      description:
+        "Enable two-factor authentication for enhanced account security.",
       isActive: twoFactorEnabled,
       icon: twoFactorEnabled ? ShieldCheck : Shield,
-      iconClassName: twoFactorEnabled ? "text-green-500" : "text-muted-foreground",
+      iconClassName: twoFactorEnabled
+        ? "text-green-500"
+        : "text-muted-foreground",
     },
     {
       id: 2,
@@ -183,7 +194,8 @@ export const AccountSecurityPage = () => {
     {
       id: 3,
       name: "Session Management",
-      description: "Automatically log out inactive sessions after a period of time.",
+      description:
+        "Automatically log out inactive sessions after a period of time.",
       isActive: false,
       action: "manage-sessions",
     },
@@ -254,7 +266,9 @@ export const AccountSecurityPage = () => {
             <CardHeader className="flex flex-row items-center justify-between">
               <div className="flex items-center gap-3">
                 {setting.icon && (
-                  <setting.icon className={`w-5 h-5 ${setting.iconClassName || ""}`} />
+                  <setting.icon
+                    className={`w-5 h-5 ${setting.iconClassName || ""}`}
+                  />
                 )}
                 <div>
                   <CardTitle className="text-sm">{setting.name}</CardTitle>
@@ -262,16 +276,16 @@ export const AccountSecurityPage = () => {
                 </div>
               </div>
               {setting.id === 1 ? (
-                <Button 
-                  variant={setting.isActive ? "outline" : "default"} 
+                <Button
+                  variant={setting.isActive ? "outline" : "default"}
                   size="sm"
                   onClick={() => handleTwoFactorToggle(!setting.isActive)}
                 >
                   {setting.isActive ? "Manage" : "Enable"}
                 </Button>
               ) : setting.action === "change-password" ? (
-                <Button 
-                  variant="outline" 
+                <Button
+                  variant="outline"
                   size="sm"
                   onClick={() => setShowChangePasswordDialog(true)}
                 >
@@ -292,9 +306,12 @@ export const AccountSecurityPage = () => {
             <AlertDialogMedia>
               <ShieldAlert className="w-8 h-8" />
             </AlertDialogMedia>
-            <AlertDialogTitle>Enable Two-Factor Authentication</AlertDialogTitle>
+            <AlertDialogTitle>
+              Enable Two-Factor Authentication
+            </AlertDialogTitle>
             <AlertDialogDescription>
-              Scan the QR code with your authenticator app, then enter the verification code.
+              Scan the QR code with your authenticator app, then enter the
+              verification code.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <div className="flex justify-center p-4 bg-muted rounded-lg">
@@ -303,25 +320,37 @@ export const AccountSecurityPage = () => {
             </div>
           </div>
           <p className="text-sm text-muted-foreground text-center">
-            Or enter the secret manually: <code className="bg-muted px-1 rounded text-xs">SECRET_KEY</code>
+            Or enter the secret manually:{" "}
+            <code className="bg-muted px-1 rounded text-xs">SECRET_KEY</code>
           </p>
           <div className="space-y-2">
-            <FieldLabel htmlFor="verification-code">Verification Code</FieldLabel>
+            <FieldLabel htmlFor="verification-code">
+              Verification Code
+            </FieldLabel>
             <Input
               id="verification-code"
               type="text"
               placeholder="000000"
               maxLength={6}
               value={verificationCode}
-              onChange={(e) => setVerificationCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+              onChange={(e) =>
+                setVerificationCode(
+                  e.target.value.replace(/\D/g, "").slice(0, 6),
+                )
+              }
               inputMode="numeric"
               autoComplete="one-time-code"
             />
-            <p className="text-xs text-muted-foreground">Enter the 6-digit code from your authenticator app.</p>
+            <p className="text-xs text-muted-foreground">
+              Enter the 6-digit code from your authenticator app.
+            </p>
           </div>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={handleEnableTwoFactor} disabled={isLoading || verificationCode.length !== 6}>
+            <AlertDialogAction
+              onClick={handleEnableTwoFactor}
+              disabled={isLoading || verificationCode.length !== 6}
+            >
               {isLoading ? "Verifying..." : "Enable 2FA"}
             </AlertDialogAction>
           </AlertDialogFooter>
@@ -335,28 +364,39 @@ export const AccountSecurityPage = () => {
             <AlertDialogMedia className="bg-destructive/10 text-destructive">
               <ShieldAlert className="w-8 h-8" />
             </AlertDialogMedia>
-            <AlertDialogTitle>Disable Two-Factor Authentication</AlertDialogTitle>
+            <AlertDialogTitle>
+              Disable Two-Factor Authentication
+            </AlertDialogTitle>
             <AlertDialogDescription>
-              Are you sure you want to disable two-factor authentication? Your account will be less secure.
+              Are you sure you want to disable two-factor authentication? Your
+              account will be less secure.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <div className="space-y-2">
-            <FieldLabel htmlFor="disable-verification-code">Enter code to disable</FieldLabel>
+            <FieldLabel htmlFor="disable-verification-code">
+              Enter code to disable
+            </FieldLabel>
             <Input
               id="disable-verification-code"
               type="text"
               placeholder="000000"
               maxLength={6}
               value={verificationCode}
-              onChange={(e) => setVerificationCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+              onChange={(e) =>
+                setVerificationCode(
+                  e.target.value.replace(/\D/g, "").slice(0, 6),
+                )
+              }
               inputMode="numeric"
               autoComplete="one-time-code"
             />
-            <p className="text-xs text-muted-foreground">Enter the 6-digit code from your authenticator app to confirm.</p>
+            <p className="text-xs text-muted-foreground">
+              Enter the 6-digit code from your authenticator app to confirm.
+            </p>
           </div>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction 
+            <AlertDialogAction
               onClick={handleDisableTwoFactor}
               disabled={isLoading || verificationCode.length !== 6}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
@@ -368,7 +408,10 @@ export const AccountSecurityPage = () => {
       </AlertDialog>
 
       {/* Backup Codes Dialog */}
-      <AlertDialog open={showBackupCodesDialog} onOpenChange={setShowBackupCodesDialog}>
+      <AlertDialog
+        open={showBackupCodesDialog}
+        onOpenChange={setShowBackupCodesDialog}
+      >
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogMedia className="bg-green-500/10 text-green-600">
@@ -376,12 +419,16 @@ export const AccountSecurityPage = () => {
             </AlertDialogMedia>
             <AlertDialogTitle>Two-Factor Enabled!</AlertDialogTitle>
             <AlertDialogDescription>
-              Save these backup codes in a safe place. You can use them to access your account if you lose your authenticator device.
+              Save these backup codes in a safe place. You can use them to
+              access your account if you lose your authenticator device.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <div className="grid grid-cols-2 gap-2 p-4 bg-muted rounded-lg">
             {backupCodes.map((code, index) => (
-              <code key={index} className="text-sm font-mono text-center py-1 bg-background rounded">
+              <code
+                key={index}
+                className="text-sm font-mono text-center py-1 bg-background rounded"
+              >
                 {code}
               </code>
             ))}
@@ -398,7 +445,10 @@ export const AccountSecurityPage = () => {
       </AlertDialog>
 
       {/* Change Password Dialog */}
-      <AlertDialog open={showChangePasswordDialog} onOpenChange={setShowChangePasswordDialog}>
+      <AlertDialog
+        open={showChangePasswordDialog}
+        onOpenChange={setShowChangePasswordDialog}
+      >
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Change Password</AlertDialogTitle>
@@ -408,7 +458,9 @@ export const AccountSecurityPage = () => {
           </AlertDialogHeader>
           <div className="space-y-3">
             <div className="space-y-2">
-              <FieldLabel htmlFor="current-password">Current Password</FieldLabel>
+              <FieldLabel htmlFor="current-password">
+                Current Password
+              </FieldLabel>
               <Input
                 id="current-password"
                 type="password"
@@ -428,7 +480,9 @@ export const AccountSecurityPage = () => {
               />
             </div>
             <div className="space-y-2">
-              <FieldLabel htmlFor="confirm-new-password">Confirm New Password</FieldLabel>
+              <FieldLabel htmlFor="confirm-new-password">
+                Confirm New Password
+              </FieldLabel>
               <Input
                 id="confirm-new-password"
                 type="password"
@@ -440,9 +494,14 @@ export const AccountSecurityPage = () => {
           </div>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction 
+            <AlertDialogAction
               onClick={handleChangePassword}
-              disabled={isLoading || !currentPassword || !newPassword || !confirmPassword}
+              disabled={
+                isLoading ||
+                !currentPassword ||
+                !newPassword ||
+                !confirmPassword
+              }
             >
               {isLoading ? "Changing..." : "Change Password"}
             </AlertDialogAction>
@@ -468,7 +527,9 @@ export const AccountSecurityPage = () => {
               <ItemContent>
                 <ItemTitle>{getDeviceInfo(session.UserAgent)}</ItemTitle>
                 <ItemDescription>{session.IpAddress}</ItemDescription>
-                <ItemDescription className="text-xs">Last active: {formatDate(session.LastActivityAt)}</ItemDescription>
+                <ItemDescription className="text-xs">
+                  Last active: {formatDate(session.LastActivityAt)}
+                </ItemDescription>
               </ItemContent>
               <ItemActions>
                 <Badge
@@ -483,8 +544,8 @@ export const AccountSecurityPage = () => {
                   {session.Id === currentSessionId ? "Active" : "Inactive"}
                 </Badge>
                 {session.Id !== currentSessionId && (
-                  <Button 
-                    variant="outline" 
+                  <Button
+                    variant="outline"
                     size="icon-sm"
                     onClick={() => handleRevokeSession(session.Id)}
                   >

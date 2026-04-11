@@ -1,6 +1,6 @@
 /**
  * Invite Member Form
- * 
+ *
  * Phase 4 Task P4-T03: Migrate invite member form
  * Migrated from: /old/src/forms/(settings)/invite-member.tsx
  */
@@ -67,23 +67,26 @@ export const InviteMemberForm = () => {
 
   const validateForm = () => {
     const newErrors: FormErrors = {};
-    
+
     if (!formData.email) {
       newErrors.email = "Email is required";
     } else if (!validateEmail(formData.email)) {
       newErrors.email = "Please enter a valid email address";
     }
-    
+
     if (!formData.role) {
       newErrors.role = "Role is required";
     }
-    
+
     setErrors(newErrors);
     setIsValid(Object.keys(newErrors).length === 0);
     return Object.keys(newErrors).length === 0;
   };
 
-  const handleFieldChange = (field: keyof InviteMemberFormData, value: string) => {
+  const handleFieldChange = (
+    field: keyof InviteMemberFormData,
+    value: string,
+  ) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
     // Clear error when user starts typing
     if (errors[field]) {
@@ -103,10 +106,10 @@ export const InviteMemberForm = () => {
         organizationId: currentOrganizationId,
         ...formData,
       });
-      
+
       // Simulate API call
       await new Promise((resolve) => setTimeout(resolve, 500));
-      
+
       console.log("Invitation sent successfully");
       setFormData({ email: "", role: "member" });
     } catch (error) {
@@ -129,17 +132,17 @@ export const InviteMemberForm = () => {
               value={formData.email}
               onChange={(e) => handleFieldChange("email", e.target.value)}
             />
-            {errors.email && (
-              <FieldError>{errors.email}</FieldError>
-            )}
+            {errors.email && <FieldError>{errors.email}</FieldError>}
           </Field>
 
           <Field>
             <FieldLabel>Role</FieldLabel>
 
-            <Select 
-              value={formData.role} 
-              onValueChange={(value) => handleFieldChange("role", value as Role)}
+            <Select
+              value={formData.role}
+              onValueChange={(value) =>
+                handleFieldChange("role", value as Role)
+              }
             >
               <SelectTrigger className="w-45">
                 <SelectValue placeholder="Select role" />
@@ -153,16 +156,11 @@ export const InviteMemberForm = () => {
               </SelectContent>
             </Select>
 
-            {errors.role && (
-              <FieldError>{errors.role}</FieldError>
-            )}
+            {errors.role && <FieldError>{errors.role}</FieldError>}
           </Field>
 
           <Field>
-            <Button
-              type="submit"
-              disabled={isPending || !isValid}
-            >
+            <Button type="submit" disabled={isPending || !isValid}>
               {isPending ? "Sending Invite..." : "Invite Member"}
             </Button>
           </Field>

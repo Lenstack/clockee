@@ -1,12 +1,12 @@
 /**
  * Scheduling Service
- * 
+ *
  * Real implementation using Encore-generated TypeScript client.
  * Provides scheduling slots and booking operations.
  */
 
-import { createServerApi } from '@/lib/encore-client';
-import type { dto } from '@/generated/client';
+import { createServerApi } from "@/lib/encore-client";
+import type { dto } from "@/generated/client";
 
 export interface ScheduleSlot {
   id: string;
@@ -48,13 +48,13 @@ export const schedulingService = {
    * Get available schedule slots
    */
   async getAvailableSlots(staffId?: string): Promise<ScheduleSlot[]> {
-    const api = await createServerApi('private');
+    const api = await createServerApi("private");
     const request: dto.GetAvailabilitiesRequest = {
       ...(staffId && { staff_id: staffId }),
     };
     const response = await api.scheduling.GetAvailabilities(request);
-    
-    return response.availabilities.map(s => ({
+
+    return response.availabilities.map((s) => ({
       id: s.id,
       startTime: s.start_time,
       endTime: s.end_time,
@@ -73,18 +73,20 @@ export const schedulingService = {
     page: number = 1,
     limit: number = 20,
   ): Promise<{ bookings: Booking[]; totalCount: number }> {
-    const api = await createServerApi('private');
+    const api = await createServerApi("private");
     const request: dto.GetAppointmentsRequest = {
       ...(filters.customerId && { customer_id: filters.customerId }),
       ...(filters.staffId && { staff_id: filters.staffId }),
-      ...(filters.status && { status: filters.status as dto.GetAppointmentsRequest['status'] }),
+      ...(filters.status && {
+        status: filters.status as dto.GetAppointmentsRequest["status"],
+      }),
       Page: page,
       Limit: limit,
     };
     const response = await api.scheduling.GetAppointments(request);
-    
+
     return {
-      bookings: response.appointments.map(a => ({
+      bookings: response.appointments.map((a) => ({
         id: a.id,
         customerId: a.customer_id,
         customerName: a.customer_name,
@@ -95,7 +97,7 @@ export const schedulingService = {
         staffName: a.staff_name,
         startTime: a.start_time,
         endTime: a.end_time,
-        status: (a.status as Booking['status']) || 'pending',
+        status: (a.status as Booking["status"]) || "pending",
         notes: a.notes,
         createdAt: a.created_at,
       })),
@@ -108,9 +110,9 @@ export const schedulingService = {
    */
   async getBooking(bookingId: string): Promise<Booking | null> {
     try {
-      const api = await createServerApi('private');
+      const api = await createServerApi("private");
       const response = await api.scheduling.GetAppointment(bookingId);
-      
+
       return {
         id: response.appointment.id,
         customerId: response.appointment.customer_id,
@@ -122,12 +124,12 @@ export const schedulingService = {
         staffName: response.appointment.staff_name,
         startTime: response.appointment.start_time,
         endTime: response.appointment.end_time,
-        status: (response.appointment.status as Booking['status']) || 'pending',
+        status: (response.appointment.status as Booking["status"]) || "pending",
         notes: response.appointment.notes,
         createdAt: response.appointment.created_at,
       };
     } catch (error) {
-      console.error('Failed to get booking:', error);
+      console.error("Failed to get booking:", error);
       return null;
     }
   },
@@ -136,7 +138,7 @@ export const schedulingService = {
    * Create booking/appointment
    */
   async createBooking(data: CreateBookingRequest): Promise<Booking> {
-    const api = await createServerApi('private');
+    const api = await createServerApi("private");
     const request: dto.CreateAppointmentRequest = {
       start_time: data.startTime,
       end_time: data.endTime,
@@ -146,7 +148,7 @@ export const schedulingService = {
       ...(data.notes && { notes: data.notes }),
     };
     const response = await api.scheduling.CreateAppointment(request);
-    
+
     return {
       id: response.appointment.id,
       customerId: response.appointment.customer_id,
@@ -158,7 +160,7 @@ export const schedulingService = {
       staffName: response.appointment.staff_name,
       startTime: response.appointment.start_time,
       endTime: response.appointment.end_time,
-      status: (response.appointment.status as Booking['status']) || 'pending',
+      status: (response.appointment.status as Booking["status"]) || "pending",
       notes: response.appointment.notes,
       createdAt: response.appointment.created_at,
     };
@@ -171,14 +173,14 @@ export const schedulingService = {
     bookingId: string,
     data: Partial<CreateBookingRequest> & { status?: string },
   ): Promise<Booking> {
-    const api = await createServerApi('private');
+    const api = await createServerApi("private");
     const request: dto.UpdateAppointmentRequest = {
       ...(data.startTime && { start_time: data.startTime }),
       ...(data.endTime && { end_time: data.endTime }),
       ...(data.notes && { notes: data.notes }),
     };
     const response = await api.scheduling.UpdateAppointment(bookingId, request);
-    
+
     return {
       id: response.appointment.id,
       customerId: response.appointment.customer_id,
@@ -190,7 +192,7 @@ export const schedulingService = {
       staffName: response.appointment.staff_name,
       startTime: response.appointment.start_time,
       endTime: response.appointment.end_time,
-      status: (response.appointment.status as Booking['status']) || 'pending',
+      status: (response.appointment.status as Booking["status"]) || "pending",
       notes: response.appointment.notes,
       createdAt: response.appointment.created_at,
     };
@@ -200,9 +202,9 @@ export const schedulingService = {
    * Update booking status
    */
   async updateBookingStatus(bookingId: string, status: string): Promise<void> {
-    const api = await createServerApi('private');
+    const api = await createServerApi("private");
     const request: dto.UpdateAppointmentStatusRequest = {
-      status: status as dto.UpdateAppointmentStatusRequest['status'],
+      status: status as dto.UpdateAppointmentStatusRequest["status"],
     };
     await api.scheduling.UpdateAppointmentStatus(bookingId, request);
   },
@@ -211,19 +213,21 @@ export const schedulingService = {
    * Cancel booking
    */
   async cancelBooking(bookingId: string): Promise<void> {
-    const api = await createServerApi('private');
+    const api = await createServerApi("private");
     await api.scheduling.DeleteAppointment(bookingId);
   },
 
   /**
    * Get locations
    */
-  async getLocations(): Promise<Array<{ id: string; name: string; address?: string }>> {
-    const api = await createServerApi('private');
+  async getLocations(): Promise<
+    Array<{ id: string; name: string; address?: string }>
+  > {
+    const api = await createServerApi("private");
     const request: dto.GetLocationsRequest = {};
     const response = await api.scheduling.GetLocations(request);
-    
-    return response.locations.map(l => ({
+
+    return response.locations.map((l) => ({
       id: l.id,
       name: l.name,
       address: l.address,
@@ -233,12 +237,14 @@ export const schedulingService = {
   /**
    * Get services
    */
-  async getServices(): Promise<Array<{ id: string; name: string; duration?: number; price?: number }>> {
-    const api = await createServerApi('private');
+  async getServices(): Promise<
+    Array<{ id: string; name: string; duration?: number; price?: number }>
+  > {
+    const api = await createServerApi("private");
     const request: dto.GetServicesRequest = {};
     const response = await api.scheduling.GetServices(request);
-    
-    return response.services.map(s => ({
+
+    return response.services.map((s) => ({
       id: s.id,
       name: s.name,
       duration: s.duration,
@@ -248,7 +254,9 @@ export const schedulingService = {
 };
 
 // Standalone function exports
-export async function getAvailableSlots(staffId?: string): Promise<ScheduleSlot[]> {
+export async function getAvailableSlots(
+  staffId?: string,
+): Promise<ScheduleSlot[]> {
   return schedulingService.getAvailableSlots(staffId);
 }
 
@@ -260,7 +268,9 @@ export async function getBookings(
   return schedulingService.getBookings(filters, page, limit);
 }
 
-export async function createBooking(data: CreateBookingRequest): Promise<Booking> {
+export async function createBooking(
+  data: CreateBookingRequest,
+): Promise<Booking> {
   return schedulingService.createBooking(data);
 }
 

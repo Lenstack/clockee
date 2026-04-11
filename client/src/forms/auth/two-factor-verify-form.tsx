@@ -1,28 +1,28 @@
 /**
  * Two-Factor Verify Form
- * 
+ *
  * Phase 2: Migrated from /old/src/forms/(auth)/two-factor-verify.tsx
  * Uses React Hook Form + Zod for validation
- * 
+ *
  * TODO: Replace mock submission with real API call
  */
 
-import { Button } from '@/components/ui/button';
+import { Button } from "@/components/ui/button";
 import {
   Field,
   FieldError,
   FieldGroup,
   FieldLabel,
   FieldSet,
-} from '@/components/ui/field';
-import { Input } from '@/components/ui/input';
-import { useAuth } from '@/hooks/use-auth';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { Controller, useForm } from 'react-hook-form';
-import * as z from 'zod';
+} from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { useAuth } from "@/hooks/use-auth";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Controller, useForm } from "react-hook-form";
+import * as z from "zod";
 
 const twoFactorVerifyFormSchema = z.object({
-  code: z.string().length(6, 'Verification code must be 6 digits.'),
+  code: z.string().length(6, "Verification code must be 6 digits."),
 });
 
 type TwoFactorVerifyFormValues = z.infer<typeof twoFactorVerifyFormSchema>;
@@ -35,7 +35,6 @@ interface TwoFactorVerifyFormProps {
 }
 
 export const TwoFactorVerifyForm = ({
-  onSuccess,
   isEnabling = true,
 }: TwoFactorVerifyFormProps) => {
   const { verifyTwoFactor } = useAuth();
@@ -44,7 +43,7 @@ export const TwoFactorVerifyForm = ({
   const form = useForm<TwoFactorVerifyFormValues>({
     resolver: zodResolver(twoFactorVerifyFormSchema),
     defaultValues: {
-      code: '',
+      code: "",
     },
   });
 
@@ -52,15 +51,12 @@ export const TwoFactorVerifyForm = ({
     // Call verifyTwoFactor with code string
     const success = await verifyTwoFactor(data.code);
     if (success) {
-      console.log('2FA verified (placeholder - not implemented yet)');
+      console.log("2FA verified (placeholder - not implemented yet)");
     }
   }
 
   return (
-    <form
-      id="form-two-factor-verify"
-      onSubmit={form.handleSubmit(onSubmit)}
-    >
+    <form id="form-two-factor-verify" onSubmit={form.handleSubmit(onSubmit)}>
       <FieldSet>
         <FieldGroup>
           <Controller
@@ -69,7 +65,7 @@ export const TwoFactorVerifyForm = ({
             render={({ field, fieldState }) => (
               <Field>
                 <FieldLabel htmlFor="code">
-                  {isEnabling ? 'Verification Code' : 'Enter code to disable'}
+                  {isEnabling ? "Verification Code" : "Enter code to disable"}
                 </FieldLabel>
                 <Input
                   {...field}
@@ -97,10 +93,10 @@ export const TwoFactorVerifyForm = ({
           disabled={isVerifying || !form.formState.isValid}
         >
           {isVerifying
-            ? 'Verifying...'
+            ? "Verifying..."
             : isEnabling
-              ? 'Enable 2FA'
-              : 'Disable 2FA'}
+              ? "Enable 2FA"
+              : "Disable 2FA"}
         </Button>
       </FieldSet>
     </form>

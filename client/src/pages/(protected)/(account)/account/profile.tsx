@@ -1,6 +1,6 @@
 /**
  * Account Profile Page
- * 
+ *
  * Phase 4 Task P4-T02: Migrate account pages
  * Migrated from: /old/src/pages/(protected)/(account)/profile.tsx
  */
@@ -60,7 +60,10 @@ export const AccountProfilePage = () => {
                   <Avatar className="h-20 w-20">
                     <AvatarImage src={user.avatar || undefined} />
                     <AvatarFallback>
-                      {user.name.split(" ").map((n) => n[0]).join("")}
+                      {user.name
+                        .split(" ")
+                        .map((n) => n[0])
+                        .join("")}
                     </AvatarFallback>
                   </Avatar>
 

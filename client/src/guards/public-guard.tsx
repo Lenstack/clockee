@@ -30,7 +30,7 @@ interface PublicGuardProps {
  */
 export const PublicGuard = ({
   children,
-  authenticatedPath = "/dashboard",
+  authenticatedPath = "/:organizationId/dashboard",
 }: PublicGuardProps) => {
   const isAuthenticated = useStore($isAuthenticated);
   const isHydrated = useStore($authHydrated);

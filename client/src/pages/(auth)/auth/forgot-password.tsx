@@ -1,14 +1,14 @@
 /**
  * Forgot Password Page
- * 
+ *
  * Phase 2: Migrated from /old/src/pages/(auth)/forgot-password.tsx
  * Allows users to request a password reset link
  */
 
-import { AppLogo } from '@/components/business/app-logo';
-import { ForgotPasswordForm } from '@/forms/auth/forgot-password-form';
-import { Link } from 'react-router';
-import { PUBLIC_ROUTES } from '@/constants/routes';
+import { AppLogo } from "@/components/business/app-logo";
+import { ForgotPasswordForm } from "@/forms/auth/forgot-password-form";
+import { Link } from "react-router";
+import { PUBLIC_ROUTES } from "@/constants/routes";
 
 export const ForgotPasswordPage = () => {
   return (
@@ -28,8 +28,8 @@ export const ForgotPasswordPage = () => {
           <div>
             <h1 className="mb-1 mt-4 text-xl font-semibold">Forgot Password</h1>
             <p className="text-sm text-muted-foreground">
-              Enter your email address and we&apos;ll send you a link to reset your
-              password.
+              Enter your email address and we&apos;ll send you a link to reset
+              your password.
             </p>
           </div>
 

@@ -23,4 +23,4 @@ export const App = () => {
       <RouterProvider router={router} />
     </AppProviders>
   );
-}
+};

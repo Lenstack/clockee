@@ -4,8 +4,8 @@
  * Catches React errors and displays fallback UI.
  */
 
-import { Component, type ErrorInfo, type ReactNode } from 'react';
-import { Button } from '@/components/ui/button';
+import { Component, type ErrorInfo, type ReactNode } from "react";
+import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
@@ -13,8 +13,8 @@ import {
   CardFooter,
   CardHeader,
   CardTitle,
-} from '@/components/ui/card';
-import { AlertTriangle, RefreshCcw } from 'lucide-react';
+} from "@/components/ui/card";
+import { AlertTriangle, RefreshCcw } from "lucide-react";
 
 interface Props {
   children: ReactNode;
@@ -37,7 +37,7 @@ export class ErrorBoundary extends Component<Props, State> {
   }
 
   componentDidCatch(error: Error, errorInfo: ErrorInfo) {
-    console.error('ErrorBoundary caught an error:', error, errorInfo);
+    console.error("ErrorBoundary caught an error:", error, errorInfo);
   }
 
   handleRetry = () => {
@@ -60,13 +60,14 @@ export class ErrorBoundary extends Component<Props, State> {
                 <CardTitle className="text-xl">Something went wrong</CardTitle>
               </div>
               <CardDescription>
-                We encountered an unexpected error. You can try reloading the page or go back to the previous page.
+                We encountered an unexpected error. You can try reloading the
+                page or go back to the previous page.
               </CardDescription>
             </CardHeader>
             <CardContent>
               <div className="rounded-md bg-muted p-3">
                 <code className="text-sm text-muted-foreground break-all">
-                  {this.state.error?.message || 'An unexpected error occurred'}
+                  {this.state.error?.message || "An unexpected error occurred"}
                 </code>
               </div>
             </CardContent>

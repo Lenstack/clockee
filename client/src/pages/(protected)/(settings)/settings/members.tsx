@@ -1,9 +1,9 @@
 /**
  * Members Page
- * 
+ *
  * Phase 4 Task P4-T04: Migrate members page
  * Migrated from: /old/src/pages/(protected)/(settings)/members.tsx
- * 
+ *
  * Note: This page requires backend API endpoints that don't exist yet.
  */
 
