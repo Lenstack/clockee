@@ -17,13 +17,7 @@ export const authService = {
    */
   async signIn(request: dto.SignInRequest): Promise<dto.SignInResponse> {
     const api = await createServerApi("public");
-    const response = await api.authentication.SignIn(request);
-
-    return {
-      code: response.code,
-      message: response.message,
-      Session: response.Session,
-    };
+    return await api.authentication.SignIn(request);
   },
 
   /**
@@ -32,12 +26,7 @@ export const authService = {
    */
   async signUp(request: dto.SignUpRequest): Promise<dto.SignUpResponse> {
     const api = await createServerApi("public");
-    const response = await api.authentication.SignUp(request);
-
-    return {
-      code: response.code,
-      message: response.message,
-    };
+    return await api.authentication.SignUp(request);
   },
 
   /**
