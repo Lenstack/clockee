@@ -8,13 +8,7 @@
  */
 
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import {
   Item,
   ItemContent,
@@ -54,7 +48,7 @@ export const ConversationsPage = () => {
   // If a conversation is selected, show chat view
   if (selectedConversation) {
     return (
-      <div className="h-[calc(100vh-theme(spacing.16))]">
+      <div className="h-[calc(100vh-(--spacing(16)))]">
         <ChatContainer
           conversation={selectedConversation}
           unSelectConversation={unSelectConversation}

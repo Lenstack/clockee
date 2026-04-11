@@ -182,7 +182,7 @@ export function CustomSheet({
         ) : (
           <SheetHeader className="mb-4">
             {/* Decorative separator */}
-            <div className="mb-3 h-1 w-16 rounded-full bg-gradient-to-r from-primary to-primary/60" />
+            <div className="mb-3 h-1 w-16 rounded-full bg-linear-to-r from-primary to-primary/60" />
             <SheetTitle className="text-xl font-semibold leading-tight">
               {title}
             </SheetTitle>

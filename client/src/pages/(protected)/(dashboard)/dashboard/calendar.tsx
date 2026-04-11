@@ -47,7 +47,7 @@ export const CalendarPage = () => {
           <Button variant="outline" size="icon">
             <ChevronLeft className="h-4 w-4" />
           </Button>
-          <span className="font-medium min-w-[200px] text-center">
+          <span className="font-medium min-w-50 text-center">
             {currentDate.toLocaleDateString("en-US", {
               month: "long",
               year: "numeric",
@@ -120,7 +120,7 @@ export const CalendarPage = () => {
                 key={i}
                 className="flex items-center gap-4 p-3 rounded-lg border"
               >
-                <div className="text-center min-w-[60px]">
+                <div className="text-center min-w-15">
                   <div className="text-xs text-muted-foreground">APR</div>
                   <div className="text-lg font-bold">{10 + i}</div>
                 </div>
