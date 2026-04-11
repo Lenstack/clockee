@@ -1,14 +1,14 @@
 /**
  * Current Organization Context
- * 
+ *
  * React context for managing current organization state.
  * Phase 1: Placeholder implementation - provides mock org data
- * 
+ *
  * TODO: Connect to organization store in Phase 6
  * TODO: Implement real org switching logic
  */
 
-import { createContext, useContext, useState, type ReactNode } from 'react';
+import { createContext, useContext, useState, type ReactNode } from "react";
 
 interface Organization {
   id: string;
@@ -27,13 +27,15 @@ interface CurrentOrgContextValue {
   switchOrg: (orgId: string) => void;
 }
 
-const CurrentOrgContext = createContext<CurrentOrgContextValue | undefined>(undefined);
+const CurrentOrgContext = createContext<CurrentOrgContextValue | undefined>(
+  undefined,
+);
 
 // TODO: Replace with mock data from constants
 const MOCK_ORGANIZATIONS: Organization[] = [
-  { id: 'org-1', name: 'Acme Corp', image: '' },
-  { id: 'org-2', name: 'Stark Industries', image: '' },
-  { id: 'org-3', name: 'Wayne Enterprises', image: '' },
+  { id: "org-1", name: "Acme Corp", image: "" },
+  { id: "org-2", name: "Stark Industries", image: "" },
+  { id: "org-3", name: "Wayne Enterprises", image: "" },
 ];
 
 interface CurrentOrgProviderProps {
@@ -42,12 +44,18 @@ interface CurrentOrgProviderProps {
   defaultOrgId?: string;
 }
 
-export const CurrentOrgProvider = ({ children, defaultOrgId }: CurrentOrgProviderProps) => {
+export const CurrentOrgProvider = ({
+  children,
+  defaultOrgId,
+}: CurrentOrgProviderProps) => {
   // TODO: Replace with useOrganization() hook from Phase 6
-  const [currentOrgId, setCurrentOrgId] = useState<string>(defaultOrgId || MOCK_ORGANIZATIONS[0].id);
+  const [currentOrgId, setCurrentOrgId] = useState<string>(
+    defaultOrgId || MOCK_ORGANIZATIONS[0].id,
+  );
   const [isLoading, setIsLoading] = useState(false);
 
-  const currentOrg = MOCK_ORGANIZATIONS.find((org) => org.id === currentOrgId) || null;
+  const currentOrg =
+    MOCK_ORGANIZATIONS.find((org) => org.id === currentOrgId) || null;
 
   const switchOrg = (orgId: string) => {
     // TODO: Implement real org switching in Phase 6
@@ -65,13 +73,17 @@ export const CurrentOrgProvider = ({ children, defaultOrgId }: CurrentOrgProvide
     switchOrg,
   };
 
-  return <CurrentOrgContext.Provider value={value}>{children}</CurrentOrgContext.Provider>;
+  return (
+    <CurrentOrgContext.Provider value={value}>
+      {children}
+    </CurrentOrgContext.Provider>
+  );
 };
 
 export const useCurrentOrg = () => {
   const context = useContext(CurrentOrgContext);
   if (context === undefined) {
-    throw new Error('useCurrentOrg must be used within a CurrentOrgProvider');
+    throw new Error("useCurrentOrg must be used within a CurrentOrgProvider");
   }
   return context;
 };

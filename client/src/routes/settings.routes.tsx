@@ -20,7 +20,7 @@ import { AuthGuard } from "@/guards/auth-guard";
 import { SettingsLayout } from "@/layouts/settings-layout";
 
 // Settings Pages
-import { SettingsPage } from "@/pages/protected/settings/settings";
+import { SettingsPage } from "@/pages/(protected)/(settings)/settings/settings";
 import { BillingPage } from "@/pages/(protected)/(settings)/settings/billing";
 import { BrandingPage } from "@/pages/(protected)/(settings)/settings/branding";
 import { IntegrationsPage } from "@/pages/(protected)/(settings)/settings/integrations";

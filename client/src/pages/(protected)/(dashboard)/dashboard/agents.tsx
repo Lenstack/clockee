@@ -1,25 +1,25 @@
 /**
  * Agents Page
- * 
+ *
  * Phase 3: Migrated from old/src/pages/(protected)/(dashboard)/agents.tsx
  * Agents list and management page
- * 
+ *
  * TODO: Replace with real data and actions
  */
 
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import {
   Card,
   CardDescription,
   CardHeader,
   CardTitle,
-} from '@/components/ui/card';
+} from "@/components/ui/card";
 import {
   InputGroup,
   InputGroupAddon,
   InputGroupInput,
-} from '@/components/ui/input-group';
+} from "@/components/ui/input-group";
 import {
   Item,
   ItemActions,
@@ -27,9 +27,9 @@ import {
   ItemDescription,
   ItemMedia,
   ItemTitle,
-} from '@/components/ui/item';
-import { Skeleton } from '@/components/ui/skeleton';
-import { useAgents } from '@/hooks/use-agents';
+} from "@/components/ui/item";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useAgents } from "@/hooks/use-agents";
 import {
   Bot,
   CircleAlert,
@@ -38,15 +38,22 @@ import {
   MoreHorizontal,
   RefreshCcw,
   Search,
-} from 'lucide-react';
+} from "lucide-react";
 
 /**
  * Agents page component
- * 
+ *
  * Displays list of AI agents with filtering and actions
  */
 export const AgentsPage = () => {
-  const { data: agents, isLoading, error, refresh, searchQuery, setSearchQuery } = useAgents();
+  const {
+    data: agents,
+    isLoading,
+    error,
+    refresh,
+    searchQuery,
+    setSearchQuery,
+  } = useAgents();
 
   const handleSearch = (e: React.ChangeEvent<HTMLInputElement>) => {
     setSearchQuery(e.target.value);
@@ -76,7 +83,9 @@ export const AgentsPage = () => {
           </p>
         </div>
         <Button onClick={refresh} variant="outline" size="icon">
-          <RefreshCcw className={`h-4 w-4 ${isLoading ? 'animate-spin' : ''}`} />
+          <RefreshCcw
+            className={`h-4 w-4 ${isLoading ? "animate-spin" : ""}`}
+          />
         </Button>
       </div>
 
@@ -127,13 +136,13 @@ export const AgentsPage = () => {
               <ItemContent>
                 <ItemTitle>{agent.name}</ItemTitle>
                 <ItemDescription>
-                  {agent.type === 'custom' ? 'Custom Agent' : 'Template Agent'} •{' '}
-                  Created {new Date(agent.createdAt).toLocaleDateString()}
+                  {agent.type === "custom" ? "Custom Agent" : "Template Agent"}{" "}
+                  • Created {new Date(agent.createdAt).toLocaleDateString()}
                 </ItemDescription>
               </ItemContent>
               <ItemActions>
                 <div className="flex items-center gap-2">
-                  {agent.status === 'active' ? (
+                  {agent.status === "active" ? (
                     <Badge
                       variant="secondary"
                       className="bg-green-50 text-green-700 dark:bg-green-950 dark:text-green-300"
@@ -141,7 +150,7 @@ export const AgentsPage = () => {
                       <CloudCheck className="w-3 h-3 mr-1" />
                       Active
                     </Badge>
-                  ) : agent.status === 'inactive' ? (
+                  ) : agent.status === "inactive" ? (
                     <Badge
                       variant="secondary"
                       className="bg-gray-50 text-gray-700 dark:bg-gray-950 dark:text-gray-300"
@@ -173,7 +182,7 @@ export const AgentsPage = () => {
 
 /**
  * Agent Detail Page
- * 
+ *
  * Shows single agent details
  */
 export const AgentPage = () => {

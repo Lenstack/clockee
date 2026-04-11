@@ -8,26 +8,26 @@ import { authGuard } from "@/guards/auth-guard";
 import { DashboardLayout } from "@/layouts/dashboard-layout";
 
 // Dashboard pages
-import { DashboardPage } from "@/pages/(protected)/(dashboard)/dashboard";
-import { AgentsPage } from "@/pages/(protected)/(dashboard)/agents";
-import { ConversationsPage } from "@/pages/(protected)/(dashboard)/conversations";
-import { CalendarPage } from "@/pages/(protected)/(dashboard)/calendar";
-import { SchedulingPage } from "@/pages/(protected)/(dashboard)/scheduling";
-import { ServicesPage } from "@/pages/(protected)/(dashboard)/services";
-import { CustomersPage } from "@/pages/(protected)/(dashboard)/customers";
-import { PaymentsPage } from "@/pages/(protected)/(dashboard)/payments";
-import { LocationsPage } from "@/pages/(protected)/(dashboard)/locations";
-import { ResourcesPage } from "@/pages/(protected)/(dashboard)/resources";
-import { ReviewsPage } from "@/pages/(protected)/(dashboard)/reviews";
-import { StaffPage } from "@/pages/(protected)/(dashboard)/staff";
-import { WaitlistPage } from "@/pages/(protected)/(dashboard)/waitlist";
+import { DashboardPage } from "@/pages/(protected)/(dashboard)/dashboard/dashboard";
+import { AgentsPage } from "@/pages/(protected)/(dashboard)/dashboard/agents";
+import { ConversationsPage } from "@/pages/(protected)/(dashboard)/dashboard/conversations";
+import { CalendarPage } from "@/pages/(protected)/(dashboard)/dashboard/calendar";
+import { SchedulingPage } from "@/pages/(protected)/(dashboard)/dashboard/scheduling";
+import { ServicesPage } from "@/pages/(protected)/(dashboard)/dashboard/services";
+import { CustomersPage } from "@/pages/(protected)/(dashboard)/dashboard/customers";
+import { PaymentsPage } from "@/pages/(protected)/(dashboard)/dashboard/payments";
+import { LocationsPage } from "@/pages/(protected)/(dashboard)/dashboard/locations";
+import { ResourcesPage } from "@/pages/(protected)/(dashboard)/dashboard/resources";
+import { ReviewsPage } from "@/pages/(protected)/(dashboard)/dashboard/reviews";
+import { StaffPage } from "@/pages/(protected)/(dashboard)/dashboard/staff";
+import { WaitlistPage } from "@/pages/(protected)/(dashboard)/dashboard/waitlist";
 
 // Organizations
 import { OrganizationsPage } from "@/pages/(protected)/(organizations)/organizations/organizations";
 import { CreateOrganizationPage } from "@/pages/(protected)/(organizations)/organizations/create";
 
 // Onboarding
-import { OnboardingPage } from "@/pages/protected/onboarding/onboarding";
+import { OnboardingPage } from "@/pages/(protected)/(onboarding)/onboarding/onboarding";
 
 // Nested routes
 import { settingsRoutes } from "./settings.routes";

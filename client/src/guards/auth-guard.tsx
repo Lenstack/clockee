@@ -1,16 +1,16 @@
 /**
  * Auth Guard
- * 
+ *
  * Phase 2: Placeholder implementation
  * Protects routes by checking authentication state
- * 
+ *
  * TODO: Implement real authentication check and redirect logic
  */
 
-import { Navigate } from 'react-router';
-import { useStore } from '@nanostores/react';
-import { $isAuthenticated, $authHydrated } from '@/stores/auth.store';
-import { Spinner } from '@/components/ui/spinner';
+import { Navigate } from "react-router";
+import { useStore } from "@nanostores/react";
+import { $isAuthenticated, $authHydrated } from "@/stores/auth.store";
+import { Spinner } from "@/components/ui/spinner";
 
 interface AuthGuardProps {
   /** Content to render if authenticated */
@@ -27,15 +27,15 @@ interface AuthGuardProps {
 
 /**
  * Auth Guard Component
- * 
+ *
  * Protects routes by checking authentication state.
  * - If requireAuth is true and user is not authenticated, redirects to sign-in
  * - If redirectIfAuthenticated is true and user is authenticated, redirects to dashboard
  * - Shows loading spinner while auth state is being hydrated
- * 
+ *
  * @param props - Guard configuration
  * @returns Protected content or redirect
- * 
+ *
  * TODO: Implement real authentication check
  * TODO: Add feature flag support
  */
@@ -43,8 +43,8 @@ export const AuthGuard = ({
   children,
   requireAuth = true,
   redirectIfAuthenticated = false,
-  signInPath = '/auth/sign-in',
-  authenticatedPath = '/dashboard',
+  signInPath = "/auth/sign-in",
+  authenticatedPath = "/dashboard",
 }: AuthGuardProps) => {
   const isAuthenticated = useStore($isAuthenticated);
   const isHydrated = useStore($authHydrated);
@@ -75,18 +75,18 @@ export const AuthGuard = ({
 
 /**
  * Protected Route Component
- * 
+ *
  * Higher-order component for protecting routes.
  * Use this to wrap page components that require authentication.
- * 
+ *
  * @param Component - Page component to protect
  * @returns Protected page component
- * 
+ *
  * TODO: Add role-based access control
  */
 // eslint-disable-next-line react-refresh/only-export-components -- HOC pattern
 export function withAuthGuard<P extends object>(
-  Component: React.ComponentType<P>
+  Component: React.ComponentType<P>,
 ): React.ComponentType<P> {
   return function ProtectedComponent(props: P) {
     return (
@@ -108,7 +108,7 @@ export const authGuard = {
    * @returns Routes with protected elements
    */
   protect: (routes: any[]) => {
-    return routes.map(route => ({
+    return routes.map((route) => ({
       ...route,
       element: route.element ? (
         <AuthGuard requireAuth>{route.element}</AuthGuard>

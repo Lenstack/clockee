@@ -14,21 +14,21 @@
  * - Easy integration with React Router v6 features
  */
 
-import { createBrowserRouter, type RouteObject } from 'react-router';
+import { createBrowserRouter, type RouteObject } from "react-router";
 
 // Route configurations
-import { publicRoutes } from './public.routes';
-import { authRoutes } from './auth.routes';
-import { protectedRoutes } from './protected.routes';
+import { publicRoutes } from "./public.routes";
+import { authRoutes } from "./auth.routes";
+import { protectedRoutes } from "./protected.routes";
 
 // 404 Not Found Page
-import NotFoundPage from '@/pages/not-found';
+import NotFoundPage from "@/pages/(not-found)/not-found";
 
 /**
  * 404 Not Found route - catches all unmatched routes
  */
 const notFoundRoute: RouteObject = {
-  path: '*',
+  path: "*",
   element: <NotFoundPage />,
 };
 
@@ -58,8 +58,8 @@ export const router = createBrowserRouter([
 export default router;
 
 // Export individual route configurations for selective imports
-export { publicRoutes } from './public.routes';
-export { authRoutes } from './auth.routes';
-export { protectedRoutes } from './protected.routes';
-export { settingsRoutes } from './settings.routes';
-export { accountRoutes } from './account.routes';
+export { publicRoutes } from "./public.routes";
+export { authRoutes } from "./auth.routes";
+export { protectedRoutes } from "./protected.routes";
+export { settingsRoutes } from "./settings.routes";
+export { accountRoutes } from "./account.routes";

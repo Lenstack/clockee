@@ -8,7 +8,13 @@
  * TODO: Add A/B testing support
  */
 
-import { createContext, useContext, useState, useCallback, type ReactNode } from "react";
+import {
+  createContext,
+  useContext,
+  useState,
+  useCallback,
+  type ReactNode,
+} from "react";
 
 export interface FeatureGate {
   /** Feature identifier */
@@ -32,7 +38,9 @@ export interface FeatureGateContextValue {
   refresh: () => Promise<void>;
 }
 
-const FeatureGateContext = createContext<FeatureGateContextValue | undefined>(undefined);
+const FeatureGateContext = createContext<FeatureGateContextValue | undefined>(
+  undefined,
+);
 
 // Mock feature gates for UI testing
 // TODO: Remove when implementing real feature flags
@@ -43,7 +51,7 @@ const MOCK_FEATURES: Record<string, FeatureGate> = {
   "api-access": { id: "api-access", enabled: true },
   "custom-branding": { id: "custom-branding", enabled: false },
   "white-label": { id: "white-label", enabled: false },
-  "sso": { id: "sso", enabled: false },
+  sso: { id: "sso", enabled: false },
   "audit-logs": { id: "audit-logs", enabled: false },
 };
 
@@ -59,9 +67,13 @@ export interface FeatureGateProviderProps {
  * @param props - Provider props
  * @returns Context provider
  */
-export function FeatureGateProvider({ children, organizationId, userId }: FeatureGateProviderProps) {
+export function FeatureGateProvider({
+  children,
+  organizationId,
+  userId,
+}: FeatureGateProviderProps) {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const [features,] = useState<Record<string, FeatureGate>>(MOCK_FEATURES);
+  const [features] = useState<Record<string, FeatureGate>>(MOCK_FEATURES);
   const [isLoading, setIsLoading] = useState(false);
 
   // Load feature gates on mount
@@ -108,7 +120,9 @@ export function FeatureGateProvider({ children, organizationId, userId }: Featur
   };
 
   return (
-    <FeatureGateContext.Provider value={value}>{children}</FeatureGateContext.Provider>
+    <FeatureGateContext.Provider value={value}>
+      {children}
+    </FeatureGateContext.Provider>
   );
 }
 
@@ -137,7 +151,11 @@ export interface FeatureGateProps {
   fallback?: ReactNode;
 }
 
-export function FeatureGate({ featureId, children, fallback = null }: FeatureGateProps) {
+export function FeatureGate({
+  featureId,
+  children,
+  fallback = null,
+}: FeatureGateProps) {
   const { isEnabled, isLoading } = useFeatureGate();
 
   if (isLoading) {
