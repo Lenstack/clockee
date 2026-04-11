@@ -16,11 +16,11 @@
  * TODO: Connect to real feature flag and subscription services
  */
 
-import { Badge } from '@/components/ui/badge';
-import { Lock } from 'lucide-react';
+import { Badge } from "@/components/ui/badge";
+import { Lock } from "lucide-react";
 
 type FeatureFlag = string;
-type PlanName = 'free' | 'basic' | 'pro' | 'enterprise';
+type PlanName = "free" | "basic" | "pro" | "enterprise";
 
 interface FeatureGateWrapperProps {
   /** Feature flag to check */
@@ -44,9 +44,7 @@ interface FeatureGateWrapperProps {
  * - useSubscription hook for plan checking
  * - Real plan requirement validation
  */
-export function FeatureGateWrapper({
-  children,
-}: FeatureGateWrapperProps) {
+export function FeatureGateWrapper({ children }: FeatureGateWrapperProps) {
   // TODO: Implement real feature gate logic
   // const { isEnabled } = useFeatureGate();
   // const { checkPlan } = useSubscription();

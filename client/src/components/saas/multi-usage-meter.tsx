@@ -1,24 +1,30 @@
 /**
  * Multi-Usage Meter Component
- * 
+ *
  * Displays all usage metrics (users, credits, API calls) in a single card.
  * Shows upgrade CTA when approaching or exceeding limits.
- * 
+ *
  * Usage:
  *   <MultiUsageMeter
  *     usage={{ users: 8, credits: 750, api_calls: 5000 }}
  *     limits={{ users: 10, credits: 1000, api_calls: 10000 }}
  *     planName="pro"
  *   />
- * 
+ *
  * Phase 7 Task P7-T09 - Migrated from /old/src/components/saas/multi-usage-meter.tsx
  * TODO: Connect to real usage and subscription services
  */
 
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { UsageMeter } from './usage-meter';
-import { AlertCircle, ArrowUpCircle } from 'lucide-react';
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+} from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { UsageMeter } from "@/components/saas/usage-meter";
+import { AlertCircle, ArrowUpCircle } from "lucide-react";
 
 interface UsageMetrics {
   users: number;
@@ -32,7 +38,7 @@ interface PlanLimits {
   api_calls: number;
 }
 
-type PlanName = 'free' | 'basic' | 'pro' | 'enterprise';
+type PlanName = "free" | "basic" | "pro" | "enterprise";
 
 interface MultiUsageMeterProps {
   /** Current usage for all metrics */
@@ -55,38 +61,44 @@ export function MultiUsageMeter({
   planName,
   showUpgradeCta = true,
   upgradeUrl,
-  className = '',
+  className = "",
 }: MultiUsageMeterProps) {
   // Check if any limit is exceeded
   const isUsersExceeded = usage.users > limits.users;
   const isCreditsExceeded = usage.credits > limits.credits;
   const isApiCallsExceeded = usage.api_calls > limits.api_calls;
-  const isAnyExceeded = isUsersExceeded || isCreditsExceeded || isApiCallsExceeded;
+  const isAnyExceeded =
+    isUsersExceeded || isCreditsExceeded || isApiCallsExceeded;
 
   // Check if approaching limits (>80%)
   const usersPercentage = (usage.users / limits.users) * 100;
   const creditsPercentage = (usage.credits / limits.credits) * 100;
   const apiCallsPercentage = (usage.api_calls / limits.api_calls) * 100;
-  const isApproachingLimit = usersPercentage > 80 || creditsPercentage > 80 || apiCallsPercentage > 80;
+  const isApproachingLimit =
+    usersPercentage > 80 || creditsPercentage > 80 || apiCallsPercentage > 80;
 
   // Get plan display name
   const getPlanDisplayName = (name: PlanName) => {
     const names: Record<PlanName, string> = {
-      free: 'Free',
-      basic: 'Basic',
-      pro: 'Pro',
-      enterprise: 'Enterprise',
+      free: "Free",
+      basic: "Basic",
+      pro: "Pro",
+      enterprise: "Enterprise",
     };
     return names[name] || name;
   };
 
   return (
-    <Card className={`border-2 ${isAnyExceeded ? 'border-red-200 bg-red-50' : isApproachingLimit ? 'border-yellow-200 bg-yellow-50' : ''} ${className}`}>
+    <Card
+      className={`border-2 ${isAnyExceeded ? "border-red-200 bg-red-50" : isApproachingLimit ? "border-yellow-200 bg-yellow-50" : ""} ${className}`}
+    >
       <CardHeader className="pb-3">
         <div className="flex items-center justify-between">
           <div>
             <CardTitle className="text-lg font-semibold">
-              {isAnyExceeded && <AlertCircle className="inline-block w-5 h-5 mr-2 text-red-500" />}
+              {isAnyExceeded && (
+                <AlertCircle className="inline-block w-5 h-5 mr-2 text-red-500" />
+              )}
               Usage Overview
             </CardTitle>
             <CardDescription className="mt-1">

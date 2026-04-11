@@ -1,9 +1,9 @@
 /**
  * Subscription Upgrade Modal
- * 
+ *
  * Modal for upgrading subscription plan.
  * Shows plan comparison and handles checkout flow.
- * 
+ *
  * Usage:
  *   <UpgradeModal
  *     open={isOpen}
@@ -11,21 +11,21 @@
  *     currentPlan="free"
  *     onUpgrade={(plan) => handleUpgrade(plan)}
  *   />
- * 
+ *
  * Phase 7 Task P7-T09 - Migrated from /old/src/components/saas/upgrade-modal.tsx
  * TODO: Connect to real payment processing
  */
 
-import { useState } from 'react';
+import { useState } from "react";
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
   DialogDescription,
-} from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
-import { PlanComparison } from './plan-comparison';
+} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { PlanComparison } from "@/components/saas/plan-comparison";
 
 interface Plan {
   id: string;
@@ -41,39 +41,52 @@ interface Plan {
 // Mock plans data - TODO: Replace with real PLANS constant
 const PLANS: Plan[] = [
   {
-    id: 'free',
-    name: 'Free',
-    description: 'Basic features for individuals',
+    id: "free",
+    name: "Free",
+    description: "Basic features for individuals",
     price: 0,
-    features: ['limited_users', 'limited_projects'],
+    features: ["limited_users", "limited_projects"],
     seats: 1,
     credits: 100,
   },
   {
-    id: 'basic',
-    name: 'Basic',
-    description: 'Essential features for small teams',
+    id: "basic",
+    name: "Basic",
+    description: "Essential features for small teams",
     price: 19,
-    features: ['unlimited_users', 'unlimited_projects'],
+    features: ["unlimited_users", "unlimited_projects"],
     seats: 5,
     credits: 1000,
   },
   {
-    id: 'pro',
-    name: 'Pro',
-    description: 'Advanced features for growing businesses',
+    id: "pro",
+    name: "Pro",
+    description: "Advanced features for growing businesses",
     price: 49,
     popular: true,
-    features: ['unlimited_users', 'unlimited_projects', 'priority_support', 'analytics'],
+    features: [
+      "unlimited_users",
+      "unlimited_projects",
+      "priority_support",
+      "analytics",
+    ],
     seats: 20,
     credits: 5000,
   },
   {
-    id: 'enterprise',
-    name: 'Enterprise',
-    description: 'Full features for large organizations',
+    id: "enterprise",
+    name: "Enterprise",
+    description: "Full features for large organizations",
     price: 99,
-    features: ['unlimited_users', 'unlimited_projects', 'priority_support', 'custom_branding', 'api_access', 'webhooks', 'analytics'],
+    features: [
+      "unlimited_users",
+      "unlimited_projects",
+      "priority_support",
+      "custom_branding",
+      "api_access",
+      "webhooks",
+      "analytics",
+    ],
     seats: 100,
     credits: 20000,
   },
@@ -115,7 +128,8 @@ export function UpgradeModal({
         <DialogHeader>
           <DialogTitle>Upgrade Your Plan</DialogTitle>
           <DialogDescription>
-            {successMessage || 'Choose the plan that best fits your needs. Upgrade anytime.'}
+            {successMessage ||
+              "Choose the plan that best fits your needs. Upgrade anytime."}
           </DialogDescription>
         </DialogHeader>
 
@@ -134,8 +148,11 @@ export function UpgradeModal({
             Cancel
           </Button>
           {selectedPlan && (
-            <Button onClick={() => handlePlanSelect(selectedPlan)} disabled={isLoading}>
-              {isLoading ? 'Processing...' : `Upgrade to ${selectedPlan.name}`}
+            <Button
+              onClick={() => handlePlanSelect(selectedPlan)}
+              disabled={isLoading}
+            >
+              {isLoading ? "Processing..." : `Upgrade to ${selectedPlan.name}`}
             </Button>
           )}
         </div>

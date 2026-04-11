@@ -1,25 +1,32 @@
 /**
  * Plan Comparison Component
- * 
+ *
  * Displays plan features in a comparison table.
  * Helps users understand differences between tiers.
- * 
+ *
  * Usage:
  *   <PlanComparison
  *     plans={PLANS}
  *     currentPlan="pro"
  *     onSelectPlan={(plan) => handleUpgrade(plan)}
  *   />
- * 
+ *
  * Phase 7 Task P7-T09 - Migrated from /old/src/components/saas/plan-comparison.tsx
  * TODO: Connect to real plan data
  */
 
-import { Check, X, Crown } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { PlanHighlightBadge } from './plan-badge';
+import { Check, X, Crown } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+  CardFooter,
+} from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { PlanHighlightBadge } from "@/components/saas/plan-badge";
 
 interface Feature {
   key: string;
@@ -52,14 +59,14 @@ interface PlanComparisonProps {
 
 // Common features to check across plans
 const FEATURE_LIST: Feature[] = [
-  { key: 'unlimited_users', label: 'Unlimited Users' },
-  { key: 'unlimited_projects', label: 'Unlimited Projects' },
-  { key: 'unlimited_tasks', label: 'Unlimited Tasks' },
-  { key: 'priority_support', label: 'Priority Support' },
-  { key: 'custom_branding', label: 'Custom Branding' },
-  { key: 'api_access', label: 'API Access' },
-  { key: 'webhooks', label: 'Webhooks' },
-  { key: 'analytics', label: 'Analytics' },
+  { key: "unlimited_users", label: "Unlimited Users" },
+  { key: "unlimited_projects", label: "Unlimited Projects" },
+  { key: "unlimited_tasks", label: "Unlimited Tasks" },
+  { key: "priority_support", label: "Priority Support" },
+  { key: "custom_branding", label: "Custom Branding" },
+  { key: "api_access", label: "API Access" },
+  { key: "webhooks", label: "Webhooks" },
+  { key: "analytics", label: "Analytics" },
 ];
 
 export function PlanComparison({
@@ -79,8 +86,8 @@ export function PlanComparison({
           <Card
             key={plan.id}
             className={`relative flex flex-col ${
-              isCurrentPlan ? 'border-2 border-primary' : ''
-            } ${isPopular ? 'shadow-lg scale-105' : ''}`}
+              isCurrentPlan ? "border-2 border-primary" : ""
+            } ${isPopular ? "shadow-lg scale-105" : ""}`}
           >
             {isPopular && (
               <div className="absolute -top-3 left-1/2 -translate-x-1/2">
@@ -107,8 +114,8 @@ export function PlanComparison({
             <CardContent className="flex-1">
               <ul className="space-y-3">
                 {FEATURE_LIST.map((feature) => {
-                  const isIncluded = plan.features.some(
-                    (f) => f.toLowerCase().includes(feature.key)
+                  const isIncluded = plan.features.some((f) =>
+                    f.toLowerCase().includes(feature.key),
                   );
 
                   return (
@@ -120,7 +127,7 @@ export function PlanComparison({
                       )}
                       <span
                         className={`text-sm ${
-                          !isIncluded ? 'text-muted-foreground' : ''
+                          !isIncluded ? "text-muted-foreground" : ""
                         }`}
                       >
                         {feature.label}
@@ -148,11 +155,11 @@ export function PlanComparison({
             <CardFooter>
               <Button
                 className="w-full"
-                variant={isCurrentPlan ? 'secondary' : 'default'}
+                variant={isCurrentPlan ? "secondary" : "default"}
                 disabled={isCurrentPlan || isLoading}
                 onClick={() => !isCurrentPlan && onSelectPlan?.(plan)}
               >
-                {isCurrentPlan ? 'Current Plan' : 'Upgrade'}
+                {isCurrentPlan ? "Current Plan" : "Upgrade"}
               </Button>
             </CardFooter>
           </Card>

@@ -1,9 +1,9 @@
 /**
  * Usage Meter Component
- * 
+ *
  * Displays usage progress for a specific metric (users, credits, API calls).
  * Shows percentage, current usage, and limit.
- * 
+ *
  * Usage:
  *   <UsageMeter
  *     label="Credits"
@@ -11,13 +11,17 @@
  *     limit={1000}
  *     unit="credits"
  *   />
- * 
+ *
  * Phase 7 Task P7-T09 - Migrated from /old/src/components/saas/usage-meter.tsx
  * TODO: Connect to real usage tracking service
  */
 
-import { Progress } from '@/components/ui/progress';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { Progress } from "@/components/ui/progress";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 
 interface UsageMeterProps {
   /** Metric label (e.g., "Credits", "Users", "API Calls") */
@@ -46,10 +50,10 @@ export function UsageMeter({
   label,
   used,
   limit,
-  unit = '',
+  unit = "",
   showPercentage = true,
   showLimit = true,
-  className = '',
+  className = "",
   description,
   warningThreshold = 80,
   criticalThreshold = 95,
@@ -57,14 +61,15 @@ export function UsageMeter({
   // Calculate percentage (capped at 100)
   const percentage = Math.min((used / limit) * 100, 100);
   const isExceeded = used > limit;
-  const isWarning = percentage >= warningThreshold && percentage < criticalThreshold;
+  const isWarning =
+    percentage >= warningThreshold && percentage < criticalThreshold;
   const isCritical = percentage >= criticalThreshold;
 
   // Determine color based on usage level
   const getProgressColor = () => {
-    if (isExceeded || isCritical) return 'bg-red-500';
-    if (isWarning) return 'bg-yellow-500';
-    return 'bg-green-500';
+    if (isExceeded || isCritical) return "bg-red-500";
+    if (isWarning) return "bg-yellow-500";
+    return "bg-green-500";
   };
 
   const formatValue = (value: number) => {
@@ -79,17 +84,16 @@ export function UsageMeter({
       <div className="flex items-center justify-between text-sm">
         <span className="font-medium text-muted-foreground">{label}</span>
         {showPercentage && (
-          <span className={`font-medium ${isCritical || isExceeded ? 'text-red-500' : ''}`}>
+          <span
+            className={`font-medium ${isCritical || isExceeded ? "text-red-500" : ""}`}
+          >
             {percentage.toFixed(0)}%
           </span>
         )}
       </div>
 
       {/* Progress bar */}
-      <Progress
-        value={percentage}
-        className={`h-2 ${getProgressColor()}`}
-      />
+      <Progress value={percentage} className={`h-2 ${getProgressColor()}`} />
 
       {/* Usage details */}
       <div className="flex items-center justify-between text-xs text-muted-foreground">

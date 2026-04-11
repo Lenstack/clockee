@@ -1,9 +1,9 @@
 /**
  * Usage History Chart
- * 
+ *
  * Displays usage trends over time for credits, API calls, or users.
  * Shows projection to end of billing period.
- * 
+ *
  * Usage:
  *   <UsageHistoryChart
  *     data={usageData}
@@ -11,13 +11,19 @@
  *     limit={1000}
  *     billingPeriodEnd={new Date()}
  *   />
- * 
+ *
  * Phase 7 Task P7-T09 - Migrated from /old/src/components/saas/usage-history-chart.tsx
  * TODO: Connect to real usage analytics service
  */
 
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { AlertCircle, TrendingUp } from 'lucide-react';
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+} from "@/components/ui/card";
+import { AlertCircle, TrendingUp } from "lucide-react";
 
 interface UsageDataPoint {
   date: string;
@@ -28,7 +34,7 @@ interface UsageHistoryChartProps {
   /** Historical usage data */
   data: UsageDataPoint[];
   /** Metric type (credits, api_calls, users) */
-  metric: 'credits' | 'api_calls' | 'users';
+  metric: "credits" | "api_calls" | "users";
   /** Plan limit for this metric */
   limit: number;
   /** Billing period end date */
@@ -45,7 +51,7 @@ export function UsageHistoryChart({
   limit,
   billingPeriodEnd,
   daysRemaining,
-  className = '',
+  className = "",
 }: UsageHistoryChartProps) {
   // Calculate projection to end of period
   const currentValue = data[data.length - 1]?.value || 0;
@@ -55,9 +61,9 @@ export function UsageHistoryChart({
 
   // Get metric display name
   const metricNames = {
-    credits: 'Credits',
-    api_calls: 'API Calls',
-    users: 'Users',
+    credits: "Credits",
+    api_calls: "API Calls",
+    users: "Users",
   };
 
   // Simple bar chart visualization
@@ -97,10 +103,10 @@ export function UsageHistoryChart({
                 key={index}
                 className={`flex-1 rounded-t ${
                   point.value > limit * 0.9
-                    ? 'bg-red-500'
+                    ? "bg-red-500"
                     : point.value > limit * 0.7
-                    ? 'bg-yellow-500'
-                    : 'bg-green-500'
+                      ? "bg-yellow-500"
+                      : "bg-green-500"
                 }`}
                 style={{ height: `${height}%` }}
                 title={`${point.date}: ${point.value} ${metric}`}
@@ -121,15 +127,21 @@ export function UsageHistoryChart({
         <div className="grid grid-cols-3 gap-4 text-sm">
           <div>
             <div className="text-muted-foreground">Current Usage</div>
-            <div className="text-2xl font-bold">{currentValue.toLocaleString()}</div>
+            <div className="text-2xl font-bold">
+              {currentValue.toLocaleString()}
+            </div>
           </div>
           <div>
             <div className="text-muted-foreground">Daily Average</div>
-            <div className="text-2xl font-bold">{Math.round(avgDailyUsage).toLocaleString()}</div>
+            <div className="text-2xl font-bold">
+              {Math.round(avgDailyUsage).toLocaleString()}
+            </div>
           </div>
           <div>
             <div className="text-muted-foreground">Projected Total</div>
-            <div className={`text-2xl font-bold ${willExceed ? 'text-red-500' : ''}`}>
+            <div
+              className={`text-2xl font-bold ${willExceed ? "text-red-500" : ""}`}
+            >
               {Math.round(projectedUsage).toLocaleString()}
             </div>
           </div>
@@ -141,8 +153,8 @@ export function UsageHistoryChart({
             <div className="flex items-center gap-2 text-sm">
               <TrendingUp className="w-4 h-4" />
               <span>
-                At current rate, you'll use{' '}
-                <strong>{Math.round(projectedUsage).toLocaleString()}</strong>{' '}
+                At current rate, you'll use{" "}
+                <strong>{Math.round(projectedUsage).toLocaleString()}</strong>{" "}
                 {metric} by {billingPeriodEnd.toLocaleDateString()}
               </span>
             </div>
