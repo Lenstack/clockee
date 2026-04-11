@@ -7,10 +7,10 @@ type SignInRequest struct {
 }
 
 type SignInResponse struct {
-	Code         int      `json:"code"`
-	Message      string   `json:"message"`
-	Session      []string `header:"Set-Cookie"`
-	AccessToken  string   `json:"access_token"`
-	RefreshToken string   `json:"refresh_token"`
-	ExpiresAt    int64    `json:"expires_at"`
+	Code    int      `json:"code"`
+	Message string   `json:"message"`
+	Session []string `header:"Set-Cookie"`
+	//AccessToken  string   `json:"access_token"`
+	//RefreshToken string   `json:"refresh_token"`
+	//ExpiresAt    int64    `json:"expires_at"`
 }

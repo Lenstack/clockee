@@ -485,12 +485,12 @@ func SignIn(ctx context.Context, req *dto.SignInRequest) (*dto.SignInResponse, e
 	}
 
 	return &dto.SignInResponse{
-		Code:         200,
-		Message:      "Sign in has been successful",
-		Session:      cookiesStr,
-		AccessToken:  accessToken,
-		RefreshToken: refreshToken,
-		ExpiresAt:    time.Now().Add(shared.JWTAccessTTL).Unix(),
+		Code:    200,
+		Message: "Sign in has been successful",
+		Session: cookiesStr,
+		//AccessToken:  accessToken,
+		//RefreshToken: refreshToken,
+		//ExpiresAt:    time.Now().Add(shared.JWTAccessTTL).Unix(),
 	}, nil
 }
 
