@@ -19,7 +19,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Rocket,
   Check,
-  Zap,
   Shield,
   Code2,
   Terminal,
@@ -29,7 +28,6 @@ import {
   MessageSquare,
   BarChart3,
   Settings,
-  ChevronRight,
   Star,
   ArrowRight,
   ZapIcon,
@@ -49,7 +47,7 @@ export default function LandingPage() {
           </div>
 
           {/* Main Headline */}
-          <h1 className="mb-6 bg-gradient-to-r from-foreground to-foreground/70 bg-clip-text text-5xl font-bold tracking-tight text-transparent sm:text-6xl lg:text-7xl">
+          <h1 className="mb-6 bg-linear-to-r from-foreground to-foreground/70 bg-clip-text text-5xl font-bold tracking-tight text-transparent sm:text-6xl lg:text-7xl">
             Clockee
           </h1>
 
@@ -498,7 +496,7 @@ export default function LandingPage() {
       {/* ==================== CTA SECTION ==================== */}
       <section className="py-24">
         <div className="container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <Card className="mx-auto max-w-4xl bg-gradient-to-br from-primary/10 to-primary/5">
+          <Card className="mx-auto max-w-4xl bg-linear-to-br from-primary/10 to-primary/5">
             <CardContent className="py-16 text-center">
               <h2 className="mb-4 text-3xl font-bold tracking-tight sm:text-4xl">
                 Ready to transform your business?
