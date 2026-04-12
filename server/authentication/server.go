@@ -129,10 +129,28 @@ func ProcessSwitchActiveOrganizationEvent(ctx context.Context, event *events.Aut
 // =============================================================================
 // AUTHENTICATION HANDLER & MIDDLEWARE
 // =============================================================================
+type authHandler struct {
+	AccessToken *http.Cookie `cookie:"at"`
+}
 
 // encore:authhandler
-func AuthenticationHandler(ctx context.Context, access_token string) (auth.UID, error) {
-	token, err := jwtManager.ValidateJWT(access_token, "access")
+func AuthenticationHandler(ctx context.Context, req *authHandler) (auth.UID, error) {
+	if req.AccessToken == nil {
+		return "", &errs.Error{
+			Code:    errs.Unauthenticated,
+			Message: "unauthenticated",
+		}
+	}
+
+	cookieValue, err := cookieManager.ReadCookie(req.AccessToken)
+	if err != nil {
+		return "", &errs.Error{
+			Code:    errs.Unauthenticated,
+			Message: "unauthenticated",
+		}
+	}
+
+	token, err := jwtManager.ValidateJWT(cookieValue, "access")
 	if err != nil {
 		return "", &errs.Error{
 			Code:    errs.Unauthenticated,
