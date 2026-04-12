@@ -166,7 +166,7 @@ func AuthenticationHandler(ctx context.Context, req *authHandler) (auth.UID, err
 	return auth.UID(token.Subject()), nil
 }
 
-// encore:middleware target=all
+// encore:middleware global target=all
 func RateLimitMiddleware(req middleware.Request, next middleware.Next) middleware.Response {
 	userID, ok := auth.UserID()
 	if !ok {
