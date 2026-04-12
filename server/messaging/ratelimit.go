@@ -1,4 +1,4 @@
-package usage
+package messaging
 
 import (
 	"time"
@@ -9,12 +9,12 @@ import (
 	"encore.dev/storage/cache"
 )
 
-var rateLimitCluster = cache.NewCluster("rate-limit", cache.ClusterConfig{
+var rateLimitCluster = cache.NewCluster("messaging-rate-limit", cache.ClusterConfig{
 	EvictionPolicy: cache.AllKeysLRU,
 })
 
 var requestsPerUser = cache.NewIntKeyspace[auth.UID](rateLimitCluster, cache.KeyspaceConfig{
-	KeyPattern:    "requests/:key",
+	KeyPattern:    "messaging-requests/:key",
 	DefaultExpiry: cache.ExpireIn(60 * time.Second),
 })
 
@@ -24,10 +24,7 @@ func RateLimitMiddleware(req middleware.Request, next middleware.Next) middlewar
 		val, err := requestsPerUser.Increment(req.Context(), userID, 1)
 		if err == nil && val > 60 {
 			return middleware.Response{
-				Err: &errs.Error{
-					Code:    errs.ResourceExhausted,
-					Message: "rate limit exceeded",
-				},
+				Err: &errs.Error{Code: errs.ResourceExhausted, Message: "rate limit exceeded"},
 			}
 		}
 	}
