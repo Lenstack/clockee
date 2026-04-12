@@ -19,7 +19,6 @@ import (
 	"encore.dev"
 	"encore.dev/beta/auth"
 	"encore.dev/beta/errs"
-	"encore.dev/middleware"
 	"encore.dev/pubsub"
 	"encore.dev/rlog"
 	"encore.dev/storage/cache"
@@ -65,7 +64,6 @@ var (
 var (
 	sessionsCache    = cache.NewStringKeyspace[string](cacheManager, cache.KeyspaceConfig{KeyPattern: "sessions/:key", DefaultExpiry: cache.ExpireIn(30 * 24 * time.Hour)})
 	revokedJTIsCache = cache.NewStringKeyspace[string](cacheManager, cache.KeyspaceConfig{KeyPattern: "revoked/:key", DefaultExpiry: cache.ExpireIn(30 * 24 * time.Hour)})
-	requestPerUser   = cache.NewIntKeyspace[string](cacheManager, cache.KeyspaceConfig{KeyPattern: "requests/:key", DefaultExpiry: cache.ExpireIn(60 * time.Second)})
 )
 
 var _ = pubsub.NewSubscription(topics.AuthenticationEventTopic, "authentication-events", pubsub.SubscriptionConfig[*events.AuthenticationEvent]{
@@ -164,28 +162,6 @@ func AuthenticationHandler(ctx context.Context, req *authHandler) (auth.UID, err
 		}
 	}
 	return auth.UID(token.Subject()), nil
-}
-
-// encore:middleware global target=all
-func RateLimitMiddleware(req middleware.Request, next middleware.Next) middleware.Response {
-	userID, ok := auth.UserID()
-	if !ok {
-		return next(req)
-	}
-
-	bucketKey := fmt.Sprintf("%s:%d", string(userID), time.Now().Unix()/60)
-
-	val, err := requestPerUser.Increment(req.Context(), bucketKey, 1)
-	if err == nil && val > 60 {
-		return middleware.Response{
-			Err: &errs.Error{
-				Code:    errs.ResourceExhausted,
-				Message: "rate limit exceeded",
-			},
-		}
-	}
-
-	return next(req)
 }
 
 // =============================================================================
