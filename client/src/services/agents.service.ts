@@ -4,64 +4,27 @@
  * Real implementation using Encore-generated TypeScript client.
  */
 
-import { createServerApi } from "@/lib/encore-client";
-import type { Agent } from "@/types";
 import type { dto } from "@/generated/client";
+import { createServerApi } from "@/lib/api";
 
 /**
  * Get all agents
  */
 export async function getAgents(
-  limit?: number,
-  search?: string,
-): Promise<Agent[]> {
+  request: dto.GetAgentsRequest,
+): Promise<dto.GetAgentsResponse> {
   const api = await createServerApi("private");
-  const request: dto.GetAgentsRequest = {};
-  const response = await api.agents.GetAgents(request);
-
-  let agents = response.agents.map((a) => ({
-    id: a.id,
-    name: a.name,
-    status: (a.status as Agent["status"]) || "active",
-    type: (a.type as Agent["type"]) || "custom",
-    organizationId: a.organization_id,
-    description: a.description,
-    createdAt: a.created_at,
-  }));
-
-  // Filter by search if provided
-  if (search) {
-    const searchLower = search.toLowerCase();
-    agents = agents.filter((agent) =>
-      agent.name.toLowerCase().includes(searchLower),
-    );
-  }
-
-  // Apply limit
-  if (limit) {
-    agents = agents.slice(0, limit);
-  }
-
-  return agents;
+  return await api.agents.GetAgents(request);
 }
 
 /**
  * Get agent by ID
  */
-export async function getAgentById(id: string): Promise<Agent | null> {
+export async function getAgentById(
+  request: dto.GetAgentRequest,
+): Promise<dto.GetAgentResponse> {
   const api = await createServerApi("private");
-  const request: dto.GetAgentRequest = { agent_id: id };
-  const response = await api.agents.GetAgent(id, request);
-
-  return {
-    id: response.agent.id,
-    name: response.agent.name,
-    status: (response.agent.status as Agent["status"]) || "active",
-    type: (response.agent.type as Agent["type"]) || "custom",
-    organizationId: response.agent.organization_id,
-    description: response.agent.description,
-    createdAt: response.agent.created_at,
-  };
+  return await api.agents.GetAgent(request);
 }
 
 /**
