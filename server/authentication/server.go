@@ -45,6 +45,7 @@ var secrets struct {
 	Audience                 string
 	CookieHashKey            string
 	CookieBlockKey           string
+	CookieDomain             string
 }
 
 var (
@@ -316,39 +317,39 @@ func SignIn(ctx context.Context, req *dto.SignInRequest) (*dto.SignInResponse, e
 	if !user.EmailVerified {
 		return nil, errors.New("email is not verified")
 	}
-
-	if user.TwoFactorEnabled {
-		if req.TwoFactorCode == "" {
-			return nil, errors.New("two factor code required")
-		}
-		var twoFactor entities.TwoFactor
-		err = databaseManager.QueryRow(ctx, `
-		SELECT secret, backup_codes FROM two_factor WHERE user_id = $1`, user.ID).Scan(&twoFactor.Secret, &twoFactor.BackupCodes)
-		if err != nil {
-			return nil, errors.New("failed to fetch two factor: " + err.Error())
-		}
-		valid := totp.Validate(req.TwoFactorCode, twoFactor.Secret)
-		if !valid {
-			backupCodes := twoFactor.BackupCodes
-			found := false
-			for i, code := range backupCodes {
-				if code == req.TwoFactorCode {
-					backupCodes = append(backupCodes[:i], backupCodes[i+1:]...)
-					found = true
-					break
+	/*
+		if user.TwoFactorEnabled {
+			if req.TwoFactorCode == "" {
+				return nil, errors.New("two factor code required")
+			}
+			var twoFactor entities.TwoFactor
+			err = databaseManager.QueryRow(ctx, `
+			SELECT secret, backup_codes FROM two_factor WHERE user_id = $1`, user.ID).Scan(&twoFactor.Secret, &twoFactor.BackupCodes)
+			if err != nil {
+				return nil, errors.New("failed to fetch two factor: " + err.Error())
+			}
+			valid := totp.Validate(req.TwoFactorCode, twoFactor.Secret)
+			if !valid {
+				backupCodes := twoFactor.BackupCodes
+				found := false
+				for i, code := range backupCodes {
+					if code == req.TwoFactorCode {
+						backupCodes = append(backupCodes[:i], backupCodes[i+1:]...)
+						found = true
+						break
+					}
+				}
+				if !found {
+					return nil, errors.New("invalid two factor code")
+				}
+				_, err = databaseManager.Exec(ctx, `
+				UPDATE two_factor SET backup_codes = $1 WHERE user_id = $2`, backupCodesToPgArray(backupCodes), user.ID)
+				if err != nil {
+					return nil, errors.New("failed to update backup codes: " + err.Error())
 				}
 			}
-			if !found {
-				return nil, errors.New("invalid two factor code")
-			}
-			_, err = databaseManager.Exec(ctx, `
-			UPDATE two_factor SET backup_codes = $1 WHERE user_id = $2`, backupCodesToPgArray(backupCodes), user.ID)
-			if err != nil {
-				return nil, errors.New("failed to update backup codes: " + err.Error())
-			}
 		}
-	}
-
+	*/
 	_, err = databaseManager.Exec(ctx, "SELECT auth_reset_failed_login($1)", user.ID)
 	if err != nil {
 		return nil, errors.New("failed to reset failed attempts: " + err.Error())
@@ -436,19 +437,13 @@ func SignIn(ctx context.Context, req *dto.SignInRequest) (*dto.SignInResponse, e
 		),
 	)
 
-	csrfToken, err := shared.GenerateRandomToken(32)
-	if err != nil {
-		return nil, err
-	}
-
 	cookiesStr, err := cookieManager.SetCookies([]shared.CookieSecure{
 		{
 			Name:     "rt",
 			Value:    refreshToken,
 			Path:     "/",
-			Domain:   "",
-			MaxAge:   0,
-			Expires:  time.Time{},
+			Domain:   secrets.CookieDomain,
+			Expires:  time.Now().Add(shared.JWTRefreshTTL),
 			Secure:   true,
 			HttpOnly: true,
 			SameSite: http.SameSiteStrictMode,
@@ -457,20 +452,8 @@ func SignIn(ctx context.Context, req *dto.SignInRequest) (*dto.SignInResponse, e
 			Name:     "at",
 			Value:    accessToken,
 			Path:     "/",
-			Domain:   "",
-			MaxAge:   0,
-			Expires:  time.Time{},
-			Secure:   true,
-			HttpOnly: true,
-			SameSite: http.SameSiteStrictMode,
-		},
-		{
-			Name:     "csrf",
-			Value:    csrfToken,
-			Path:     "/",
-			Domain:   "",
-			MaxAge:   0,
-			Expires:  time.Time{},
+			Domain:   secrets.CookieDomain,
+			Expires:  time.Now().Add(shared.JWTAccessTTL),
 			Secure:   true,
 			HttpOnly: true,
 			SameSite: http.SameSiteStrictMode,
@@ -484,9 +467,6 @@ func SignIn(ctx context.Context, req *dto.SignInRequest) (*dto.SignInResponse, e
 		Code:    200,
 		Message: "Sign in has been successful",
 		Session: cookiesStr,
-		//AccessToken:  accessToken,
-		//RefreshToken: refreshToken,
-		//ExpiresAt:    time.Now().Add(shared.JWTAccessTTL).Unix(),
 	}, nil
 }
 
@@ -498,10 +478,26 @@ func SignOut(ctx context.Context, req *dto.SignOutRequest) (*dto.SignOutResponse
 	}
 	userIDStr := string(userID)
 
+	accessTokenCookieValue, err := cookieManager.ReadCookie(req.AccessToken)
+	if err != nil {
+		return nil, &errs.Error{
+			Code:    errs.Unauthenticated,
+			Message: "unauthenticated",
+		}
+	}
+
+	refreshTokenCookieValue, err := cookieManager.ReadCookie(req.RefreshToken)
+	if err != nil {
+		return nil, &errs.Error{
+			Code:    errs.Unauthenticated,
+			Message: "unauthenticated",
+		}
+	}
+
 	var accessJTI, refreshJTI string
 
-	if req.AccessToken != "" {
-		token, err := jwtManager.ValidateJWT(req.AccessToken, "access")
+	if accessTokenCookieValue != "" {
+		token, err := jwtManager.ValidateJWT(accessTokenCookieValue, "access")
 		if err == nil {
 			accessJTI = token.JwtID()
 			err = revokedJTIsCache.Set(ctx, accessJTI, userIDStr)
@@ -518,8 +514,8 @@ func SignOut(ctx context.Context, req *dto.SignOutRequest) (*dto.SignOutResponse
 		}
 	}
 
-	if req.RefreshToken != "" {
-		token, err := jwtManager.ValidateJWT(req.RefreshToken, "refresh")
+	if refreshTokenCookieValue != "" {
+		token, err := jwtManager.ValidateJWT(refreshTokenCookieValue, "refresh")
 		if err == nil {
 			refreshJTI = token.JwtID()
 			err = revokedJTIsCache.Set(ctx, refreshJTI, userIDStr)
@@ -535,7 +531,7 @@ func SignOut(ctx context.Context, req *dto.SignOutRequest) (*dto.SignOutResponse
 			}
 		}
 
-		hashedRefresh := shared.GenerateHashToken(req.RefreshToken)
+		hashedRefresh := shared.GenerateHashToken(refreshTokenCookieValue)
 		var tokenFamily string
 		err = databaseManager.QueryRow(ctx, `SELECT token_family FROM sessions WHERE refresh_token_hash = $1`, hashedRefresh).Scan(&tokenFamily)
 		if err == nil {
@@ -551,9 +547,9 @@ func SignOut(ctx context.Context, req *dto.SignOutRequest) (*dto.SignOutResponse
 		}
 	}
 
-	_, err := databaseManager.Exec(ctx, `
+	_, err = databaseManager.Exec(ctx, `
 	DELETE FROM sessions WHERE access_token_jti = $1 OR refresh_token_hash = $2`,
-		accessJTI, shared.GenerateHashToken(req.RefreshToken))
+		accessJTI, shared.GenerateHashToken(refreshTokenCookieValue))
 	if err != nil {
 		return nil, errors.New("failed to delete session: " + err.Error())
 	}
@@ -631,7 +627,16 @@ func RefreshToken(ctx context.Context, req *dto.RefreshTokenRequest) (*dto.Refre
 	ua := encore.CurrentRequest().Headers.Get("User-Agent")
 	ip := shared.RealClientIP()
 
-	validatedToken, err := jwtManager.ValidateJWT(req.RefreshToken, "refresh")
+	if req.RefreshToken == nil {
+		return nil, errors.New("refresh token is required")
+	}
+
+	refreshTokenCookieValue, err := cookieManager.ReadCookie(req.RefreshToken)
+	if err != nil {
+		return nil, errors.New("invalid refresh token: " + err.Error())
+	}
+
+	validatedToken, err := jwtManager.ValidateJWT(refreshTokenCookieValue, "refresh")
 	if err != nil {
 		return nil, errors.New("invalid refresh token: " + err.Error())
 	}
@@ -641,7 +646,7 @@ func RefreshToken(ctx context.Context, req *dto.RefreshTokenRequest) (*dto.Refre
 	}
 
 	userId := validatedToken.Subject()
-	hashedRefreshToken := shared.GenerateHashToken(req.RefreshToken)
+	hashedRefreshToken := shared.GenerateHashToken(refreshTokenCookieValue)
 
 	var session entities.Session
 	err = databaseManager.QueryRow(ctx, `
@@ -717,12 +722,36 @@ func RefreshToken(ctx context.Context, req *dto.RefreshTokenRequest) (*dto.Refre
 		return nil, errors.New("failed to cache session: " + err.Error())
 	}
 
+	cookiesStr, err := cookieManager.SetCookies([]shared.CookieSecure{
+		{
+			Name:     "rt",
+			Value:    refreshToken,
+			Path:     "/",
+			Domain:   secrets.CookieDomain,
+			Expires:  time.Now().Add(shared.JWTRefreshTTL),
+			Secure:   true,
+			HttpOnly: true,
+			SameSite: http.SameSiteStrictMode,
+		},
+		{
+			Name:     "at",
+			Value:    accessToken,
+			Path:     "/",
+			Domain:   secrets.CookieDomain,
+			Expires:  time.Now().Add(shared.JWTAccessTTL),
+			Secure:   true,
+			HttpOnly: true,
+			SameSite: http.SameSiteStrictMode,
+		},
+	})
+	if err != nil {
+		return nil, err
+	}
+
 	return &dto.RefreshTokenResponse{
-		Code:         200,
-		Message:      "refresh token issued successfully",
-		AccessToken:  accessToken,
-		RefreshToken: refreshToken,
-		ExpiresAt:    time.Now().Add(shared.JWTAccessTTL).Unix(),
+		Code:    200,
+		Message: "refresh token issued successfully",
+		Session: cookiesStr,
 	}, nil
 }
 
@@ -1668,12 +1697,36 @@ func MagicLinkVerify(ctx context.Context, req *dto.MagicLinkVerifyRequest) (*dto
 		))
 	}
 
+	cookiesStr, err := cookieManager.SetCookies([]shared.CookieSecure{
+		{
+			Name:     "rt",
+			Value:    refreshToken,
+			Path:     "/",
+			Domain:   secrets.CookieDomain,
+			Expires:  time.Now().Add(shared.JWTRefreshTTL),
+			Secure:   true,
+			HttpOnly: true,
+			SameSite: http.SameSiteStrictMode,
+		},
+		{
+			Name:     "at",
+			Value:    accessToken,
+			Path:     "/",
+			Domain:   secrets.CookieDomain,
+			Expires:  time.Now().Add(shared.JWTAccessTTL),
+			Secure:   true,
+			HttpOnly: true,
+			SameSite: http.SameSiteStrictMode,
+		},
+	})
+	if err != nil {
+		return nil, err
+	}
+
 	return &dto.MagicLinkVerifyResponse{
-		Code:         200,
-		Message:      "Sign in has been successful",
-		AccessToken:  accessToken,
-		RefreshToken: refreshToken,
-		ExpiresAt:    time.Now().Add(shared.JWTAccessTTL).Unix(),
+		Code:    200,
+		Message: "Sign in has been successful",
+		Session: cookiesStr,
 	}, nil
 }
 
@@ -1817,12 +1870,36 @@ func SignInSocialCallback(ctx context.Context, provider string, req *dto.SignInS
 		),
 	)
 
+	cookiesStr, err := cookieManager.SetCookies([]shared.CookieSecure{
+		{
+			Name:     "rt",
+			Value:    refreshToken,
+			Path:     "/",
+			Domain:   secrets.CookieDomain,
+			Expires:  time.Now().Add(shared.JWTRefreshTTL),
+			Secure:   true,
+			HttpOnly: true,
+			SameSite: http.SameSiteStrictMode,
+		},
+		{
+			Name:     "at",
+			Value:    accessToken,
+			Path:     "/",
+			Domain:   secrets.CookieDomain,
+			Expires:  time.Now().Add(shared.JWTAccessTTL),
+			Secure:   true,
+			HttpOnly: true,
+			SameSite: http.SameSiteStrictMode,
+		},
+	})
+	if err != nil {
+		return nil, err
+	}
+
 	return &dto.SignInSocialCallbackResponse{
-		Code:         200,
-		Message:      "Sign in has been successful",
-		AccessToken:  accessToken,
-		RefreshToken: refreshToken,
-		ExpiresAt:    time.Now().Add(shared.JWTAccessTTL).Unix(),
+		Code:    200,
+		Message: "Sign in has been successful",
+		Session: cookiesStr,
 	}, nil
 }
 
