@@ -731,7 +731,7 @@ func RefreshToken(ctx context.Context, req *dto.RefreshTokenRequest) (*dto.Refre
 
 	cookiesStr, err := cookieManager.SetCookies([]shared.CookieSecure{
 		{
-			Name:     "rt",
+			Name:     "refresh_token",
 			Value:    refreshToken,
 			Path:     "/",
 			Domain:   secrets.CookieDomain,
