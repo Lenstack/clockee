@@ -134,14 +134,8 @@ type authHandler struct {
 
 // encore:authhandler
 func AuthenticationHandler(ctx context.Context, req *authHandler) (auth.UID, error) {
-	if req.AccessToken == nil {
-		return "", &errs.Error{
-			Code:    errs.Unauthenticated,
-			Message: "unauthenticated",
-		}
-	}
 
-	cookieValue, err := cookieManager.ReadCookie(req.AccessToken)
+	cookieAccessTokenDecoded, err := cookieManager.ReadCookie(req.AccessToken)
 	if err != nil {
 		return "", &errs.Error{
 			Code:    errs.Unauthenticated,
@@ -149,7 +143,7 @@ func AuthenticationHandler(ctx context.Context, req *authHandler) (auth.UID, err
 		}
 	}
 
-	token, err := jwtManager.ValidateJWT(cookieValue, "access")
+	token, err := jwtManager.ValidateJWT(cookieAccessTokenDecoded, "access")
 	if err != nil {
 		return "", &errs.Error{
 			Code:    errs.Unauthenticated,
@@ -623,7 +617,7 @@ func Me(ctx context.Context) (*dto.MeResponse, error) {
 }
 
 // encore:api public method=POST path=/auth/refresh_token
-func RefreshToken(ctx context.Context, req *dto.RefreshTokenRequest) (*dto.RefreshTokenResponse, error) {
+func RefreshToken(ctx context.Context) (*dto.RefreshTokenResponse, error) {
 
 	request := encore.CurrentRequest()
 	httpReq := &http.Request{Header: request.Headers}
