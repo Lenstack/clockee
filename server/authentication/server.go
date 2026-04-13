@@ -625,14 +625,15 @@ func Me(ctx context.Context) (*dto.MeResponse, error) {
 // encore:api public method=POST path=/auth/refresh_token
 func RefreshToken(ctx context.Context, req *dto.RefreshTokenRequest) (*dto.RefreshTokenResponse, error) {
 
-	if req.RefreshToken == nil {
-		return nil, &errs.Error{
-			Code:    errs.Unauthenticated,
-			Message: "unauthenticated",
-		}
+	request := encore.CurrentRequest()
+	httpReq := &http.Request{Header: request.Headers}
+	// Extract refresh token cookie from request
+	refreshTokenCookie, err := httpReq.Cookie("refresh_token")
+	if err != nil {
+		return nil, errors.New("refresh_token cookie missing")
 	}
 
-	refreshTokenCookieValue, err := cookieManager.ReadCookie(req.RefreshToken)
+	refreshTokenCookieValue, err := cookieManager.ReadCookie(refreshTokenCookie)
 	if err != nil {
 		return nil, &errs.Error{
 			Code:    errs.Unauthenticated,
