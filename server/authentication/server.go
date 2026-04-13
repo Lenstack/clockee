@@ -129,7 +129,7 @@ func ProcessSwitchActiveOrganizationEvent(ctx context.Context, event *events.Aut
 // AUTHENTICATION HANDLER & MIDDLEWARE
 // =============================================================================
 type authHandler struct {
-	AccessToken *http.Cookie `cookie:"at"`
+	AccessToken *http.Cookie `cookie:"access_token"`
 }
 
 // encore:authhandler
