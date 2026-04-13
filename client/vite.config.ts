@@ -7,9 +7,6 @@ import tailwindcss from "@tailwindcss/vite";
 export default defineConfig({
   fmt: {},
   lint: { options: { typeAware: true, typeCheck: true } },
-  test: {
-    include: ["src/**/*.test.ts"],
-  },
   plugins: [react(), tailwindcss()],
   resolve: {
     alias: {

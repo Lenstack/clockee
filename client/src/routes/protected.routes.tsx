@@ -4,7 +4,6 @@
  * Routes that require authentication.
  */
 
-import { authGuard } from "@/guards/auth-guard";
 import { DashboardLayout } from "@/layouts/dashboard-layout";
 
 // Dashboard pages
@@ -14,7 +13,7 @@ import { ConversationsPage } from "@/pages/(protected)/(dashboard)/dashboard/con
 import { CalendarPage } from "@/pages/(protected)/(dashboard)/dashboard/calendar";
 import { SchedulingPage } from "@/pages/(protected)/(dashboard)/dashboard/scheduling";
 import { ServicesPage } from "@/pages/(protected)/(dashboard)/dashboard/services";
-import { CustomersPage } from "@/pages/(protected)/(dashboard)/dashboard/customers";
+import { ContactsPage } from "@/pages/(protected)/(dashboard)/dashboard/contacts";
 import { PaymentsPage } from "@/pages/(protected)/(dashboard)/dashboard/payments";
 import { LocationsPage } from "@/pages/(protected)/(dashboard)/dashboard/locations";
 import { ResourcesPage } from "@/pages/(protected)/(dashboard)/dashboard/resources";
@@ -30,92 +29,92 @@ import { CreateOrganizationPage } from "@/pages/(protected)/(organizations)/orga
 import { OnboardingPage } from "@/pages/(protected)/(onboarding)/onboarding/onboarding";
 
 // Nested routes
-import { settingsRoutes } from "./settings.routes";
-import { accountRoutes } from "./account.routes";
+import { settingsRoutes } from "@/routes/settings.routes";
+import { accountRoutes } from "@/routes/account.routes";
+import { PRIVATE_ROUTES } from "@/constants/routes";
 
-export const protectedRoutes = authGuard.protect([
+export const protectedRoutes = [
   {
-    path: "/dashboard",
+    path: PRIVATE_ROUTES.DASHBOARD,
     element: <DashboardLayout />,
     children: [{ index: true, element: <DashboardPage /> }],
   },
   {
-    path: "/agents",
+    path: PRIVATE_ROUTES.AGENTS,
     element: <DashboardLayout />,
     children: [{ index: true, element: <AgentsPage /> }],
   },
   {
-    path: "/conversations",
+    path: PRIVATE_ROUTES.CONVERSATIONS,
     element: <DashboardLayout />,
     children: [{ index: true, element: <ConversationsPage /> }],
   },
   {
-    path: "/calendar",
+    path: PRIVATE_ROUTES.CALENDAR,
     element: <DashboardLayout />,
     children: [{ index: true, element: <CalendarPage /> }],
   },
   {
-    path: "/scheduling",
+    path: PRIVATE_ROUTES.SCHEDULING,
     element: <DashboardLayout />,
     children: [{ index: true, element: <SchedulingPage /> }],
   },
   {
-    path: "/services",
+    path: PRIVATE_ROUTES.SERVICES,
     element: <DashboardLayout />,
     children: [{ index: true, element: <ServicesPage /> }],
   },
   {
-    path: "/customers",
+    path: PRIVATE_ROUTES.CONTACTS,
     element: <DashboardLayout />,
-    children: [{ index: true, element: <CustomersPage /> }],
+    children: [{ index: true, element: <ContactsPage /> }],
   },
   {
-    path: "/payments",
+    path: PRIVATE_ROUTES.PAYMENTS,
     element: <DashboardLayout />,
     children: [{ index: true, element: <PaymentsPage /> }],
   },
   {
-    path: "/locations",
+    path: PRIVATE_ROUTES.LOCATIONS,
     element: <DashboardLayout />,
     children: [{ index: true, element: <LocationsPage /> }],
   },
   {
-    path: "/resources",
+    path: PRIVATE_ROUTES.RESOURCES,
     element: <DashboardLayout />,
     children: [{ index: true, element: <ResourcesPage /> }],
   },
   {
-    path: "/reviews",
+    path: PRIVATE_ROUTES.REVIEWS,
     element: <DashboardLayout />,
     children: [{ index: true, element: <ReviewsPage /> }],
   },
   {
-    path: "/staff",
+    path: PRIVATE_ROUTES.STAFF,
     element: <DashboardLayout />,
     children: [{ index: true, element: <StaffPage /> }],
   },
   {
-    path: "/waitlist",
+    path: PRIVATE_ROUTES.WAITLIST,
     element: <DashboardLayout />,
     children: [{ index: true, element: <WaitlistPage /> }],
   },
   {
-    path: "/organizations",
+    path: PRIVATE_ROUTES.ORGANIZATIONS,
     element: <DashboardLayout />,
     children: [
       { index: true, element: <OrganizationsPage /> },
-      { path: "create", element: <CreateOrganizationPage /> },
+      {
+        path: PRIVATE_ROUTES.CREATE_ORGANIZATION,
+        element: <CreateOrganizationPage />,
+      },
     ],
   },
   {
-    path: "/onboarding",
+    path: PRIVATE_ROUTES.ONBOARDING,
     element: <DashboardLayout />,
     children: [{ index: true, element: <OnboardingPage /> }],
   },
-  // Settings nested routes
   ...[settingsRoutes],
-  // Account nested routes
   ...[accountRoutes],
-]);
-
-export default protectedRoutes;
+];

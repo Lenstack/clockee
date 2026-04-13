@@ -444,8 +444,8 @@ func SignIn(ctx context.Context, req *dto.SignInRequest) (*dto.SignInResponse, e
 			Path:     "/",
 			Domain:   secrets.CookieDomain,
 			Expires:  time.Now().Add(shared.JWTRefreshTTL),
-			Secure:   true,
-			HttpOnly: true,
+			Secure:   false,
+			HttpOnly: false,
 			SameSite: http.SameSiteStrictMode,
 		},
 		{
@@ -454,8 +454,8 @@ func SignIn(ctx context.Context, req *dto.SignInRequest) (*dto.SignInResponse, e
 			Path:     "/",
 			Domain:   secrets.CookieDomain,
 			Expires:  time.Now().Add(shared.JWTAccessTTL),
-			Secure:   true,
-			HttpOnly: true,
+			Secure:   false,
+			HttpOnly: false,
 			SameSite: http.SameSiteStrictMode,
 		},
 	})

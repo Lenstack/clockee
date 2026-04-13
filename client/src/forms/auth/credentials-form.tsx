@@ -1,12 +1,3 @@
-/**
- * Credentials Sign In Form
- *
- * Phase 2: Migrated from /old/src/forms/(auth)/credentials.tsx
- * Uses React Hook Form + Zod for validation
- *
- * TODO: Replace mock submission with real API call
- */
-
 import { Button } from "@/components/ui/button";
 import {
   Field,
@@ -22,14 +13,14 @@ import { Controller, useForm } from "react-hook-form";
 import * as z from "zod";
 
 const credentialsFormSchema = z.object({
-  email: z.string().email("Please enter a valid email address."),
+  email: z.email("Please enter a valid email address."),
   password: z.string().min(8, "Password must be at least 8 characters."),
 });
 
 type CredentialsFormValues = z.infer<typeof credentialsFormSchema>;
 
 export const CredentialsForm = () => {
-  const signInMutation = useSignIn();
+  const { mutate: signInMutation, isPending } = useSignIn();
 
   const form = useForm<CredentialsFormValues>({
     resolver: zodResolver(credentialsFormSchema),
@@ -40,8 +31,11 @@ export const CredentialsForm = () => {
   });
 
   async function onSubmit(data: CredentialsFormValues) {
-    // Call mutation with credentials
-    signInMutation.mutate({ email: data.email, password: data.password });
+    signInMutation({
+      email: data.email,
+      password: data.password,
+      two_factor_code: "",
+    });
   }
 
   return (
@@ -93,9 +87,9 @@ export const CredentialsForm = () => {
             <Button
               type="submit"
               className="w-full"
-              disabled={signInMutation.isPending || !form.formState.isValid}
+              disabled={isPending || !form.formState.isValid}
             >
-              {signInMutation.isPending ? "Signing in..." : "Sign In"}
+              {isPending ? "Signing in..." : "Sign In"}
             </Button>
           </Field>
         </FieldGroup>

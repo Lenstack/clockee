@@ -12,7 +12,6 @@
  */
 
 import { Navigate, type RouteObject } from "react-router";
-import { AuthGuard } from "@/guards/auth-guard";
 import { AccountLayout } from "@/layouts/account-layout";
 
 // Account Pages
@@ -26,11 +25,7 @@ import { AccountNotificationsPage } from "@/pages/(protected)/(account)/account/
  */
 export const accountRoutes: RouteObject = {
   path: "account",
-  element: (
-    <AuthGuard>
-      <AccountLayout />
-    </AuthGuard>
-  ),
+  element: <AccountLayout />,
   children: [
     { index: true, element: <Navigate to="/account/profile" replace /> },
     { path: "profile", element: <AccountProfilePage /> },
@@ -39,5 +34,3 @@ export const accountRoutes: RouteObject = {
     { path: "notifications", element: <AccountNotificationsPage /> },
   ],
 };
-
-export default accountRoutes;

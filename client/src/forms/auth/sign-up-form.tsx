@@ -1,13 +1,3 @@
-/**
- * Sign Up Form
- *
- * Phase 2: Migrated from /old/src/forms/(auth)/sign-up.tsx
- * Uses React Hook Form + Zod for validation
- *
- * TODO: Replace mock submission with real API call
- * TODO: Add terms and conditions checkbox
- */
-
 import { Button } from "@/components/ui/button";
 import {
   Field,
@@ -17,22 +7,21 @@ import {
   FieldSet,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { useAuth } from "@/hooks/use-auth";
+import { useSignUp } from "@/hooks/use-auth";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Controller, useForm } from "react-hook-form";
-import { toast } from "sonner";
 import * as z from "zod";
 
 const signUpFormSchema = z.object({
   name: z.string().min(2, "Name must be at least 2 characters."),
-  email: z.string().email("Please enter a valid email address."),
+  email: z.email("Please enter a valid email address."),
   password: z.string().min(8, "Password must be at least 8 characters."),
 });
 
 type SignUpFormValues = z.infer<typeof signUpFormSchema>;
 
 export const SignUpForm = () => {
-  const { signUp, isAuthenticating } = useAuth();
+  const { mutate: signUpMutation, isPending } = useSignUp();
 
   const form = useForm<SignUpFormValues>({
     resolver: zodResolver(signUpFormSchema),
@@ -44,27 +33,15 @@ export const SignUpForm = () => {
   });
 
   async function onSubmit(data: SignUpFormValues) {
-    // TODO: Replace with real sign up logic
-    try {
-      signUp({
-        name: data.name,
-        email: data.email,
-        password: data.password,
-      });
-
-      toast.success("Account created!", {
-        description: "Welcome to Clockee!",
-      });
-    } catch (error) {
-      toast.error("Sign up failed", {
-        description:
-          error instanceof Error ? error.message : "Please try again",
-      });
-    }
+    signUpMutation({
+      name: data.name,
+      email: data.email,
+      password: data.password,
+    });
   }
 
   return (
-    <form id="form-sign-up" onSubmit={form.handleSubmit(onSubmit)}>
+    <form id="form-sign-in-with-signUp" onSubmit={form.handleSubmit(onSubmit)}>
       <FieldSet>
         <FieldGroup>
           <Controller
@@ -77,7 +54,7 @@ export const SignUpForm = () => {
                   {...field}
                   id="name"
                   type="text"
-                  placeholder="John Doe"
+                  placeholder="Max Leiter"
                   autoComplete="name"
                 />
                 {fieldState.error && (
@@ -96,7 +73,7 @@ export const SignUpForm = () => {
                   {...field}
                   id="email"
                   type="email"
-                  placeholder="john.doe@example.com"
+                  placeholder="max.leiter@example.com"
                   autoComplete="email"
                 />
                 {fieldState.error && (
@@ -116,7 +93,7 @@ export const SignUpForm = () => {
                   id="password"
                   type="password"
                   placeholder="••••••••"
-                  autoComplete="new-password"
+                  autoComplete="current-password"
                 />
                 {fieldState.error && (
                   <FieldError>{fieldState.error.message}</FieldError>
@@ -128,9 +105,9 @@ export const SignUpForm = () => {
             <Button
               type="submit"
               className="w-full"
-              disabled={isAuthenticating || !form.formState.isValid}
+              disabled={isPending || !form.formState.isValid}
             >
-              {isAuthenticating ? "Creating account..." : "Create Account"}
+              {isPending ? "Signing in..." : "Sign In"}
             </Button>
           </Field>
         </FieldGroup>

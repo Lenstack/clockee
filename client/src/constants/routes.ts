@@ -31,86 +31,58 @@ export const PUBLIC_ROUTES = {
 export const PRIVATE_ROUTES = {
   /** Organizations list */
   ORGANIZATIONS: "/organizations",
+  /** Create organization page */
+  CREATE_ORGANIZATION: "/organizations/create",
   /** Dashboard */
-  DASHBOARD: "/:organization/dashboard",
+  DASHBOARD: "/dashboard",
   /** Settings */
-  SETTINGS: "/:organization/settings",
+  SETTINGS: "/settings",
   /** Account */
   ACCOUNT: "/account",
   /** Onboarding */
-  ONBOARDING: "/:organization/onboarding",
+  ONBOARDING: "/onboarding",
   /** Calendar */
-  CALENDAR: "/:organization/calendar",
+  CALENDAR: "/calendar",
+  /** Scheduling */
+  SCHEDULING: "/scheduling",
   /** Conversations */
-  CONVERSATIONS: "/:organization/conversations",
+  CONVERSATIONS: "/conversations",
   /** Agents */
-  AGENTS: "/:organization/agents",
+  AGENTS: "/agents",
   /** Agent detail */
-  AGENT: "/:organization/agents/:agentId",
+  AGENT: "/agents/:agentId",
   /** Contacts */
-  CONTACTS: "/:organization/contacts",
+  CONTACTS: "/contacts",
   /** Payments */
-  PAYMENTS: "/:organization/payments",
+  PAYMENTS: "/payments",
   /** Reviews */
-  REVIEWS: "/:organization/reviews",
+  REVIEWS: "/reviews",
   /** Staff */
-  STAFF: "/:organization/staff",
+  STAFF: "/staff",
   /** Waitlist */
-  WAITLIST: "/:organization/waitlist",
+  WAITLIST: "/waitlist",
   /** Integrations */
-  INTEGRATIONS: "/:organization/integrations",
+  INTEGRATIONS: "/integrations",
   /** Services */
-  SERVICES: "/:organization/services",
+  SERVICES: "/services",
   /** Locations */
-  LOCATIONS: "/:organization/locations",
+  LOCATIONS: "/locations",
+  /** Resources */
+  RESOURCES: "/resources",
   /** Two-factor (for enabling/disabling) */
   TWO_FACTOR: "/account/security/two-factor",
   /** Subscribe */
   SUBSCRIBE: "/subscribe",
+  /** Billing */
+  BILLING: "/billing",
+  /** Branding */
+  BRANDING: "/branding",
+  /** Webhooks */
+  WEBHOOKS: "/webhooks",
+  /** API keys */
+  API_KEYS: "/api-keys",
+  /** Notifications */
+  NOTIFICATIONS: "/notifications",
+  /** Members */
+  MEMBERS: "/members",
 } as const;
-
-/**
- * Type for public routes
- */
-export type PublicRoute = (typeof PUBLIC_ROUTES)[keyof typeof PUBLIC_ROUTES];
-
-/**
- * Type for private routes
- */
-export type PrivateRoute = (typeof PRIVATE_ROUTES)[keyof typeof PRIVATE_ROUTES];
-
-/**
- * Check if a route path is public
- *
- * @param path - Route path to check
- * @returns True if path matches a public route
- */
-export function isPublicRoute(path: string): boolean {
-  const publicPaths = Object.values(PUBLIC_ROUTES);
-  return publicPaths.some((publicPath) => {
-    if (publicPath.includes(":")) {
-      // Handle dynamic routes like /auth/:provider/callback
-      const pattern = publicPath.replace(/:\w+/g, "[^/]+");
-      return new RegExp(`^${pattern}$`).test(path);
-    }
-    return path === publicPath || path.startsWith(`${publicPath}/`);
-  });
-}
-
-/**
- * Check if a route path is private (requires auth)
- *
- * @param path - Route path to check
- * @returns True if path matches a private route
- */
-export function isPrivateRoute(path: string): boolean {
-  const privatePaths = Object.values(PRIVATE_ROUTES);
-  return privatePaths.some((privatePath) => {
-    if (privatePath.includes(":")) {
-      // Handle dynamic routes like /:organization/dashboard
-      const pattern = privatePath.replace(/:\w+/g, "[^/]+");
-      return new RegExp(`^${pattern}$`).test(path);
-    }
-    return path === privatePath || path.startsWith(`${privatePath}/`);
-  });
-}

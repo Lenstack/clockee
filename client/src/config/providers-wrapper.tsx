@@ -5,12 +5,11 @@
  * Validates token on app load and refreshes user data.
  */
 
-import { useEffect, useState } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { Toaster } from "sonner";
-import { authToken, authStore } from "@/stores/auth.store";
+import { Toaster } from "@/components/ui/sonner";
 import { ErrorBoundary } from "@/providers/error-boundary";
-import { ThemeProvider } from "@/components/business/theme-provider";
+import { ThemeProvider } from "@/components/theme-provider";
+import type { ReactNode } from "react";
 
 // Create query client
 const queryClient = new QueryClient({
@@ -23,45 +22,10 @@ const queryClient = new QueryClient({
 });
 
 interface AppProvidersProps {
-  children: React.ReactNode;
+  children: ReactNode;
 }
 
-export function AppProviders({ children }: AppProvidersProps) {
-  const [isAuthInitialized, setIsAuthInitialized] = useState(false);
-
-  // Initialize auth state on app load
-  useEffect(() => {
-    async function initializeAuth() {
-      const token = authToken.get();
-
-      if (!token) {
-        setIsAuthInitialized(true);
-        return;
-      }
-
-      try {
-        // Validate token and fetch user
-        await authStore.validateToken();
-      } catch (error) {
-        console.error("Auth initialization failed:", error);
-        authStore.clear();
-      } finally {
-        setIsAuthInitialized(true);
-      }
-    }
-
-    initializeAuth();
-  }, []);
-
-  // Show loading while auth initializes
-  if (!isAuthInitialized) {
-    return (
-      <div className="flex h-screen w-full items-center justify-center">
-        <div className="h-10 w-10 animate-spin rounded-full border-4 border-border border-t-primary" />
-      </div>
-    );
-  }
-
+export const AppProviders = ({ children }: AppProvidersProps) => {
   return (
     <ErrorBoundary>
       <QueryClientProvider client={queryClient}>
@@ -72,6 +36,4 @@ export function AppProviders({ children }: AppProvidersProps) {
       </QueryClientProvider>
     </ErrorBoundary>
   );
-}
-
-export default AppProviders;
+};

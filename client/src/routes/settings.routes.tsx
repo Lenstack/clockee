@@ -16,7 +16,6 @@
  */
 
 import type { RouteObject } from "react-router";
-import { AuthGuard } from "@/guards/auth-guard";
 import { SettingsLayout } from "@/layouts/settings-layout";
 
 // Settings Pages
@@ -28,26 +27,23 @@ import { WebhooksPage } from "@/pages/(protected)/(settings)/settings/webhooks";
 import { ApiKeysPage } from "@/pages/(protected)/(settings)/settings/api-keys";
 import { NotificationsPage } from "@/pages/(protected)/(settings)/settings/notifications";
 import { MembersPage } from "@/pages/(protected)/(settings)/settings/members";
+import { PRIVATE_ROUTES } from "@/constants/routes";
 
 /**
  * Settings routes configuration
  */
 export const settingsRoutes: RouteObject = {
-  path: "settings",
-  element: (
-    <AuthGuard>
-      <SettingsLayout />
-    </AuthGuard>
-  ),
+  path: PRIVATE_ROUTES.SETTINGS,
+  element: <SettingsLayout />,
   children: [
     { index: true, element: <SettingsPage /> },
-    { path: "billing", element: <BillingPage /> },
-    { path: "branding", element: <BrandingPage /> },
-    { path: "integrations", element: <IntegrationsPage /> },
-    { path: "webhooks", element: <WebhooksPage /> },
-    { path: "api-keys", element: <ApiKeysPage /> },
-    { path: "notifications", element: <NotificationsPage /> },
-    { path: "members", element: <MembersPage /> },
+    { path: PRIVATE_ROUTES.BILLING, element: <BillingPage /> },
+    { path: PRIVATE_ROUTES.BRANDING, element: <BrandingPage /> },
+    { path: PRIVATE_ROUTES.INTEGRATIONS, element: <IntegrationsPage /> },
+    { path: PRIVATE_ROUTES.WEBHOOKS, element: <WebhooksPage /> },
+    { path: PRIVATE_ROUTES.API_KEYS, element: <ApiKeysPage /> },
+    { path: PRIVATE_ROUTES.NOTIFICATIONS, element: <NotificationsPage /> },
+    { path: PRIVATE_ROUTES.MEMBERS, element: <MembersPage /> },
   ],
 };
 
