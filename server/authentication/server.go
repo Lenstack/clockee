@@ -439,7 +439,7 @@ func SignIn(ctx context.Context, req *dto.SignInRequest) (*dto.SignInResponse, e
 
 	cookiesStr, err := cookieManager.SetCookies([]shared.CookieSecure{
 		{
-			Name:     "rt",
+			Name:     shared.JWTRefresh,
 			Value:    refreshToken,
 			Path:     "/",
 			Domain:   secrets.CookieDomain,
@@ -449,7 +449,7 @@ func SignIn(ctx context.Context, req *dto.SignInRequest) (*dto.SignInResponse, e
 			SameSite: http.SameSiteStrictMode,
 		},
 		{
-			Name:     "at",
+			Name:     shared.JWTAccess,
 			Value:    accessToken,
 			Path:     "/",
 			Domain:   secrets.CookieDomain,
@@ -731,7 +731,7 @@ func RefreshToken(ctx context.Context, req *dto.RefreshTokenRequest) (*dto.Refre
 
 	cookiesStr, err := cookieManager.SetCookies([]shared.CookieSecure{
 		{
-			Name:     "refresh_token",
+			Name:     shared.JWTRefresh,
 			Value:    refreshToken,
 			Path:     "/",
 			Domain:   secrets.CookieDomain,
@@ -741,7 +741,7 @@ func RefreshToken(ctx context.Context, req *dto.RefreshTokenRequest) (*dto.Refre
 			SameSite: http.SameSiteStrictMode,
 		},
 		{
-			Name:     "at",
+			Name:     shared.JWTAccess,
 			Value:    accessToken,
 			Path:     "/",
 			Domain:   secrets.CookieDomain,
@@ -1706,7 +1706,7 @@ func MagicLinkVerify(ctx context.Context, req *dto.MagicLinkVerifyRequest) (*dto
 
 	cookiesStr, err := cookieManager.SetCookies([]shared.CookieSecure{
 		{
-			Name:     "rt",
+			Name:     shared.JWTRefresh,
 			Value:    refreshToken,
 			Path:     "/",
 			Domain:   secrets.CookieDomain,
@@ -1716,7 +1716,7 @@ func MagicLinkVerify(ctx context.Context, req *dto.MagicLinkVerifyRequest) (*dto
 			SameSite: http.SameSiteStrictMode,
 		},
 		{
-			Name:     "at",
+			Name:     shared.JWTAccess,
 			Value:    accessToken,
 			Path:     "/",
 			Domain:   secrets.CookieDomain,
@@ -1879,7 +1879,7 @@ func SignInSocialCallback(ctx context.Context, provider string, req *dto.SignInS
 
 	cookiesStr, err := cookieManager.SetCookies([]shared.CookieSecure{
 		{
-			Name:     "rt",
+			Name:     shared.JWTRefresh,
 			Value:    refreshToken,
 			Path:     "/",
 			Domain:   secrets.CookieDomain,
@@ -1889,7 +1889,7 @@ func SignInSocialCallback(ctx context.Context, provider string, req *dto.SignInS
 			SameSite: http.SameSiteStrictMode,
 		},
 		{
-			Name:     "at",
+			Name:     shared.JWTAccess,
 			Value:    accessToken,
 			Path:     "/",
 			Domain:   secrets.CookieDomain,
