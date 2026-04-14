@@ -13,7 +13,12 @@ import type { ReactNode } from "react";
 
 interface UserDropdownProps {
   user: { name: string; email: string; image?: string };
-  menuItems?: { label: string; value: string; icon?: ReactNode }[];
+  menuItems?: {
+    label: string;
+    value: string;
+    href?: string;
+    icon?: ReactNode;
+  }[];
   showSignOut?: boolean;
   onSignOut?: () => void;
 }

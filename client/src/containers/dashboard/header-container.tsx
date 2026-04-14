@@ -1,6 +1,7 @@
 import { UserDropdown } from "@/components/custom/user-dropdown";
 import { useStore } from "@nanostores/react";
 import { $user } from "@/stores/auth.store";
+import { ORGANIZATIONS_ROUTES, PRIVATE_ROUTES } from "@/constants/routes";
 
 export const HeaderContainer = () => {
   const user = useStore($user);
@@ -12,14 +13,17 @@ export const HeaderContainer = () => {
           {
             label: "My orgs",
             value: "organizations",
+            href: PRIVATE_ROUTES.ORGANIZATIONS,
           },
           {
             label: "Create org",
             value: "create",
+            href: ORGANIZATIONS_ROUTES.CREATE,
           },
           {
             label: "Settings",
             value: "settings",
+            href: PRIVATE_ROUTES.SETTINGS,
           },
         ]}
         showSignOut
