@@ -21,11 +21,9 @@ export async function signUp(
   return await api.authentication.SignUp(request);
 }
 
-export async function signOut(
-  request: dto.SignOutRequest,
-): Promise<dto.SignOutResponse> {
+export async function signOut(): Promise<dto.SignOutResponse> {
   const api = await createServerApi();
-  return await api.authentication.SignOut(request);
+  return await api.authentication.SignOut();
 }
 
 export async function signInMagicLink(

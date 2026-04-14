@@ -30,7 +30,7 @@ let initialized = false;
 
 async function silentRefresh(): Promise<string | null> {
   try {
-    await refreshToken({});
+    await refreshToken();
     const { user, session } = await getMe();
     $user.set(user);
     $session.set(session);
@@ -66,7 +66,7 @@ async function initializeAuth(): Promise<void> {
   } catch {
     // Step 2 — access token expired, rotate it once
     try {
-      await refreshToken({});
+      await refreshToken();
 
       // Step 3 — fetch user with the new cookie
       const { user, session } = await getMe();

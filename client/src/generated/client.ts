@@ -462,10 +462,16 @@ export namespace authentication {
             return rtn
         }
 
-        public async SignOut(params: dto.SignOutRequest): Promise<dto.SignOutResponse> {
+        public async SignOut(): Promise<dto.SignOutResponse> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/auth/sign_out`)
-            return await resp.json() as dto.SignOutResponse
+
+            //Populate the return object from the JSON body and received headers
+            const rtn = await resp.json() as dto.SignOutResponse
+            if (!BROWSER) {
+                rtn.Session = resp.headers.getSetCookie()
+            }
+            return rtn
         }
 
         public async SignUp(params: dto.SignUpRequest): Promise<dto.SignUpResponse> {
@@ -4733,12 +4739,10 @@ export namespace dto {
         "redirect_url": string
     }
 
-    export interface SignOutRequest {
-    }
-
     export interface SignOutResponse {
         code: number
         message: string
+        Session: string[]
     }
 
     export interface SignUpRequest {
@@ -5573,20 +5577,20 @@ export namespace entities {
     }
 
     export interface Session {
-        ID: string
-        UserID: string
-        AccessTokenJTI: string
-        RefreshTokenHash: string
-        IpAddress: string
-        UserAgent: string
-        DeviceFingerprint: string
-        TokenFamily: string
-        ActiveOrganizationID: string
-        AccessTokenExpiresAt: string
-        RefreshTokenExpiresAt: string
-        CreatedAt: string
-        UpdatedAt: string
-        DeletedAt: string
+        id: string
+        "user_id": string
+        "access_token_jti": string
+        "refresh_token_hash": string
+        "ip_address": string
+        "user_agent": string
+        "device_fingerprint": string
+        "token_family": string
+        "active_organization_id": string
+        "access_token_expires_at": string
+        "refresh_token_expires_at": string
+        "created_at": string
+        "updated_at": string
+        "deleted_at": string
     }
 
     export interface Webhook {
