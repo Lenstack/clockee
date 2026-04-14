@@ -1,9 +1,10 @@
+import { HeaderContainer } from "@/containers/organizations/header-container";
 import { Outlet } from "react-router";
 
 export const OrganizationsLayout = () => {
   return (
     <div>
-      <header></header>
+      <HeaderContainer />
       <Outlet />
     </div>
   );
