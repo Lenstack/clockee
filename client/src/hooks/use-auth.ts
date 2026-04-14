@@ -1,7 +1,7 @@
 import { useMutation } from "@tanstack/react-query";
 import { useNavigate } from "react-router";
 import { toast } from "sonner";
-import { signIn, signUp } from "@/services/auth.service";
+import { signIn, signInMagicLink, signUp } from "@/services/auth.service";
 import { PRIVATE_ROUTES } from "@/constants/routes";
 
 export function useSignIn() {
@@ -37,6 +37,24 @@ export function useSignUp() {
 
     onError: (error) => {
       toast.error("Sign up failed", {
+        description: error.message || "Unexpected error",
+      });
+    },
+  });
+}
+
+export function useSignInMagicLink() {
+  return useMutation({
+    mutationFn: signInMagicLink,
+
+    onSuccess: async () => {
+      toast.success("Magic link sent!", {
+        description: `Please check your email for magic link.`,
+      });
+    },
+
+    onError: (error) => {
+      toast.error("Sign in failed", {
         description: error.message || "Unexpected error",
       });
     },

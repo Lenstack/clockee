@@ -34,7 +34,6 @@ export const CredentialsForm = () => {
     signInMutation({
       email: data.email,
       password: data.password,
-      two_factor_code: "",
     });
   }
 
