@@ -10,6 +10,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import type { ReactNode } from "react";
+import { Link } from "react-router";
 
 interface UserDropdownProps {
   user: { name: string; email: string; image?: string };
@@ -48,7 +49,9 @@ export const UserDropdown = ({
           <DropdownMenuLabel>Signed in as {user.name}</DropdownMenuLabel>
           {menuItems?.map((item) => (
             <DropdownMenuItem key={item.value}>
-              {item.icon} {item.label}
+              <Link to={item.href ?? "#"}>
+                {item.icon} {item.label}
+              </Link>
             </DropdownMenuItem>
           ))}
         </DropdownMenuGroup>
