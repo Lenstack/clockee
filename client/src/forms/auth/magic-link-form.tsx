@@ -32,6 +32,8 @@ export const MagicLinkForm = () => {
     signInMagicLinkMutation({
       email: data.email,
     });
+
+    form.reset();
   }
 
   return (

@@ -38,6 +38,8 @@ export const SignUpForm = () => {
       email: data.email,
       password: data.password,
     });
+
+    form.reset();
   }
 
   return (

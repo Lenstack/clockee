@@ -35,6 +35,8 @@ export const CredentialsForm = () => {
       email: data.email,
       password: data.password,
     });
+
+    form.reset();
   }
 
   return (
