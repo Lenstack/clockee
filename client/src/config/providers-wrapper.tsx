@@ -10,6 +10,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { ErrorBoundary } from "@/providers/error-boundary";
 import { ThemeProvider } from "@/components/theme-provider";
 import type { ReactNode } from "react";
+import { AuthProvider } from "@/contexts/auth-context";
 
 // Create query client
 const queryClient = new QueryClient({
@@ -30,7 +31,7 @@ export const AppProviders = ({ children }: AppProvidersProps) => {
     <ErrorBoundary>
       <QueryClientProvider client={queryClient}>
         <ThemeProvider defaultTheme="system" storageKey="clockee-theme">
-          {children}
+          <AuthProvider>{children}</AuthProvider>
           <Toaster position="bottom-right" richColors />
         </ThemeProvider>
       </QueryClientProvider>
