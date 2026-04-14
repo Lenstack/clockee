@@ -14,12 +14,14 @@ interface UserDropdownProps {
   user: { name: string; email: string; photo?: string };
   menuItems?: { label: string; value: string; icon?: ReactNode }[];
   showSignOut?: boolean;
+  onSignOut?: () => void;
 }
 
 export const UserDropdown = ({
   user,
   menuItems,
   showSignOut,
+  onSignOut,
 }: UserDropdownProps) => {
   return (
     <DropdownMenu>
@@ -46,7 +48,9 @@ export const UserDropdown = ({
         <DropdownMenuSeparator />
         <DropdownMenuGroup>
           {showSignOut && (
-            <DropdownMenuItem variant="destructive">Sign out</DropdownMenuItem>
+            <DropdownMenuItem variant="destructive" onClick={onSignOut}>
+              Sign out
+            </DropdownMenuItem>
           )}
         </DropdownMenuGroup>
       </DropdownMenuContent>
