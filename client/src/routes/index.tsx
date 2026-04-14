@@ -1,56 +1,16 @@
 /**
- * Routes Index
+ * Router
  *
- * Main router configuration using React Router v6.
- * Composes all route configurations from separate files:
- * - public.routes.tsx - Public routes (home, terms, privacy)
- * - auth.routes.tsx - Auth routes (sign-in, sign-up, etc.)
- * - protected.routes.tsx - Protected routes (dashboard, settings, etc.)
- *
- * Uses createBrowserRouter for:
- * - Better TypeScript support
- * - Built-in error boundaries
- * - Data loading APIs
- * - Easy integration with React Router v6 features
+ * Assembles all route trees into the application router.
  */
 
-import { createBrowserRouter, type RouteObject } from "react-router";
-
-// Route configurations
+import { createBrowserRouter } from "react-router";
 import { publicRoutes } from "@/routes/public.routes";
 import { authRoutes } from "@/routes/auth.routes";
 import { protectedRoutes } from "@/routes/protected.routes";
 
-// 404 Not Found Page
-import NotFoundPage from "@/pages/(not-found)/not-found";
-
-/**
- * 404 Not Found route - catches all unmatched routes
- */
-const notFoundRoute: RouteObject = {
-  path: "*",
-  element: <NotFoundPage />,
-};
-
-/**
- * Complete route configuration array
- */
-export const routes: RouteObject[] = [
-  ...publicRoutes,
-  authRoutes,
-  protectedRoutes,
-  notFoundRoute,
-];
-
-/**
- * Create browser router instance
- *
- * Using createBrowserRouter for better TypeScript support and
- * built-in error handling capabilities.
- */
 export const router = createBrowserRouter([
   ...publicRoutes,
   authRoutes,
-  protectedRoutes,
-  notFoundRoute,
+  ...protectedRoutes,
 ]);

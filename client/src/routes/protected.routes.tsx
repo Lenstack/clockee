@@ -2,11 +2,11 @@
  * Protected Routes
  *
  * Routes that require authentication.
+ * Unauthenticated users are redirected to /auth/sign-in.
  */
 
 import { DashboardLayout } from "@/layouts/dashboard-layout";
 
-// Dashboard pages
 import { DashboardPage } from "@/pages/(protected)/(dashboard)/dashboard/dashboard";
 import { AgentsPage } from "@/pages/(protected)/(dashboard)/dashboard/agents";
 import { ConversationsPage } from "@/pages/(protected)/(dashboard)/dashboard/conversations";
@@ -20,18 +20,14 @@ import { ResourcesPage } from "@/pages/(protected)/(dashboard)/dashboard/resourc
 import { ReviewsPage } from "@/pages/(protected)/(dashboard)/dashboard/reviews";
 import { StaffPage } from "@/pages/(protected)/(dashboard)/dashboard/staff";
 import { WaitlistPage } from "@/pages/(protected)/(dashboard)/dashboard/waitlist";
-
-// Organizations
 import { OrganizationsPage } from "@/pages/(protected)/(organizations)/organizations/organizations";
 import { CreateOrganizationPage } from "@/pages/(protected)/(organizations)/organizations/create";
-
-// Onboarding
 import { OnboardingPage } from "@/pages/(protected)/(onboarding)/onboarding/onboarding";
 
-// Nested routes
 import { settingsRoutes } from "@/routes/settings.routes";
 import { accountRoutes } from "@/routes/account.routes";
-import { PRIVATE_ROUTES } from "@/constants/routes";
+
+import { PRIVATE_ROUTES, ORGANIZATIONS_ROUTES } from "@/constants/routes";
 import { authGuard } from "@/guards/auth-guard";
 
 export const protectedRoutes = authGuard.protect([
@@ -106,7 +102,7 @@ export const protectedRoutes = authGuard.protect([
     children: [
       { index: true, element: <OrganizationsPage /> },
       {
-        path: PRIVATE_ROUTES.CREATE_ORGANIZATION,
+        path: ORGANIZATIONS_ROUTES.CREATE,
         element: <CreateOrganizationPage />,
       },
     ],
@@ -116,6 +112,6 @@ export const protectedRoutes = authGuard.protect([
     element: <DashboardLayout />,
     children: [{ index: true, element: <OnboardingPage /> }],
   },
-  ...[settingsRoutes],
-  ...[accountRoutes],
+  settingsRoutes,
+  accountRoutes,
 ]);

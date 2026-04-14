@@ -2,48 +2,36 @@
  * Settings Routes
  *
  * Nested routes for organization settings.
- * Wrapped with SettingsLayout for tab navigation.
+ * Auth protection inherited from protectedRoutes.
  *
- * Tabs:
- * - General (default)
- * - Billing
- * - Branding
- * - Integrations
- * - Webhooks
- * - API Keys
- * - Notifications
- * - Members
+ * Parent:  /settings         (PRIVATE_ROUTES.SETTINGS)
+ * Children: billing, branding, etc. (SETTINGS_ROUTES — relative, no leading slash)
  */
 
 import type { RouteObject } from "react-router";
 import { SettingsLayout } from "@/layouts/settings-layout";
 
-// Settings Pages
 import { SettingsPage } from "@/pages/(protected)/(settings)/settings/settings";
 import { BillingPage } from "@/pages/(protected)/(settings)/settings/billing";
 import { BrandingPage } from "@/pages/(protected)/(settings)/settings/branding";
-import { IntegrationsPage } from "@/pages/(protected)/(settings)/settings/integrations";
 import { WebhooksPage } from "@/pages/(protected)/(settings)/settings/webhooks";
 import { ApiKeysPage } from "@/pages/(protected)/(settings)/settings/api-keys";
 import { NotificationsPage } from "@/pages/(protected)/(settings)/settings/notifications";
 import { MembersPage } from "@/pages/(protected)/(settings)/settings/members";
-import { PRIVATE_ROUTES } from "@/constants/routes";
 
-/**
- * Settings routes configuration
- */
+import { PRIVATE_ROUTES, SETTINGS_ROUTES } from "@/constants/routes";
+
 export const settingsRoutes: RouteObject = {
   path: PRIVATE_ROUTES.SETTINGS,
   element: <SettingsLayout />,
   children: [
     { index: true, element: <SettingsPage /> },
-    { path: PRIVATE_ROUTES.BILLING, element: <BillingPage /> },
-    { path: PRIVATE_ROUTES.BRANDING, element: <BrandingPage /> },
-    { path: PRIVATE_ROUTES.INTEGRATIONS, element: <IntegrationsPage /> },
-    { path: PRIVATE_ROUTES.WEBHOOKS, element: <WebhooksPage /> },
-    { path: PRIVATE_ROUTES.API_KEYS, element: <ApiKeysPage /> },
-    { path: PRIVATE_ROUTES.NOTIFICATIONS, element: <NotificationsPage /> },
-    { path: PRIVATE_ROUTES.MEMBERS, element: <MembersPage /> },
+    { path: SETTINGS_ROUTES.BILLING, element: <BillingPage /> },
+    { path: SETTINGS_ROUTES.BRANDING, element: <BrandingPage /> },
+    { path: SETTINGS_ROUTES.WEBHOOKS, element: <WebhooksPage /> },
+    { path: SETTINGS_ROUTES.API_KEYS, element: <ApiKeysPage /> },
+    { path: SETTINGS_ROUTES.NOTIFICATIONS, element: <NotificationsPage /> },
+    { path: SETTINGS_ROUTES.MEMBERS, element: <MembersPage /> },
   ],
 };
 

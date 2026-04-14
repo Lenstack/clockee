@@ -2,35 +2,41 @@
  * Account Routes
  *
  * Nested routes for user account settings.
- * Wrapped with AccountLayout for profile navigation.
+ * Auth protection inherited from protectedRoutes.
  *
- * Tabs:
- * - Profile (default)
- * - Security
- * - Preferences
- * - Notifications
+ * Parent:  /account          (PRIVATE_ROUTES.ACCOUNT)
+ * Children: profile, security, etc. (ACCOUNT_ROUTES — relative, no leading slash)
  */
 
 import { Navigate, type RouteObject } from "react-router";
 import { AccountLayout } from "@/layouts/account-layout";
 
-// Account Pages
 import { AccountProfilePage } from "@/pages/(protected)/(account)/account/profile";
 import { AccountSecurityPage } from "@/pages/(protected)/(account)/account/security";
 import { AccountPreferencesPage } from "@/pages/(protected)/(account)/account/preferences";
 import { AccountNotificationsPage } from "@/pages/(protected)/(account)/account/notifications";
 
-/**
- * Account routes configuration
- */
+import { PRIVATE_ROUTES, ACCOUNT_ROUTES } from "@/constants/routes";
+
 export const accountRoutes: RouteObject = {
-  path: "account",
+  path: PRIVATE_ROUTES.ACCOUNT,
   element: <AccountLayout />,
   children: [
-    { index: true, element: <Navigate to="/account/profile" replace /> },
-    { path: "profile", element: <AccountProfilePage /> },
-    { path: "security", element: <AccountSecurityPage /> },
-    { path: "preferences", element: <AccountPreferencesPage /> },
-    { path: "notifications", element: <AccountNotificationsPage /> },
+    {
+      index: true,
+      element: (
+        <Navigate
+          to={`${PRIVATE_ROUTES.ACCOUNT}/${ACCOUNT_ROUTES.PROFILE}`}
+          replace
+        />
+      ),
+    },
+    { path: ACCOUNT_ROUTES.PROFILE, element: <AccountProfilePage /> },
+    { path: ACCOUNT_ROUTES.SECURITY, element: <AccountSecurityPage /> },
+    { path: ACCOUNT_ROUTES.PREFERENCES, element: <AccountPreferencesPage /> },
+    {
+      path: ACCOUNT_ROUTES.NOTIFICATIONS,
+      element: <AccountNotificationsPage />,
+    },
   ],
 };
