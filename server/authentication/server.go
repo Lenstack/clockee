@@ -584,11 +584,11 @@ func Me(ctx context.Context) (*dto.MeResponse, error) {
 	// Get active session info for caching
 	var session entities.Session
 	err = databaseManager.QueryRow(ctx, `
-	SELECT id, access_token_jti, active_organization_id, access_token_expires_at, refresh_token_expires_at
+	SELECT id, user_id, user_agent, ip_address, access_token_jti, active_organization_id, access_token_expires_at, refresh_token_expires_at
 	FROM sessions WHERE user_id = $1 AND deleted_at IS NULL
 	ORDER BY created_at DESC LIMIT 1`,
 		userIDStr).Scan(
-		&session.ID, &session.AccessTokenJTI, &session.ActiveOrganizationID,
+		&session.ID, &session.UserID, &session.UserAgent, &session.IpAddress, &session.AccessTokenJTI, &session.ActiveOrganizationID,
 		&session.AccessTokenExpiresAt, &session.RefreshTokenExpiresAt,
 	)
 	if err == nil && session.ID != "" {
@@ -616,9 +616,9 @@ func Me(ctx context.Context) (*dto.MeResponse, error) {
 		Session: &dto.MeSession{
 			Id:                   session.ID,
 			UserId:               session.UserID,
-			UserAgent:            *session.UserAgent,
-			IpAddress:            *session.IpAddress,
-			ActiveOrganizationId: *session.ActiveOrganizationID,
+			UserAgent:            shared.Deref(session.UserAgent),
+			IpAddress:            shared.Deref(session.IpAddress),
+			ActiveOrganizationId: shared.Deref(session.ActiveOrganizationID),
 			ExpiresAt:            session.AccessTokenExpiresAt,
 			CreatedAt:            session.CreatedAt,
 			UpdatedAt:            session.UpdatedAt,
