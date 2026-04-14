@@ -35,7 +35,11 @@ export const OrganizationsPage = () => {
       </section>
       <section className="grid grid-cols-1 md:grid-cols-2 gap-2">
         {data?.organizations.map((org: dto.OrganizationItem) => (
-          <Card key={org.id} onClick={() => switchOrganization(org.id)}>
+          <Card
+            key={org.id}
+            onClick={() => switchOrganization(org.id)}
+            className="cursor-pointer hover:bg-accent"
+          >
             <CardHeader>
               <CardTitle>{org.name}</CardTitle>
               <CardDescription>{org.slug}</CardDescription>
