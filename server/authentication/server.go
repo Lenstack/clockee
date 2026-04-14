@@ -613,6 +613,16 @@ func Me(ctx context.Context) (*dto.MeResponse, error) {
 			LastLoginAt:      user.LastLoginAt,
 			CreatedAt:        user.CreatedAt,
 		},
+		Session: &dto.MeSession{
+			Id:                   session.ID,
+			UserId:               session.UserID,
+			UserAgent:            *session.UserAgent,
+			IpAddress:            *session.IpAddress,
+			ActiveOrganizationId: *session.ActiveOrganizationID,
+			ExpiresAt:            session.AccessTokenExpiresAt,
+			CreatedAt:            session.CreatedAt,
+			UpdatedAt:            session.UpdatedAt,
+		},
 	}, nil
 }
 
