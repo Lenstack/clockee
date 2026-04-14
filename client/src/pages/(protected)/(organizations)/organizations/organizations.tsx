@@ -6,10 +6,13 @@ import type { dto } from "@/generated/client";
 import {
   Card,
   CardDescription,
+  CardFooter,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { BadgeCheck } from "lucide-react";
 
 export const OrganizationsPage = () => {
   const { data, isLoading, isError } = useOrganizations();
@@ -44,6 +47,14 @@ export const OrganizationsPage = () => {
               <CardTitle>{org.name}</CardTitle>
               <CardDescription>{org.slug}</CardDescription>
             </CardHeader>
+            <CardFooter>
+              <Badge
+                variant={org.onboarding_completed ? "default" : "secondary"}
+              >
+                <BadgeCheck data-icon="inline-start" />
+                {org.onboarding_completed ? "Completed" : "Incomplete"}
+              </Badge>
+            </CardFooter>
           </Card>
         ))}
       </section>
