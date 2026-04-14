@@ -5,6 +5,8 @@ export const $user = atom<dto.MeUser | null>(null);
 
 export const $session = atom<dto.MeSession | null>(null);
 
+export const $tokenExpiresAt = atom<string | null>(null);
+
 export const $isAuthenticated = computed($user, (user) => user !== null);
 
 export const $isLoading = atom<boolean>(true);

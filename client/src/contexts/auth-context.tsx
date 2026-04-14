@@ -11,13 +11,23 @@
  * at (session.expires_at - 60s) so the token is always rotated
  * before it expires — no 401s, no flashes, no errors ever.
  *
+ * The auth-fetcher also checks $tokenExpiresAt before every API
+ * request and refreshes proactively if the token is about to
+ * expire — this is the per-request safety net on top of the
+ * scheduled refresh.
+ *
  * Module-level `initialized` flag prevents React StrictMode from
  * firing the boot sequence twice and breaking token rotation.
  */
 
 import { useEffect, useState } from "react";
 import { getMe, refreshToken } from "@/services/auth.service";
-import { $user, $session, $isLoading } from "@/stores/auth.store";
+import {
+  $user,
+  $session,
+  $isLoading,
+  $tokenExpiresAt,
+} from "@/stores/auth.store";
 import { scheduleRefresh, cancelRefresh } from "@/lib/token-scheduler";
 
 let initialized = false;
@@ -34,11 +44,13 @@ async function silentRefresh(): Promise<string | null> {
     const { user, session } = await getMe();
     $user.set(user);
     $session.set(session);
+    $tokenExpiresAt.set(session?.expires_at ?? null);
     return session?.expires_at ?? null;
   } catch {
     // Refresh token is dead — clear session, let guard redirect
     $user.set(null);
     $session.set(null);
+    $tokenExpiresAt.set(null);
     $isLoading.set(false);
     cancelRefresh();
     return null;
@@ -58,6 +70,7 @@ async function initializeAuth(): Promise<void> {
     const { user, session } = await getMe();
     $user.set(user);
     $session.set(session);
+    $tokenExpiresAt.set(session?.expires_at ?? null);
 
     // Schedule proactive refresh before the session expires
     if (session?.expires_at) {
@@ -72,6 +85,7 @@ async function initializeAuth(): Promise<void> {
       const { user, session } = await getMe();
       $user.set(user);
       $session.set(session);
+      $tokenExpiresAt.set(session?.expires_at ?? null);
 
       if (session?.expires_at) {
         scheduleRefresh(session.expires_at, silentRefresh);
@@ -80,6 +94,7 @@ async function initializeAuth(): Promise<void> {
       // Step 4 — both tokens dead
       $user.set(null);
       $session.set(null);
+      $tokenExpiresAt.set(null);
     }
   } finally {
     $isLoading.set(false);
