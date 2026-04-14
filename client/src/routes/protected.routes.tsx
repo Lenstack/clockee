@@ -29,6 +29,8 @@ import { accountRoutes } from "@/routes/account.routes";
 
 import { PRIVATE_ROUTES, ORGANIZATIONS_ROUTES } from "@/constants/routes";
 import { authGuard } from "@/guards/auth-guard";
+import { OrganizationsLayout } from "@/layouts/organizations-layout";
+import { OnboardingLayout } from "@/layouts/onboarding-layout";
 
 export const protectedRoutes = authGuard.protect([
   {
@@ -98,7 +100,7 @@ export const protectedRoutes = authGuard.protect([
   },
   {
     path: PRIVATE_ROUTES.ORGANIZATIONS,
-    element: <DashboardLayout />,
+    element: <OrganizationsLayout />,
     children: [
       { index: true, element: <OrganizationsPage /> },
       {
@@ -109,7 +111,7 @@ export const protectedRoutes = authGuard.protect([
   },
   {
     path: PRIVATE_ROUTES.ONBOARDING,
-    element: <DashboardLayout />,
+    element: <OnboardingLayout />,
     children: [{ index: true, element: <OnboardingPage /> }],
   },
   settingsRoutes,
