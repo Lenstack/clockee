@@ -36,7 +36,7 @@ export function RequireGuest() {
   if (isLoading) return null;
 
   if (isAuthenticated) {
-    return <Navigate to={PRIVATE_ROUTES.DASHBOARD} replace />;
+    return <Navigate to={PRIVATE_ROUTES.ORGANIZATIONS} replace />;
   }
 
   return <Outlet />;
