@@ -15,10 +15,10 @@ export async function getOrganizations(
 }
 
 export async function getOrganization(
-  id: string,
+  organizationId: string,
 ): Promise<dto.GetOrganizationResponse> {
   const api = await createServerApi();
-  return await api.organizations.GetOrganization(id);
+  return await api.organizations.GetOrganization(organizationId);
 }
 
 export async function createOrganization(
@@ -29,11 +29,11 @@ export async function createOrganization(
 }
 
 export async function updateOrganization(
-  id: string,
+  organizationId: string,
   request: dto.UpdateOrganizationRequest,
 ): Promise<dto.UpdateOrganizationResponse> {
   const api = await createServerApi();
-  return await api.organizations.UpdateOrganization(id, request);
+  return await api.organizations.UpdateOrganization(organizationId, request);
 }
 
 export async function deleteOrganization(id: string): Promise<void> {
