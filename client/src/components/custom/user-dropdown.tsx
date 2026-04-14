@@ -5,13 +5,14 @@ import {
   DropdownMenuContent,
   DropdownMenuGroup,
   DropdownMenuItem,
+  DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import type { ReactNode } from "react";
 
 interface UserDropdownProps {
-  user: { name: string; email: string; photo?: string };
+  user: { name: string; email: string; image?: string };
   menuItems?: { label: string; value: string; icon?: ReactNode }[];
   showSignOut?: boolean;
   onSignOut?: () => void;
@@ -29,7 +30,7 @@ export const UserDropdown = ({
         render={
           <Button variant="ghost" size="icon" className="rounded-full">
             <Avatar>
-              <AvatarImage src={user.photo} alt={user.name} />
+              <AvatarImage src={user.image} alt={user.name} />
               <AvatarFallback>
                 {user.name.slice(0, 2).toUpperCase()}
               </AvatarFallback>
@@ -39,6 +40,7 @@ export const UserDropdown = ({
       />
       <DropdownMenuContent className="w-32">
         <DropdownMenuGroup>
+          <DropdownMenuLabel>Signed in as {user.name}</DropdownMenuLabel>
           {menuItems?.map((item) => (
             <DropdownMenuItem key={item.value}>
               {item.icon} {item.label}
