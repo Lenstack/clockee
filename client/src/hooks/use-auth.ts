@@ -1,7 +1,9 @@
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router";
 import { toast } from "sonner";
 import {
+  getMe,
+  refreshToken,
   signIn,
   signInMagicLink,
   signOut,
@@ -84,5 +86,26 @@ export function useSignOut() {
         description: error.message || "Unexpected error",
       });
     },
+  });
+}
+
+export function useRefreshToken() {
+  return useMutation({
+    mutationFn: () => refreshToken(),
+
+    onSuccess: async () => {},
+
+    onError: (error) => {
+      toast.error("Refresh token failed", {
+        description: error.message || "Unexpected error",
+      });
+    },
+  });
+}
+
+export function useMe() {
+  return useQuery({
+    queryKey: ["me"],
+    queryFn: () => getMe(),
   });
 }
