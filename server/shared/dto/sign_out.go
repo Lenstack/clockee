@@ -8,6 +8,7 @@ type SignOutRequest struct {
 }
 
 type SignOutResponse struct {
-	Code    int    `json:"code"`
-	Message string `json:"message"`
+	Code    int      `json:"code"`
+	Message string   `json:"message"`
+	Session []string `header:"Set-Cookie"`
 }

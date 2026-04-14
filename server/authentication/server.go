@@ -465,14 +465,28 @@ func SignIn(ctx context.Context, req *dto.SignInRequest) (*dto.SignInResponse, e
 }
 
 // encore:api auth method=POST path=/auth/sign_out
-func SignOut(ctx context.Context, req *dto.SignOutRequest) (*dto.SignOutResponse, error) {
+func SignOut(ctx context.Context) (*dto.SignOutResponse, error) {
 	userID, _ := auth.UserID()
 	if userID == "" {
 		return nil, errors.New("unauthorized")
 	}
 	userIDStr := string(userID)
 
-	accessTokenCookieValue, err := cookieManager.ReadCookie(req.AccessToken)
+	// Extract request from context
+	request := encore.CurrentRequest()
+	httpReq := &http.Request{Header: request.Headers}
+	// Extract refresh token cookie from request
+	accessTokenCookie, err := httpReq.Cookie("access_token")
+	if err != nil {
+		return nil, errors.New("access_token cookie missing")
+	}
+
+	refreshTokenCookie, err := httpReq.Cookie("refresh_token")
+	if err != nil {
+		return nil, errors.New("refresh_token cookie missing")
+	}
+
+	accessTokenCookieValue, err := cookieManager.ReadCookie(accessTokenCookie)
 	if err != nil {
 		return nil, &errs.Error{
 			Code:    errs.Unauthenticated,
@@ -480,7 +494,7 @@ func SignOut(ctx context.Context, req *dto.SignOutRequest) (*dto.SignOutResponse
 		}
 	}
 
-	refreshTokenCookieValue, err := cookieManager.ReadCookie(req.RefreshToken)
+	refreshTokenCookieValue, err := cookieManager.ReadCookie(refreshTokenCookie)
 	if err != nil {
 		return nil, &errs.Error{
 			Code:    errs.Unauthenticated,
@@ -548,9 +562,12 @@ func SignOut(ctx context.Context, req *dto.SignOutRequest) (*dto.SignOutResponse
 		return nil, errors.New("failed to delete session: " + err.Error())
 	}
 
+	cookiesStr := cookieManager.DeleteCookiesByNames([]string{"access_token", "refresh_token"})
+
 	return &dto.SignOutResponse{
 		Code:    200,
 		Message: "sign out has been successful",
+		Session: cookiesStr,
 	}, nil
 }
 
