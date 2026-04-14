@@ -1,8 +1,13 @@
 import { useMutation } from "@tanstack/react-query";
 import { useNavigate } from "react-router";
 import { toast } from "sonner";
-import { signIn, signInMagicLink, signUp } from "@/services/auth.service";
-import { PRIVATE_ROUTES } from "@/constants/routes";
+import {
+  signIn,
+  signInMagicLink,
+  signOut,
+  signUp,
+} from "@/services/auth.service";
+import { PRIVATE_ROUTES, PUBLIC_ROUTES } from "@/constants/routes";
 
 export function useSignIn() {
   const navigate = useNavigate();
@@ -55,6 +60,27 @@ export function useSignInMagicLink() {
 
     onError: (error) => {
       toast.error("Sign in failed", {
+        description: error.message || "Unexpected error",
+      });
+    },
+  });
+}
+
+export function useSignOut() {
+  const navigate = useNavigate();
+
+  return useMutation({
+    mutationFn: () => signOut(),
+
+    onSuccess: async () => {
+      toast.success("Signed out successfully!", {
+        description: `You have been signed out.`,
+      });
+      navigate(PUBLIC_ROUTES.SIGN_IN, { replace: true });
+    },
+
+    onError: (error) => {
+      toast.error("Sign out failed", {
         description: error.message || "Unexpected error",
       });
     },

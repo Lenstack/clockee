@@ -96,9 +96,7 @@ export async function getMe(): Promise<dto.MeResponse> {
   return await api.authentication.Me();
 }
 
-export async function refreshToken(
-  request: dto.RefreshTokenRequest,
-): Promise<dto.RefreshTokenResponse> {
+export async function refreshToken(): Promise<dto.RefreshTokenResponse> {
   const api = await createServerApi();
-  return await api.authentication.RefreshToken(request);
+  return await api.authentication.RefreshToken();
 }

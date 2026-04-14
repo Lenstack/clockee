@@ -26,7 +26,7 @@ export function useSwitchOrganization() {
         description: `You are now in the selected organization.`,
       });
 
-      queryClient.invalidateQueries({ queryKey: ["organizations"] });
+      queryClient.invalidateQueries({ queryKey: ["me"] });
 
       navigate(PRIVATE_ROUTES.DASHBOARD, { replace: true });
     },

@@ -2,21 +2,21 @@
  * Token Scheduler
  *
  * Proactively refreshes the access token before it expires.
- * Schedules a refresh at (expires_at - REFRESH_BUFFER_MS) so the user
- * never hits a 401 and never sees a flash or error.
+ * Schedules a refresh at (expires_at - REFRESH_BUFFER_MS).
  *
- * Only one timer runs at a time — rescheduling cancels the previous one.
+ * Safety rules:
+ *   - If expires_at is already past or within buffer → do NOT refresh
+ *     immediately. The boot sequence already handled that case.
+ *     Schedule nothing and let the next natural expiry trigger a refresh.
+ *   - Minimum delay of MIN_DELAY_MS prevents accidental tight loops.
+ *   - Only one timer runs at a time.
  */
 
 const REFRESH_BUFFER_MS = 60 * 1000; // refresh 60s before expiry
+const MIN_DELAY_MS = 10 * 1000; // never fire sooner than 10s
 
 let timer: ReturnType<typeof setTimeout> | null = null;
 
-/**
- * Schedule a proactive token refresh based on session expires_at.
- * Pass the onRefresh callback — it should call refreshToken() + getMe()
- * and return the new expires_at string, or null if the session is dead.
- */
 export function scheduleRefresh(
   expiresAt: string,
   onRefresh: () => Promise<string | null>,
@@ -24,16 +24,12 @@ export function scheduleRefresh(
   cancelRefresh();
 
   const expiresMs = new Date(expiresAt).getTime();
-  const nowMs = Date.now();
-  const delay = expiresMs - nowMs - REFRESH_BUFFER_MS;
+  const delay = expiresMs - Date.now() - REFRESH_BUFFER_MS;
 
-  if (delay <= 0) {
-    // Already expired or expiring imminently — refresh right now
-    onRefresh().then((nextExpiresAt) => {
-      if (nextExpiresAt) scheduleRefresh(nextExpiresAt, onRefresh);
-    });
-    return;
-  }
+  // Already expired or expiring too soon — boot already handled the refresh.
+  // Don't schedule anything; the next proactive refresh will come from
+  // the onRefresh callback returning a fresh expires_at.
+  if (delay < MIN_DELAY_MS) return;
 
   timer = setTimeout(async () => {
     const nextExpiresAt = await onRefresh();
@@ -41,10 +37,6 @@ export function scheduleRefresh(
   }, delay);
 }
 
-/**
- * Cancel any pending refresh timer.
- * Call on sign-out to prevent a refresh after the session is cleared.
- */
 export function cancelRefresh(): void {
   if (timer !== null) {
     clearTimeout(timer);
