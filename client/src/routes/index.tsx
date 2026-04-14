@@ -19,7 +19,7 @@ import { createBrowserRouter, type RouteObject } from "react-router";
 // Route configurations
 import { publicRoutes } from "@/routes/public.routes";
 import { authRoutes } from "@/routes/auth.routes";
-//import { protectedRoutes } from "@/routes/protected.routes";
+import { protectedRoutes } from "@/routes/protected.routes";
 
 // 404 Not Found Page
 import NotFoundPage from "@/pages/(not-found)/not-found";
@@ -38,7 +38,7 @@ const notFoundRoute: RouteObject = {
 export const routes: RouteObject[] = [
   ...publicRoutes,
   authRoutes,
-  // protectedRoutes,
+  protectedRoutes,
   notFoundRoute,
 ];
 
@@ -51,6 +51,6 @@ export const routes: RouteObject[] = [
 export const router = createBrowserRouter([
   ...publicRoutes,
   authRoutes,
-  //protectedRoutes,
+  protectedRoutes,
   notFoundRoute,
 ]);

@@ -32,8 +32,9 @@ import { OnboardingPage } from "@/pages/(protected)/(onboarding)/onboarding/onbo
 import { settingsRoutes } from "@/routes/settings.routes";
 import { accountRoutes } from "@/routes/account.routes";
 import { PRIVATE_ROUTES } from "@/constants/routes";
+import { authGuard } from "@/guards/auth-guard";
 
-export const protectedRoutes = [
+export const protectedRoutes = authGuard.protect([
   {
     path: PRIVATE_ROUTES.DASHBOARD,
     element: <DashboardLayout />,
@@ -117,4 +118,4 @@ export const protectedRoutes = [
   },
   ...[settingsRoutes],
   ...[accountRoutes],
-];
+]);
