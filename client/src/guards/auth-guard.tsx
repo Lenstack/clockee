@@ -24,7 +24,7 @@ function RequireAuth() {
   const isAuthenticated = useStore($isAuthenticated);
   const isLoading = useStore($isLoading);
 
-  if (isLoading) return null; // hold — session not yet resolved
+  if (isLoading) return null;
 
   if (!isAuthenticated) {
     return (
@@ -43,7 +43,7 @@ function RequireGuest() {
   const isAuthenticated = useStore($isAuthenticated);
   const isLoading = useStore($isLoading);
 
-  if (isLoading) return null; // hold — session not yet resolved
+  if (isLoading) return null;
 
   if (isAuthenticated) {
     return <Navigate to={PRIVATE_ROUTES.DASHBOARD} replace />;
