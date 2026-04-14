@@ -584,7 +584,7 @@ func Me(ctx context.Context) (*dto.MeResponse, error) {
 	// Get active session info for caching
 	var session entities.Session
 	err = databaseManager.QueryRow(ctx, `
-	SELECT id, user_id, user_agent, ip_address, access_token_jti, active_organization_id, access_token_expires_at, refresh_token_expires_at,
+	SELECT id, user_id, user_agent, ip_address::text as ip_address, access_token_jti, active_organization_id, access_token_expires_at, refresh_token_expires_at,
 	created_at, updated_at
 	FROM sessions WHERE user_id = $1 AND deleted_at IS NULL
 	ORDER BY created_at DESC LIMIT 1`,
