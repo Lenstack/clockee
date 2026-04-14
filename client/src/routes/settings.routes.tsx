@@ -34,5 +34,3 @@ export const settingsRoutes: RouteObject = {
     { path: SETTINGS_ROUTES.MEMBERS, element: <MembersPage /> },
   ],
 };
-
-export default settingsRoutes;
