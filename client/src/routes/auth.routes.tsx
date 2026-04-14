@@ -19,6 +19,7 @@ import { AuthLayout } from "@/layouts/auth-layout";
 // Auth Pages
 import { SignInPage } from "@/pages/(auth)/auth/sign-in";
 import { SignUpPage } from "@/pages/(auth)/auth/sign-up";
+import { MagicLinkPage } from "@/pages/(auth)/auth/magic-link";
 
 /**
  * Auth routes wrapped with AuthGuard and AuthLayout
@@ -33,6 +34,6 @@ export const authRoutes: RouteObject = {
     //{ path: "forgot-password", element: <ForgotPasswordPage /> },
     //{ path: "reset-password", element: <ResetPasswordPage /> },
     //{ path: "two-factor", element: <TwoFactorPage /> },
-    //{ path: "magic-link", element: <MagicLinkPage /> },
+    { path: "magic-link", element: <MagicLinkPage /> },
   ],
 };
