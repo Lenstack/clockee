@@ -7,10 +7,20 @@ export const HeaderContainer = () => {
         user={{ name: "", email: "" }}
         menuItems={[
           {
+            label: "My orgs",
+            value: "organizations",
+          },
+          {
+            label: "Create org",
+            value: "create",
+          },
+          {
             label: "Settings",
             value: "settings",
           },
         ]}
+        showSignOut
+        onSignOut={() => {}}
       />
     </header>
   );
