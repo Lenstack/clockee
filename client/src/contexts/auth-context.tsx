@@ -42,16 +42,20 @@ async function silentRefresh(): Promise<string | null> {
   try {
     await refreshToken();
     const { user, session } = await getMe();
+
     $user.set(user);
     $session.set(session);
     $tokenExpiresAt.set(session?.expires_at ?? null);
+
     return session?.expires_at ?? null;
   } catch {
     // Refresh token is dead — clear session, let guard redirect
+
     $user.set(null);
     $session.set(null);
     $tokenExpiresAt.set(null);
     $isLoading.set(false);
+
     cancelRefresh();
     return null;
   }
@@ -68,6 +72,7 @@ async function initializeAuth(): Promise<void> {
   try {
     // Step 1 — try /me with the current cookie
     const { user, session } = await getMe();
+
     $user.set(user);
     $session.set(session);
     $tokenExpiresAt.set(session?.expires_at ?? null);
@@ -83,6 +88,7 @@ async function initializeAuth(): Promise<void> {
 
       // Step 3 — fetch user with the new cookie
       const { user, session } = await getMe();
+
       $user.set(user);
       $session.set(session);
       $tokenExpiresAt.set(session?.expires_at ?? null);
@@ -92,6 +98,7 @@ async function initializeAuth(): Promise<void> {
       }
     } catch {
       // Step 4 — both tokens dead
+
       $user.set(null);
       $session.set(null);
       $tokenExpiresAt.set(null);
