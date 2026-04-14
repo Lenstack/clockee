@@ -14,7 +14,7 @@
 
 import { useEffect, useState } from "react";
 import { getMe, refreshToken } from "@/services/auth.service";
-import { $user, $isLoading } from "@/stores/auth.store";
+import { $user, $session, $isLoading } from "@/stores/auth.store";
 
 // Module-level flag — survives StrictMode's double mount/unmount cycle.
 // Ensures refreshToken is never called more than once per page load.
@@ -25,13 +25,15 @@ async function initializeAuth(): Promise<void> {
   initialized = true;
 
   try {
-    const { user } = await getMe();
+    const { user, session } = await getMe();
     $user.set(user);
+    $session.set(session);
   } catch {
     try {
       await refreshToken({});
-      const { user } = await getMe();
+      const { user, session } = await getMe();
       $user.set(user);
+      $session.set(session);
     } catch {
       $user.set(null);
     }

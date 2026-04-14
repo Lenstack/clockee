@@ -365,7 +365,7 @@ export namespace authentication {
             return await resp.json() as dto.MeResponse
         }
 
-        public async RefreshToken(params: dto.RefreshTokenRequest): Promise<dto.RefreshTokenResponse> {
+        public async RefreshToken(): Promise<dto.RefreshTokenResponse> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/auth/refresh_token`)
 
@@ -4222,6 +4222,18 @@ export namespace dto {
         code: number
         message: string
         user: MeUser
+        session: MeSession
+    }
+
+    export interface MeSession {
+        id: string
+        "user_id": string
+        "user_agent": string
+        "ip_address": string
+        "active_organization_id": string
+        "expires_at": string
+        "created_at": string
+        "updated_at": string
     }
 
     export interface MeUser {
@@ -4492,9 +4504,6 @@ export namespace dto {
         code: number
         message: string
         "sessions_remaining": number
-    }
-
-    export interface RefreshTokenRequest {
     }
 
     export interface RefreshTokenResponse {
