@@ -3,58 +3,13 @@
  *
  * Does one thing: protect route trees based on authentication state.
  *
- * Reads from nanostores atoms via @nanostores/react.
- * Holds rendering (returns null) while /me is in-flight — no redirect flash.
- *
  * Usage:
  *   authGuard.protect(routes)  → unauthenticated users → /auth/sign-in
  *   authGuard.redirect(routes) → authenticated users   → /dashboard
  */
 
-import { useStore } from "@nanostores/react";
-import { Navigate, Outlet, type RouteObject } from "react-router";
-import { $isAuthenticated, $isLoading } from "@/stores/auth.store";
-import { PRIVATE_ROUTES, PUBLIC_ROUTES } from "@/constants/routes";
-
-// ---------------------------------------------------------------------------
-// Guard components
-// ---------------------------------------------------------------------------
-
-function RequireAuth() {
-  const isAuthenticated = useStore($isAuthenticated);
-  const isLoading = useStore($isLoading);
-
-  if (isLoading) return null;
-
-  if (!isAuthenticated) {
-    return (
-      <Navigate
-        to={PUBLIC_ROUTES.SIGN_IN}
-        replace
-        state={{ from: location.pathname }}
-      />
-    );
-  }
-
-  return <Outlet />;
-}
-
-function RequireGuest() {
-  const isAuthenticated = useStore($isAuthenticated);
-  const isLoading = useStore($isLoading);
-
-  if (isLoading) return null;
-
-  if (isAuthenticated) {
-    return <Navigate to={PRIVATE_ROUTES.DASHBOARD} replace />;
-  }
-
-  return <Outlet />;
-}
-
-// ---------------------------------------------------------------------------
-// Factory
-// ---------------------------------------------------------------------------
+import type { RouteObject } from "react-router";
+import { RequireAuth, RequireGuest } from "@/guards/auth-guard.components";
 
 function createAuthGuard(options: {
   AuthComponent: React.ComponentType;
@@ -80,10 +35,6 @@ function createAuthGuard(options: {
     },
   };
 }
-
-// ---------------------------------------------------------------------------
-// Singleton
-// ---------------------------------------------------------------------------
 
 export const authGuard = createAuthGuard({
   AuthComponent: RequireAuth,
