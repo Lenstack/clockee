@@ -1,4 +1,4 @@
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   getOrganizations,
   switchOrganization,
@@ -16,6 +16,8 @@ export function useOrganizations(page = 1, limit = 10) {
 
 export function useSwitchOrganization() {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
+
   return useMutation({
     mutationFn: (organizationId: string) => switchOrganization(organizationId),
 
@@ -23,6 +25,9 @@ export function useSwitchOrganization() {
       toast.success("Organization switched", {
         description: `You are now in the selected organization.`,
       });
+
+      queryClient.invalidateQueries({ queryKey: ["organizations"] });
+
       navigate(PRIVATE_ROUTES.DASHBOARD, { replace: true });
     },
 
