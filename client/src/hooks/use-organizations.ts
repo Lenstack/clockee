@@ -4,6 +4,8 @@ import {
   switchOrganization,
 } from "@/services/organizations.service";
 import { toast } from "sonner";
+import { useNavigate } from "react-router";
+import { PRIVATE_ROUTES } from "@/constants/routes";
 
 export function useOrganizations(page = 1, limit = 10) {
   return useQuery({
@@ -13,6 +15,7 @@ export function useOrganizations(page = 1, limit = 10) {
 }
 
 export function useSwitchOrganization() {
+  const navigate = useNavigate();
   return useMutation({
     mutationFn: (organizationId: string) => switchOrganization(organizationId),
 
@@ -20,6 +23,7 @@ export function useSwitchOrganization() {
       toast.success("Organization switched", {
         description: `You are now in the selected organization.`,
       });
+      navigate(PRIVATE_ROUTES.DASHBOARD, { replace: true });
     },
 
     onError: (error) => {
