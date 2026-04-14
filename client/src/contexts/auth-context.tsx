@@ -1,22 +1,29 @@
 /**
  * Auth Provider
  *
- * Initializes session on mount using the Encore-generated client.
- * Boot sequence:
- *   1. getMe()         — happy path, cookie is fresh
- *   2. refreshToken()  — access token expired, rotate silently
- *   3. getMe() retry   — confirm new cookie works
- *   4. clearUser()     — both tokens dead, user must log in
+ * Initializes session once on mount.
+ * A module-level flag prevents double invocation from React StrictMode
+ * which would call refreshToken twice and break token rotation.
  *
- * Renders null until the session is resolved so guards never
- * flash a redirect before auth state is known.
+ * Boot sequence:
+ *   1. getMe()        — happy path, cookie is fresh → set user
+ *   2. refreshToken() — access token expired, rotate once
+ *   3. getMe()        — fetch user with the new cookie
+ *   4. clear session  — both tokens dead, redirect to sign-in
  */
 
 import { useEffect, useState } from "react";
 import { getMe, refreshToken } from "@/services/auth.service";
 import { $user, $isLoading } from "@/stores/auth.store";
 
+// Module-level flag — survives StrictMode's double mount/unmount cycle.
+// Ensures refreshToken is never called more than once per page load.
+let initialized = false;
+
 async function initializeAuth(): Promise<void> {
+  if (initialized) return;
+  initialized = true;
+
   try {
     const { user } = await getMe();
     $user.set(user);
