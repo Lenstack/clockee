@@ -1,8 +1,10 @@
-import { useOrganizations } from "@/hooks/use-organizations";
+import {
+  useOrganizations,
+  useSwitchOrganization,
+} from "@/hooks/use-organizations";
 import type { dto } from "@/generated/client";
 import {
   Card,
-  CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
@@ -11,6 +13,7 @@ import { Button } from "@/components/ui/button";
 
 export const OrganizationsPage = () => {
   const { data, isLoading, isError } = useOrganizations();
+  const { mutate: switchOrganization } = useSwitchOrganization();
 
   if (isLoading) return <div>Loading...</div>;
   if (isError) return <div>Something went wrong.</div>;
@@ -32,12 +35,11 @@ export const OrganizationsPage = () => {
       </section>
       <section className="grid grid-cols-1 md:grid-cols-2 gap-2">
         {data?.organizations.map((org: dto.OrganizationItem) => (
-          <Card key={org.id}>
+          <Card key={org.id} onClick={() => switchOrganization(org.id)}>
             <CardHeader>
               <CardTitle>{org.name}</CardTitle>
               <CardDescription>{org.slug}</CardDescription>
             </CardHeader>
-            <CardContent></CardContent>
           </Card>
         ))}
       </section>
