@@ -16,11 +16,14 @@ export const authRoutes: RouteObject = {
   element: <AuthLayout />,
   children: authGuard.redirect([
     { index: true, element: <Navigate to={PUBLIC_ROUTES.SIGN_IN} replace /> },
-    { path: "sign-in", element: <SignInPage /> },
-    { path: "sign-up", element: <SignUpPage /> },
-    { path: "magic-link", element: <MagicLinkPage /> },
-    { path: "forgot-password", element: <ForgotPasswordPage /> },
-    { path: "reset-password/:token", element: <ResetPasswordPage /> },
-    { path: "verify-email", element: <EmailVerificationPage /> },
+    { path: PUBLIC_ROUTES.SIGN_IN, element: <SignInPage /> },
+    { path: PUBLIC_ROUTES.SIGN_UP, element: <SignUpPage /> },
+    { path: PUBLIC_ROUTES.MAGIC_LINK, element: <MagicLinkPage /> },
+    { path: PUBLIC_ROUTES.FORGOT_PASSWORD, element: <ForgotPasswordPage /> },
+    { path: PUBLIC_ROUTES.RESET_PASSWORD, element: <ResetPasswordPage /> },
+    {
+      path: PUBLIC_ROUTES.EMAIL_VERIFICATION,
+      element: <EmailVerificationPage />,
+    },
   ]),
 };
