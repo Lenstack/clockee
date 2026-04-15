@@ -215,11 +215,16 @@ interface DashboardSidebarProps {
     email: string;
     image: string;
   };
+  organization?: {
+    name: string;
+    plan: string;
+  };
 }
 
 export const DashboardSidebar = ({
   onSignOut,
   user,
+  organization,
 }: DashboardSidebarProps) => {
   const location = useLocation();
 
@@ -243,8 +248,12 @@ export const DashboardSidebar = ({
                     <Building className="size-4" />
                   </div>
                   <div className="grid flex-1 text-left text-sm leading-tight">
-                    <span className="truncate font-medium">Acme Inc</span>
-                    <span className="truncate text-xs">Enterprise</span>
+                    <span className="truncate font-medium">
+                      {organization?.name}
+                    </span>
+                    <span className="truncate text-xs">
+                      {organization?.plan}
+                    </span>
                   </div>
                 </SidebarMenuButton>
               </DropdownMenuTrigger>
