@@ -20,7 +20,6 @@ export const authRoutes: RouteObject = {
     { path: "sign-up", element: <SignUpPage /> },
     { path: "magic-link", element: <MagicLinkPage /> },
     { path: "forgot-password", element: <ForgotPasswordPage /> },
-    { path: "reset-password", element: <ResetPasswordPage /> },
     { path: "reset-password/:token", element: <ResetPasswordPage /> },
     { path: "verify-email", element: <EmailVerificationPage /> },
   ]),
