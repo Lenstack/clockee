@@ -1,6 +1,7 @@
 import {
   Sidebar,
   SidebarContent,
+  SidebarFooter,
   SidebarGroup,
   SidebarGroupContent,
   SidebarGroupLabel,
@@ -23,10 +24,30 @@ import {
   UserPlus,
   List,
   Home,
+  Settings,
+  Building,
   Wrench,
+  Bell,
+  Key,
+  Webhook,
+  Palette,
+  User,
+  Shield,
+  LogOut,
+  ChevronDown,
 } from "lucide-react";
 import { Link, useLocation } from "react-router";
-import { PRIVATE_ROUTES } from "@/constants/routes";
+import {
+  PRIVATE_ROUTES,
+  SETTINGS_ROUTES,
+  ACCOUNT_ROUTES,
+} from "@/constants/routes";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
 const dashboardItems = [
   {
@@ -99,15 +120,104 @@ const businessItems = [
   },
 ];
 
-export const DashboardSidebar = () => {
+const integrationsItems = [
+  {
+    title: "Integrations",
+    icon: Building,
+    href: PRIVATE_ROUTES.INTEGRATIONS,
+  },
+];
+
+const settingsItems = [
+  {
+    title: "General",
+    icon: Settings,
+    href: PRIVATE_ROUTES.SETTINGS,
+    relative: SETTINGS_ROUTES.GENERAL,
+  },
+  {
+    title: "Billing",
+    icon: CreditCard,
+    href: PRIVATE_ROUTES.SETTINGS,
+    relative: SETTINGS_ROUTES.BILLING,
+  },
+  {
+    title: "Branding",
+    icon: Palette,
+    href: PRIVATE_ROUTES.SETTINGS,
+    relative: SETTINGS_ROUTES.BRANDING,
+  },
+  {
+    title: "Notifications",
+    icon: Bell,
+    href: PRIVATE_ROUTES.SETTINGS,
+    relative: SETTINGS_ROUTES.NOTIFICATIONS,
+  },
+  {
+    title: "Members",
+    icon: Users,
+    href: PRIVATE_ROUTES.SETTINGS,
+    relative: SETTINGS_ROUTES.MEMBERS,
+  },
+  {
+    title: "API Keys",
+    icon: Key,
+    href: PRIVATE_ROUTES.SETTINGS,
+    relative: SETTINGS_ROUTES.API_KEYS,
+  },
+  {
+    title: "Webhooks",
+    icon: Webhook,
+    href: PRIVATE_ROUTES.SETTINGS,
+    relative: SETTINGS_ROUTES.WEBHOOKS,
+  },
+];
+
+const accountItems = [
+  {
+    title: "Profile",
+    icon: User,
+    href: PRIVATE_ROUTES.ACCOUNT,
+    relative: ACCOUNT_ROUTES.PROFILE,
+  },
+  {
+    title: "Security",
+    icon: Shield,
+    href: PRIVATE_ROUTES.ACCOUNT,
+    relative: ACCOUNT_ROUTES.SECURITY,
+  },
+  {
+    title: "Preferences",
+    icon: Settings,
+    href: PRIVATE_ROUTES.ACCOUNT,
+    relative: ACCOUNT_ROUTES.PREFERENCES,
+  },
+  {
+    title: "Notifications",
+    icon: Bell,
+    href: PRIVATE_ROUTES.ACCOUNT,
+    relative: ACCOUNT_ROUTES.NOTIFICATIONS,
+  },
+];
+
+interface DashboardSidebarProps {
+  onSignOut?: () => void;
+  userName?: string;
+  userEmail?: string;
+  userImage?: string;
+}
+
+export const DashboardSidebar = ({
+  onSignOut,
+  userName = "User",
+  userEmail = "",
+  userImage,
+}: DashboardSidebarProps) => {
   const location = useLocation();
 
   const isActive = (href: string, relative?: string) => {
     const fullPath = relative ? `${href}/${relative}` : href;
-    return (
-      location.pathname === fullPath ||
-      (relative === undefined && location.pathname.startsWith(fullPath))
-    );
+    return location.pathname === fullPath;
   };
 
   return (
@@ -116,7 +226,7 @@ export const DashboardSidebar = () => {
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton size="lg">
-              <Link to={PRIVATE_ROUTES.DASHBOARD}>Dashboard</Link>
+              <Link to={PRIVATE_ROUTES.ORGANIZATIONS}>Organizations</Link>
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>
@@ -133,7 +243,8 @@ export const DashboardSidebar = () => {
                     isActive={isActive(item.href)}
                     tooltip={item.title}
                   >
-                    <Link to={item.href}>{item.title}</Link>
+                    <item.icon />
+                    <span>{item.title}</span>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
               ))}
@@ -151,7 +262,46 @@ export const DashboardSidebar = () => {
                     isActive={isActive(item.href)}
                     tooltip={item.title}
                   >
-                    <Link to={item.href}>{item.title}</Link>
+                    <item.icon />
+                    <span>{item.title}</span>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              ))}
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+
+        <SidebarGroup>
+          <SidebarGroupLabel>Integrations</SidebarGroupLabel>
+          <SidebarGroupContent>
+            <SidebarMenu>
+              {integrationsItems.map((item) => (
+                <SidebarMenuItem key={item.title}>
+                  <SidebarMenuButton
+                    isActive={isActive(item.href)}
+                    tooltip={item.title}
+                  >
+                    <item.icon />
+                    <span>{item.title}</span>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              ))}
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+
+        <SidebarGroup>
+          <SidebarGroupLabel>Settings</SidebarGroupLabel>
+          <SidebarGroupContent>
+            <SidebarMenu>
+              {settingsItems.map((item) => (
+                <SidebarMenuItem key={item.title}>
+                  <SidebarMenuButton
+                    isActive={isActive(item.href, item.relative)}
+                    tooltip={item.title}
+                  >
+                    <item.icon />
+                    <span>{item.title}</span>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
               ))}
@@ -159,6 +309,59 @@ export const DashboardSidebar = () => {
           </SidebarGroupContent>
         </SidebarGroup>
       </SidebarContent>
+
+      <SidebarFooter>
+        <SidebarMenu>
+          <SidebarMenuItem>
+            <DropdownMenu>
+              <DropdownMenuTrigger>
+                <SidebarMenuButton
+                  size="lg"
+                  className="data-[state=open]:bg-sidebar-accent"
+                >
+                  <Avatar className="h-8 w-8 rounded-lg">
+                    <AvatarImage src={userImage} alt={userName} />
+                    <AvatarFallback className="rounded-lg">
+                      {userName.charAt(0).toUpperCase()}
+                    </AvatarFallback>
+                  </Avatar>
+                  <div className="grid flex-1 text-left text-sm leading-tight">
+                    <span className="truncate font-semibold">{userName}</span>
+                    <span className="truncate text-xs">{userEmail}</span>
+                  </div>
+                  <ChevronDown className="ml-auto size-4" />
+                </SidebarMenuButton>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent
+                className="w-[--radix-dropdown-menu-trigger-width] min-w-56 rounded-lg"
+                side="bottom"
+                align="end"
+                sideOffset={4}
+              >
+                <SidebarMenu>
+                  {accountItems.map((item) => (
+                    <SidebarMenuItem key={item.title}>
+                      <SidebarMenuButton size="sm">
+                        <item.icon />
+                        {item.title}
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                  ))}
+                  {onSignOut && (
+                    <SidebarMenuItem>
+                      <SidebarMenuButton onClick={onSignOut}>
+                        <LogOut />
+                        Sign Out
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                  )}
+                </SidebarMenu>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </SidebarMenuItem>
+        </SidebarMenu>
+      </SidebarFooter>
+
       <SidebarRail />
     </Sidebar>
   );
