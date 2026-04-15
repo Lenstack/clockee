@@ -1,13 +1,3 @@
-/**
- * Account Routes
- *
- * Nested routes for user account settings.
- * Auth protection inherited from protectedRoutes.
- *
- * Parent:  /account          (PRIVATE_ROUTES.ACCOUNT)
- * Children: profile, security, etc. (ACCOUNT_ROUTES — relative, no leading slash)
- */
-
 import { Navigate, type RouteObject } from "react-router";
 import { AccountLayout } from "@/layouts/account-layout";
 

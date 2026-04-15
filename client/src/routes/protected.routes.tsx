@@ -1,10 +1,3 @@
-/**
- * Protected Routes
- *
- * Routes that require authentication.
- * Unauthenticated users are redirected to /auth/sign-in.
- */
-
 import { DashboardLayout } from "@/layouts/dashboard-layout";
 
 import { DashboardPage } from "@/pages/(protected)/(dashboard)/dashboard/dashboard";

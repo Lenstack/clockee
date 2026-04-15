@@ -1,13 +1,3 @@
-/**
- * Settings Routes
- *
- * Nested routes for organization settings.
- * Auth protection inherited from protectedRoutes.
- *
- * Parent:  /settings         (PRIVATE_ROUTES.SETTINGS)
- * Children: billing, branding, etc. (SETTINGS_ROUTES — relative, no leading slash)
- */
-
 import type { RouteObject } from "react-router";
 import { SettingsLayout } from "@/layouts/settings-layout";
 

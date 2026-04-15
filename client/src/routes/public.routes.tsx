@@ -1,9 +1,3 @@
-/**
- * Public Routes
- *
- * Routes accessible without authentication.
- */
-
 import type { RouteObject } from "react-router";
 import { HomePage } from "@/pages/(public)/public/home";
 
