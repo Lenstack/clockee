@@ -8,6 +8,11 @@ import {
   signInMagicLink,
   signOut,
   signUp,
+  forgotPassword,
+  resetPassword,
+  sendEmailVerification,
+  verifyEmail,
+  signInSocial,
 } from "@/services/auth.service";
 import { PRIVATE_ROUTES, PUBLIC_ROUTES } from "@/constants/routes";
 
@@ -107,5 +112,101 @@ export function useMe() {
   return useQuery({
     queryKey: ["me"],
     queryFn: () => getMe(),
+  });
+}
+
+export function useForgotPassword() {
+  return useMutation({
+    mutationFn: forgotPassword,
+
+    onSuccess: async () => {
+      toast.success("Reset link sent!", {
+        description: `Please check your email for password reset instructions.`,
+      });
+    },
+
+    onError: (error) => {
+      toast.error("Failed to send reset link", {
+        description: error.message || "Unexpected error",
+      });
+    },
+  });
+}
+
+export function useResetPassword() {
+  const navigate = useNavigate();
+
+  return useMutation({
+    mutationFn: resetPassword,
+
+    onSuccess: async () => {
+      toast.success("Password reset!", {
+        description: `Your password has been reset successfully. Please sign in.`,
+      });
+      navigate(PUBLIC_ROUTES.SIGN_IN, { replace: true });
+    },
+
+    onError: (error) => {
+      toast.error("Reset failed", {
+        description: error.message || "Unexpected error",
+      });
+    },
+  });
+}
+
+export function useVerifyEmail() {
+  const navigate = useNavigate();
+
+  return useMutation({
+    mutationFn: verifyEmail,
+
+    onSuccess: async () => {
+      toast.success("Email verified!", {
+        description: `Your email has been verified successfully.`,
+      });
+      navigate(PUBLIC_ROUTES.SIGN_IN, { replace: true });
+    },
+
+    onError: (error) => {
+      toast.error("Verification failed", {
+        description: error.message || "Unexpected error",
+      });
+    },
+  });
+}
+
+export function useSendEmailVerification() {
+  return useMutation({
+    mutationFn: sendEmailVerification,
+
+    onSuccess: async () => {
+      toast.success("Verification sent!", {
+        description: `Please check your email for the verification code.`,
+      });
+    },
+
+    onError: (error) => {
+      toast.error("Failed to send verification", {
+        description: error.message || "Unexpected error",
+      });
+    },
+  });
+}
+
+export function useSignInSocial() {
+  return useMutation({
+    mutationFn: signInSocial,
+
+    onSuccess: async (response) => {
+      if (response.redirect_url) {
+        window.location.href = response.redirect_url;
+      }
+    },
+
+    onError: (error) => {
+      toast.error("Social sign-in failed", {
+        description: error.message || "Unexpected error",
+      });
+    },
   });
 }

@@ -98,3 +98,24 @@ export async function refreshToken(): Promise<dto.RefreshTokenResponse> {
   const api = await createServerApi();
   return await api.authentication.RefreshToken();
 }
+
+export async function sendEmailVerification(
+  request: dto.SendEmailVerificationRequest,
+): Promise<dto.SendEmailVerificationResponse> {
+  const api = await createServerApi();
+  return await api.authentication.SendEmailVerification(request);
+}
+
+export async function verifyEmail(
+  request: dto.VerifyEmailRequest,
+): Promise<dto.VerifyEmailResponse> {
+  const api = await createServerApi();
+  return await api.authentication.VerifyEmail(request);
+}
+
+export async function signInSocial(
+  request: dto.SignInSocialRequest,
+): Promise<dto.SignInSocialResponse> {
+  const api = await createServerApi();
+  return await api.authentication.SignInSocial(request);
+}
