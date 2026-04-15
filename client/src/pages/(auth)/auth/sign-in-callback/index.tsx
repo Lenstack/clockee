@@ -68,7 +68,7 @@ export const SignInCallbackPage = () => {
   }, [navigate, provider, searchParams, signInSocialCallback]);
 
   return (
-    <Empty className="h-screen flex justify-center items-center">
+    <Empty className="flex justify-center items-center">
       <EmptyHeader>
         <EmptyMedia variant="icon">
           <Spinner />
