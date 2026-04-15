@@ -1,6 +1,5 @@
 import { Navigate, type RouteObject } from "react-router";
 import { AuthLayout } from "@/layouts/auth-layout";
-import { authGuard } from "@/guards/auth-guard";
 
 import { SignInPage } from "@/pages/(auth)/auth/sign-in";
 import { SignUpPage } from "@/pages/(auth)/auth/sign-up";
@@ -14,7 +13,7 @@ import { PUBLIC_ROUTES } from "@/constants/routes";
 export const authRoutes: RouteObject = {
   path: "/auth",
   element: <AuthLayout />,
-  children: authGuard.redirect([
+  children: [
     { index: true, element: <Navigate to={PUBLIC_ROUTES.SIGN_IN} replace /> },
     { path: PUBLIC_ROUTES.SIGN_IN, element: <SignInPage /> },
     { path: PUBLIC_ROUTES.SIGN_UP, element: <SignUpPage /> },
@@ -25,5 +24,5 @@ export const authRoutes: RouteObject = {
       path: PUBLIC_ROUTES.EMAIL_VERIFICATION,
       element: <EmailVerificationPage />,
     },
-  ]),
+  ],
 };
