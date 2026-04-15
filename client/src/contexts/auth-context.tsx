@@ -1,50 +1,29 @@
 import { useEffect, useState } from "react";
 import { getMe, refreshToken } from "@/services/auth.service";
-import {
-  $user,
-  $session,
-  $isLoading,
-  $tokenExpiresAt,
-} from "@/stores/auth.store";
+import { $isLoading, applyAuthResult, clearAuth } from "@/stores/auth.store";
 
-let initialized = false;
-
-// ---------------------------------------------------------------------------
-// Boot — runs once per page load
-// ---------------------------------------------------------------------------
+let initPromise: Promise<void> | null = null;
 
 async function initializeAuth(): Promise<void> {
-  if (initialized) return;
-  initialized = true;
+  if (initPromise) return initPromise;
 
-  try {
-    const { user, session } = await getMe();
-
-    $user.set(user);
-    $session.set(session);
-    $tokenExpiresAt.set(session?.expires_at ?? null);
-  } catch {
+  initPromise = (async () => {
     try {
-      await refreshToken();
-
-      const { user, session } = await getMe();
-
-      $user.set(user);
-      $session.set(session);
-      $tokenExpiresAt.set(session?.expires_at ?? null);
+      applyAuthResult(await getMe());
     } catch {
-      $user.set(null);
-      $session.set(null);
-      $tokenExpiresAt.set(null);
+      try {
+        await refreshToken();
+        applyAuthResult(await getMe());
+      } catch {
+        clearAuth();
+      }
+    } finally {
+      $isLoading.set(false);
     }
-  } finally {
-    $isLoading.set(false);
-  }
-}
+  })();
 
-// ---------------------------------------------------------------------------
-// Provider
-// ---------------------------------------------------------------------------
+  return initPromise;
+}
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [ready, setReady] = useState(false);
@@ -54,6 +33,5 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   if (!ready) return null;
-
   return <>{children}</>;
 }

@@ -1,20 +1,42 @@
 import { Local } from "@/generated/client";
+import { clearAuth } from "@/stores/auth.store";
 
-let isRefreshing = false;
-let refreshQueue: ((err?: Error) => void)[] = [];
+type RefreshOutcome = "success" | "failure";
 
-const waitForRefresh = () =>
-  new Promise<void>((resolve, reject) =>
-    refreshQueue.push((err) => (err ? reject(err) : resolve())),
-  );
+let refreshPromise: Promise<RefreshOutcome> | null = null;
 
-const notifyRefreshComplete = (err?: Error) => {
-  refreshQueue.forEach((settle) => settle(err));
-  refreshQueue = [];
-};
+async function attemptTokenRefresh(): Promise<RefreshOutcome> {
+  // Deduplicate: all concurrent 401s await the same single refresh
+  if (refreshPromise) return refreshPromise;
+
+  refreshPromise = (async (): Promise<RefreshOutcome> => {
+    try {
+      const res = await fetch(Local + "/auth/refresh", {
+        method: "POST",
+        credentials: "include",
+      });
+      return res.ok ? "success" : "failure";
+    } catch {
+      return "failure";
+    } finally {
+      // Always clear so next expiry triggers a fresh attempt
+      refreshPromise = null;
+    }
+  })();
+
+  return refreshPromise;
+}
+
+function handleSessionExpired(): never {
+  clearAuth();
+  // Centralised redirect — swap for your router's navigate() if preferred
+
+  // Throw so any in-flight awaiter gets a rejection, not a stale response
+  throw new Error("Session expired");
+}
 
 export const customFetch: typeof fetch = async (input, init = {}) => {
-  const doRequest = async () =>
+  const doRequest = () =>
     fetch(input, {
       ...init,
       headers: new Headers(init.headers),
@@ -24,29 +46,19 @@ export const customFetch: typeof fetch = async (input, init = {}) => {
   const response = await doRequest();
   if (response.status !== 401) return response;
 
-  if (!isRefreshing) {
-    isRefreshing = true;
-    try {
-      const refreshRes = await fetch(Local + "/auth/refresh", {
-        method: "POST",
-        credentials: "include",
-      });
+  const outcome = await attemptTokenRefresh();
 
-      if (!refreshRes.ok) throw new Error("Token refresh failed");
-
-      notifyRefreshComplete();
-      return doRequest();
-    } catch (err) {
-      const error =
-        err instanceof Error ? err : new Error("Token refresh failed");
-      notifyRefreshComplete(error);
-      throw error;
-    } finally {
-      isRefreshing = false;
-    }
-  } else {
-    // Will throw if refresh failed, preventing a pointless retry
-    await waitForRefresh();
-    return doRequest();
+  if (outcome === "failure") {
+    handleSessionExpired(); // never returns
   }
+
+  // Refresh succeeded — retry the original request once
+  const retried = await doRequest();
+
+  // If still 401 after a fresh token, the session is truly gone
+  if (retried.status === 401) {
+    handleSessionExpired();
+  }
+
+  return retried;
 };
