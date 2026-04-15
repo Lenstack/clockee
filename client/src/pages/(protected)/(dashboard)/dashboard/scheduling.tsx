@@ -24,7 +24,15 @@ import { useAppointments } from "@/hooks/use-scheduling";
 import { MoreHorizontal, Search } from "lucide-react";
 
 export const SchedulingPage = () => {
-  const { data } = useAppointments(1, 10);
+  const { data, isLoading, error } = useAppointments(1, 10);
+
+  if (isLoading) {
+    return <div>Loading appointments...</div>;
+  }
+
+  if (error) {
+    return <div>Error loading appointments: {error.message}</div>;
+  }
 
   return (
     <div className="p-4 space-y-4">
