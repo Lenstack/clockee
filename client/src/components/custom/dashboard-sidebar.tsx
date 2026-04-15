@@ -210,7 +210,7 @@ interface DashboardSidebarProps {
 export const DashboardSidebar = ({
   onSignOut,
   userName = "User",
-  userEmail = "",
+  userEmail = "user@email.com",
   userImage,
 }: DashboardSidebarProps) => {
   const location = useLocation();
