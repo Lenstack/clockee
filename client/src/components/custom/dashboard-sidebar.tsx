@@ -332,12 +332,7 @@ export const DashboardSidebar = ({
                   <ChevronDown className="ml-auto size-4" />
                 </SidebarMenuButton>
               </DropdownMenuTrigger>
-              <DropdownMenuContent
-                className="w-[--radix-dropdown-menu-trigger-width] min-w-56 rounded-lg"
-                side="bottom"
-                align="end"
-                sideOffset={4}
-              >
+              <DropdownMenuContent side="bottom" align="end" sideOffset={4}>
                 <SidebarMenu>
                   {accountItems.map((item) => (
                     <SidebarMenuItem key={item.title}>
