@@ -7,6 +7,7 @@ import { MagicLinkPage } from "@/pages/(auth)/auth/magic-link";
 import { ForgotPasswordPage } from "@/pages/(auth)/auth/forgot-password";
 import { ResetPasswordPage } from "@/pages/(auth)/auth/reset-password";
 import { EmailVerificationPage } from "@/pages/(auth)/auth/email-verification";
+import { SignInCallbackPage } from "@/pages/(auth)/auth/sign-in-callback";
 
 import { PUBLIC_ROUTES } from "@/constants/routes";
 
@@ -24,5 +25,6 @@ export const authRoutes: RouteObject = {
       path: PUBLIC_ROUTES.EMAIL_VERIFICATION,
       element: <EmailVerificationPage />,
     },
+    { path: PUBLIC_ROUTES.SIGN_IN_CALLBACK, element: <SignInCallbackPage /> },
   ],
 };
