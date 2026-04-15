@@ -24,7 +24,7 @@ import { useAppointments } from "@/hooks/use-scheduling";
 import { MoreHorizontal, Search } from "lucide-react";
 
 export const SchedulingPage = () => {
-  const { data } = useAppointments();
+  const { data } = useAppointments(1, 10);
 
   return (
     <div className="p-4 space-y-4">
