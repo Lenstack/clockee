@@ -314,7 +314,7 @@ export const DashboardSidebar = ({
         <SidebarMenu>
           <SidebarMenuItem>
             <DropdownMenu>
-              <DropdownMenuTrigger>
+              <DropdownMenuTrigger className="w-full">
                 <SidebarMenuButton
                   size="lg"
                   className="data-[state=open]:bg-sidebar-accent"
