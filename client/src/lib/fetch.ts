@@ -1,3 +1,5 @@
+import { Local } from "@/generated/client";
+
 let isRefreshing = false;
 let queue: (() => void)[] = [];
 
@@ -29,7 +31,7 @@ export const customFetch: typeof fetch = async (input, init = {}) => {
     isRefreshing = true;
 
     try {
-      const refreshRes = await fetch("/auth/refresh", {
+      const refreshRes = await fetch(Local + "/auth/refresh", {
         method: "POST",
         credentials: "include",
       });
