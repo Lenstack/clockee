@@ -12,12 +12,7 @@ export const DashboardLayout = () => {
 
   return (
     <SidebarProvider>
-      <DashboardSidebar
-        onSignOut={signOut}
-        userName={user?.name || "User"}
-        userEmail={user?.email || ""}
-        userImage={user?.image}
-      />
+      <DashboardSidebar onSignOut={signOut} user={user} />
       <SidebarInset>
         <HeaderContainer />
         <main className="flex-1 overflow-auto">

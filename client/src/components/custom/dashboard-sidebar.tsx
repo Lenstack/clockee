@@ -210,16 +210,16 @@ const organizationItems = [
 
 interface DashboardSidebarProps {
   onSignOut?: () => void;
-  userName?: string;
-  userEmail?: string;
-  userImage?: string;
+  user: {
+    name: string;
+    email: string;
+    image: string;
+  };
 }
 
 export const DashboardSidebar = ({
   onSignOut,
-  userName = "User",
-  userEmail = "user@email.com",
-  userImage,
+  user,
 }: DashboardSidebarProps) => {
   const location = useLocation();
 
@@ -353,14 +353,14 @@ export const DashboardSidebar = ({
                   className="data-[state=open]:bg-sidebar-accent"
                 >
                   <Avatar className="h-8 w-8 rounded-lg">
-                    <AvatarImage src={userImage} alt={userName} />
+                    <AvatarImage src={user.image} alt={user.name} />
                     <AvatarFallback className="rounded-lg">
-                      {userName.charAt(0).toUpperCase()}
+                      {user.name.charAt(0).toUpperCase()}
                     </AvatarFallback>
                   </Avatar>
                   <div className="grid flex-1 text-left text-sm leading-tight">
-                    <span className="truncate font-semibold">{userName}</span>
-                    <span className="truncate text-xs">{userEmail}</span>
+                    <span className="truncate font-semibold">{user.name}</span>
+                    <span className="truncate text-xs">{user.email}</span>
                   </div>
                   <ChevronsUpDown className="ml-auto size-4" />
                 </SidebarMenuButton>
