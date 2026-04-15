@@ -22,7 +22,7 @@ export const OrganizationsPage = () => {
   if (isError) return <div>Something went wrong.</div>;
 
   return (
-    <div className="max-w-7xl mx-auto space-y-8 py-16">
+    <div className="max-w-7xl mx-auto space-y-8 px-4 py-16">
       <section className="flex justify-between items-center gap-4">
         <div>
           <div className="text-xl font-bold">
