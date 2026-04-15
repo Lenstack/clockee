@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  getOrganization,
   getOrganizations,
   switchOrganization,
 } from "@/services/organizations.service";
@@ -11,6 +12,13 @@ export function useOrganizations(page = 1, limit = 10) {
   return useQuery({
     queryKey: ["organizations", page, limit],
     queryFn: () => getOrganizations({ page, limit }),
+  });
+}
+
+export function useOrganization(organizationId: string) {
+  return useQuery({
+    queryKey: ["organization", organizationId],
+    queryFn: () => getOrganization(organizationId),
   });
 }
 
