@@ -1,9 +1,13 @@
-import { Local } from "@/generated/client";
+import Client, { Local } from "@/generated/client";
 import { clearAuth } from "@/stores/auth.store";
 
 type RefreshOutcome = "success" | "failure";
 
 let refreshPromise: Promise<RefreshOutcome> | null = null;
+
+const publicClient = new Client(Local, {
+  requestInit: { credentials: "include" },
+});
 
 async function attemptTokenRefresh(): Promise<RefreshOutcome> {
   // Deduplicate: all concurrent 401s await the same single refresh
@@ -11,11 +15,8 @@ async function attemptTokenRefresh(): Promise<RefreshOutcome> {
 
   refreshPromise = (async (): Promise<RefreshOutcome> => {
     try {
-      const res = await fetch(Local + "/auth/refresh", {
-        method: "POST",
-        credentials: "include",
-      });
-      return res.ok ? "success" : "failure";
+      const res = await publicClient.authentication.RefreshToken();
+      return res.Session ? "success" : "failure";
     } catch {
       return "failure";
     } finally {

@@ -7,6 +7,7 @@ import { useSignOut } from "@/hooks/use-auth";
 export const HeaderContainer = () => {
   const user = useStore($user);
   const { mutate: signOut } = useSignOut();
+
   return (
     <header className="py-8 border-b">
       <UserDropdown
@@ -23,8 +24,7 @@ export const HeaderContainer = () => {
             href: ORGANIZATIONS_ROUTES.CREATE,
           },
         ]}
-        showSignOut
-        onSignOut={() => signOut}
+        onSignOut={signOut}
       />
     </header>
   );

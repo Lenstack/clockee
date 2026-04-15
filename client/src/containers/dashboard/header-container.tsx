@@ -29,8 +29,7 @@ export const HeaderContainer = () => {
             href: PRIVATE_ROUTES.SETTINGS,
           },
         ]}
-        showSignOut
-        onSignOut={() => signOut}
+        onSignOut={signOut}
       />
     </header>
   );
