@@ -34,7 +34,7 @@ import {
   User,
   Shield,
   LogOut,
-  ChevronDown,
+  ChevronsUpDown,
 } from "lucide-react";
 import { Link, useLocation } from "react-router";
 import {
@@ -329,7 +329,7 @@ export const DashboardSidebar = ({
                     <span className="truncate font-semibold">{userName}</span>
                     <span className="truncate text-xs">{userEmail}</span>
                   </div>
-                  <ChevronDown className="ml-auto size-4" />
+                  <ChevronsUpDown className="ml-auto size-4" />
                 </SidebarMenuButton>
               </DropdownMenuTrigger>
               <DropdownMenuContent side="bottom" align="end" sideOffset={4}>
