@@ -13,8 +13,10 @@ import {
   sendEmailVerification,
   verifyEmail,
   signInSocial,
+  signInSocialCallback,
 } from "@/services/auth.service";
 import { PRIVATE_ROUTES, PUBLIC_ROUTES } from "@/constants/routes";
+import type { dto } from "@/generated/client";
 
 export function useSignIn() {
   const navigate = useNavigate();
@@ -206,6 +208,26 @@ export function useSignInSocial() {
     onError: (error) => {
       toast.error("Social sign-in failed", {
         description: error.message || "Unexpected error",
+      });
+    },
+  });
+}
+
+export function useSignInSocialCallback() {
+  return useMutation({
+    mutationFn: ({
+      provider,
+      request,
+    }: {
+      provider: string;
+      request: dto.SignInSocialCallbackRequest;
+    }) => signInSocialCallback(provider, request),
+
+    onSuccess: async () => {},
+
+    onError: (error) => {
+      toast.error("Social sign-in failed", {
+        description: error?.message || "Unexpected error",
       });
     },
   });

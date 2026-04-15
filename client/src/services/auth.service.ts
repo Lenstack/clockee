@@ -119,3 +119,11 @@ export async function signInSocial(
   const api = await createServerApi();
   return await api.authentication.SignInSocial(request);
 }
+
+export async function signInSocialCallback(
+  provider: string,
+  request: dto.SignInSocialCallbackRequest,
+): Promise<dto.SignInSocialCallbackResponse> {
+  const api = await createServerApi();
+  return await api.authentication.SignInSocialCallback(provider, request);
+}
