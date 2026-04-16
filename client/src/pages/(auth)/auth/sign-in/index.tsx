@@ -31,7 +31,7 @@ export const SignInPage = () => {
         <p className="text-sm text-muted-foreground">
           Prefer to sign in with a magic link?
           <Link
-            to={PUBLIC_ROUTES.SIGN_UP}
+            to={PUBLIC_ROUTES.MAGIC_LINK}
             className="underline underline-offset-4 hover:text-primary ml-1"
           >
             Let's go
