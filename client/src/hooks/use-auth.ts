@@ -1,9 +1,8 @@
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useLocation } from "react-router";
 import { toast } from "sonner";
 import {
   getMe,
-  refreshToken,
   signIn,
   signInMagicLink,
   signOut,
@@ -15,29 +14,22 @@ import {
   signInSocial,
   signInSocialCallback,
 } from "@/services/auth.service";
-import { applyAuthResult, clearAuth } from "@/stores/auth.store";
 import { PRIVATE_ROUTES, PUBLIC_ROUTES } from "@/constants/routes";
 import type { dto } from "@/generated/client";
 
 export function useSignIn() {
   const navigate = useNavigate();
   const location = useLocation();
+  const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: signIn,
 
     onSuccess: async () => {
-      try {
-        applyAuthResult(await getMe());
-      } catch {
-        toast.error("Failed to load user data");
-        return;
-      }
-      toast.success("Welcome back!", {
-        description: `Signed in as been successfully`,
-      });
+      await queryClient.invalidateQueries({ queryKey: ["me"] });
+      toast.success("Welcome back!", { description: "Signed in successfully" });
       const from = (location.state as { from?: string })?.from;
-      navigate(from ?? PRIVATE_ROUTES.DASHBOARD, { replace: true });
+      navigate(from ?? PRIVATE_ROUTES.ORGANIZATIONS, { replace: true });
     },
 
     onError: (error) => {
@@ -86,12 +78,15 @@ export function useSignInMagicLink() {
 
 export function useSignOut() {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: () => signOut(),
 
     onSuccess: async () => {
-      clearAuth();
+      queryClient.removeQueries({ queryKey: ["me"] });
+      queryClient.clear();
+
       toast.success("Signed out successfully!", {
         description: `You have been signed out.`,
       });
@@ -100,20 +95,6 @@ export function useSignOut() {
 
     onError: (error) => {
       toast.error("Sign out failed", {
-        description: error.message || "Unexpected error",
-      });
-    },
-  });
-}
-
-export function useRefreshToken() {
-  return useMutation({
-    mutationFn: () => refreshToken(),
-
-    onSuccess: async () => {},
-
-    onError: (error) => {
-      toast.error("Refresh token failed", {
         description: error.message || "Unexpected error",
       });
     },
