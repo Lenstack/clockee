@@ -4,9 +4,11 @@ import {
   getOrganizations,
   switchOrganization,
 } from "@/services/organizations.service";
+import { useMe } from "@/hooks/use-auth";
 import { toast } from "sonner";
 import { useNavigate } from "react-router";
 import { PRIVATE_ROUTES } from "@/constants/routes";
+import type { dto } from "@/generated/client";
 
 export function useOrganizations(page = 1, limit = 10) {
   return useQuery({
@@ -19,6 +21,7 @@ export function useOrganization(organizationId: string) {
   return useQuery({
     queryKey: ["organization", organizationId],
     queryFn: () => getOrganization(organizationId),
+    enabled: !!organizationId,
   });
 }
 
@@ -29,20 +32,60 @@ export function useSwitchOrganization() {
   return useMutation({
     mutationFn: (organizationId: string) => switchOrganization(organizationId),
 
+    onMutate: async (organizationId: string) => {
+      await queryClient.cancelQueries({ queryKey: ["me"] });
+      const previousMe = queryClient.getQueryData<dto.MeResponse>(["me"]);
+      queryClient.setQueryData<dto.MeResponse>(["me"], (old) => {
+        if (!old?.session) return old;
+        return {
+          ...old,
+          session: { ...old.session, active_organization_id: organizationId },
+        };
+      });
+      return { previousMe };
+    },
+
     onSuccess: async () => {
       toast.success("Organization switched", {
-        description: `You are now in the selected organization.`,
+        description: "You are now in the selected organization.",
       });
-
-      queryClient.invalidateQueries({ queryKey: ["me"] });
-
       navigate(PRIVATE_ROUTES.DASHBOARD, { replace: true });
     },
 
-    onError: (error) => {
+    onError: (error, _variables, context) => {
+      if (context?.previousMe) {
+        queryClient.setQueryData(["me"], context.previousMe);
+      }
       toast.error("Switch failed", {
         description: error.message || "Unexpected error",
       });
     },
+
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ["me"] });
+      queryClient.invalidateQueries({ queryKey: ["organization"] });
+      queryClient.invalidateQueries({ queryKey: ["organizations"] });
+    },
   });
+}
+
+export function useActiveOrganization() {
+  const { data: meData } = useMe();
+  const activeOrgId = meData?.session?.active_organization_id ?? "";
+  const { data: orgData, isLoading: orgLoading } = useOrganization(activeOrgId);
+  const { data: orgsData, isLoading: orgsLoading } = useOrganizations();
+  const org = orgData?.organization;
+
+  return {
+    organization: org
+      ? { id: org.id, name: org.name, plan: org.plan, logoUrl: org.logo_url }
+      : undefined,
+    organizations: (orgsData?.organizations ?? []).map((o) => ({
+      id: o.id,
+      name: o.name,
+      logoUrl: o.logo_url,
+    })),
+    activeOrganizationId: activeOrgId || undefined,
+    isLoading: orgLoading || orgsLoading,
+  };
 }
