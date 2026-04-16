@@ -36,7 +36,7 @@ import {
   LogOut,
   ChevronsUpDown,
 } from "lucide-react";
-import { useLocation } from "react-router";
+import { Link, useLocation } from "react-router";
 import {
   PRIVATE_ROUTES,
   SETTINGS_ROUTES,
@@ -261,10 +261,12 @@ export const DashboardSidebar = ({
                 <SidebarMenu>
                   {organizationItems.map((item) => (
                     <SidebarMenuItem key={item.title}>
-                      <SidebarMenuButton size="sm">
-                        <item.icon />
-                        {item.title}
-                      </SidebarMenuButton>
+                      <Link to={item.href}>
+                        <SidebarMenuButton size="sm">
+                          <item.icon />
+                          {item.title}
+                        </SidebarMenuButton>
+                      </Link>
                     </SidebarMenuItem>
                   ))}
                 </SidebarMenu>
@@ -281,13 +283,15 @@ export const DashboardSidebar = ({
             <SidebarMenu>
               {dashboardItems.map((item) => (
                 <SidebarMenuItem key={item.title}>
-                  <SidebarMenuButton
-                    isActive={isActive(item.href)}
-                    tooltip={item.title}
-                  >
-                    <item.icon />
-                    <span>{item.title}</span>
-                  </SidebarMenuButton>
+                  <Link to={item.href}>
+                    <SidebarMenuButton
+                      isActive={isActive(item.href)}
+                      tooltip={item.title}
+                    >
+                      <item.icon />
+                      <span>{item.title}</span>
+                    </SidebarMenuButton>
+                  </Link>
                 </SidebarMenuItem>
               ))}
             </SidebarMenu>
@@ -300,13 +304,15 @@ export const DashboardSidebar = ({
             <SidebarMenu>
               {businessItems.map((item) => (
                 <SidebarMenuItem key={item.title}>
-                  <SidebarMenuButton
-                    isActive={isActive(item.href)}
-                    tooltip={item.title}
-                  >
-                    <item.icon />
-                    <span>{item.title}</span>
-                  </SidebarMenuButton>
+                  <Link to={item.href}>
+                    <SidebarMenuButton
+                      isActive={isActive(item.href)}
+                      tooltip={item.title}
+                    >
+                      <item.icon />
+                      <span>{item.title}</span>
+                    </SidebarMenuButton>
+                  </Link>
                 </SidebarMenuItem>
               ))}
             </SidebarMenu>
@@ -319,13 +325,15 @@ export const DashboardSidebar = ({
             <SidebarMenu>
               {integrationsItems.map((item) => (
                 <SidebarMenuItem key={item.title}>
-                  <SidebarMenuButton
-                    isActive={isActive(item.href)}
-                    tooltip={item.title}
-                  >
-                    <item.icon />
-                    <span>{item.title}</span>
-                  </SidebarMenuButton>
+                  <Link to={item.href}>
+                    <SidebarMenuButton
+                      isActive={isActive(item.href)}
+                      tooltip={item.title}
+                    >
+                      <item.icon />
+                      <span>{item.title}</span>
+                    </SidebarMenuButton>
+                  </Link>
                 </SidebarMenuItem>
               ))}
             </SidebarMenu>
@@ -338,13 +346,15 @@ export const DashboardSidebar = ({
             <SidebarMenu>
               {settingsItems.map((item) => (
                 <SidebarMenuItem key={item.title}>
-                  <SidebarMenuButton
-                    isActive={isActive(item.href, item.relative)}
-                    tooltip={item.title}
-                  >
-                    <item.icon />
-                    <span>{item.title}</span>
-                  </SidebarMenuButton>
+                  <Link to={item.href}>
+                    <SidebarMenuButton
+                      isActive={isActive(item.href, item.relative)}
+                      tooltip={item.title}
+                    >
+                      <item.icon />
+                      <span>{item.title}</span>
+                    </SidebarMenuButton>
+                  </Link>
                 </SidebarMenuItem>
               ))}
             </SidebarMenu>
@@ -378,10 +388,12 @@ export const DashboardSidebar = ({
                 <SidebarMenu>
                   {accountItems.map((item) => (
                     <SidebarMenuItem key={item.title}>
-                      <SidebarMenuButton size="sm">
-                        <item.icon />
-                        {item.title}
-                      </SidebarMenuButton>
+                      <Link to={item.href}>
+                        <SidebarMenuButton size="sm">
+                          <item.icon />
+                          {item.title}
+                        </SidebarMenuButton>
+                      </Link>
                     </SidebarMenuItem>
                   ))}
                   {onSignOut && (
