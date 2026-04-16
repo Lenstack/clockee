@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { useNavigate } from "react-router";
+import { useNavigate, useLocation } from "react-router";
 import { toast } from "sonner";
 import {
   getMe,
@@ -15,20 +15,29 @@ import {
   signInSocial,
   signInSocialCallback,
 } from "@/services/auth.service";
+import { applyAuthResult, clearAuth } from "@/stores/auth.store";
 import { PRIVATE_ROUTES, PUBLIC_ROUTES } from "@/constants/routes";
 import type { dto } from "@/generated/client";
 
 export function useSignIn() {
   const navigate = useNavigate();
+  const location = useLocation();
 
   return useMutation({
     mutationFn: signIn,
 
     onSuccess: async () => {
+      try {
+        applyAuthResult(await getMe());
+      } catch {
+        toast.error("Failed to load user data");
+        return;
+      }
       toast.success("Welcome back!", {
         description: `Signed in as been successfully`,
       });
-      navigate(PRIVATE_ROUTES.DASHBOARD, { replace: true });
+      const from = (location.state as { from?: string })?.from;
+      navigate(from ?? PRIVATE_ROUTES.DASHBOARD, { replace: true });
     },
 
     onError: (error) => {
@@ -82,6 +91,7 @@ export function useSignOut() {
     mutationFn: () => signOut(),
 
     onSuccess: async () => {
+      clearAuth();
       toast.success("Signed out successfully!", {
         description: `You have been signed out.`,
       });

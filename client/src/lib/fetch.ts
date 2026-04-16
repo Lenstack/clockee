@@ -1,5 +1,5 @@
 import Client, { Local } from "@/generated/client";
-import { clearAuth } from "@/stores/auth.store";
+import { applyAuthResult, clearAuth } from "@/stores/auth.store";
 
 type RefreshOutcome = "success" | "failure";
 
@@ -16,7 +16,13 @@ async function attemptTokenRefresh(): Promise<RefreshOutcome> {
   refreshPromise = (async (): Promise<RefreshOutcome> => {
     try {
       const res = await publicClient.authentication.RefreshToken();
-      return res.Session ? "success" : "failure";
+      if (!res.Session) return "failure";
+      try {
+        applyAuthResult(await publicClient.authentication.Me());
+      } catch {
+        // Me failed but refresh worked — still count as success
+      }
+      return "success";
     } catch {
       return "failure";
     } finally {

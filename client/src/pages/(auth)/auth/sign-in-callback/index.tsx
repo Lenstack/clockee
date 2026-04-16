@@ -8,6 +8,8 @@ import {
 import { Spinner } from "@/components/ui/spinner";
 import { PRIVATE_ROUTES, PUBLIC_ROUTES } from "@/constants/routes";
 import { useSignInSocialCallback } from "@/hooks/use-auth";
+import { applyAuthResult } from "@/stores/auth.store";
+import { getMe } from "@/services/auth.service";
 import { useEffect, useRef } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router";
 import { toast } from "sonner";
@@ -52,6 +54,7 @@ export const SignInCallbackPage = () => {
           request: { code, state, error },
         });
         if (response.code === 200) {
+          applyAuthResult(await getMe());
           toast.success("SignIn has been successful");
           navigate(PRIVATE_ROUTES.ORGANIZATIONS, { replace: true });
         } else {
