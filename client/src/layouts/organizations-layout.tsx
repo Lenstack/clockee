@@ -3,7 +3,7 @@ import { Outlet } from "react-router";
 
 export const OrganizationsLayout = () => {
   return (
-    <div>
+    <div className="space-y-4">
       <HeaderContainer />
       <Outlet />
     </div>
