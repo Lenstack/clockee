@@ -8,8 +8,8 @@ export const MagicLinkPage = () => {
           Ready to schedule something great?!
         </h1>
         <p className="text-sm text-muted-foreground">
-          Sign up for schedule management and start scheduling your meetings in
-          seconds.
+          Enter your email and we'll send you a magic link to sign in to your
+          account and start scheduling your meetings in seconds.
         </p>
       </div>
       <MagicLinkForm />
