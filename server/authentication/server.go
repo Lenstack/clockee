@@ -46,6 +46,7 @@ var secrets struct {
 	CookieHashKey            string
 	CookieBlockKey           string
 	CookieDomain             string
+	TokenEncryptionKey       string
 }
 
 var (
@@ -59,6 +60,7 @@ var (
 	oauthManager     = shared.NewOAuthClient(shared.OAuthWithProviders(*googleOAuthProvider, *discordOAuthProvider))
 	jwtManager       = shared.NewJWTClient(shared.JWTWithSigningPrivateKeyPEM(secrets.SigningPrivPEM), shared.JWTWithIssuer(secrets.Issuer), shared.JWTWithAudience(secrets.Audience), shared.JWTWithSigningKid(secrets.SigningKid))
 	cookieManager, _ = shared.NewCookieManager(shared.WithHashKey(secrets.CookieHashKey), shared.WithBlockKey(secrets.CookieBlockKey))
+	cryptoManager, _ = shared.NewCryptoManager(shared.WithRawEncryptionKey([]byte(secrets.TokenEncryptionKey)))
 )
 
 // Cache keyspaces
@@ -1866,10 +1868,12 @@ func SignInSocialCallback(ctx context.Context, provider string, req *dto.SignInS
 				return nil, errors.New("failed to create user: " + err.Error())
 			}
 			accountID := uuid.NewString()
+			encryptedAccessToken, _ := cryptoManager.EncryptToken(userInformation.TokenInformation.AccessToken)
+			encryptedRefreshToken, _ := cryptoManager.EncryptToken(userInformation.TokenInformation.RefreshToken)
 			_, err = tx.Exec(ctx, `
 			INSERT INTO accounts (id, user_id, provider, provider_account_id, access_token, refresh_token, created_at, updated_at)
 			VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
-				accountID, user.ID, provider, userInformation.Id, userInformation.TokenInformation.AccessToken, userInformation.TokenInformation.RefreshToken, time.Now(), time.Now())
+				accountID, user.ID, provider, userInformation.Id, encryptedAccessToken, encryptedRefreshToken, time.Now(), time.Now())
 			if err != nil {
 				return nil, errors.New("failed to create account: " + err.Error())
 			}
