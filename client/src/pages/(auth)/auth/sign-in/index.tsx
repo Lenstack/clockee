@@ -15,7 +15,7 @@ export const SignInPage = () => {
           Don't have an account?
           <Link
             to={PUBLIC_ROUTES.SIGN_UP}
-            className="underline underline-offset-4 hover:text-primary"
+            className="underline underline-offset-4 hover:text-primary ml-1"
           >
             Sign up
           </Link>
