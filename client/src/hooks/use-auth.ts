@@ -13,6 +13,7 @@ import {
   verifyEmail,
   signInSocial,
   signInSocialCallback,
+  refreshToken,
 } from "@/services/auth.service";
 import { PRIVATE_ROUTES, PUBLIC_ROUTES } from "@/constants/routes";
 import type { dto } from "@/generated/client";
@@ -108,6 +109,12 @@ export function useMe() {
     retry: false,
     refetchOnWindowFocus: false,
     staleTime: 5 * 60 * 1000,
+  });
+}
+
+export function useRefreshToken() {
+  return useMutation({
+    mutationFn: refreshToken,
   });
 }
 
