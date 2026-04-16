@@ -29,12 +29,12 @@ export const SignInPage = () => {
           </Link>
         </p>
         <p className="text-sm text-muted-foreground">
-          Prefer a magic link?
+          Prefer send?
           <Link
             to={PUBLIC_ROUTES.MAGIC_LINK}
             className="underline underline-offset-4 hover:text-primary ml-1"
           >
-            Send
+            Magic link
           </Link>
         </p>
       </div>
