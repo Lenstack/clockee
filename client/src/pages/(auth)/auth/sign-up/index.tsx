@@ -22,11 +22,11 @@ export const SignUpPage = () => {
             to={PUBLIC_ROUTES.SIGN_IN}
             className="underline underline-offset-4 hover:text-primary ml-1"
           >
-            Sign up
+            Sign in
           </Link>
         </p>
         <p className="text-sm text-muted-foreground">
-          Already signed up but didn't receive a verification email?
+          Already signed up, but didn't receive a verification email?
           <Link
             to={PUBLIC_ROUTES.EMAIL_VERIFICATION}
             className="underline underline-offset-4 hover:text-primary ml-1"
