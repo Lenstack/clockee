@@ -18,15 +18,7 @@ const emailVerificationFormSchema = z.object({
 
 type EmailVerificationFormValues = z.infer<typeof emailVerificationFormSchema>;
 
-interface EmailVerificationFormProps {
-  email?: string;
-  onResend?: () => void;
-}
-
-export const EmailVerificationForm = ({
-  email,
-  onResend,
-}: EmailVerificationFormProps) => {
+export const EmailVerificationForm = () => {
   const { mutate: verifyEmailMutation, isPending } = useVerifyEmail();
 
   const form = useForm<EmailVerificationFormValues>({
@@ -76,24 +68,6 @@ export const EmailVerificationForm = ({
               {isPending ? "Verifying..." : "Verify Email"}
             </Button>
           </Field>
-          {onResend && (
-            <p className="text-sm text-muted-foreground">
-              Didn't receive the code?{" "}
-              <Button
-                type="button"
-                variant="link"
-                className="p-0 h-auto"
-                onClick={onResend}
-              >
-                Resend
-              </Button>
-            </p>
-          )}
-          {email && (
-            <p className="text-sm text-muted-foreground">
-              We sent a verification code to <strong>{email}</strong>
-            </p>
-          )}
         </FieldGroup>
       </FieldSet>
     </form>
