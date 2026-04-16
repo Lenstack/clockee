@@ -9,7 +9,7 @@ export const HeaderContainer = () => {
   const { mutate: signOut } = useSignOut();
 
   return (
-    <header className="px-4 py-8 border-b">
+    <header className="border-b flex justify-end p-4">
       <UserDropdown
         user={{ name: user.name, email: user.email, image: user.image }}
         menuItems={[
