@@ -7,6 +7,14 @@ import { Link } from "react-router";
 export const SignInPage = () => {
   return (
     <div className="space-y-8">
+      <div className="space-y-4">
+        <h1 className="text-2xl font-bold tracking-tight">
+          Nice seeing you again!
+        </h1>
+        <p className="text-sm text-muted-foreground">
+          Can't wait to see what you're scheduling today
+        </p>
+      </div>
       <CredentialsForm />
       <Separator />
       <SocialSignInButtons />
