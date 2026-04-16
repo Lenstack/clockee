@@ -26,12 +26,12 @@ export const SignUpPage = () => {
           </Link>
         </p>
         <p className="text-sm text-muted-foreground">
-          Already signed up, but didn't receive a verification email?
+          Didn't receive a verification email?
           <Link
             to={PUBLIC_ROUTES.EMAIL_VERIFICATION}
             className="underline underline-offset-4 hover:text-primary ml-1"
           >
-            Verify email
+            Verify
           </Link>
         </p>
       </div>
