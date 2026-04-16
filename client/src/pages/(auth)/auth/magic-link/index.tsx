@@ -1,4 +1,6 @@
+import { PUBLIC_ROUTES } from "@/constants/routes";
 import { MagicLinkForm } from "@/forms/auth/magic-link-form";
+import { Link } from "react-router";
 
 export const MagicLinkPage = () => {
   return (
@@ -13,6 +15,17 @@ export const MagicLinkPage = () => {
         </p>
       </div>
       <MagicLinkForm />
+      <div className="space-y-4">
+        <p className="text-sm text-muted-foreground">
+          Prefer with credentials?
+          <Link
+            to={PUBLIC_ROUTES.SIGN_IN}
+            className="underline underline-offset-4 hover:text-primary ml-1"
+          >
+            Sign in
+          </Link>
+        </p>
+      </div>
     </div>
   );
 };
