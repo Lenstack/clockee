@@ -19,7 +19,7 @@ export const OrganizationsPage = () => {
   const { mutate: switchOrganization } = useSwitchOrganization();
 
   if (isLoading) return <div>Loading...</div>;
-  if (isError) return <div>Something went wrong.</div>;
+  if (isError) return null; // Auth guard will redirect
 
   return (
     <div className="p-4 space-y-8">

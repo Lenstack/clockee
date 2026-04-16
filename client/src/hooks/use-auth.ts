@@ -102,10 +102,13 @@ export function useSignOut() {
 }
 
 export function useMe() {
-  return useQuery({
-    queryKey: ["me"],
-    queryFn: () => getMe(),
-  });
+	return useQuery({
+		queryKey: ["me"],
+		queryFn: () => getMe(),
+		retry: false,
+		refetchOnWindowFocus: false,
+		staleTime: 5 * 60 * 1000,
+	});
 }
 
 export function useForgotPassword() {
