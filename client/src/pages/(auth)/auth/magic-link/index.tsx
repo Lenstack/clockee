@@ -1,13 +1,18 @@
-import { SocialSignInButtons } from "@/components/custom/social-signin-buttons";
-import { Separator } from "@/components/ui/separator";
 import { MagicLinkForm } from "@/forms/auth/magic-link-form";
 
 export const MagicLinkPage = () => {
   return (
     <div className="space-y-8">
+      <div className="space-y-4">
+        <h1 className="text-2xl font-bold tracking-tight">
+          Ready to schedule something great?!
+        </h1>
+        <p className="text-sm text-muted-foreground">
+          Sign up for schedule management and start scheduling your meetings in
+          seconds.
+        </p>
+      </div>
       <MagicLinkForm />
-      <Separator />
-      <SocialSignInButtons />
     </div>
   );
 };
