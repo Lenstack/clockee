@@ -1867,9 +1867,17 @@ func SignInSocialCallback(ctx context.Context, provider string, req *dto.SignInS
 			if err != nil {
 				return nil, errors.New("failed to create user: " + err.Error())
 			}
+
 			accountID := uuid.NewString()
-			encryptedAccessToken, _ := cryptoManager.EncryptToken(userInformation.TokenInformation.AccessToken)
-			encryptedRefreshToken, _ := cryptoManager.EncryptToken(userInformation.TokenInformation.RefreshToken)
+			encryptedAccessToken, err := cryptoManager.EncryptToken(userInformation.TokenInformation.AccessToken)
+			if err != nil {
+				return nil, errors.New("failed to encrypt access token: " + err.Error())
+			}
+			encryptedRefreshToken, err := cryptoManager.EncryptToken(userInformation.TokenInformation.RefreshToken)
+			if err != nil {
+				return nil, errors.New("failed to encrypt refresh token: " + err.Error())
+			}
+
 			_, err = tx.Exec(ctx, `
 			INSERT INTO accounts (id, user_id, provider, provider_account_id, access_token, refresh_token, created_at, updated_at)
 			VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
