@@ -205,6 +205,9 @@ export function useSignInSocial() {
 }
 
 export function useSignInSocialCallback() {
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+
   return useMutation({
     mutationFn: ({
       provider,
@@ -214,12 +217,17 @@ export function useSignInSocialCallback() {
       request: dto.SignInSocialCallbackRequest;
     }) => signInSocialCallback(provider, request),
 
-    onSuccess: async () => {},
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["me"] });
+      toast.success("Welcome!", { description: "Signed in successfully" });
+      navigate(PRIVATE_ROUTES.ORGANIZATIONS, { replace: true });
+    },
 
     onError: (error) => {
       toast.error("Social sign-in failed", {
         description: error?.message || "Unexpected error",
       });
+      navigate(PUBLIC_ROUTES.SIGN_IN, { replace: true });
     },
   });
 }

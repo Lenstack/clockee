@@ -16,38 +16,47 @@ export const SignInCallbackPage = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { provider } = useParams<{ provider: string }>();
-  const hasExecuted = useRef(false);
+  const hasRedirected = useRef(false);
 
   const { mutateAsync: signInSocialCallback } = useSignInSocialCallback();
 
   useEffect(() => {
-    if (hasExecuted.current) return;
+    if (hasRedirected.current) return;
 
     const code = searchParams.get("code");
     const state = searchParams.get("state") || "";
     const error = searchParams.get("error") || "";
 
     if (error) {
-      toast.error("Login provider rejected the request");
+      toast.error("Login provider rejected the request", {
+        description: error,
+      });
       navigate(PUBLIC_ROUTES.SIGN_IN, { replace: true });
+      hasRedirected.current = true;
       return;
     }
 
     if (!provider || !code) {
-      toast.error(
-        !provider
-          ? "Unknown authentication provider"
-          : "No authorization code received",
-      );
+      const errorMsg = !provider
+        ? "Unknown authentication provider"
+        : "No authorization code received";
+      toast.error(errorMsg);
       navigate(PUBLIC_ROUTES.SIGN_IN, { replace: true });
+      hasRedirected.current = true;
       return;
     }
 
-    hasExecuted.current = true;
+    hasRedirected.current = true;
 
-    void signInSocialCallback({
+    signInSocialCallback({
       provider,
       request: { code, state, error },
+    }).catch((err) => {
+      console.error("Social callback error:", err);
+      toast.error("Failed to complete sign in", {
+        description: err?.message || "Please try again",
+      });
+      navigate(PUBLIC_ROUTES.SIGN_IN, { replace: true });
     });
   }, [navigate, provider, searchParams, signInSocialCallback]);
 
@@ -58,7 +67,9 @@ export const SignInCallbackPage = () => {
           <Spinner />
         </EmptyMedia>
         <EmptyTitle>Signing In...</EmptyTitle>
-        <EmptyDescription>Please wait a moment.</EmptyDescription>
+        <EmptyDescription>
+          Completing authentication with {provider}.
+        </EmptyDescription>
       </EmptyHeader>
     </Empty>
   );
