@@ -1,22 +1,13 @@
-/**
- * Auth Guard Components
- *
- * Internal components only — not exported for use outside the guard.
- * Kept in a separate file so Fast Refresh works correctly.
- */
-
-import { useStore } from "@nanostores/react";
 import { Navigate, Outlet } from "react-router";
-import { $isAuthenticated, $isLoading } from "@/stores/auth.store";
+import { useMe } from "@/hooks/use-auth";
 import { PRIVATE_ROUTES, PUBLIC_ROUTES } from "@/constants/routes";
 
 export function RequireAuth() {
-  const isAuthenticated = useStore($isAuthenticated);
-  const isLoading = useStore($isLoading);
+  const { data, isLoading } = useMe();
 
   if (isLoading) return null;
 
-  if (!isAuthenticated) {
+  if (!data?.user) {
     return (
       <Navigate
         to={PUBLIC_ROUTES.SIGN_IN}
@@ -30,12 +21,11 @@ export function RequireAuth() {
 }
 
 export function RequireGuest() {
-  const isAuthenticated = useStore($isAuthenticated);
-  const isLoading = useStore($isLoading);
+  const { data, isLoading } = useMe();
 
   if (isLoading) return null;
 
-  if (isAuthenticated) {
+  if (data?.user) {
     return <Navigate to={PRIVATE_ROUTES.ORGANIZATIONS} replace />;
   }
 
