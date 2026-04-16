@@ -10,14 +10,13 @@ import {
   NavigationMenuTrigger,
 } from "@/components/ui/navigation-menu";
 import { PUBLIC_ROUTES } from "@/constants/routes";
+import { AppLogo } from "@/components/custom/app-logo";
 
 export const HeaderContainer = () => {
   return (
     <header className="flex items-center justify-between px-8 py-6 lg:px-16">
       <div className="flex items-center gap-12">
-        <Link to="/" className="text-xl font-semibold text-foreground">
-          <span className="text-xl font-semibold tracking-tight">Clockee</span>
-        </Link>
+        <AppLogo />
 
         <NavigationMenu className="hidden lg:flex">
           <NavigationMenuList className="gap-0">
