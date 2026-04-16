@@ -295,6 +295,7 @@ CREATE TABLE pkce_challenges (
     id                      UUID    PRIMARY KEY DEFAULT gen_random_uuid(),
     code_challenge          TEXT    NOT NULL,
     code_challenge_method   TEXT    NOT NULL DEFAULT 'S256',
+    code_verifier           TEXT    NOT NULL,
     user_id                 UUID    REFERENCES users (id) ON DELETE CASCADE,
     client_id               TEXT,
     redirect_uri            TEXT    NOT NULL,

@@ -3,6 +3,7 @@ package shared
 import (
 	"context"
 	"crypto/rand"
+	"crypto/sha256"
 	"encoding/base64"
 	"encoding/json"
 	"errors"
@@ -12,9 +13,18 @@ import (
 	"golang.org/x/oauth2"
 )
 
+// OAuthAuthURLOption contains the auth URL and required PKCE state
+type OAuthAuthURLOption struct {
+	AuthURL       string
+	State         string
+	CodeVerifier  string // Must be stored securely and passed to callback
+	CodeChallenge string // Sent to provider
+	ExpiresAt     time.Time
+}
+
 type IOAuthClient interface {
-	OAuthGetAuthURL(provider string) (string, error)
-	OAuthCallback(provider string, state string, code string) (OAuthUserInformation, error)
+	OAuthGetAuthURL(provider string) (*OAuthAuthURLOption, error)
+	OAuthCallback(provider string, code string, codeVerifier string) (OAuthUserInformation, error)
 	OAuthRevokeToken(provider string, token string) error
 	OAuthRefreshToken(provider string, refreshToken string) (OAuthTokenInformation, error)
 }
@@ -177,10 +187,25 @@ func (o *OAuthClient) getUserInformation(provider string, userInformation map[st
 	}
 }
 
-func (o *OAuthClient) OAuthGetAuthURL(provider string) (string, error) {
+func generateCodeVerifier() (string, error) {
+	const verifierBytes = 32
+	b := make([]byte, verifierBytes)
+	if _, err := rand.Read(b); err != nil {
+		return "", fmt.Errorf("generating code verifier: %w", err)
+	}
+	// Base64URL encode without padding
+	return base64.URLEncoding.EncodeToString(b)[:verifierBytes], nil
+}
+
+func generateCodeChallenge(verifier string) string {
+	sha := sha256.Sum256([]byte(verifier))
+	return base64.URLEncoding.EncodeToString(sha[:])
+}
+
+func (o *OAuthClient) OAuthGetAuthURL(provider string) (*OAuthAuthURLOption, error) {
 	oauthProvider, err := o.getProvider(provider)
 	if err != nil {
-		return "", err
+		return nil, err
 	}
 
 	oauthConfig := oauth2.Config{
@@ -195,15 +220,44 @@ func (o *OAuthClient) OAuthGetAuthURL(provider string) (string, error) {
 		},
 	}
 
-	state, _, err := o.genStateOAuth()
+	state, expiresAt, err := o.genStateOAuth()
 	if err != nil {
-		return "", err
+		return nil, err
 	}
 
-	return oauthConfig.AuthCodeURL(state, oauth2.AccessTypeOnline), nil
+	// Generate PKCE code verifier and challenge (only if provider supports PKCE)
+	var codeVerifier, codeChallenge string
+	if oauthProvider.Config.UsePKCE {
+		codeVerifier, err = generateCodeVerifier()
+		if err != nil {
+			return nil, err
+		}
+		codeChallenge = generateCodeChallenge(codeVerifier)
+	}
+
+	// Build auth URL with PKCE parameters if enabled
+	authURL := oauthConfig.AuthCodeURL(state, oauth2.AccessTypeOnline)
+	if oauthProvider.Config.UsePKCE && codeChallenge != "" {
+		// Add PKCE parameters to auth URL
+		if oauthProvider.Config.UsePKCE {
+			authURL = oauthConfig.AuthCodeURL(state,
+				oauth2.SetAuthURLParam("code_challenge", codeChallenge),
+				oauth2.SetAuthURLParam("code_challenge_method", "S256"),
+				oauth2.AccessTypeOnline,
+			)
+		}
+	}
+
+	return &OAuthAuthURLOption{
+		AuthURL:       authURL,
+		State:         state,
+		CodeVerifier:  codeVerifier,
+		CodeChallenge: codeChallenge,
+		ExpiresAt:     expiresAt,
+	}, nil
 }
 
-func (o *OAuthClient) OAuthCallback(provider string, code string) (OAuthUserInformation, error) {
+func (o *OAuthClient) OAuthCallback(provider string, code string, codeVerifier string) (OAuthUserInformation, error) {
 	oauthProvider, err := o.getProvider(provider)
 	if err != nil {
 		return OAuthUserInformation{}, err
@@ -221,7 +275,13 @@ func (o *OAuthClient) OAuthCallback(provider string, code string) (OAuthUserInfo
 		},
 	}
 
-	token, err := oauthConfig.Exchange(context.Background(), code)
+	// Exchange code with PKCE verifier if provided
+	var token *oauth2.Token
+	if codeVerifier != "" && oauthProvider.Config.UsePKCE {
+		token, err = oauthConfig.Exchange(context.Background(), code, oauth2.SetAuthURLParam("code_verifier", codeVerifier))
+	} else {
+		token, err = oauthConfig.Exchange(context.Background(), code)
+	}
 	if err != nil {
 		return OAuthUserInformation{}, err
 	}

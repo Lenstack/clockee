@@ -438,8 +438,8 @@ func SignIn(ctx context.Context, req *dto.SignInRequest) (*dto.SignInResponse, e
 			Path:     "/",
 			Domain:   secrets.CookieDomain,
 			Expires:  time.Now().Add(shared.JWTRefreshTTL),
-			Secure:   false,
-			HttpOnly: false,
+			Secure:   true,
+			HttpOnly: true,
 			SameSite: http.SameSiteStrictMode,
 		},
 		{
@@ -448,8 +448,8 @@ func SignIn(ctx context.Context, req *dto.SignInRequest) (*dto.SignInResponse, e
 			Path:     "/",
 			Domain:   secrets.CookieDomain,
 			Expires:  time.Now().Add(shared.JWTAccessTTL),
-			Secure:   false,
-			HttpOnly: false,
+			Secure:   true,
+			HttpOnly: true,
 			SameSite: http.SameSiteStrictMode,
 		},
 	})
@@ -1766,14 +1766,36 @@ func SignInSocial(ctx context.Context, req *dto.SignInSocialRequest) (*dto.SignI
 	if err := shared.ValidateStruct(req); err != nil {
 		return nil, err
 	}
-	redirectURL, err := oauthManager.OAuthGetAuthURL(req.Provider)
+
+	authOption, err := oauthManager.OAuthGetAuthURL(req.Provider)
 	if err != nil {
 		return nil, err
 	}
+
+	// Get redirect URI for this provider
+	var redirectURI string
+	switch req.Provider {
+	case "google":
+		redirectURI = secrets.GoogleClientRedirectURL
+	case "discord":
+		redirectURI = secrets.DiscordClientRedirectURL
+	default:
+		redirectURI = secrets.GoogleClientRedirectURL
+	}
+
+	// Store PKCE challenge in database
+	_, err = databaseManager.Exec(ctx, `
+		INSERT INTO pkce_challenges (code_challenge, code_challenge_method, code_verifier, state, redirect_uri, expires_at, created_at)
+		VALUES ($1, $2, $3, $4, $5, $6, NOW())
+	`, authOption.CodeChallenge, "S256", authOption.CodeVerifier, authOption.State, redirectURI, authOption.ExpiresAt)
+	if err != nil {
+		return nil, fmt.Errorf("failed to store PKCE challenge: %w", err)
+	}
+
 	return &dto.SignInSocialResponse{
 		Code:        200,
 		Message:     "redirect url to social provider",
-		RedirectURL: redirectURL,
+		RedirectURL: authOption.AuthURL,
 	}, nil
 }
 
@@ -1783,14 +1805,33 @@ func SignInSocialCallback(ctx context.Context, provider string, req *dto.SignInS
 		return nil, err
 	}
 
+	// Retrieve PKCE challenge from database
+	var codeVerifier string
+	err := databaseManager.QueryRow(ctx, `
+		SELECT code_verifier FROM pkce_challenges
+		WHERE state = $1 AND used = FALSE AND expires_at > NOW()
+		ORDER BY created_at DESC LIMIT 1
+	`, req.State).Scan(&codeVerifier)
+	if err != nil {
+		if err == sqldb.ErrNoRows {
+			return nil, errors.New("invalid or expired state parameter")
+		}
+		return nil, fmt.Errorf("failed to retrieve PKCE challenge: %w", err)
+	}
+
 	ua := encore.CurrentRequest().Headers.Get("User-Agent")
 	ip := shared.RealClientIP()
 	deviceFingerprint := shared.GenerateHashToken(ua + ip + secrets.Issuer)
 
-	userInformation, err := oauthManager.OAuthCallback(provider, req.Code)
+	userInformation, err := oauthManager.OAuthCallback(provider, req.Code, codeVerifier)
 	if err != nil {
 		return nil, err
 	}
+
+	// Mark PKCE challenge as used
+	_, _ = databaseManager.Exec(ctx, `
+		UPDATE pkce_challenges SET used = TRUE, used_at = NOW() WHERE state = $1
+	`, req.State)
 
 	tx, err := databaseManager.Begin(ctx)
 	if err != nil {
