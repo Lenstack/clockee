@@ -22,7 +22,7 @@ export const OrganizationsPage = () => {
   if (isError) return <div>Something went wrong.</div>;
 
   return (
-    <div className="max-w-7xl mx-auto space-y-8 px-4 py-16">
+    <div className="p-4 space-y-8">
       <section className="flex justify-between items-center gap-4">
         <div>
           <div className="text-xl font-bold">
@@ -36,7 +36,7 @@ export const OrganizationsPage = () => {
           <Button>New Organization</Button>
         </div>
       </section>
-      <section className="grid grid-cols-1 md:grid-cols-2 gap-2">
+      <section className="grid grid-cols-1 md:grid-cols-4 gap-2">
         {data?.organizations.map((org: dto.OrganizationItem) => (
           <Card
             key={org.id}
