@@ -7,6 +7,10 @@ export const $isLoading = atom<boolean>(true);
 
 export const $tokenExpiresAt = computed($session, (s) => s?.expires_at ?? null);
 export const $isAuthenticated = computed($user, (u) => u !== null);
+export const $activeOrganizationId = computed(
+  $session,
+  (s) => s?.active_organization_id ?? null,
+);
 
 export function applyAuthResult(
   result: Pick<dto.MeResponse, "user" | "session">,
