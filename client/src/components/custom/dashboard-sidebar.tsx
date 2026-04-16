@@ -12,6 +12,14 @@ import {
   SidebarRail,
 } from "@/components/ui/sidebar";
 import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import {
   Calendar,
   Clock,
   MessageSquare,
@@ -35,6 +43,7 @@ import {
   Shield,
   LogOut,
   ChevronsUpDown,
+  Check,
 } from "lucide-react";
 import { Link, useLocation } from "react-router";
 import {
@@ -42,12 +51,6 @@ import {
   SETTINGS_ROUTES,
   ACCOUNT_ROUTES,
 } from "@/constants/routes";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
 const dashboardItems = [
   {
@@ -200,14 +203,6 @@ const accountItems = [
   },
 ];
 
-const organizationItems = [
-  {
-    title: "Organizations",
-    icon: Building,
-    href: PRIVATE_ROUTES.ORGANIZATIONS,
-  },
-];
-
 interface DashboardSidebarProps {
   onSignOut?: () => void;
   user: {
@@ -216,15 +211,27 @@ interface DashboardSidebarProps {
     image: string;
   };
   organization?: {
+    id: string;
     name: string;
     plan: string;
+    logoUrl: string;
   };
+  organizations?: {
+    id: string;
+    name: string;
+    logoUrl: string;
+  }[];
+  activeOrganizationId?: string;
+  onSwitchOrganization?: (id: string) => void;
 }
 
 export const DashboardSidebar = ({
   onSignOut,
   user,
   organization,
+  organizations = [],
+  activeOrganizationId,
+  onSwitchOrganization,
 }: DashboardSidebarProps) => {
   const location = useLocation();
 
@@ -244,32 +251,57 @@ export const DashboardSidebar = ({
                   size="lg"
                   className="data-[state=open]:bg-sidebar-accent"
                 >
-                  <div className="flex aspect-square size-8 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
-                    <Building className="size-4" />
-                  </div>
+                  <Avatar className="size-8 rounded-lg">
+                    {organization?.logoUrl ? (
+                      <AvatarImage
+                        src={organization.logoUrl}
+                        alt={organization.name}
+                      />
+                    ) : (
+                      <AvatarFallback className="rounded-lg">
+                        <Building className="size-4" />
+                      </AvatarFallback>
+                    )}
+                  </Avatar>
                   <div className="grid flex-1 text-left text-sm leading-tight">
                     <span className="truncate font-medium">
-                      {organization?.name}
+                      {organization?.name ?? "Select Organization"}
                     </span>
                     <span className="truncate text-xs">
                       {organization?.plan}
                     </span>
                   </div>
+                  <ChevronsUpDown className="ml-auto size-4" />
                 </SidebarMenuButton>
               </DropdownMenuTrigger>
-              <DropdownMenuContent side="bottom" align="end" sideOffset={4}>
-                <SidebarMenu>
-                  {organizationItems.map((item) => (
-                    <SidebarMenuItem key={item.title}>
-                      <Link to={item.href}>
-                        <SidebarMenuButton size="sm">
-                          <item.icon />
-                          {item.title}
-                        </SidebarMenuButton>
-                      </Link>
-                    </SidebarMenuItem>
-                  ))}
-                </SidebarMenu>
+              <DropdownMenuContent side="bottom" align="start" sideOffset={4}>
+                {organizations.map((org) => (
+                  <DropdownMenuItem
+                    key={org.id}
+                    onClick={() => onSwitchOrganization?.(org.id)}
+                  >
+                    <Avatar className="size-6 rounded-sm">
+                      {org.logoUrl ? (
+                        <AvatarImage src={org.logoUrl} alt={org.name} />
+                      ) : (
+                        <AvatarFallback className="rounded-sm text-xs">
+                          {org.name.charAt(0)}
+                        </AvatarFallback>
+                      )}
+                    </Avatar>
+                    <span className="flex-1 truncate">{org.name}</span>
+                    {org.id === activeOrganizationId && (
+                      <Check className="size-4" />
+                    )}
+                  </DropdownMenuItem>
+                ))}
+                {organizations.length > 0 && <DropdownMenuSeparator />}
+                <Link to={PRIVATE_ROUTES.ORGANIZATIONS}>
+                  <DropdownMenuItem>
+                    <Building className="size-4" />
+                    Manage Organizations
+                  </DropdownMenuItem>
+                </Link>
               </DropdownMenuContent>
             </DropdownMenu>
           </SidebarMenuItem>
