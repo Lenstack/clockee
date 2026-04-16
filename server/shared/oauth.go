@@ -193,13 +193,14 @@ func generateCodeVerifier() (string, error) {
 	if _, err := rand.Read(b); err != nil {
 		return "", fmt.Errorf("generating code verifier: %w", err)
 	}
-	// Base64URL encode without padding
-	return base64.URLEncoding.EncodeToString(b)[:verifierBytes], nil
+	// Base64URL encode without padding (PKCE requirement per RFC 7636)
+	return base64.RawURLEncoding.EncodeToString(b), nil
 }
 
 func generateCodeChallenge(verifier string) string {
 	sha := sha256.Sum256([]byte(verifier))
-	return base64.URLEncoding.EncodeToString(sha[:])
+	// Base64URL encode without padding (PKCE requirement per RFC 7636)
+	return base64.RawURLEncoding.EncodeToString(sha[:])
 }
 
 func (o *OAuthClient) OAuthGetAuthURL(provider string) (*OAuthAuthURLOption, error) {
