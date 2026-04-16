@@ -1,6 +1,8 @@
 import { SocialSignInButtons } from "@/components/custom/social-signin-buttons";
 import { Separator } from "@/components/ui/separator";
+import { PUBLIC_ROUTES } from "@/constants/routes";
 import { CredentialsForm } from "@/forms/auth/credentials-form";
+import { Link } from "react-router";
 
 export const SignInPage = () => {
   return (
@@ -8,6 +10,17 @@ export const SignInPage = () => {
       <CredentialsForm />
       <Separator />
       <SocialSignInButtons />
+      <div>
+        <p className="text-sm text-muted-foreground">
+          Don't have an account?
+          <Link
+            to={PUBLIC_ROUTES.SIGN_UP}
+            className="underline underline-offset-4 hover:text-primary"
+          >
+            Sign up
+          </Link>
+        </p>
+      </div>
     </div>
   );
 };
