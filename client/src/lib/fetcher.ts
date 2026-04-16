@@ -1,3 +1,4 @@
+import { PUBLIC_ROUTES } from "@/constants/routes";
 import Client from "@/generated/client";
 
 let isRefreshing = false;
@@ -76,7 +77,7 @@ export function createCustomFetcher(baseURL: string) {
       onRefreshFailed();
 
       if (typeof window !== "undefined") {
-        window.location.href = "/sign-in";
+        window.location.href = PUBLIC_ROUTES.SIGN_IN;
       }
 
       throw refreshError;
