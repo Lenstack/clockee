@@ -10,7 +10,7 @@ export const SignInPage = () => {
       <CredentialsForm />
       <Separator />
       <SocialSignInButtons />
-      <div>
+      <div className="space-y-4">
         <p className="text-sm text-muted-foreground">
           Don't have an account?
           <Link
@@ -18,6 +18,15 @@ export const SignInPage = () => {
             className="underline underline-offset-4 hover:text-primary ml-1"
           >
             Sign up
+          </Link>
+        </p>
+        <p className="text-sm text-muted-foreground">
+          Prefer to sign in with a magic link?
+          <Link
+            to={PUBLIC_ROUTES.SIGN_UP}
+            className="underline underline-offset-4 hover:text-primary ml-1"
+          >
+            Let's go
           </Link>
         </p>
       </div>
