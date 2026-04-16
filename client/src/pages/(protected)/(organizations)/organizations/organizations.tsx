@@ -28,9 +28,6 @@ export const OrganizationsPage = () => {
           <div className="text-xl font-bold">
             <h1>Your Organizations</h1>
           </div>
-          <p className="text-sm">
-            Select an organization to manage its details.
-          </p>
         </div>
         <div>
           <Button>New Organization</Button>
