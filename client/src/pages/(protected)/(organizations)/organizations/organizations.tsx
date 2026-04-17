@@ -28,7 +28,7 @@ export const OrganizationsPage = () => {
 
   return (
     <div className="space-y-4 p-4">
-      <div className="grid grid-cols-1 md:grid-cols-4">
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-2">
         {data?.organizations.map((organization) => (
           <Card
             key={organization.id}
