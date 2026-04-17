@@ -7,14 +7,14 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
-import { Clock, RefreshCcw } from "lucide-react";
+import { Building, RefreshCcw } from "lucide-react";
 
 export const OrganizationsPageError = () => {
   return (
     <Empty className="h-full bg-muted/30">
       <EmptyHeader>
         <EmptyMedia variant="icon">
-          <Clock className="h-4 w-4" />
+          <Building className="h-4 w-4" />
         </EmptyMedia>
         <EmptyTitle>Error No Organizations</EmptyTitle>
         <EmptyDescription className="max-w-xs text-pretty">
