@@ -22,7 +22,7 @@ export const OrganizationsPage = () => {
     return <OrganizationsPageSkeleton />;
   }
 
-  if (isError || !data) {
+  if (isError) {
     return <OrganizationsPageError />;
   }
 
