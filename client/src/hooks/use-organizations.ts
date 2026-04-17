@@ -28,6 +28,7 @@ export function useOrganization(organizationId: string) {
 export function useSwitchOrganization() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const { data: organizations } = useOrganizations();
 
   return useMutation({
     mutationFn: (organizationId: string) => switchOrganization(organizationId),
@@ -45,7 +46,20 @@ export function useSwitchOrganization() {
       return { previousMe };
     },
 
-    onSuccess: async () => {
+    onSuccess: async (_data, organizationId) => {
+      const org = organizations?.organizations.find(
+        (o) => o.id === organizationId,
+      );
+      const onboardingCompleted = org?.onboarding_completed ?? false;
+
+      if (!onboardingCompleted) {
+        toast.warning("Onboarding required", {
+          description: "Please complete your organization setup.",
+        });
+        navigate(PRIVATE_ROUTES.ONBOARDING, { replace: true });
+        return;
+      }
+
       toast.success("Organization switched", {
         description: "You are now in the selected organization.",
       });
