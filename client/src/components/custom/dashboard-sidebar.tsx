@@ -123,14 +123,6 @@ const businessItems = [
   },
 ];
 
-const integrationsItems = [
-  {
-    title: "Integrations",
-    icon: Building,
-    href: PRIVATE_ROUTES.INTEGRATIONS,
-  },
-];
-
 const settingsItems = [
   {
     title: "General",
@@ -167,6 +159,12 @@ const settingsItems = [
     icon: Key,
     href: PRIVATE_ROUTES.SETTINGS,
     relative: SETTINGS_ROUTES.API_KEYS,
+  },
+  {
+    title: "Integrations",
+    icon: Building,
+    href: PRIVATE_ROUTES.SETTINGS,
+    relative: SETTINGS_ROUTES.INTEGRATIONS,
   },
   {
     title: "Webhooks",
@@ -335,27 +333,6 @@ export const DashboardSidebar = ({
           <SidebarGroupContent>
             <SidebarMenu>
               {businessItems.map((item) => (
-                <SidebarMenuItem key={item.title}>
-                  <Link to={item.href}>
-                    <SidebarMenuButton
-                      isActive={isActive(item.href)}
-                      tooltip={item.title}
-                    >
-                      <item.icon />
-                      <span>{item.title}</span>
-                    </SidebarMenuButton>
-                  </Link>
-                </SidebarMenuItem>
-              ))}
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
-
-        <SidebarGroup>
-          <SidebarGroupLabel>Integrations</SidebarGroupLabel>
-          <SidebarGroupContent>
-            <SidebarMenu>
-              {integrationsItems.map((item) => (
                 <SidebarMenuItem key={item.title}>
                   <Link to={item.href}>
                     <SidebarMenuButton
