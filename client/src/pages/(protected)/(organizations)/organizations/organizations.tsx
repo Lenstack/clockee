@@ -36,8 +36,8 @@ export const OrganizationsPage = () => {
             className="cursor-pointer hover:bg-secondary/30"
           >
             <CardHeader>
-              <CardTitle>Organizations</CardTitle>
-              <CardDescription>Organizations</CardDescription>
+              <CardTitle>{organization.name}</CardTitle>
+              <CardDescription>{organization.plan}</CardDescription>
             </CardHeader>
             <CardFooter className="border-t">
               <Badge variant="outline">
