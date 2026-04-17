@@ -7,11 +7,11 @@ export const OnboardingLayout = () => {
       <div className="w-full max-w-5xl bg-card rounded-2xl shadow-xl overflow-hidden grid grid-cols-1 lg:grid-cols-[380px_1fr] border">
         <div className="hidden lg:block border-r border-border bg-card p-8">
           <Link
-            to={PRIVATE_ROUTES.ONBOARDING}
-            className="text-xl font-semibold text-foreground"
+            to={PRIVATE_ROUTES.ORGANIZATIONS}
+            className="font-semibold text-foreground"
           >
-            <span className="text-xl font-semibold tracking-tight">
-              Onboarding
+            <span className="font-semibold tracking-tight underline underline-offset-4">
+              Go back!
             </span>
           </Link>
         </div>
