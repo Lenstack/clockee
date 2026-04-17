@@ -7,14 +7,14 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
-import { Bell, RefreshCcw } from "lucide-react";
+import { Clock, RefreshCcw } from "lucide-react";
 
 export const SchedulingPageError = () => {
   return (
     <Empty className="h-full bg-muted/30">
       <EmptyHeader>
         <EmptyMedia variant="icon">
-          <Bell className="h-4 w-4" />
+          <Clock className="h-4 w-4" />
         </EmptyMedia>
         <EmptyTitle>Error No Schedules</EmptyTitle>
         <EmptyDescription className="max-w-xs text-pretty">
