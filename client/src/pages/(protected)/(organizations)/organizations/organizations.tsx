@@ -10,15 +10,20 @@ import {
   useOrganizations,
   useSwitchOrganization,
 } from "@/hooks/use-organizations";
+import { OrganizationsPageError } from "@/skeletons/organizations/error";
 import { OrganizationsPageSkeleton } from "@/skeletons/organizations/organizations";
 import { Award } from "lucide-react";
 
 export const OrganizationsPage = () => {
-  const { data, isLoading } = useOrganizations();
+  const { data, isLoading, isError } = useOrganizations();
   const { mutate: switchOrganization } = useSwitchOrganization();
 
   if (isLoading) {
     return <OrganizationsPageSkeleton />;
+  }
+
+  if (isError || !data) {
+    return <OrganizationsPageError />;
   }
 
   return (
