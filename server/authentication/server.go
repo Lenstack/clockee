@@ -60,7 +60,7 @@ var (
 	oauthManager     = shared.NewOAuthClient(shared.OAuthWithProviders(*googleOAuthProvider, *discordOAuthProvider))
 	jwtManager       = shared.NewJWTClient(shared.JWTWithSigningPrivateKeyPEM(secrets.SigningPrivPEM), shared.JWTWithIssuer(secrets.Issuer), shared.JWTWithAudience(secrets.Audience), shared.JWTWithSigningKid(secrets.SigningKid))
 	cookieManager, _ = shared.NewCookieManager(shared.WithHashKey(secrets.CookieHashKey), shared.WithBlockKey(secrets.CookieBlockKey))
-	cryptoManager, _ = shared.NewCryptoManager(shared.WithRawEncryptionKey([]byte(secrets.TokenEncryptionKey)))
+	cryptoManager, _ = shared.NewCryptoManager()
 )
 
 // Cache keyspaces
@@ -1869,11 +1869,11 @@ func SignInSocialCallback(ctx context.Context, provider string, req *dto.SignInS
 			}
 
 			accountID := uuid.NewString()
-			encryptedAccessToken, err := cryptoManager.EncryptToken(userInformation.TokenInformation.AccessToken)
+			encryptedAccessToken, err := cryptoManager.Encrypt(userInformation.TokenInformation.AccessToken)
 			if err != nil {
 				return nil, errors.New("failed to encrypt access token: " + err.Error())
 			}
-			encryptedRefreshToken, err := cryptoManager.EncryptToken(userInformation.TokenInformation.RefreshToken)
+			encryptedRefreshToken, err := cryptoManager.Encrypt(userInformation.TokenInformation.RefreshToken)
 			if err != nil {
 				return nil, errors.New("failed to encrypt refresh token: " + err.Error())
 			}

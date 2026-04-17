@@ -14,6 +14,7 @@ require (
 	github.com/pquerna/otp v1.5.0
 	github.com/stretchr/testify v1.11.1
 	github.com/stripe/stripe-go/v83 v83.2.1
+	github.com/tink-crypto/tink-go/v2 v2.6.0
 	github.com/tmc/langchaingo v0.1.14
 	golang.org/x/crypto v0.47.0
 	golang.org/x/oauth2 v0.34.0
