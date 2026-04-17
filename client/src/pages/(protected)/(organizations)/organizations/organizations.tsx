@@ -47,7 +47,7 @@ export const OrganizationsPage = () => {
         </div>
       </section>
 
-      <section className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-4">
+      <section className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-2">
         {data?.organizations.map((org: dto.OrganizationItem) => {
           const isCompleted = org.onboarding_completed ?? false;
 
