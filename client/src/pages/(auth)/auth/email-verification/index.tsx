@@ -7,22 +7,34 @@ export const EmailVerificationPage = () => {
     <div className="space-y-8">
       <div className="space-y-4">
         <h1 className="text-2xl font-bold tracking-tight">
-          Still one more step to go!
+          Enter verification code
         </h1>
         <p className="text-sm text-muted-foreground">
-          We emailed you the instructions to verify your email address.
+          We've sent a verification code to your email address. Enter the code
+          to verify your email.
         </p>
       </div>
       <EmailVerificationForm />
-      <p className="text-sm text-muted-foreground">
-        Didn't receive the email?
-        <Link
-          to={PUBLIC_ROUTES.EMAIL_VERIFICATION}
-          className="underline underline-offset-4 hover:text-primary ml-1"
-        >
-          Resend
-        </Link>
-      </p>
+      <div className="space-y-4">
+        <p className="text-sm text-muted-foreground">
+          Didn't receive the code?
+          <Link
+            to={PUBLIC_ROUTES.SEND_EMAIL_VERIFICATION}
+            className="underline underline-offset-4 hover:text-primary ml-1"
+          >
+            Request new code
+          </Link>
+        </p>
+        <p className="text-sm text-muted-foreground">
+          Already verified?
+          <Link
+            to={PUBLIC_ROUTES.SIGN_IN}
+            className="underline underline-offset-4 hover:text-primary ml-1"
+          >
+            Sign in
+          </Link>
+        </p>
+      </div>
     </div>
   );
 };

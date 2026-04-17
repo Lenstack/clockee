@@ -24,6 +24,7 @@ export const PUBLIC_ROUTES = {
   MAGIC_LINK: "/auth/magic-link",
   TWO_FACTOR: "/auth/two-factor",
   EMAIL_VERIFICATION: "/auth/email-verification",
+  SEND_EMAIL_VERIFICATION: "/auth/send-email-verification",
   SIGN_IN_CALLBACK: "/auth/sign-in/callback/:provider",
 } as const;
 
