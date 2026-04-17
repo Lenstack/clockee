@@ -10,11 +10,16 @@ import {
   useOrganizations,
   useSwitchOrganization,
 } from "@/hooks/use-organizations";
+import { OrganizationsPageSkeleton } from "@/skeletons/organizations/organizations";
 import { Award } from "lucide-react";
 
 export const OrganizationsPage = () => {
-  const { data } = useOrganizations();
+  const { data, isLoading } = useOrganizations();
   const { mutate: switchOrganization } = useSwitchOrganization();
+
+  if (isLoading) {
+    return <OrganizationsPageSkeleton />;
+  }
 
   return (
     <div className="space-y-4 p-4">
