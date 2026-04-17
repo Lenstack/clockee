@@ -9,14 +9,14 @@ import {
 } from "@/components/ui/empty";
 import { Bell, RefreshCcw } from "lucide-react";
 
-export const SchedulingPageEmpty = () => {
+export const SchedulingPageError = () => {
   return (
     <Empty className="h-full bg-muted/30">
       <EmptyHeader>
         <EmptyMedia variant="icon">
           <Bell className="h-4 w-4" />
         </EmptyMedia>
-        <EmptyTitle>No Schedules</EmptyTitle>
+        <EmptyTitle>Error No Schedules</EmptyTitle>
         <EmptyDescription className="max-w-xs text-pretty">
           You&apos;re all caught up. New schedulings will appear here.
         </EmptyDescription>

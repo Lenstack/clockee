@@ -21,7 +21,7 @@ import {
 } from "@/components/ui/input-group";
 import { DropdownContainer } from "@/containers/scheduling/dropdown-container";
 import { useAppointments } from "@/hooks/use-scheduling";
-import { SchedulingPageEmpty } from "@/skeletons/scheduling/empty";
+import { SchedulingPageError } from "@/skeletons/scheduling/error";
 import { SchedulingPageSkeleton } from "@/skeletons/scheduling/scheduling";
 import {
   Calendar as CalendarIcon,
@@ -40,7 +40,7 @@ export const SchedulingPage = () => {
   }
 
   if (error) {
-    return <SchedulingPageEmpty />;
+    return <SchedulingPageError />;
   }
 
   const appointments = data?.appointments || [];
