@@ -3,15 +3,15 @@ import { Card, CardHeader, CardFooter } from "@/components/ui/card";
 
 export function SchedulingPageSkeleton() {
   return (
-    <div className="p-4 space-y-6">
+    <div className="p-4 space-y-4">
       {/* Top Controls */}
-      <div className="flex justify-between items-center gap-4">
+      <div className="flex justify-between items-center gap-2">
         <Skeleton className="h-10 w-full max-w-sm rounded-md" />
         <Skeleton className="h-10 w-28 rounded-md" />
       </div>
 
       {/* Stats Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
         {Array.from({ length: 4 }).map((_, i) => (
           <Card key={i} className="shadow-none">
             <CardHeader className="pb-3 space-y-4">
@@ -26,7 +26,7 @@ export function SchedulingPageSkeleton() {
       </div>
 
       {/* Appointment Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2">
         {Array.from({ length: 6 }).map((_, i) => (
           <Card key={i} className="shadow-sm">
             <CardHeader className="pb-3 space-y-4">
