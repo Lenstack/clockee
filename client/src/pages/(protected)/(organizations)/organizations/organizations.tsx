@@ -34,7 +34,7 @@ export const OrganizationsPage = () => {
     <div className="p-4 space-y-8">
       <section className="flex justify-between items-center gap-4">
         <div>
-          <h1 className="text-2xl font-bold">Your Organizations</h1>
+          <h1 className="text-xl font-bold">Your Organizations</h1>
           <p className="text-sm text-muted-foreground mt-1">
             Select an organization to switch or create a new one
           </p>
