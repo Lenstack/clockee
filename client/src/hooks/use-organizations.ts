@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  createOrganization,
   getOrganization,
   getOrganizations,
   switchOrganization,
@@ -14,6 +15,28 @@ export function useOrganizations(page = 1, limit = 10) {
   return useQuery({
     queryKey: ["organizations", page, limit],
     queryFn: () => getOrganizations({ page, limit }),
+  });
+}
+
+export function useCreateOrganization() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (request: dto.CreateOrganizationRequest) =>
+      createOrganization(request),
+
+    onSuccess: () => {
+      toast.success("Organization created", {
+        description: "Your organization has been created successfully.",
+      });
+      queryClient.invalidateQueries({ queryKey: ["organizations"] });
+    },
+
+    onError: (error) => {
+      toast.error("Create failed", {
+        description: error.message || "Unexpected error",
+      });
+    },
   });
 }
 

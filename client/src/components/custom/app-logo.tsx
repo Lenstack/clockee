@@ -7,7 +7,7 @@ export const AppLogo = () => {
       to={PUBLIC_ROUTES.HOME}
       className="text-xl font-semibold text-foreground"
     >
-      <span className="text-xl font-semibold tracking-tight">Clockee</span>
+      <span className="text-xl font-bold tracking-tight">Clockee</span>
     </Link>
   );
 };
