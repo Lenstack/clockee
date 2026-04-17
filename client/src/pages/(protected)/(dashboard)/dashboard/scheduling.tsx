@@ -21,7 +21,8 @@ import {
 } from "@/components/ui/input-group";
 import { DropdownContainer } from "@/containers/scheduling/dropdown-container";
 import { useAppointments } from "@/hooks/use-scheduling";
-import { SchedulingPageSkeleton } from "@/skeletons/scheduling";
+import { SchedulingPageEmpty } from "@/skeletons/scheduling/empty";
+import { SchedulingPageSkeleton } from "@/skeletons/scheduling/scheduling";
 import {
   Calendar as CalendarIcon,
   Clock,
@@ -39,14 +40,7 @@ export const SchedulingPage = () => {
   }
 
   if (error) {
-    return (
-      <div className="flex items-center justify-center h-64">
-        <div className="text-center">
-          <p className="text-destructive mb-4">Failed to load appointments</p>
-          <p className="text-sm text-muted-foreground">{error.message}</p>
-        </div>
-      </div>
-    );
+    return <SchedulingPageEmpty />;
   }
 
   const appointments = data?.appointments || [];
