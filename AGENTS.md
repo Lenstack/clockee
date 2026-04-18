@@ -3,7 +3,7 @@
 ## Project Overview
 
 **Stack:**
-- **Backend:** Encore.go (Go 1.22+), monorepo with services
+- **Backend:** Encore.go (Go 1.25.0), monorepo with services
 - **Frontend:** React 19 + TypeScript + Vite + React Router
 - **Database:** PostgreSQL (via Encore storage)
 - **Package Manager:** bun@1.3.12
