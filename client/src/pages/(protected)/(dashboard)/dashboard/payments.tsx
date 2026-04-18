@@ -1,8 +1,8 @@
 import { PaymentsPageSkeleton, PaymentsPageError } from "@/skeletons";
-import { usePayments } from "@/hooks/use-payments";
 
 export const PaymentsPage = () => {
-  const {  isLoading, isError } = usePayments();
+  const isLoading = true;
+  const isError = false;
 
   if (isLoading) {
     return <PaymentsPageSkeleton />;

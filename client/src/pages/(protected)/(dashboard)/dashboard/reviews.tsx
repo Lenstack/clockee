@@ -1,8 +1,8 @@
 import { ReviewsPageSkeleton, ReviewsPageError } from "@/skeletons";
-import { useReviews } from "@/hooks/use-reviews";
 
 export const ReviewsPage = () => {
-  const {  isLoading, isError } = useReviews();
+  const isLoading = true;
+  const isError = false;
 
   if (isLoading) {
     return <ReviewsPageSkeleton />;

@@ -1,8 +1,8 @@
 import { WaitlistPageSkeleton, WaitlistPageError } from "@/skeletons";
-import { useWaitlist } from "@/hooks/use-waitlist";
 
 export const WaitlistPage = () => {
-  const { isLoading, isError } = useWaitlist();
+  const isLoading = true;
+  const isError = false;
 
   if (isLoading) {
     return <WaitlistPageSkeleton />;

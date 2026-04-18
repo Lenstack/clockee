@@ -1,8 +1,8 @@
 import { StaffPageSkeleton, StaffPageError } from "@/skeletons";
-import { useStaff } from "@/hooks/use-staff";
 
 export const StaffPage = () => {
-  const { isLoading, isError } = useStaff();
+  const isLoading = true;
+  const isError = false;
 
   if (isLoading) {
     return <StaffPageSkeleton />;

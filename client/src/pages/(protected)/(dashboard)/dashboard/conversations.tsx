@@ -1,8 +1,8 @@
 import { ConversationsPageSkeleton, ConversationsPageError } from "@/skeletons";
-import { useConversations } from "@/hooks/use-conversations";
 
 export const ConversationsPage = () => {
-  const {  isLoading, isError } = useConversations();
+  const isLoading = true;
+  const isError = false;
 
   if (isLoading) {
     return <ConversationsPageSkeleton />;

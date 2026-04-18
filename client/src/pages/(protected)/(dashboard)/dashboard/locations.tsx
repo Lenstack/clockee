@@ -1,8 +1,8 @@
 import { LocationsPageSkeleton, LocationsPageError } from "@/skeletons";
-import { useLocations } from "@/hooks/use-locations";
 
 export const LocationsPage = () => {
-  const {  isLoading, isError } = useLocations();
+  const isLoading = true;
+  const isError = false;
 
   if (isLoading) {
     return <LocationsPageSkeleton />;

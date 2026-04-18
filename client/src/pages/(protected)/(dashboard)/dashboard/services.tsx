@@ -1,8 +1,8 @@
 import { ServicesPageSkeleton, ServicesPageError } from "@/skeletons";
-import { useServices } from "@/hooks/use-services";
 
 export const ServicesPage = () => {
-  const { isLoading, isError } = useServices();
+  const isLoading = true;
+  const isError = false;
 
   if (isLoading) {
     return <ServicesPageSkeleton />;

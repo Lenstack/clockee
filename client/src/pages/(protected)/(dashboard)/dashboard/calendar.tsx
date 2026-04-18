@@ -1,8 +1,8 @@
 import { CalendarPageSkeleton, CalendarPageError } from "@/skeletons";
-import { useCalendar } from "@/hooks/use-calendar";
 
 export const CalendarPage = () => {
-  const { isLoading, isError } = useCalendar();
+  const isLoading = true;
+  const isError = false;
 
   if (isLoading) {
     return <CalendarPageSkeleton />;

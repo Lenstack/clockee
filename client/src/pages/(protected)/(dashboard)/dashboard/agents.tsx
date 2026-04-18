@@ -1,8 +1,8 @@
 import { AgentsPageSkeleton, AgentsPageError } from "@/skeletons";
-import { useAgents } from "@/hooks/use-agents";
 
 export const AgentsPage = () => {
-  const { data, isLoading, isError } = useAgents();
+  const isLoading = true;
+  const isError = false;
 
   if (isLoading) {
     return <AgentsPageSkeleton />;

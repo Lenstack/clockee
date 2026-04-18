@@ -1,8 +1,8 @@
 import { ContactsPageSkeleton, ContactsPageError } from "@/skeletons";
-import { useContacts } from "@/hooks/use-contacts";
 
 export const ContactsPage = () => {
-  const { data, isLoading, isError } = useContacts();
+  const isLoading = true;
+  const isError = false;
 
   if (isLoading) {
     return <ContactsPageSkeleton />;

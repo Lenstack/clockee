@@ -1,8 +1,8 @@
 import { ResourcesPageSkeleton, ResourcesPageError } from "@/skeletons";
-import { useResources } from "@/hooks/use-resources";
 
 export const ResourcesPage = () => {
-  const {  isLoading, isError } = useResources();
+  const isLoading = true;
+  const isError = false;
 
   if (isLoading) {
     return <ResourcesPageSkeleton />;
