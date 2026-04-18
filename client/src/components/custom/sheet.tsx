@@ -40,15 +40,13 @@ export function CustomSheet({
         side={side}
         className={`flex flex-col w-full sm:max-w-md ${contentClassName ?? ""}`}
       >
-        <SheetHeader>
+        <SheetHeader className="p-4">
           <div className="mb-3 h-1 w-16 rounded-full bg-primary" />
           <SheetTitle className="text-xl font-semibold">{title}</SheetTitle>
           {description && <SheetDescription>{description}</SheetDescription>}
         </SheetHeader>
 
-        <ScrollArea className="h-[calc(90vh-10rem)] px-4">
-          {children}
-        </ScrollArea>
+        <ScrollArea className="h-[calc(90vh-10rem)] p-4">{children}</ScrollArea>
 
         {footer && <SheetFooter>{footer}</SheetFooter>}
       </SheetContent>
