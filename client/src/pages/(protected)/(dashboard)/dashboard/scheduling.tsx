@@ -21,8 +21,7 @@ import {
 } from "@/components/ui/input-group";
 import { DropdownContainer } from "@/containers/scheduling/dropdown-container";
 import { useAppointments } from "@/hooks/use-scheduling";
-import { SchedulingPageError } from "@/skeletons/scheduling/error";
-import { SchedulingPageSkeleton } from "@/skeletons/scheduling/scheduling";
+import { SchedulingPageSkeleton, SchedulingPageError } from "@/skeletons";
 import {
   Calendar as CalendarIcon,
   Clock,
