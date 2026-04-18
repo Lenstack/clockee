@@ -65,7 +65,14 @@ export const OrganizationsPage = () => {
               <CardDescription>{organization.plan}</CardDescription>
             </CardHeader>
             <CardFooter className="border-t">
-              <Badge variant="outline">
+              <Badge
+                variant="outline"
+                className={
+                  organization.onboarding_completed
+                    ? "bg-green-50 text-green-700 dark:bg-green-950 dark:text-green-300"
+                    : "bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-300"
+                }
+              >
                 <Award data-icon="inline-start" />
                 {organization.onboarding_completed
                   ? "Configured"
