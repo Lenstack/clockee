@@ -62,7 +62,7 @@ export const OrganizationsPage = () => {
           >
             <CardHeader>
               <CardTitle>{organization.name}</CardTitle>
-              <CardDescription>{organization.plan}</CardDescription>
+              <CardDescription>{organization.slug}</CardDescription>
             </CardHeader>
             <CardFooter className="border-t">
               <Badge
