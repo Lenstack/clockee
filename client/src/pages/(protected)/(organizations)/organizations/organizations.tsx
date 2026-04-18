@@ -1,3 +1,4 @@
+import { CustomSheet } from "@/components/custom/sheet";
 import { Badge } from "@/components/ui/badge";
 import {
   Card,
@@ -6,6 +7,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { CreateOrganizationForm } from "@/forms/organizations/create-organization-form";
 import {
   useOrganizations,
   useSwitchOrganization,
@@ -29,6 +31,29 @@ export const OrganizationsPage = () => {
   return (
     <div className="space-y-4 p-4">
       <div className="grid grid-cols-1 md:grid-cols-4 gap-2">
+        <CustomSheet
+          title="Create Organization"
+          description="Create a new organization to manage your projects and teams."
+          trigger={
+            <Card className="cursor-pointer hover:bg-secondary/30">
+              <CardHeader>
+                <CardTitle>Create Organization</CardTitle>
+                <CardDescription>
+                  Create a new organization to manage your projects and teams.
+                </CardDescription>
+              </CardHeader>
+              <CardFooter className="border-t">
+                <Badge variant="outline">
+                  <Award data-icon="inline-start" />
+                  Create new organization
+                </Badge>
+              </CardFooter>
+            </Card>
+          }
+        >
+          <CreateOrganizationForm />
+        </CustomSheet>
+
         {data?.organizations.map((organization) => (
           <Card
             key={organization.id}
