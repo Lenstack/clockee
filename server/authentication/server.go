@@ -433,6 +433,11 @@ func SignIn(ctx context.Context, req *dto.SignInRequest) (*dto.SignInResponse, e
 		),
 	)
 
+	csrfToken, err := shared.GenerateCSRFToken()
+	if err != nil {
+		return nil, errors.New("failed to generate csrf token: " + err.Error())
+	}
+
 	cookiesStr, err := cookieManager.SetCookies([]shared.CookieSecure{
 		{
 			Name:     shared.JWTRefresh,
@@ -454,6 +459,7 @@ func SignIn(ctx context.Context, req *dto.SignInRequest) (*dto.SignInResponse, e
 			HttpOnly: true,
 			SameSite: http.SameSiteStrictMode,
 		},
+		shared.CSRFCookie(csrfToken, secrets.CookieDomain),
 	})
 	if err != nil {
 		return nil, err
@@ -755,6 +761,11 @@ func RefreshToken(ctx context.Context) (*dto.RefreshTokenResponse, error) {
 		return nil, errors.New("failed to cache session: " + err.Error())
 	}
 
+	csrfToken, err := shared.GenerateCSRFToken()
+	if err != nil {
+		return nil, errors.New("failed to generate csrf token: " + err.Error())
+	}
+
 	cookiesStr, err := cookieManager.SetCookies([]shared.CookieSecure{
 		{
 			Name:     shared.JWTRefresh,
@@ -776,6 +787,7 @@ func RefreshToken(ctx context.Context) (*dto.RefreshTokenResponse, error) {
 			HttpOnly: true,
 			SameSite: http.SameSiteStrictMode,
 		},
+		shared.CSRFCookie(csrfToken, secrets.CookieDomain),
 	})
 	if err != nil {
 		return nil, err

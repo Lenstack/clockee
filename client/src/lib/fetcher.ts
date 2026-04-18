@@ -1,6 +1,25 @@
 import { PUBLIC_ROUTES } from "@/constants/routes";
 import Client from "@/generated/client";
 
+const CSRF_COOKIE_NAME = "XSRF-TOKEN";
+const CSRF_HEADER_NAME = "X-CSRF-Token";
+
+function getCSRFToken(): string | null {
+  if (typeof document === "undefined") return null;
+  const cookies = document.cookie.split("; ");
+  for (const cookie of cookies) {
+    const [name, value] = cookie.split("=");
+    if (name === CSRF_COOKIE_NAME) return decodeURIComponent(value);
+  }
+  return null;
+}
+
+function isMutatingMethod(method?: string): boolean {
+  if (!method) return false;
+  const m = method.toUpperCase();
+  return m === "POST" || m === "PUT" || m === "PATCH" || m === "DELETE";
+}
+
 let isRefreshing = false;
 let refreshSubscribers: Array<() => void> = [];
 
@@ -40,9 +59,16 @@ export function createCustomFetcher(baseURL: string) {
     input: RequestInfo | URL,
     init?: RequestInit,
   ): Promise<Response> => {
+    const method = init?.method;
+    const requiresCSRF = isMutatingMethod(method);
+    const csrfToken = requiresCSRF ? getCSRFToken() : null;
+    const headers = new Headers(init?.headers);
+    if (csrfToken) headers.set(CSRF_HEADER_NAME, csrfToken);
+
     // All requests carry cookies automatically via credentials: "include"
     const response = await fetch(input, {
       ...init,
+      headers,
       credentials: "include",
     });
 
