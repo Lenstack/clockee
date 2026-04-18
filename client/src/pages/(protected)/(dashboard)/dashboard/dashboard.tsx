@@ -17,8 +17,20 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Calendar, Calendar1, CalendarDays, TrendingUp } from "lucide-react";
+import { DashboardPageSkeleton, DashboardPageError } from "@/skeletons";
 
 export const DashboardPage = () => {
+  const isLoading = true;
+  const isError = false;
+
+  if (isLoading) {
+    return <DashboardPageSkeleton />;
+  }
+
+  if (isError) {
+    return <DashboardPageError />;
+  }
+
   return (
     <div className="p-4 space-y-4">
       <div className="flex flex-col md:flex-row justify-between gap-4">
