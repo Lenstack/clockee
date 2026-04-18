@@ -61,7 +61,7 @@ export const OrganizationsPage = () => {
             className="cursor-pointer hover:bg-secondary/30"
           >
             <CardHeader>
-              <CardTitle>{organization.name}</CardTitle>
+              <CardTitle>{organization.name.toUpperCase()}</CardTitle>
               <CardDescription>{organization.slug}</CardDescription>
             </CardHeader>
             <CardFooter className="border-t">
