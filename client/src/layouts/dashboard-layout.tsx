@@ -1,4 +1,4 @@
-import { DashboardSidebar } from "@/components/custom/dashboard-sidebar";
+import { AppSidebar } from "@/components/custom/app-sidebar";
 import { SidebarProvider, SidebarInset } from "@/components/ui/sidebar";
 import { Outlet } from "react-router";
 import { useSignOut, useMe } from "@/hooks/use-auth";
@@ -16,7 +16,7 @@ export const DashboardLayout = () => {
 
   return (
     <SidebarProvider>
-      <DashboardSidebar
+      <AppSidebar
         onSignOut={signOut}
         user={{
           name: user?.user?.name ?? "",

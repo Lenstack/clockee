@@ -201,7 +201,7 @@ const accountItems = [
   },
 ];
 
-interface DashboardSidebarProps {
+interface AppSidebarProps {
   onSignOut?: () => void;
   user: {
     name: string;
@@ -223,14 +223,14 @@ interface DashboardSidebarProps {
   onSwitchOrganization?: (id: string) => void;
 }
 
-export const DashboardSidebar = ({
+export const AppSidebar = ({
   onSignOut,
   user,
   organization,
   organizations = [],
   activeOrganizationId,
   onSwitchOrganization,
-}: DashboardSidebarProps) => {
+}: AppSidebarProps) => {
   const location = useLocation();
 
   const isActive = (href: string, relative?: string) => {
