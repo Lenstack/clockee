@@ -81,8 +81,8 @@ encore daemon            # Restart Encore daemon if APIs don't update
 
 ### TypeScript (project references)
 ```bash
-cd client && npx tsc -b         # Full project typecheck
-cd client && npx tsc -b --noEmit  # Typecheck without emit
+cd client && bunx tsc -b         # Full project typecheck
+cd client && bunx tsc -b --noEmit  # Typecheck without emit
 ```
 
 ## Key Patterns
