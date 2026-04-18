@@ -2,291 +2,179 @@
 
 ## Project Overview
 
-**Stack:**
-- **Backend:** Encore.go (Go 1.25.0), monorepo with services
-- **Frontend:** React 19 + TypeScript + Vite + React Router
-- **Database:** PostgreSQL (via Encore storage)
-- **Package Manager:** bun@1.3.12
+| Layer | Stack |
+|-------|-------|
+| **Backend** | Encore.go (Go 1.25.0) · monorepo with 12 services |
+| **Frontend** | React 19 + TypeScript (v6) + Vite 6 (vite-plus plugin) + React Router 7 |
+| **Database** | PostgreSQL per service (via Encore storage) |
+| **Package Manager** | bun@1.3.12 |
+| **UI** | Tailwind CSS v4, shadcn, Radix/Base UI, Lucide icons |
 
-**Architecture:**
+### Structure
 ```
 clockee/
-├── server/           # Encore.go backend services
-│   ├── authentication/    # Auth service (OAuth, JWT, sessions)
-│   ├── organizations/     # Org management
-│   ├── scheduling/        # Appointments
-│   ├── customers/         # Customer management
-│   ├── payments/          # Stripe integration
-│   ├── messaging/         # Internal messaging
-│   ├── notifications/     # Notifications
-│   ├── shared/            # Shared code (crypto, cookies, JWT, OAuth)
-│   └── Encore services...
-├── client/           # React frontend
+├── server/                          # Encore backend (12 services)
+│   ├── authentication/              # OAuth, JWT, sessions, magic links, 2FA + migrations
+│   ├── organizations/               # Org CRUD, onboarding, member mgmt + migrations
+│   ├── scheduling/                  # Appointments, time slots + migrations
+│   ├── customers/
+│   ├── payments/                    # Stripe integration
+│   ├── subscriptions/
+│   ├── integrations/
+│   ├── agents/                      # AI agents (Gemini)
+│   ├── messaging/                   # Internal messaging
+│   ├── notifications/
+│   ├── usage/
+│   └── shared/                      # Common utilities (crypto, cookie, JWT, OAuth, LLM, SMS, etc.)
+├── client/
 │   ├── src/
-│   │   ├── hooks/         # React Query hooks
-│   │   ├── forms/         # React Hook Form components
-│   │   ├── pages/         # Route pages
-│   │   └── generated/     # Generated API client (DO NOT EDIT)
+│   │   ├── generated/               # Auto-generated API client (DO NOT EDIT)
+│   │   ├── routes/                  # Route definitions (public, protected, settings, account)
+│   │   ├── guards/                  # auth-guard.tsx — wraps routes
+│   │   ├── pages/                   # (protected)/, (onboarding)/ nested folders
+│   │   ├── containers/              # Feature containers
+│   │   ├── components/              # Reusable UI
+│   │   ├── hooks/                   # React Query data hooks
+│   │   ├── forms/                   # RHF + Zod form components
+│   │   ├── providers/               # ErrorBoundary, etc.
+│   │   ├── layouts/                 # Dashboard, auth, onboarding, settings, account
+│   │   ├── lib/                     # api.ts, fetcher.ts, utils.ts
+│   │   ├── constants/               # Route path constants
+│   │   ├── contexts/
+│   │   └── types/
 │   └── package.json
-└── encore.app        # Encore app ID: clockee-3m52
+├── server/                          # Encore backend
+├── encore.app                       # App ID: clockee-3m52
+├── .rules                           # LLM persona config (Corey) — DO NOT MODIFY
+├── .secrets.local.cue.example       # Template for local secrets
+└── .secrets.local.cue               # ← GITIGNORED, never commit
 ```
-
----
 
 ## Essential Commands
 
-### Frontend (client/)
 ```bash
-bun install              # Install dependencies
-bun run dev              # Start dev server
-bun run build            # Type-check + build
-bun run gen              # Regenerate API client from backend
-bun run lint             # ESLint check
-```
-
-### Backend (server/)
-```bash
-encore run               # Run Encore backend locally
-encore test ./...        # Run tests
-encore check             # Type-check backend
-encore db proxy          # Start local DB proxy
-encore db shell authentication  # Open psql shell
-```
-
-### Critical Order
-```bash
-# Before frontend dev, ensure backend is running
-1. encore run                # Terminal 1
-2. cd client && bun run gen  # Generate fresh API client
-3. bun run dev               # Start frontend
-```
-
----
-
-## Key Development Patterns
-
-### Frontend Hooks
-- **React Query** for all data fetches
-- **Query keys:** `["entity", id, params...]`
-- **Auth:** `useMe()` hook returns current user, auto-refreshes on 401
-- **API calls:** Always use generated client (`src/generated/client.ts`)
-
-### Backend Services
-- **Service definition:** Package name = service name
-- **API endpoints:** `//encore:api public|private|auth`
-- **Auth handler:** In authentication service, reads JWT from `access_token` cookie
-- **Errors:** Use `errs.Error` with proper codes (errs.Unauthenticated, etc.)
-
-### Database
-- **Migrations:** `service/migrations/NN_description.up.sql`
-- **Pattern:** Always use transactions for multi-step writes
-- **Testing:** `et.NewTestDatabase()` for isolated test DBs
-
----
-
-## Code Generated Files
-
-### `client/src/generated/client.ts`
-- **Regenerate:** `bun run gen` (runs after backend changes)
-- **DO NOT EDIT:** Auto-generated from Encore backend
-- **Usage:** Import and use in service files
-```typescript
-import { createServerApi } from "@/lib/api";
-const api = await createServerApi();
-await api.authentication.SignIn(request);
-```
-
----
-
-## Testing
-
-### Backend
-```bash
-encore test ./authentication/...    # Test specific service
-encore test ./... -v                # All tests verbose
+# Prerequisites (in 2 terminals):
+encore run                          # Terminal 1 — backend
+cd client && bun run gen            # Terminal 2 — regenerate API client after backend changes
+bun run dev                         # Start frontend (uses vite-plus: `vp` CLI)
 ```
 
 ### Frontend
-- Currently no test suite configured
-- Manual testing via dev server
+```bash
+bun install
+bun run dev              # vite dev server
+bun run build            # tsc -b && vite build (typecheck + build)
+bun run lint             # eslint .
+bun run gen              # ancora gen client clockee-3m52 --output=./src/generated/client.ts --env=local
+```
 
----
+### Backend
+```bash
+encore run               # Run all services + local DB
+encore check             # Type-check
+encore test ./...        # All tests
+encore test ./authentication/...  # Single service
+encore db proxy          # Local PostgreSQL proxy
+encore db shell authentication   # psql shell for a service's DB
+encore daemon            # Restart Encore daemon if APIs don't update
+```
+
+### TypeScript (project references)
+```bash
+cd client && npx tsc -b         # Full project typecheck
+cd client && npx tsc -b --noEmit  # Typecheck without emit
+```
+
+## Key Patterns
+
+### Backend
+- **Service = Go package with at least one `//encare:api` declaration.**
+- **Endpoint annotations:** `//encore:api public` | `private` | `auth` (requires JWT)
+- **Signatures:** `func Foo(ctx context.Context, p *Req) (*Resp, error)`
+- **Auth:** JWT from `access_token` cookie in `authentication` service. Access token: 10min, refresh: 14-30d with rotation.
+- **Sensitive fields:** `encore:"sensitive"` tag auto-redacts in tracing (`localhost:9400`)
+- **Migrations:** `service/migrations/NN_description.up.sql` — one file per migration, only `.up.sql` (no `.down.sql`)
+- **Cross-service DB access:** `sqldb.Named("servicename")`
+- **Test DBs:** `et.NewTestDatabase()` for isolated test environments
+- **Mock services in tests:** `et.MockService("name", mockObj)`, `et.MockEndpoint(handler, mockFn)`
+
+### Frontend
+- **API client:** Always import from `@/generated/client` (regenerate with `bun run gen` after backend changes). Use `createServerApi()` -> `new Client(Local, { ... })`.
+- **Data fetching:** React Query (`@tanstack/react-query`). Query keys: `["entity", id, ...]`. No retry on `bun run gen`.
+- **Auth flow:** `auth-guard.tsx` wraps protected routes. `AuthProvider` handles token refresh. Token expiry is auth-layer, NOT per-hook.
+- **Forms:** React Hook Form + Zod. Errors via `FieldError`.
+- **Route constants:** Route paths defined in `constants/routes.ts`, used in route definitions.
+- **Alias:** `@/` → `client/src/` (both tsconfig and vite config).
 
 ## Secrets & Configuration
 
-### Local Development
-```bash
-# Copy and edit .secrets.local.cue.example
-cp .secrets.local.cue.example .secrets.local.cue
-# Fill in required values
+### Files
+- **`.secrets.local.cue.example`** — template (safe to commit)
+- **`.secrets.local.cue`** — your local secrets (GITIGNORED ✕)
+- **`encore.app`** — Encore app ID only (`clockee-3m52`)
 
-# Required secrets:
-- SecretKey
-- Issuer
-- Audience
-- CookieHashKey
-- CookieBlockKey
-- GoogleClientID/RedirectURL
-- DiscordClientID/RedirectURL
-- StripeSecretKey
-- SigningPrivPEM
+### Required fields (from `.secrets.local.cue.example`)
+Copy the example to `.secrets.local.cue` then fill:
+```bash
+cp .secrets.local.cue.example .secrets.local.cue
 ```
 
-### Production Secrets
+| Field | Purpose |
+|-------|---------|
+| `SecretKey` | JWT signing |
+| `Issuer` / `Audience` | JWT claims |
+| `CookieEncryptionKey` | Session cookie encryption (AES-256-GCM via `shared/crypto.go`) |
+| `AIModel` / `AIAPIKey` | Gemini LLM integration |
+| `StripeSecretKey` / `StripeWebhookSecret` | Stripe payments |
+| `GoogleClientID` / `Secret` / `RedirectURL` | Google OAuth |
+| `DiscordClientID` / `Secret` / `RedirectURL` | Discord OAuth |
+| `SigningPrivPEM` / `SigningKid` | JWT asymmetric signing (EC) |
+| `EncryptionPubPEM` / `DecryptionPrivPEM` | Asymmetric crypto (used in `shared/crypto.go`) |
+
+> **Note:** The example template omits `CookieHashKey`, `CookieBlockKey`, and `TokenEncryptionKey` which also exist in the filled `.secrets.local.cue`. Use your filled file as the true reference.
+
+### Production secrets
 ```bash
 encore secret set --prod SecretKey
-encore secret set --prod StripeSecretKey
-# ... other secrets
+# ... all other secrets
 ```
 
----
+## Code-Generated Files (DO NOT EDIT)
 
-## Important Constraints
+| File | Source | Regenerate With |
+|------|--------|-----------------|
+| `client/src/generated/client.ts` | Encore backend API | `bun run gen` |
+| `.encore/` | Encore daemon cache | automatic (gitignored) |
+| `encore.gen.go`, `encore.gen.cue` | Encore internal | automatic (gitignored) |
 
-### OAuth/PKCE Flow
-- OAuth token encryption uses AES-256-GCM (`server/shared/crypto.go`)
-- PKCE challenges stored in database, NOT in client
-- Callback URLs must match exactly what's configured in OAuth providers
+## Testing
 
-### Authentication
-- Access token: 10min expiry, HttpOnly Secure cookie
-- Refresh token: 14-30 days, stored in DB with rotation
-- **CSRF:** Not yet implemented (needs middleware)
-- **Onboarding:** Organizations redirect to `/onboarding` if incomplete
+| Layer | Coverage |
+|-------|----------|
+| **Backend** | 17 test files — one per service (`*_test.go`). Run: `encore test ./...` |
+| **Frontend** | None configured. Manual testing via dev server. |
 
-### Session Switching
-- Switching orgs checks `onboarding_completed` flag
-- Incomplete onboarding → redirect to `/onboarding`
-- Uses React Query optimistic updates
-
----
-
-## Architecture Notes
-
-### Auth Flow (Complex - Know This)
-```
-Frontend
-├─ AuthProvider (owns refresh logic)
-├─ API wrapper (simple HTTP calls, no auth logic)
-└─ React Query (dumb caching, retry: false)
-
-Backend
-├─ AuthHandler (validates JWT from cookie)
-├─ PKCE flow (generate → store → validate)
-└─ Token rotation (single-use refresh tokens)
-```
-
-### Services
-- **authentication:** OAuth, JWT, sessions, magic links, 2FA
-- **organizations:** CRUD, onboarding, member management
-- **scheduling:** Appointments, time slots
-- **shared:** Common utilities (crypto, cookies, JWT, OAuth client)
-
-### Database Per Service
-- Each service gets its own PostgreSQL database
-- Cross-service DB access via `sqldb.Named("servicename")`
-- Migrations auto-applied on deploy
-
----
-
-## Common Gotchas
-
-### Frontend
-- **Token expiry:** Handled by AuthProvider, not individual hooks
-- **Route guards:** `auth-guard.tsx` protects private routes
-- **Error boundaries:** Global ErrorBoundary in providers-wrapper
-- **Generated client:** Must regenerate after backend changes
+## Gotchas
 
 ### Backend
-- **Secrets:** Local overrides in `.secrets.local.cue`
-- **Encore daemon:** Restart if APIs don't update: `encore daemon`
-- **Migrations:** Must be named `NN_description.up.sql`
-- **Service isolation:** Mock with `et.MockService()` in tests
-
-### Database
-- **Connection:** Use `encore db proxy` for local dev
-- **Shell:** `encore db shell auth` for direct access
-- **Reset:** `encore db reset authentication` to clear
-
----
-
-## UI Conventions
-
-### Forms
-- React Hook Form + Zod validation
-- Pattern: `<Form />` wrapper with submit handler
-- Error display: `FieldError` component
-
-### Pages
-- Protected: Require auth guard
-- Loading: Centered spinner with message
-- Empty states: Icon + title + description + CTA
-
-### Components
-- **Card** for list items
-- **Badge** for status indicators
-- **Sheet** for slide-over panels
-- **DropdownMenu** for actions
-
----
-
-## File Ownership
-
-### Backend
-- `server/authentication/` → @corey
-- `server/organizations/` → @corey
-- `server/scheduling/` → @corey
-- `server/shared/` → Global utilities
+- **Secrets file is local-only.** `.secrets.local.cue` is gitignored. You need the example template + your filled copy.
+- **Encore daemon** must reinitialize after backend code changes. If APIs don't update: `encore daemon` (or restart `encore run`).
+- **Migrations** have no `.down.sql` files. Encore auto-applies `.up.sql` on deploy only.
+- **Service isolation** — each service has its own PostgreSQL DB. Cross-service queries use `sqldb.Named("servicename")`.
+- **CSRF middleware** is NOT implemented yet.
 
 ### Frontend
-- `client/src/hooks/` → Data fetching
-- `client/src/forms/` → Form components
-- `client/src/pages/` → Route pages
-- `client/src/components/` → Reusable UI
+- **Always regenerate** `client/src/generated/client.ts` after backend endpoint changes. Import from `@/generated/client`.
+- **Route protection** uses `authGuard.protect([...routes])` pattern — don't add guards per-route.
+- **Build command** runs `tsc -b` first (project references). TypeScript errors stop the build.
+- **No `vitest`** — frontend has no automated test framework.
 
----
+### OAuth/PKCE
+- PKCE challenges stored in the database, NOT passed to the client.
+- OAuth token encryption uses AES-256-GCM in `server/shared/crypto.go`.
+- Callback URLs must match OAuth provider config exactly.
 
-## Testing Quirks
-
-### Backend
-- Encore provides automatic tracing at `localhost:9400`
-- Mock endpoints: `et.MockEndpoint(hello.Ping, mockFn)`
-- Mock services: `et.MockService("serviceName", mockObj)`
-
-### Frontend
-- No automated tests yet
-- Manual testing flow:
-  1. `encore run`
-  2. `bun run gen`
-  3. `bun run dev`
-  4. Test in browser
-
----
-
-## CI/CD
-
-### Deploy
-```bash
-# Local dev
-encore run
-
-# Preview environments
-git push feature-branch
-
-# Production
-git push main
-```
-
-### Encore Flow
-- Automatic preview environments per branch
-- Tracing, logs, metrics built-in
-- No manual infrastructure management
-
----
-
-## References
-
-- **Encore Docs:** https://encore.dev/docs/go
-- **Main Config:** `.rules` (comprehensive Encore guide)
-- **Secrets Example:** `.secrets.local.cue.example`
-- **CLI Reference:** `encore help` or https://encore.dev/docs/go/cli
+### Other
+- **`.rules`** — Contains LLM persona instructions (Corey). Do not modify.
+- **Onboarding gate** — Users with incomplete onboarding redirect to `/onboarding` when switching orgs.
+- **Vite uses `vite-plus` plugin** — dev script is `vp dev`, not `vite dev`. Build is `vp build`.
