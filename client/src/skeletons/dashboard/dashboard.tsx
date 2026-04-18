@@ -36,7 +36,7 @@ export function DashboardPageSkeleton() {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
-        {Array.from({ length: 3 }).map((_, i) => (
+        {Array.from({ length: 5 }).map((_, i) => (
           <Card
             key={i}
             className={`flex flex-col shadow-none ${i === 0 ? "md:col-span-2" : ""}`}
