@@ -39,13 +39,13 @@ export const OrganizationsPage = () => {
               <CardHeader className="flex flex-col">
                 <CardTitle>Create Organization</CardTitle>
                 <CardDescription>
-                  Create a new organization to manage your projects and teams.
+                  Create a new organization to manage your business.
                 </CardDescription>
               </CardHeader>
               <CardFooter className="border-t">
                 <Badge variant="default">
                   <Plus data-icon="inline-start" />
-                  Create new organization
+                  Create
                 </Badge>
               </CardFooter>
             </Card>
