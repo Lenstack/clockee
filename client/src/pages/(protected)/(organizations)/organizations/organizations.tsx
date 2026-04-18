@@ -14,7 +14,7 @@ import {
 } from "@/hooks/use-organizations";
 import { OrganizationsPageError } from "@/skeletons/organizations/error";
 import { OrganizationsPageSkeleton } from "@/skeletons/organizations/organizations";
-import { Award } from "lucide-react";
+import { Award, Plus } from "lucide-react";
 
 export const OrganizationsPage = () => {
   const { data, isLoading, isError } = useOrganizations();
@@ -36,15 +36,15 @@ export const OrganizationsPage = () => {
           description="Create a new organization to manage your projects and teams."
           trigger={
             <Card className="cursor-pointer hover:bg-secondary/30">
-              <CardHeader>
+              <CardHeader className="flex flex-col">
                 <CardTitle>Create Organization</CardTitle>
                 <CardDescription>
                   Create a new organization to manage your projects and teams.
                 </CardDescription>
               </CardHeader>
               <CardFooter className="border-t">
-                <Badge variant="outline">
-                  <Award data-icon="inline-start" />
+                <Badge variant="default">
+                  <Plus data-icon="inline-start" />
                   Create new organization
                 </Badge>
               </CardFooter>
