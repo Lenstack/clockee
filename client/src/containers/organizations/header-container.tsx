@@ -1,6 +1,6 @@
 import { UserDropdown } from "@/components/custom/user-dropdown";
 import { useMe, useSignOut } from "@/hooks/use-auth";
-import { ORGANIZATIONS_ROUTES, PRIVATE_ROUTES } from "@/constants/routes";
+import { PRIVATE_ROUTES } from "@/constants/routes";
 import { AppLogo } from "@/components/custom/app-logo";
 
 export const HeaderContainer = () => {
@@ -15,14 +15,9 @@ export const HeaderContainer = () => {
         user={{ name: user.name, email: user.email, image: user.image }}
         menuItems={[
           {
-            label: "My orgs",
+            label: "Organizations",
             value: "organizations",
             href: PRIVATE_ROUTES.ORGANIZATIONS,
-          },
-          {
-            label: "Create org",
-            value: "create",
-            href: ORGANIZATIONS_ROUTES.CREATE,
           },
         ]}
         onSignOut={signOut}
