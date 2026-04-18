@@ -1,8 +1,8 @@
 import { MembersPageSkeleton, MembersPageError } from "@/skeletons";
-import { useMembers } from "@/hooks/use-members";
+import { useGetMembers } from "@/hooks/use-members";
 
 export const MembersPage = () => {
-  const { isLoading, isError } = useMembers();
+  const { isLoading, isError } = useGetMembers();
 
   if (isLoading) {
     return <MembersPageSkeleton />;
