@@ -438,29 +438,7 @@ func SignIn(ctx context.Context, req *dto.SignInRequest) (*dto.SignInResponse, e
 		return nil, errors.New("failed to generate csrf token: " + err.Error())
 	}
 
-	cookiesStr, err := cookieManager.SetCookies([]shared.CookieSecure{
-		{
-			Name:     shared.JWTRefresh,
-			Value:    refreshToken,
-			Path:     "/",
-			Domain:   secrets.CookieDomain,
-			Expires:  time.Now().Add(shared.JWTRefreshTTL),
-			Secure:   true,
-			HttpOnly: true,
-			SameSite: http.SameSiteStrictMode,
-		},
-		{
-			Name:     shared.JWTAccess,
-			Value:    accessToken,
-			Path:     "/",
-			Domain:   secrets.CookieDomain,
-			Expires:  time.Now().Add(shared.JWTAccessTTL),
-			Secure:   true,
-			HttpOnly: true,
-			SameSite: http.SameSiteStrictMode,
-		},
-		shared.CSRFCookie(csrfToken, secrets.CookieDomain),
-	})
+	cookiesStr, err := shared.SetAllSessionCookies(cookieManager, accessToken, refreshToken, csrfToken, secrets.CookieDomain)
 	if err != nil {
 		return nil, err
 	}
@@ -570,7 +548,7 @@ func SignOut(ctx context.Context) (*dto.SignOutResponse, error) {
 		return nil, errors.New("failed to delete session: " + err.Error())
 	}
 
-	cookiesStr := cookieManager.DeleteCookiesByNames([]string{"access_token", "refresh_token"})
+	cookiesStr := shared.DeleteAllSessionCookies(cookieManager, secrets.CookieDomain)
 
 	return &dto.SignOutResponse{
 		Code:    200,
@@ -766,29 +744,7 @@ func RefreshToken(ctx context.Context) (*dto.RefreshTokenResponse, error) {
 		return nil, errors.New("failed to generate csrf token: " + err.Error())
 	}
 
-	cookiesStr, err := cookieManager.SetCookies([]shared.CookieSecure{
-		{
-			Name:     shared.JWTRefresh,
-			Value:    refreshToken,
-			Path:     "/",
-			Domain:   secrets.CookieDomain,
-			Expires:  time.Now().Add(shared.JWTRefreshTTL),
-			Secure:   true,
-			HttpOnly: true,
-			SameSite: http.SameSiteStrictMode,
-		},
-		{
-			Name:     shared.JWTAccess,
-			Value:    accessToken,
-			Path:     "/",
-			Domain:   secrets.CookieDomain,
-			Expires:  time.Now().Add(shared.JWTAccessTTL),
-			Secure:   true,
-			HttpOnly: true,
-			SameSite: http.SameSiteStrictMode,
-		},
-		shared.CSRFCookie(csrfToken, secrets.CookieDomain),
-	})
+	cookiesStr, err := shared.SetAllSessionCookies(cookieManager, accessToken, refreshToken, csrfToken, secrets.CookieDomain)
 	if err != nil {
 		return nil, err
 	}
