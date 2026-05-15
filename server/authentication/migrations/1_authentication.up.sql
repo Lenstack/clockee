@@ -986,3 +986,25 @@ $$Authentication microservice schema — setup checklist:
 $$;
 
 ANALYZE;
+
+
+-- ============================================================================
+-- USERS: Allow INSERT during sign-up (no existing user context yet)
+-- ============================================================================
+CREATE POLICY users_insert_anyone ON users
+    FOR INSERT
+    WITH CHECK (TRUE);
+
+-- ============================================================================
+-- ACCOUNTS: Allow INSERT during sign-up (linked new user to provider)
+-- ============================================================================
+CREATE POLICY accounts_insert_signup ON accounts
+    FOR INSERT
+    WITH CHECK (TRUE);
+
+-- ============================================================================
+-- SESSIONS: Allow INSERT during sign-in callback (user not yet in context)
+-- ============================================================================
+CREATE POLICY sessions_insert_signup ON sessions
+    FOR INSERT
+    WITH CHECK (TRUE);
