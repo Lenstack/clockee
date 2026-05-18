@@ -9,6 +9,7 @@ import (
 
 	"encore.app/server/shared"
 	"encore.app/server/shared/dto"
+	"encore.app/server/shared/entities"
 	"encore.app/server/shared/events"
 	"encore.app/server/shared/topics"
 
@@ -42,7 +43,7 @@ func GetLocations(ctx context.Context, req *dto.GetLocationsRequest) (*dto.GetLo
 		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to count locations: %v", err)}
 	}
 
-	query = `SELECT id, name, slug, type, address, city, state, country, postal_code, 
+	query = `SELECT id, name, slug, type, address, city, state, country, postal_code,
 		lat, lng, timezone, phone, email, is_active, is_primary, max_concurrent_bookings
 		FROM locations WHERE organization_id = $1 AND deleted_at IS NULL
 		ORDER BY is_primary DESC, name LIMIT $2 OFFSET $3`
@@ -183,6 +184,174 @@ func DeleteLocation(ctx context.Context, locationId string) (*dto.DeleteLocation
 }
 
 // ============================================================================
+// SERVICE CATEGORIES
+// ============================================================================
+
+//encore:api auth method=POST path=/service-categories
+func CreateServiceCategory(ctx context.Context, req *dto.CreateServiceCategoryRequest) (*dto.CreateServiceCategoryResponse, error) {
+	_, ok := auth.UserID()
+	if !ok {
+		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
+	}
+	if err := shared.ValidateStruct(req); err != nil {
+		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
+	}
+
+	id := uuid.New().String()
+	_, err := databaseManager.Exec(ctx, `
+		INSERT INTO service_categories (id, organization_id, name, slug, description, color, icon, image_url, sort_order, is_active, created_at, updated_at)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, NOW(), NOW())`,
+		id, req.OrganizationId, req.Name, req.Slug, req.Description, req.Color, req.Icon, req.ImageUrl, req.SortOrder, req.IsActive)
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to create service category: %v", err)}
+	}
+
+	return &dto.CreateServiceCategoryResponse{
+		Code:    201,
+		Message: "service category created successfully",
+		Id:      id,
+	}, nil
+}
+
+//encore:api auth method=GET path=/service-categories
+func GetServiceCategories(ctx context.Context, req *dto.GetServiceCategoriesRequest) (*dto.GetServiceCategoriesResponse, error) {
+	_, ok := auth.UserID()
+	if !ok {
+		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
+	}
+
+	pageReq := shared.PageRequest{Page: req.Page, Limit: req.Limit}
+	pageReq.Normalize()
+
+	var total int
+	err := databaseManager.QueryRow(ctx,
+		`SELECT COUNT(*) FROM service_categories WHERE organization_id = $1 AND deleted_at IS NULL`,
+		req.OrganizationId).Scan(&total)
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to count categories: %v", err)}
+	}
+
+	rows, err := databaseManager.Query(ctx, `
+		SELECT id, organization_id, name, slug, description, color, icon, image_url, sort_order, is_active, created_at, updated_at
+		FROM service_categories WHERE organization_id = $1 AND deleted_at IS NULL
+		ORDER BY sort_order, name LIMIT $2 OFFSET $3`,
+		req.OrganizationId, pageReq.Limit, pageReq.Offset())
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to query categories: %v", err)}
+	}
+	defer rows.Close()
+
+	type categoryRow struct {
+		Id, OrganizationId, Name, Slug     string
+		Description, Color, Icon, ImageUrl *string
+		SortOrder                          int
+		IsActive                           bool
+	}
+	var categories []*dto.ServiceCategoryResponse
+	for rows.Next() {
+		var c categoryRow
+		if err := rows.Scan(&c.Id, &c.OrganizationId, &c.Name, &c.Slug, &c.Description, &c.Color, &c.Icon, &c.ImageUrl, &c.SortOrder, &c.IsActive); err != nil {
+			return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to scan category: %v", err)}
+		}
+		categories = append(categories, &dto.ServiceCategoryResponse{
+			Id: c.Id, OrganizationId: c.OrganizationId, Name: c.Name, Slug: c.Slug,
+			Description: c.Description, Color: c.Color, Icon: c.Icon, ImageUrl: c.ImageUrl,
+			SortOrder: c.SortOrder, IsActive: c.IsActive,
+		})
+	}
+
+	return &dto.GetServiceCategoriesResponse{
+		Code:         200,
+		Message:      "service categories retrieved successfully",
+		Categories:   categories,
+		PageResponse: pageReq.BuildResponse(total),
+	}, nil
+}
+
+//encore:api auth method=GET path=/service-categories/:id
+func GetServiceCategory(ctx context.Context, id string) (*dto.GetServiceCategoryResponse, error) {
+	_, ok := auth.UserID()
+	if !ok {
+		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
+	}
+
+	type catDTO struct {
+		Id, OrganizationId, Name, Slug     string
+		Description, Color, Icon, ImageUrl *string
+		SortOrder                          int
+		IsActive                           bool
+	}
+	var c catDTO
+	err := databaseManager.QueryRow(ctx, `
+		SELECT id, organization_id, name, slug, description, color, icon, image_url, sort_order, is_active
+		FROM service_categories WHERE id = $1 AND deleted_at IS NULL`, id).Scan(
+		&c.Id, &c.OrganizationId, &c.Name, &c.Slug, &c.Description, &c.Color, &c.Icon, &c.ImageUrl, &c.SortOrder, &c.IsActive)
+	if err == sqldb.ErrNoRows {
+		return nil, &errs.Error{Code: errs.NotFound, Message: "service category not found"}
+	}
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to get category: %v", err)}
+	}
+
+	return &dto.GetServiceCategoryResponse{
+		Code:    200,
+		Message: "service category retrieved successfully",
+		Category: &dto.ServiceCategoryResponse{
+			Id: c.Id, OrganizationId: c.OrganizationId, Name: c.Name, Slug: c.Slug,
+			Description: c.Description, Color: c.Color, Icon: c.Icon, ImageUrl: c.ImageUrl,
+			SortOrder: c.SortOrder, IsActive: c.IsActive,
+		},
+	}, nil
+}
+
+//encore:api auth method=PUT path=/service-categories/:id
+func UpdateServiceCategory(ctx context.Context, id string, req *dto.UpdateServiceCategoryRequest) (*dto.UpdateServiceCategoryResponse, error) {
+	_, ok := auth.UserID()
+	if !ok {
+		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
+	}
+
+	result, err := databaseManager.Exec(ctx, `
+		UPDATE service_categories SET name = $1, slug = $2, description = $3, color = $4,
+			icon = $5, image_url = $6, sort_order = $7, is_active = $8, updated_at = NOW()
+		WHERE id = $9 AND deleted_at IS NULL`,
+		req.Name, req.Slug, req.Description, req.Color, req.Icon, req.ImageUrl, req.SortOrder, req.IsActive, id)
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to update category: %v", err)}
+	}
+	if result.RowsAffected() == 0 {
+		return nil, &errs.Error{Code: errs.NotFound, Message: "service category not found"}
+	}
+
+	return &dto.UpdateServiceCategoryResponse{
+		Code:    200,
+		Message: "service category updated successfully",
+	}, nil
+}
+
+//encore:api auth method=DELETE path=/service-categories/:id
+func DeleteServiceCategory(ctx context.Context, id string) (*dto.DeleteServiceCategoryResponse, error) {
+	_, ok := auth.UserID()
+	if !ok {
+		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
+	}
+
+	result, err := databaseManager.Exec(ctx,
+		`UPDATE service_categories SET deleted_at = NOW() WHERE id = $1 AND deleted_at IS NULL`, id)
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to delete category: %v", err)}
+	}
+	if result.RowsAffected() == 0 {
+		return nil, &errs.Error{Code: errs.NotFound, Message: "service category not found"}
+	}
+
+	return &dto.DeleteServiceCategoryResponse{
+		Code:    200,
+		Message: "service category deleted successfully",
+	}, nil
+}
+
+// ============================================================================
 // SERVICES
 // ============================================================================
 
@@ -266,6 +435,720 @@ func CreateService(ctx context.Context, req *dto.CreateServiceRequest) (*dto.Cre
 		Message:   "service created successfully",
 		ServiceId: id,
 	}, nil
+}
+
+// ============================================================================
+// RESOURCES
+// ============================================================================
+
+//encore:api auth method=POST path=/resources
+func CreateResource(ctx context.Context, req *dto.CreateResourceRequest) (*dto.CreateResourceResponse, error) {
+	_, ok := auth.UserID()
+	if !ok {
+		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
+	}
+	if err := shared.ValidateStruct(req); err != nil {
+		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
+	}
+
+	id := uuid.New().String()
+	var metadata any
+	if len(req.Metadata) > 0 {
+		_ = json.Unmarshal(req.Metadata, &metadata)
+	}
+
+	_, err := databaseManager.Exec(ctx, `
+		INSERT INTO resources (id, organization_id, type, name, description, capacity, is_active, metadata, created_at, updated_at)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, NOW(), NOW())`,
+		id, req.OrganizationId, req.Type, req.Name, req.Description, req.Capacity, req.IsActive, metadata)
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to create resource: %v", err)}
+	}
+
+	resource, err := getResourceByID(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+
+	return &dto.CreateResourceResponse{
+		Code:     201,
+		Message:  "resource created successfully",
+		Resource: resource,
+	}, nil
+}
+
+//encore:api auth method=GET path=/resources
+func GetResources(ctx context.Context, req *dto.GetResourcesRequest) (*dto.GetResourcesResponse, error) {
+	_, ok := auth.UserID()
+	if !ok {
+		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
+	}
+
+	pageReq := shared.PageRequest{Page: req.Page, Limit: req.Limit}
+	pageReq.Normalize()
+
+	var total int
+	err := databaseManager.QueryRow(ctx,
+		`SELECT COUNT(*) FROM resources WHERE organization_id = $1 AND deleted_at IS NULL`,
+		req.OrganizationId).Scan(&total)
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to count resources: %v", err)}
+	}
+
+	rows, err := databaseManager.Query(ctx, `
+		SELECT id, organization_id, type, name, description, capacity, color, is_active, metadata, created_at, updated_at
+		FROM resources WHERE organization_id = $1 AND deleted_at IS NULL
+		ORDER BY name LIMIT $2 OFFSET $3`,
+		req.OrganizationId, pageReq.Limit, pageReq.Offset())
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to query resources: %v", err)}
+	}
+	defer rows.Close()
+
+	resources, err := scanResources(rows)
+	if err != nil {
+		return nil, err
+	}
+
+	return &dto.GetResourcesResponse{
+		Code:         200,
+		Message:      "resources retrieved successfully",
+		Resources:    resources,
+		PageResponse: pageReq.BuildResponse(total),
+	}, nil
+}
+
+//encore:api auth method=GET path=/resources/:resourceId
+func GetResource(ctx context.Context, resourceId string) (*dto.GetResourceResponse, error) {
+	_, ok := auth.UserID()
+	if !ok {
+		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
+	}
+
+	resource, err := getResourceByID(ctx, resourceId)
+	if err != nil {
+		return nil, err
+	}
+
+	return &dto.GetResourceResponse{
+		Code:     200,
+		Message:  "resource retrieved successfully",
+		Resource: resource,
+	}, nil
+}
+
+//encore:api auth method=PUT path=/resources/:resourceId
+func UpdateResource(ctx context.Context, resourceId string, req *dto.UpdateResourceRequest) (*dto.UpdateResourceResponse, error) {
+	_, ok := auth.UserID()
+	if !ok {
+		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
+	}
+
+	result, err := databaseManager.Exec(ctx, `
+		UPDATE resources SET name = $1, type = $2, description = $3, capacity = $4,
+			is_active = $5, updated_at = NOW()
+		WHERE id = $6 AND deleted_at IS NULL`,
+		req.Name, req.Type, req.Description, req.Capacity, req.IsActive, resourceId)
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to update resource: %v", err)}
+	}
+	if result.RowsAffected() == 0 {
+		return nil, &errs.Error{Code: errs.NotFound, Message: "resource not found"}
+	}
+
+	return &dto.UpdateResourceResponse{
+		Code:    200,
+		Message: "resource updated successfully",
+	}, nil
+}
+
+//encore:api auth method=DELETE path=/resources/:resourceId
+func DeleteResource(ctx context.Context, resourceId string) (*dto.DeleteResourceResponse, error) {
+	_, ok := auth.UserID()
+	if !ok {
+		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
+	}
+
+	result, err := databaseManager.Exec(ctx,
+		`UPDATE resources SET deleted_at = NOW() WHERE id = $1 AND deleted_at IS NULL`, resourceId)
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to delete resource: %v", err)}
+	}
+	if result.RowsAffected() == 0 {
+		return nil, &errs.Error{Code: errs.NotFound, Message: "resource not found"}
+	}
+
+	return &dto.DeleteResourceResponse{
+		Code:    200,
+		Message: "resource deleted successfully",
+	}, nil
+}
+
+func getResourceByID(ctx context.Context, id string) (*entities.Resource, error) {
+	r := &entities.Resource{}
+	var metadata, color json.RawMessage
+	err := databaseManager.QueryRow(ctx, `
+		SELECT id, organization_id, type, name, description, capacity, color, is_active, metadata, created_at, updated_at
+		FROM resources WHERE id = $1 AND deleted_at IS NULL`, id).Scan(
+		&r.Id, &r.OrganizationId, &r.Type, &r.Name, &r.Description, &r.Quantity, &color, &r.IsActive, &metadata, &r.CreatedAt, &r.UpdatedAt)
+	if err == sqldb.ErrNoRows {
+		return nil, &errs.Error{Code: errs.NotFound, Message: "resource not found"}
+	}
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to query resource: %v", err)}
+	}
+	if len(color) > 0 {
+		s := string(color)
+		r.Color = &s
+	}
+	if len(metadata) > 0 {
+		s := string(metadata)
+		r.Metadata = &s
+	}
+	return r, nil
+}
+
+func scanResources(rows *sqldb.Rows) ([]*entities.Resource, error) {
+	var resources []*entities.Resource
+	for rows.Next() {
+		r := &entities.Resource{}
+		var metadata, color json.RawMessage
+		err := rows.Scan(
+			&r.Id, &r.OrganizationId, &r.Type, &r.Name, &r.Description, &r.Quantity, &color, &r.IsActive, &metadata, &r.CreatedAt, &r.UpdatedAt)
+		if err != nil {
+			return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to scan resource: %v", err)}
+		}
+		if len(color) > 0 {
+			s := string(color)
+			r.Color = &s
+		}
+		if len(metadata) > 0 {
+			s := string(metadata)
+			r.Metadata = &s
+		}
+		resources = append(resources, r)
+	}
+	return resources, nil
+}
+
+// ============================================================================
+// STAFF
+// ============================================================================
+
+//encore:api auth method=GET path=/staff
+func GetStaff(ctx context.Context, req *dto.GetStaffRequest) (*dto.GetStaffResponse, error) {
+	pageReq := shared.PageRequest{Page: req.Page, Limit: req.Limit}
+	pageReq.Normalize()
+
+	query := `SELECT COUNT(*) FROM staff WHERE organization_id = $1 AND deleted_at IS NULL`
+	var total int
+	err := databaseManager.QueryRow(ctx, query, req.OrganizationId).Scan(&total)
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to count staff: %v", err)}
+	}
+
+	query = `SELECT id, organization_id, user_id, primary_location_id, display_name, title, bio,
+		avatar_url, email, phone, color, is_active, is_bookable, booking_priority, sort_order
+		FROM staff WHERE organization_id = $1 AND deleted_at IS NULL
+		ORDER BY sort_order, display_name LIMIT $2 OFFSET $3`
+	rows, err := databaseManager.Query(ctx, query, req.OrganizationId, pageReq.Limit, pageReq.Offset())
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to query staff: %v", err)}
+	}
+	defer rows.Close()
+
+	var staffList []*dto.StaffResponse
+	for rows.Next() {
+		var s dto.StaffResponse
+		if err := rows.Scan(
+			&s.Id, &s.OrganizationId, &s.UserId, &s.PrimaryLocationId, &s.DisplayName,
+			&s.Title, &s.Bio, &s.AvatarUrl, &s.Email, &s.Phone, &s.Color,
+			&s.IsActive, &s.IsBookable, &s.BookingPriority, &s.SortOrder,
+		); err != nil {
+			return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to scan staff: %v", err)}
+		}
+		staffList = append(staffList, &s)
+	}
+
+	return &dto.GetStaffResponse{
+		Code:       200,
+		Message:    "staff retrieved successfully",
+		Staff:      staffList,
+		Pagination: pageReq.BuildResponse(total),
+	}, nil
+}
+
+//encore:api auth method=POST path=/staff
+func CreateStaff(ctx context.Context, req *dto.CreateStaffRequest) (*dto.CreateStaffResponse, error) {
+	if err := shared.ValidateStruct(req); err != nil {
+		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
+	}
+
+	id := uuid.New().String()
+
+	_, err := databaseManager.Exec(ctx, `
+		INSERT INTO staff (
+			id, organization_id, user_id, primary_location_id, display_name, title, bio,
+			avatar_url, email, phone, color, is_active, is_bookable, booking_priority,
+			sort_order, metadata, created_at, updated_at
+		) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, NOW(), NOW())`,
+		id, req.OrganizationId, req.UserId, req.PrimaryLocationId, req.DisplayName, req.Title,
+		req.Bio, req.AvatarUrl, req.Email, req.Phone, req.Color, req.IsActive, req.IsBookable,
+		req.BookingPriority, req.SortOrder, req.Metadata)
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to create staff: %v", err)}
+	}
+
+	return &dto.CreateStaffResponse{
+		Code:    201,
+		Message: "staff created successfully",
+		StaffId: id,
+	}, nil
+}
+
+// ============================================================================
+// STAFF POOLS
+// ============================================================================
+
+//encore:api auth method=POST path=/staff-pools
+func CreateStaffPool(ctx context.Context, req *dto.CreateStaffPoolRequest) (*dto.CreateStaffPoolResponse, error) {
+	_, ok := auth.UserID()
+	if !ok {
+		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
+	}
+	if err := shared.ValidateStruct(req); err != nil {
+		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
+	}
+
+	if req.OrganizationId == "" {
+		return nil, &errs.Error{Code: errs.InvalidArgument, Message: "organization_id is required"}
+	}
+
+	id := uuid.New().String()
+	algorithm := "round_robin"
+	if req.Algorithm != nil && *req.Algorithm != "" {
+		algorithm = *req.Algorithm
+	}
+
+	_, err := databaseManager.Exec(ctx, `
+		INSERT INTO staff_pools (id, organization_id, name, assignment_strategy, created_at, updated_at)
+		VALUES ($1, $2, $3, $4, NOW(), NOW())`,
+		id, req.OrganizationId, req.Name, algorithm)
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to create staff pool: %v", err)}
+	}
+
+	pool, err := getStaffPoolByID(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+
+	return &dto.CreateStaffPoolResponse{
+		Code:      201,
+		Message:   "staff pool created successfully",
+		StaffPool: pool,
+	}, nil
+}
+
+//encore:api auth method=GET path=/staff-pools
+func GetStaffPools(ctx context.Context, req *dto.GetStaffPoolsRequest) (*dto.GetStaffPoolsResponse, error) {
+	_, ok := auth.UserID()
+	if !ok {
+		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
+	}
+
+	pageReq := shared.PageRequest{Page: req.Page, Limit: req.Limit}
+	pageReq.Normalize()
+
+	rows, err := databaseManager.Query(ctx, `
+		SELECT id, organization_id, name, assignment_strategy, created_at, updated_at
+		FROM staff_pools WHERE deleted_at IS NULL
+		ORDER BY name LIMIT $1 OFFSET $2`,
+		pageReq.Limit, pageReq.Offset())
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to query staff pools: %v", err)}
+	}
+	defer rows.Close()
+
+	var pools []*entities.StaffPool
+	for rows.Next() {
+		p := &entities.StaffPool{}
+		if err := rows.Scan(&p.Id, &p.OrganizationId, &p.Name, &p.Algorithm, &p.CreatedAt, &p.UpdatedAt); err != nil {
+			return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to scan staff pool: %v", err)}
+		}
+		pools = append(pools, p)
+	}
+
+	return &dto.GetStaffPoolsResponse{
+		Code:         200,
+		Message:      "staff pools retrieved successfully",
+		StaffPools:   pools,
+		PageResponse: pageReq.BuildResponse(0),
+	}, nil
+}
+
+//encore:api auth method=GET path=/staff-pools/:poolId
+func GetStaffPool(ctx context.Context, poolId string) (*dto.GetStaffPoolResponse, error) {
+	_, ok := auth.UserID()
+	if !ok {
+		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
+	}
+
+	pool, err := getStaffPoolByID(ctx, poolId)
+	if err != nil {
+		return nil, err
+	}
+
+	return &dto.GetStaffPoolResponse{
+		Code:      200,
+		Message:   "staff pool retrieved successfully",
+		StaffPool: pool,
+	}, nil
+}
+
+//encore:api auth method=PUT path=/staff-pools/:poolId
+func UpdateStaffPool(ctx context.Context, poolId string, req *dto.UpdateStaffPoolRequest) (*dto.UpdateStaffPoolResponse, error) {
+	_, ok := auth.UserID()
+	if !ok {
+		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
+	}
+
+	result, err := databaseManager.Exec(ctx, `
+		UPDATE staff_pools SET name = $1, assignment_strategy = $2, updated_at = NOW()
+		WHERE id = $3 AND deleted_at IS NULL`,
+		req.Name, req.Algorithm, poolId)
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to update staff pool: %v", err)}
+	}
+	if result.RowsAffected() == 0 {
+		return nil, &errs.Error{Code: errs.NotFound, Message: "staff pool not found"}
+	}
+
+	return &dto.UpdateStaffPoolResponse{
+		Code:    200,
+		Message: "staff pool updated successfully",
+	}, nil
+}
+
+//encore:api auth method=DELETE path=/staff-pools/:poolId
+func DeleteStaffPool(ctx context.Context, poolId string) (*dto.DeleteStaffPoolResponse, error) {
+	_, ok := auth.UserID()
+	if !ok {
+		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
+	}
+
+	result, err := databaseManager.Exec(ctx,
+		`UPDATE staff_pools SET deleted_at = NOW() WHERE id = $1 AND deleted_at IS NULL`, poolId)
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to delete staff pool: %v", err)}
+	}
+	if result.RowsAffected() == 0 {
+		return nil, &errs.Error{Code: errs.NotFound, Message: "staff pool not found"}
+	}
+
+	return &dto.DeleteStaffPoolResponse{
+		Code:    200,
+		Message: "staff pool deleted successfully",
+	}, nil
+}
+
+//encore:api auth method=POST path=/staff-pools/:poolId/members
+func AddStaffPoolMember(ctx context.Context, poolId string, req *dto.AddStaffPoolMemberRequest) (*dto.AddStaffPoolMemberResponse, error) {
+	_, ok := auth.UserID()
+	if !ok {
+		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
+	}
+
+	_, err := databaseManager.Exec(ctx, `
+		INSERT INTO staff_pool_members (pool_id, staff_id) VALUES ($1, $2) ON CONFLICT DO NOTHING`,
+		poolId, req.StaffId)
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to add member to pool: %v", err)}
+	}
+
+	return &dto.AddStaffPoolMemberResponse{
+		Code:    201,
+		Message: "member added to pool successfully",
+	}, nil
+}
+
+//encore:api auth method=DELETE path=/staff-pools/:poolId/members/:staffId
+func DeleteStaffPoolMember(ctx context.Context, poolId string, staffId string) (*dto.DeleteStaffPoolMemberResponse, error) {
+	_, ok := auth.UserID()
+	if !ok {
+		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
+	}
+
+	_, err := databaseManager.Exec(ctx,
+		`DELETE FROM staff_pool_members WHERE pool_id = $1 AND staff_id = $2`, poolId, staffId)
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to remove member from pool: %v", err)}
+	}
+
+	return &dto.DeleteStaffPoolMemberResponse{
+		Code:    200,
+		Message: "member removed from pool successfully",
+	}, nil
+}
+
+func getStaffPoolByID(ctx context.Context, id string) (*entities.StaffPool, error) {
+	p := &entities.StaffPool{}
+	err := databaseManager.QueryRow(ctx, `
+		SELECT id, organization_id, name, assignment_strategy, created_at, updated_at
+		FROM staff_pools WHERE id = $1 AND deleted_at IS NULL`, id).Scan(
+		&p.Id, &p.OrganizationId, &p.Name, &p.Algorithm, &p.CreatedAt, &p.UpdatedAt)
+	if err == sqldb.ErrNoRows {
+		return nil, &errs.Error{Code: errs.NotFound, Message: "staff pool not found"}
+	}
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to query staff pool: %v", err)}
+	}
+	return p, nil
+}
+
+// ============================================================================
+// AVAILABILITIES
+// ============================================================================
+
+//encore:api auth method=GET path=/availabilities
+func GetAvailabilities(ctx context.Context, req *dto.GetAvailabilitiesRequest) (*dto.GetAvailabilitiesResponse, error) {
+	query := `SELECT id, staff_id, location_id, day_of_week, start_time, end_time, is_available
+		FROM availabilities WHERE staff_id = $1 AND deleted_at IS NULL ORDER BY day_of_week, start_time`
+	rows, err := databaseManager.Query(ctx, query, req.StaffId)
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to query availabilities: %v", err)}
+	}
+	defer rows.Close()
+
+	var availabilities []*dto.AvailabilityResponse
+	for rows.Next() {
+		var a dto.AvailabilityResponse
+		if err := rows.Scan(&a.Id, &a.StaffId, &a.LocationId, &a.DayOfWeek, &a.StartTime, &a.EndTime, &a.IsAvailable); err != nil {
+			return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to scan availability: %v", err)}
+		}
+		availabilities = append(availabilities, &a)
+	}
+
+	return &dto.GetAvailabilitiesResponse{
+		Code:           200,
+		Message:        "availabilities retrieved successfully",
+		Availabilities: availabilities,
+	}, nil
+}
+
+//encore:api auth method=POST path=/availabilities
+func CreateAvailability(ctx context.Context, req *dto.CreateAvailabilityRequest) (*dto.CreateAvailabilityResponse, error) {
+	if err := shared.ValidateStruct(req); err != nil {
+		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
+	}
+
+	id := uuid.New().String()
+
+	_, err := databaseManager.Exec(ctx, `
+		INSERT INTO availabilities (id, staff_id, location_id, day_of_week, start_time, end_time, is_available, created_at, updated_at)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, NOW(), NOW())`,
+		id, req.StaffId, req.LocationId, req.DayOfWeek, req.StartTime, req.EndTime, req.IsAvailable)
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to create availability: %v", err)}
+	}
+
+	return &dto.CreateAvailabilityResponse{
+		Code:           201,
+		Message:        "availability created successfully",
+		AvailabilityId: id,
+	}, nil
+}
+
+// ============================================================================
+// BOOKING PAGES
+// ============================================================================
+
+//encore:api auth method=POST path=/booking-pages
+func CreateBookingPage(ctx context.Context, req *dto.CreateBookingPageRequest) (*dto.CreateBookingPageResponse, error) {
+	_, ok := auth.UserID()
+	if !ok {
+		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
+	}
+	if err := shared.ValidateStruct(req); err != nil {
+		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
+	}
+
+	id := uuid.New().String()
+	_, err := databaseManager.Exec(ctx, `
+		INSERT INTO booking_pages (id, organization_id, name, slug, description, is_active, metadata, created_at, updated_at)
+		VALUES ($1, $2, $3, $4, $5, $6, '{}'::JSONB, NOW(), NOW())`,
+		id, req.OrganizationId, req.Name, req.Slug, req.Description, req.IsActive)
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to create booking page: %v", err)}
+	}
+
+	bp, err := getBookingPageByID(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+
+	return &dto.CreateBookingPageResponse{
+		Code:        201,
+		Message:     "booking page created successfully",
+		BookingPage: bp,
+	}, nil
+}
+
+//encore:api auth method=GET path=/booking-pages
+func GetBookingPages(ctx context.Context, req *dto.GetBookingPagesRequest) (*dto.GetBookingPagesResponse, error) {
+	_, ok := auth.UserID()
+	if !ok {
+		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
+	}
+
+	pageReq := shared.PageRequest{Page: req.Page, Limit: req.Limit}
+	pageReq.Normalize()
+
+	rows, err := databaseManager.Query(ctx, `
+		SELECT id, organization_id, name, slug, description, is_active, created_at, updated_at
+		FROM booking_pages WHERE deleted_at IS NULL
+		ORDER BY name LIMIT $1 OFFSET $2`,
+		pageReq.Limit, pageReq.Offset())
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to query booking pages: %v", err)}
+	}
+	defer rows.Close()
+
+	var pages []*entities.BookingPage
+	for rows.Next() {
+		bp := &entities.BookingPage{}
+		if err := rows.Scan(&bp.Id, &bp.OrganizationId, &bp.Name, &bp.Slug, &bp.Description, &bp.IsActive, &bp.CreatedAt, &bp.UpdatedAt); err != nil {
+			return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to scan booking page: %v", err)}
+		}
+		pages = append(pages, bp)
+	}
+
+	return &dto.GetBookingPagesResponse{
+		Code:         200,
+		Message:      "booking pages retrieved successfully",
+		BookingPages: pages,
+		PageResponse: pageReq.BuildResponse(0),
+	}, nil
+}
+
+//encore:api auth method=GET path=/booking-pages/:bookingPageId
+func GetBookingPage(ctx context.Context, bookingPageId string) (*dto.GetBookingPageResponse, error) {
+	_, ok := auth.UserID()
+	if !ok {
+		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
+	}
+
+	bp, err := getBookingPageByID(ctx, bookingPageId)
+	if err != nil {
+		return nil, err
+	}
+
+	return &dto.GetBookingPageResponse{
+		Code:        200,
+		Message:     "booking page retrieved successfully",
+		BookingPage: bp,
+	}, nil
+}
+
+//encore:api auth method=PUT path=/booking-pages/:bookingPageId
+func UpdateBookingPage(ctx context.Context, bookingPageId string, req *dto.UpdateBookingPageRequest) (*dto.UpdateBookingPageResponse, error) {
+	_, ok := auth.UserID()
+	if !ok {
+		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
+	}
+
+	result, err := databaseManager.Exec(ctx, `
+		UPDATE booking_pages SET name = $1, slug = $2, description = $3, is_active = $4, updated_at = NOW()
+		WHERE id = $5 AND deleted_at IS NULL`,
+		req.Name, req.Slug, req.Description, req.IsActive, bookingPageId)
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to update booking page: %v", err)}
+	}
+	if result.RowsAffected() == 0 {
+		return nil, &errs.Error{Code: errs.NotFound, Message: "booking page not found"}
+	}
+
+	return &dto.UpdateBookingPageResponse{
+		Code:    200,
+		Message: "booking page updated successfully",
+	}, nil
+}
+
+//encore:api auth method=DELETE path=/booking-pages/:bookingPageId
+func DeleteBookingPage(ctx context.Context, bookingPageId string) (*dto.DeleteBookingPageResponse, error) {
+	_, ok := auth.UserID()
+	if !ok {
+		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
+	}
+
+	result, err := databaseManager.Exec(ctx,
+		`UPDATE booking_pages SET deleted_at = NOW() WHERE id = $1 AND deleted_at IS NULL`, bookingPageId)
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to delete booking page: %v", err)}
+	}
+	if result.RowsAffected() == 0 {
+		return nil, &errs.Error{Code: errs.NotFound, Message: "booking page not found"}
+	}
+
+	return &dto.DeleteBookingPageResponse{
+		Code:    200,
+		Message: "booking page deleted successfully",
+	}, nil
+}
+
+//encore:api auth method=POST path=/booking-pages/:bookingPageId/services
+func AddBookingPageService(ctx context.Context, bookingPageId string, req *dto.AddBookingPageServiceRequest) (*dto.AddBookingPageServiceResponse, error) {
+	_, ok := auth.UserID()
+	if !ok {
+		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
+	}
+
+	_, err := databaseManager.Exec(ctx, `
+		INSERT INTO booking_page_services (booking_page_id, service_id) VALUES ($1, $2) ON CONFLICT DO NOTHING`,
+		bookingPageId, req.ServiceId)
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to add service to booking page: %v", err)}
+	}
+
+	return &dto.AddBookingPageServiceResponse{
+		Code:    201,
+		Message: "service added to booking page successfully",
+	}, nil
+}
+
+//encore:api auth method=DELETE path=/booking-pages/:bookingPageId/services/:serviceId
+func DeleteBookingPageService(ctx context.Context, bookingPageId string, serviceId string) (*dto.DeleteBookingPageServiceResponse, error) {
+	_, ok := auth.UserID()
+	if !ok {
+		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
+	}
+
+	_, err := databaseManager.Exec(ctx,
+		`DELETE FROM booking_page_services WHERE booking_page_id = $1 AND service_id = $2`,
+		bookingPageId, serviceId)
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to remove service from booking page: %v", err)}
+	}
+
+	return &dto.DeleteBookingPageServiceResponse{
+		Code:    200,
+		Message: "service removed from booking page successfully",
+	}, nil
+}
+
+func getBookingPageByID(ctx context.Context, id string) (*entities.BookingPage, error) {
+	bp := &entities.BookingPage{}
+	err := databaseManager.QueryRow(ctx, `
+		SELECT id, organization_id, name, slug, description, is_active, created_at, updated_at
+		FROM booking_pages WHERE id = $1 AND deleted_at IS NULL`, id).Scan(
+		&bp.Id, &bp.OrganizationId, &bp.Name, &bp.Slug, &bp.Description, &bp.IsActive, &bp.CreatedAt, &bp.UpdatedAt)
+	if err == sqldb.ErrNoRows {
+		return nil, &errs.Error{Code: errs.NotFound, Message: "booking page not found"}
+	}
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to query booking page: %v", err)}
+	}
+	return bp, nil
 }
 
 // ============================================================================
@@ -555,7 +1438,7 @@ func UpdateAppointment(ctx context.Context, appointmentId string, req *dto.Updat
 		SELECT start_time, end_time, staff_id FROM appointments WHERE id = $1`, appointmentId).Scan(&oldStart, &oldEnd, &oldStaffId)
 
 	_, err := databaseManager.Exec(ctx, `
-		UPDATE appointments SET 
+		UPDATE appointments SET
 			start_time = $1, end_time = $2, staff_id = $3, location_id = $4,
 			notes = $5, custom_fields = $6, metadata = $7, updated_at = NOW()
 		WHERE id = $8 AND deleted_at IS NULL`,
@@ -600,134 +1483,6 @@ func DeleteAppointment(ctx context.Context, appointmentId string) (*dto.DeleteAp
 	return &dto.DeleteAppointmentResponse{
 		Code:    200,
 		Message: "appointment deleted successfully",
-	}, nil
-}
-
-// ============================================================================
-// STAFF
-// ============================================================================
-
-//encore:api auth method=GET path=/staff
-func GetStaff(ctx context.Context, req *dto.GetStaffRequest) (*dto.GetStaffResponse, error) {
-	pageReq := shared.PageRequest{Page: req.Page, Limit: req.Limit}
-	pageReq.Normalize()
-
-	query := `SELECT COUNT(*) FROM staff WHERE organization_id = $1 AND deleted_at IS NULL`
-	var total int
-	err := databaseManager.QueryRow(ctx, query, req.OrganizationId).Scan(&total)
-	if err != nil {
-		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to count staff: %v", err)}
-	}
-
-	query = `SELECT id, organization_id, user_id, primary_location_id, display_name, title, bio,
-		avatar_url, email, phone, color, is_active, is_bookable, booking_priority, sort_order
-		FROM staff WHERE organization_id = $1 AND deleted_at IS NULL
-		ORDER BY sort_order, display_name LIMIT $2 OFFSET $3`
-	rows, err := databaseManager.Query(ctx, query, req.OrganizationId, pageReq.Limit, pageReq.Offset())
-	if err != nil {
-		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to query staff: %v", err)}
-	}
-	defer rows.Close()
-
-	var staffList []*dto.StaffResponse
-	for rows.Next() {
-		var s dto.StaffResponse
-		if err := rows.Scan(
-			&s.Id, &s.OrganizationId, &s.UserId, &s.PrimaryLocationId, &s.DisplayName,
-			&s.Title, &s.Bio, &s.AvatarUrl, &s.Email, &s.Phone, &s.Color,
-			&s.IsActive, &s.IsBookable, &s.BookingPriority, &s.SortOrder,
-		); err != nil {
-			return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to scan staff: %v", err)}
-		}
-		staffList = append(staffList, &s)
-	}
-
-	return &dto.GetStaffResponse{
-		Code:       200,
-		Message:    "staff retrieved successfully",
-		Staff:      staffList,
-		Pagination: pageReq.BuildResponse(total),
-	}, nil
-}
-
-//encore:api auth method=POST path=/staff
-func CreateStaff(ctx context.Context, req *dto.CreateStaffRequest) (*dto.CreateStaffResponse, error) {
-	if err := shared.ValidateStruct(req); err != nil {
-		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
-	}
-
-	id := uuid.New().String()
-
-	_, err := databaseManager.Exec(ctx, `
-		INSERT INTO staff (
-			id, organization_id, user_id, primary_location_id, display_name, title, bio,
-			avatar_url, email, phone, color, is_active, is_bookable, booking_priority,
-			sort_order, metadata, created_at, updated_at
-		) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, NOW(), NOW())`,
-		id, req.OrganizationId, req.UserId, req.PrimaryLocationId, req.DisplayName, req.Title,
-		req.Bio, req.AvatarUrl, req.Email, req.Phone, req.Color, req.IsActive, req.IsBookable,
-		req.BookingPriority, req.SortOrder, req.Metadata)
-	if err != nil {
-		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to create staff: %v", err)}
-	}
-
-	return &dto.CreateStaffResponse{
-		Code:    201,
-		Message: "staff created successfully",
-		StaffId: id,
-	}, nil
-}
-
-// ============================================================================
-// AVAILABILITIES
-// ============================================================================
-
-//encore:api auth method=GET path=/availabilities
-func GetAvailabilities(ctx context.Context, req *dto.GetAvailabilitiesRequest) (*dto.GetAvailabilitiesResponse, error) {
-	query := `SELECT id, staff_id, location_id, day_of_week, start_time, end_time, is_available
-		FROM availabilities WHERE staff_id = $1 AND deleted_at IS NULL ORDER BY day_of_week, start_time`
-	rows, err := databaseManager.Query(ctx, query, req.StaffId)
-	if err != nil {
-		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to query availabilities: %v", err)}
-	}
-	defer rows.Close()
-
-	var availabilities []*dto.AvailabilityResponse
-	for rows.Next() {
-		var a dto.AvailabilityResponse
-		if err := rows.Scan(&a.Id, &a.StaffId, &a.LocationId, &a.DayOfWeek, &a.StartTime, &a.EndTime, &a.IsAvailable); err != nil {
-			return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to scan availability: %v", err)}
-		}
-		availabilities = append(availabilities, &a)
-	}
-
-	return &dto.GetAvailabilitiesResponse{
-		Code:           200,
-		Message:        "availabilities retrieved successfully",
-		Availabilities: availabilities,
-	}, nil
-}
-
-//encore:api auth method=POST path=/availabilities
-func CreateAvailability(ctx context.Context, req *dto.CreateAvailabilityRequest) (*dto.CreateAvailabilityResponse, error) {
-	if err := shared.ValidateStruct(req); err != nil {
-		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
-	}
-
-	id := uuid.New().String()
-
-	_, err := databaseManager.Exec(ctx, `
-		INSERT INTO availabilities (id, staff_id, location_id, day_of_week, start_time, end_time, is_available, created_at, updated_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, NOW(), NOW())`,
-		id, req.StaffId, req.LocationId, req.DayOfWeek, req.StartTime, req.EndTime, req.IsAvailable)
-	if err != nil {
-		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to create availability: %v", err)}
-	}
-
-	return &dto.CreateAvailabilityResponse{
-		Code:           201,
-		Message:        "availability created successfully",
-		AvailabilityId: id,
 	}, nil
 }
 
