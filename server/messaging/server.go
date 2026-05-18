@@ -17,6 +17,7 @@ import (
 	"encore.app/server/shared/events"
 	"encore.app/server/shared/topics"
 	"encore.dev/beta/auth"
+	"encore.dev/beta/errs"
 	"encore.dev/pubsub"
 	"encore.dev/rlog"
 	"encore.dev/storage/cache"
@@ -199,7 +200,7 @@ func VerifyWebhook(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// encore:api public raw method=POST path=/messaging/:platform/webhook/:organizationId
+// encore:api public raw method=POST path=/messaging/webhooks/:platform/:organizationId
 func ReceiveWebhook(w http.ResponseWriter, r *http.Request) {
 	platform := r.PathValue("platform")
 	organizationId := r.PathValue("organizationId")
@@ -1444,6 +1445,842 @@ func GetBookingSession(ctx context.Context, sessionId string, req *dto.GetBookin
 		Code:    200,
 		Message: "booking session retrieved successfully",
 		Session: &s,
+	}, nil
+}
+
+// ============================================================================
+// CREATE CONVERSATION API
+// ============================================================================
+
+//encore:api auth method=POST path=/messaging/conversations
+func CreateConversation(ctx context.Context, req *dto.CreateConversationRequest) (*dto.CreateConversationResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	if err := shared.ValidateStruct(req); err != nil {
+		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
+	}
+
+	if req.OrganizationID == "" {
+		return nil, &errs.Error{Code: errs.InvalidArgument, Message: "organization_id is required"}
+	}
+
+	if err := checkOrganization(ctx, req.OrganizationID); err != nil {
+		return nil, &errs.Error{Code: errs.NotFound, Message: err.Error()}
+	}
+
+	// Check integration is enabled for channel-based conversations
+	if req.Channel != "web" && req.Channel != "" {
+		if req.IntegrationID != nil && *req.IntegrationID != "" {
+			if err := checkIntegrationEnabled(ctx, req.OrganizationID, req.Channel); err != nil {
+				return nil, &errs.Error{Code: errs.FailedPrecondition, Message: err.Error()}
+			}
+		}
+	}
+
+	id := uuid.New().String()
+	now := time.Now()
+
+	externalID := req.ExternalID
+	if externalID == "" {
+		externalID = id
+	}
+
+	_, err := databaseManager.Exec(ctx, `
+		INSERT INTO conversations
+			(id, organization_id, customer_id, integration_id, agent_id, channel, platform,
+			 external_id, external_user_id, external_user_name,
+			 status, ai_enabled, last_message_at, message_count, turn_count,
+			 context, metadata, created_at, updated_at)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10,
+		        'open', true, $11, 0, 0,
+		        $12, $13, $11, $11)`,
+		id,
+		req.OrganizationID,
+		req.CustomerID,
+		req.IntegrationID,
+		req.AgentID,
+		req.Channel,
+		req.Platform,
+		externalID,
+		req.ExternalUserID,
+		req.ExternalUserName,
+		now,
+		req.Context,
+		req.Metadata,
+	)
+	if err != nil {
+		return nil, errors.New("failed to create conversation: " + err.Error())
+	}
+
+	// Read back the created conversation
+	var c dto.ConversationResponse
+	var context, metadata []byte
+	err = databaseManager.QueryRow(ctx, `
+		SELECT id, organization_id, customer_id, integration_id, agent_id, channel, platform,
+		       external_id, external_thread_id, external_user_id, external_user_name,
+		       status, ai_enabled, escalated_to_human, escalated_at, escalation_reason,
+		       assigned_to, last_message_at, last_ai_response_at, resolved_at, handed_off_at,
+		       message_count, turn_count, intent, active_booking_session_id,
+		       resulting_entity_type, resulting_entity_id, context, metadata,
+		       created_at, updated_at
+		FROM conversations
+		WHERE id = $1 AND deleted_at IS NULL`,
+		id,
+	).Scan(
+		&c.ID, &c.OrganizationID, &c.CustomerID, &c.IntegrationID, &c.AgentID, &c.Channel, &c.Platform,
+		&c.ExternalID, &c.ExternalThreadID, &c.ExternalUserID, &c.ExternalUserName,
+		&c.Status, &c.AIEnabled, &c.EscalatedToHuman, &c.EscalatedAt, &c.EscalationReason,
+		&c.AssignedTo, &c.LastMessageAt, &c.LastAIResponseAt, &c.ResolvedAt, &c.HandedOffAt,
+		&c.MessageCount, &c.TurnCount, &c.Intent, &c.ActiveBookingSessionID,
+		&c.ResultingEntityType, &c.ResultingEntityID, &context, &metadata,
+		&c.CreatedAt, &c.UpdatedAt,
+	)
+	if err != nil {
+		return nil, errors.New("failed to fetch created conversation: " + err.Error())
+	}
+	c.Context = context
+	c.Metadata = metadata
+
+	// Publish ConversationStarted event
+	topics.MessagingEventTopic.Publish(ctx,
+		events.NewConversationStarted(req.OrganizationID, uuid.New().String(),
+			events.ConversationStartedPayload{
+				ConversationID: id,
+				CustomerID:     req.CustomerID,
+				Channel:        req.Channel,
+				ExternalUserID: req.ExternalUserID,
+			},
+		),
+	)
+
+	return &dto.CreateConversationResponse{
+		Code:         201,
+		Message:      "conversation created successfully",
+		Conversation: &c,
+	}, nil
+}
+
+// ============================================================================
+// DELETE CONVERSATION API
+// ============================================================================
+
+//encore:api auth method=DELETE path=/messaging/conversations/:conversationId
+func DeleteConversation(ctx context.Context, conversationId string) (*dto.DeleteConversationResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	result, err := databaseManager.Exec(ctx, `
+		UPDATE conversations SET deleted_at = NOW(), updated_at = NOW()
+		WHERE id = $1 AND deleted_at IS NULL`,
+		conversationId,
+	)
+	if err != nil {
+		return nil, errors.New("failed to delete conversation: " + err.Error())
+	}
+
+	if result.RowsAffected() == 0 {
+		return nil, &errs.Error{Code: errs.NotFound, Message: "conversation not found"}
+	}
+
+	return &dto.DeleteConversationResponse{
+		Code:    200,
+		Message: "conversation deleted successfully",
+	}, nil
+}
+
+// ============================================================================
+// SEND MESSAGE API
+// ============================================================================
+
+//encore:api auth method=POST path=/messaging/conversations/:conversationId/messages
+func SendMessage(ctx context.Context, conversationId string, req *dto.SendMessageRequest) (*dto.SendMessageResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	if err := shared.ValidateStruct(req); err != nil {
+		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
+	}
+
+	if conversationId == "" {
+		return nil, &errs.Error{Code: errs.InvalidArgument, Message: "conversation_id is required"}
+	}
+
+	// Verify conversation exists and is not deleted
+	var convOrgID, convChannel, convExtUserID string
+	err := databaseManager.QueryRow(ctx, `
+		SELECT organization_id, channel, external_user_id
+		FROM conversations WHERE id = $1 AND deleted_at IS NULL`,
+		conversationId,
+	).Scan(&convOrgID, &convChannel, &convExtUserID)
+	if err != nil {
+		if err == sql.ErrNoRows {
+			return nil, &errs.Error{Code: errs.NotFound, Message: "conversation not found"}
+		}
+		return nil, errors.New("failed to fetch conversation: " + err.Error())
+	}
+
+	msgID := uuid.New().String()
+	now := time.Now()
+
+	messageType := req.MessageType
+	if messageType == "" {
+		messageType = "text"
+	}
+
+	role := req.Role
+	if role == "" {
+		role = "assistant"
+	}
+
+	_, err = databaseManager.Exec(ctx, `
+		INSERT INTO messages
+			(id, conversation_id, organization_id, role, sender_type, sender_id,
+			 content, message_type, media_url, media_urls, media_type,
+			 status, metadata, created_at, updated_at)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11,
+		        'sent', $12, $13, $13)`,
+		msgID,
+		conversationId,
+		req.OrganizationID,
+		role,
+		req.SenderType,
+		req.SenderID,
+		req.Content,
+		messageType,
+		req.MediaURL,
+		req.MediaURLs,
+		req.MediaType,
+		req.Metadata,
+		now,
+	)
+	if err != nil {
+		return nil, errors.New("failed to send message: " + err.Error())
+	}
+
+	// Read back the created message
+	var m dto.MessageResponse
+	var aiEntities, functionCall, functionResult, metadata []byte
+	err = databaseManager.QueryRow(ctx, `
+		SELECT id, conversation_id, organization_id, role, sender_type, sender_id,
+		       content, message_type, media_url, media_urls, media_type,
+		       external_id, external_message_id, status, delivered_at, read_at, error_message,
+		       ai_intent, ai_entities, ai_confidence, ai_processed_at, requires_human,
+		       function_call, function_result, tokens_used, latency_ms, metadata,
+		       created_at, updated_at
+		FROM messages
+		WHERE id = $1 AND deleted_at IS NULL`,
+		msgID,
+	).Scan(
+		&m.ID, &m.ConversationID, &m.OrganizationID, &m.Role, &m.SenderType, &m.SenderID,
+		&m.Content, &m.MessageType, &m.MediaURL, &m.MediaURLs, &m.MediaType,
+		&m.ExternalID, &m.ExternalMessageID, &m.Status, &m.DeliveredAt, &m.ReadAt, &m.ErrorMessage,
+		&m.AIIntent, &aiEntities, &m.AIConfidence, &m.AIProcessedAt, &m.RequiresHuman,
+		&functionCall, &functionResult, &m.TokensUsed, &m.LatencyMs, &metadata,
+		&m.CreatedAt, &m.UpdatedAt,
+	)
+	if err != nil {
+		return nil, errors.New("failed to fetch created message: " + err.Error())
+	}
+	m.AIEntities = aiEntities
+	m.FunctionCall = functionCall
+	m.FunctionResult = functionResult
+	m.Metadata = metadata
+
+	// Publish outbound message event so the platform SDK sends it
+	topics.MessagingEventTopic.Publish(ctx,
+		&events.MessagingEvent{
+			BaseEvent: events.NewBase(
+				events.EventOutboundMessageSent,
+				req.OrganizationID,
+				uuid.New().String(),
+				nil,
+			),
+			OutboundMessageSent: &events.OutboundMessageSentPayload{
+				MessageID:      msgID,
+				ConversationID: conversationId,
+				SenderType:     req.SenderType,
+				Channel:        convChannel,
+			},
+		},
+	)
+
+	return &dto.SendMessageResponse{
+		Code:    201,
+		Message: "message sent successfully",
+		Result:  &m,
+	}, nil
+}
+
+// ============================================================================
+// UPDATE BOOKING SESSION API
+// ============================================================================
+
+//encore:api auth method=PUT path=/messaging/booking-sessions/:sessionId
+func UpdateBookingSession(ctx context.Context, sessionId string, req *dto.UpdateBookingSessionRequest) (*dto.UpdateBookingSessionResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	if sessionId == "" {
+		return nil, &errs.Error{Code: errs.InvalidArgument, Message: "session_id is required"}
+	}
+
+	query := "UPDATE ai_booking_sessions SET updated_at = NOW()"
+	args := []any{}
+	argIdx := 1
+
+	if req.Status != "" {
+		query += fmt.Sprintf(", status = $%d", argIdx)
+		args = append(args, req.Status)
+		argIdx++
+	}
+	if req.CurrentStep != nil {
+		query += fmt.Sprintf(", current_step = $%d", argIdx)
+		args = append(args, *req.CurrentStep)
+		argIdx++
+	}
+	if req.SelectedServiceID != nil {
+		query += fmt.Sprintf(", selected_service_id = $%d", argIdx)
+		args = append(args, *req.SelectedServiceID)
+		argIdx++
+	}
+	if req.SelectedStaffID != nil {
+		query += fmt.Sprintf(", selected_staff_id = $%d", argIdx)
+		args = append(args, *req.SelectedStaffID)
+		argIdx++
+	}
+	if req.SelectedLocationID != nil {
+		query += fmt.Sprintf(", selected_location_id = $%d", argIdx)
+		args = append(args, *req.SelectedLocationID)
+		argIdx++
+	}
+	if req.SelectedStartTime != nil {
+		query += fmt.Sprintf(", selected_start_time = $%d", argIdx)
+		args = append(args, *req.SelectedStartTime)
+		argIdx++
+	}
+	if req.SelectedEndTime != nil {
+		query += fmt.Sprintf(", selected_end_time = $%d", argIdx)
+		args = append(args, *req.SelectedEndTime)
+		argIdx++
+	}
+	if req.SelectedTimezone != nil {
+		query += fmt.Sprintf(", selected_timezone = $%d", argIdx)
+		args = append(args, *req.SelectedTimezone)
+		argIdx++
+	}
+	if req.CollectedName != nil {
+		query += fmt.Sprintf(", collected_name = $%d", argIdx)
+		args = append(args, *req.CollectedName)
+		argIdx++
+	}
+	if req.CollectedEmail != nil {
+		query += fmt.Sprintf(", collected_email = $%d", argIdx)
+		args = append(args, *req.CollectedEmail)
+		argIdx++
+	}
+	if req.CollectedPhone != nil {
+		query += fmt.Sprintf(", collected_phone = $%d", argIdx)
+		args = append(args, *req.CollectedPhone)
+		argIdx++
+	}
+	if req.CustomFields != nil {
+		query += fmt.Sprintf(", custom_fields = $%d", argIdx)
+		args = append(args, req.CustomFields)
+		argIdx++
+	}
+	if req.PromoCode != nil {
+		query += fmt.Sprintf(", promo_code = $%d", argIdx)
+		args = append(args, *req.PromoCode)
+		argIdx++
+	}
+	if req.SlotsOffered != nil {
+		query += fmt.Sprintf(", slots_offered = $%d", argIdx)
+		args = append(args, req.SlotsOffered)
+		argIdx++
+	}
+	if req.ResultingEntityID != nil {
+		query += fmt.Sprintf(", resulting_entity_id = $%d", argIdx)
+		args = append(args, *req.ResultingEntityID)
+		argIdx++
+	}
+	if req.AIConfidence != nil {
+		query += fmt.Sprintf(", ai_confidence = $%d", argIdx)
+		args = append(args, *req.AIConfidence)
+		argIdx++
+	}
+	if req.LastError != nil {
+		query += fmt.Sprintf(", last_error = $%d", argIdx)
+		args = append(args, *req.LastError)
+		argIdx++
+	}
+
+	query += fmt.Sprintf(" WHERE id = $%d", argIdx)
+	args = append(args, sessionId)
+
+	result, err := databaseManager.Exec(ctx, query, args...)
+	if err != nil {
+		return nil, errors.New("failed to update booking session: " + err.Error())
+	}
+
+	if result.RowsAffected() == 0 {
+		return nil, &errs.Error{Code: errs.NotFound, Message: "booking session not found"}
+	}
+
+	return &dto.UpdateBookingSessionResponse{
+		Code:    200,
+		Message: "booking session updated successfully",
+	}, nil
+}
+
+// ============================================================================
+// TOOL CALLS API
+// ============================================================================
+
+//encore:api auth method=GET path=/messaging/tool-calls
+func GetToolCalls(ctx context.Context, req *dto.GetToolCallsRequest) (*dto.GetToolCallsResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	req.Normalize()
+	offset := req.Offset()
+
+	query := `
+		SELECT id, organization_id, conversation_id, message_id, agent_id, session_id,
+		       tool_name, input_params, output_result, success, error_message, duration_ms,
+		       created_at
+		FROM ai_tool_calls
+		WHERE 1=1`
+
+	args := []any{}
+	argIdx := 1
+
+	if req.ConversationID != "" {
+		query += fmt.Sprintf(" AND conversation_id = $%d", argIdx)
+		args = append(args, req.ConversationID)
+		argIdx++
+	}
+	if req.AgentID != "" {
+		query += fmt.Sprintf(" AND agent_id = $%d", argIdx)
+		args = append(args, req.AgentID)
+		argIdx++
+	}
+	if req.ToolName != "" {
+		query += fmt.Sprintf(" AND tool_name = $%d", argIdx)
+		args = append(args, req.ToolName)
+		argIdx++
+	}
+	if req.Success != "" {
+		query += fmt.Sprintf(" AND success = $%d", argIdx)
+		args = append(args, req.Success == "true")
+		argIdx++
+	}
+
+	query += " ORDER BY created_at DESC LIMIT $" + fmt.Sprintf("%d", argIdx) + " OFFSET $" + fmt.Sprintf("%d", argIdx+1)
+	args = append(args, req.Limit, offset)
+
+	rows, err := databaseManager.Query(ctx, query, args...)
+	if err != nil {
+		return nil, errors.New("failed to fetch tool calls: " + err.Error())
+	}
+	defer rows.Close()
+
+	var calls []*dto.ToolCallResponse
+	for rows.Next() {
+		var tc dto.ToolCallResponse
+		var inputParams, outputResult []byte
+		if err := rows.Scan(
+			&tc.ID, &tc.OrganizationID, &tc.ConversationID, &tc.MessageID, &tc.AgentID, &tc.SessionID,
+			&tc.ToolName, &inputParams, &outputResult, &tc.Success, &tc.ErrorMessage, &tc.DurationMs,
+			&tc.CreatedAt,
+		); err != nil {
+			return nil, errors.New("failed to scan tool call: " + err.Error())
+		}
+		tc.InputParams = inputParams
+		tc.OutputResult = outputResult
+		calls = append(calls, &tc)
+	}
+
+	return &dto.GetToolCallsResponse{
+		Code:      200,
+		Message:   "tool calls retrieved successfully",
+		ToolCalls: calls,
+		Total:     len(calls),
+	}, nil
+}
+
+//encore:api auth method=GET path=/messaging/tool-calls/:toolCallId
+func GetToolCall(ctx context.Context, toolCallId string, req *dto.GetToolCallRequest) (*dto.GetToolCallResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	var tc dto.ToolCallResponse
+	var inputParams, outputResult []byte
+
+	err := databaseManager.QueryRow(ctx, `
+		SELECT id, organization_id, conversation_id, message_id, agent_id, session_id,
+		       tool_name, input_params, output_result, success, error_message, duration_ms,
+		       created_at
+		FROM ai_tool_calls
+		WHERE id = $1`,
+		toolCallId,
+	).Scan(
+		&tc.ID, &tc.OrganizationID, &tc.ConversationID, &tc.MessageID, &tc.AgentID, &tc.SessionID,
+		&tc.ToolName, &inputParams, &outputResult, &tc.Success, &tc.ErrorMessage, &tc.DurationMs,
+		&tc.CreatedAt,
+	)
+	if err != nil {
+		if err == sql.ErrNoRows {
+			return nil, &errs.Error{Code: errs.NotFound, Message: "tool call not found"}
+		}
+		return nil, errors.New("failed to fetch tool call: " + err.Error())
+	}
+
+	tc.InputParams = inputParams
+	tc.OutputResult = outputResult
+
+	return &dto.GetToolCallResponse{
+		Code:    200,
+		Message: "tool call retrieved successfully",
+		Result:  &tc,
+	}, nil
+}
+
+// ============================================================================
+// FALLBACK RULES CRUD API
+// ============================================================================
+
+//encore:api auth method=POST path=/messaging/fallback-rules
+func CreateFallbackRule(ctx context.Context, req *dto.MessagingCreateFallbackRuleRequest) (*dto.MessagingCreateFallbackRuleResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	if err := shared.ValidateStruct(req); err != nil {
+		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
+	}
+
+	if req.OrganizationID == "" {
+		return nil, &errs.Error{Code: errs.InvalidArgument, Message: "organization_id is required"}
+	}
+
+	id := uuid.New().String()
+	now := time.Now()
+
+	notifyStaff := true
+	if req.NotifyStaff != nil {
+		notifyStaff = *req.NotifyStaff
+	}
+
+	isActive := true
+	if req.IsActive != nil {
+		isActive = *req.IsActive
+	}
+
+	_, err := databaseManager.Exec(ctx, `
+		INSERT INTO ai_fallback_rules
+			(id, organization_id, condition, threshold, action, template_message,
+			 notify_staff, is_active, priority, created_at, updated_at)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $10)`,
+		id, req.OrganizationID, req.Condition, req.Threshold, req.Action,
+		req.TemplateMessage, notifyStaff, isActive, req.Priority, now,
+	)
+	if err != nil {
+		return nil, errors.New("failed to create fallback rule: " + err.Error())
+	}
+
+	// Read back the created rule
+	var rule dto.MessagingFallbackRuleResponse
+	err = databaseManager.QueryRow(ctx, `
+		SELECT id, organization_id, condition, threshold, action, template_message,
+		       notify_staff, is_active, priority, created_at, updated_at
+		FROM ai_fallback_rules
+		WHERE id = $1 AND deleted_at IS NULL`,
+		id,
+	).Scan(
+		&rule.ID, &rule.OrganizationID, &rule.Condition, &rule.Threshold, &rule.Action,
+		&rule.TemplateMessage, &rule.NotifyStaff, &rule.IsActive, &rule.Priority,
+		&rule.CreatedAt, &rule.UpdatedAt,
+	)
+	if err != nil {
+		return nil, errors.New("failed to fetch created fallback rule: " + err.Error())
+	}
+
+	return &dto.MessagingCreateFallbackRuleResponse{
+		Code:    201,
+		Message: "fallback rule created successfully",
+		Rule:    &rule,
+	}, nil
+}
+
+//encore:api auth method=GET path=/messaging/fallback-rules
+func GetFallbackRules(ctx context.Context, req *dto.GetMessagingFallbackRulesRequest) (*dto.GetMessagingFallbackRulesResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	req.Normalize()
+	offset := req.Offset()
+
+	query := `
+		SELECT id, organization_id, condition, threshold, action, template_message,
+		       notify_staff, is_active, priority, created_at, updated_at
+		FROM ai_fallback_rules
+		WHERE deleted_at IS NULL`
+
+	args := []any{}
+	argIdx := 1
+
+	if req.AgentID != "" {
+	}
+
+	if req.IsActive != "" {
+		query += fmt.Sprintf(" AND is_active = $%d", argIdx)
+		args = append(args, req.IsActive == "true")
+		argIdx++
+	}
+
+	query += " ORDER BY priority ASC, created_at DESC LIMIT $" + fmt.Sprintf("%d", argIdx) + " OFFSET $" + fmt.Sprintf("%d", argIdx+1)
+	args = append(args, req.Limit, offset)
+
+	rows, err := databaseManager.Query(ctx, query, args...)
+	if err != nil {
+		return nil, errors.New("failed to fetch fallback rules: " + err.Error())
+	}
+	defer rows.Close()
+
+	var rules []*dto.MessagingFallbackRuleResponse
+	for rows.Next() {
+		var rule dto.MessagingFallbackRuleResponse
+		if err := rows.Scan(
+			&rule.ID, &rule.OrganizationID, &rule.Condition, &rule.Threshold, &rule.Action,
+			&rule.TemplateMessage, &rule.NotifyStaff, &rule.IsActive, &rule.Priority,
+			&rule.CreatedAt, &rule.UpdatedAt,
+		); err != nil {
+			return nil, errors.New("failed to scan fallback rule: " + err.Error())
+		}
+		rules = append(rules, &rule)
+	}
+
+	return &dto.GetMessagingFallbackRulesResponse{
+		Code:       200,
+		Message:    "fallback rules retrieved successfully",
+		Rules:      rules,
+		Pagination: req.BuildResponse(len(rules)),
+	}, nil
+}
+
+//encore:api auth method=GET path=/messaging/fallback-rules/:ruleId
+func GetFallbackRule(ctx context.Context, ruleId string, req *dto.MessagingGetFallbackRuleRequest) (*dto.MessagingGetFallbackRuleResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	var rule dto.MessagingFallbackRuleResponse
+	err := databaseManager.QueryRow(ctx, `
+		SELECT id, organization_id, condition, threshold, action, template_message,
+		       notify_staff, is_active, priority, created_at, updated_at
+		FROM ai_fallback_rules
+		WHERE id = $1 AND deleted_at IS NULL`,
+		ruleId,
+	).Scan(
+		&rule.ID, &rule.OrganizationID, &rule.Condition, &rule.Threshold, &rule.Action,
+		&rule.TemplateMessage, &rule.NotifyStaff, &rule.IsActive, &rule.Priority,
+		&rule.CreatedAt, &rule.UpdatedAt,
+	)
+	if err != nil {
+		if err == sql.ErrNoRows {
+			return nil, &errs.Error{Code: errs.NotFound, Message: "fallback rule not found"}
+		}
+		return nil, errors.New("failed to fetch fallback rule: " + err.Error())
+	}
+
+	return &dto.MessagingGetFallbackRuleResponse{
+		Code:    200,
+		Message: "fallback rule retrieved successfully",
+		Rule:    &rule,
+	}, nil
+}
+
+//encore:api auth method=PUT path=/messaging/fallback-rules/:ruleId
+func UpdateFallbackRule(ctx context.Context, ruleId string, req *dto.MessagingUpdateFallbackRuleRequest) (*dto.MessagingUpdateFallbackRuleResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	if ruleId == "" {
+		return nil, &errs.Error{Code: errs.InvalidArgument, Message: "rule_id is required"}
+	}
+
+	query := "UPDATE ai_fallback_rules SET updated_at = NOW()"
+	args := []any{}
+	argIdx := 1
+
+	if req.Condition != "" {
+		query += fmt.Sprintf(", condition = $%d", argIdx)
+		args = append(args, req.Condition)
+		argIdx++
+	}
+	if req.Threshold != nil {
+		query += fmt.Sprintf(", threshold = $%d", argIdx)
+		args = append(args, *req.Threshold)
+		argIdx++
+	}
+	if req.Action != "" {
+		query += fmt.Sprintf(", action = $%d", argIdx)
+		args = append(args, req.Action)
+		argIdx++
+	}
+	if req.TemplateMessage != "" {
+		query += fmt.Sprintf(", template_message = $%d", argIdx)
+		args = append(args, req.TemplateMessage)
+		argIdx++
+	}
+	if req.NotifyStaff != nil {
+		query += fmt.Sprintf(", notify_staff = $%d", argIdx)
+		args = append(args, *req.NotifyStaff)
+		argIdx++
+	}
+	if req.IsActive != nil {
+		query += fmt.Sprintf(", is_active = $%d", argIdx)
+		args = append(args, *req.IsActive)
+		argIdx++
+	}
+	if req.Priority != 0 {
+		query += fmt.Sprintf(", priority = $%d", argIdx)
+		args = append(args, req.Priority)
+		argIdx++
+	}
+
+	query += fmt.Sprintf(" WHERE id = $%d AND deleted_at IS NULL", argIdx)
+	args = append(args, ruleId)
+
+	result, err := databaseManager.Exec(ctx, query, args...)
+	if err != nil {
+		return nil, errors.New("failed to update fallback rule: " + err.Error())
+	}
+
+	if result.RowsAffected() == 0 {
+		return nil, &errs.Error{Code: errs.NotFound, Message: "fallback rule not found"}
+	}
+
+	return &dto.MessagingUpdateFallbackRuleResponse{
+		Code:    200,
+		Message: "fallback rule updated successfully",
+	}, nil
+}
+
+//encore:api auth method=DELETE path=/messaging/fallback-rules/:ruleId
+func DeleteFallbackRule(ctx context.Context, ruleId string) (*dto.MessagingDeleteFallbackRuleResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	result, err := databaseManager.Exec(ctx, `
+		UPDATE ai_fallback_rules SET deleted_at = NOW(), updated_at = NOW()
+		WHERE id = $1 AND deleted_at IS NULL`,
+		ruleId,
+	)
+	if err != nil {
+		return nil, errors.New("failed to delete fallback rule: " + err.Error())
+	}
+
+	if result.RowsAffected() == 0 {
+		return nil, &errs.Error{Code: errs.NotFound, Message: "fallback rule not found"}
+	}
+
+	return &dto.MessagingDeleteFallbackRuleResponse{
+		Code:    200,
+		Message: "fallback rule deleted successfully",
+	}, nil
+}
+
+// ============================================================================
+// AGENT METRICS API
+// ============================================================================
+
+//encore:api auth method=GET path=/messaging/agent-metrics
+func GetAgentMetrics(ctx context.Context, req *dto.GetMessagingAgentMetricsRequest) (*dto.GetMessagingAgentMetricsResponse, error) {
+	userID, _ := auth.UserID()
+	if userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	req.Normalize()
+	offset := req.Offset()
+
+	query := `
+		SELECT id, organization_id, agent_id, metric_date,
+		       conversations_total, conversations_converted, conversations_handed_off,
+		       messages_sent, avg_turns_to_convert, avg_latency_ms,
+		       tokens_used, revenue_generated, created_at
+		FROM ai_agent_metrics
+		WHERE 1=1`
+
+	args := []any{}
+	argIdx := 1
+
+	if req.AgentID != "" {
+		query += fmt.Sprintf(" AND agent_id = $%d", argIdx)
+		args = append(args, req.AgentID)
+		argIdx++
+	}
+	if req.StartDate != "" {
+		query += fmt.Sprintf(" AND metric_date >= $%d", argIdx)
+		args = append(args, req.StartDate)
+		argIdx++
+	}
+	if req.EndDate != "" {
+		query += fmt.Sprintf(" AND metric_date <= $%d", argIdx)
+		args = append(args, req.EndDate)
+		argIdx++
+	}
+
+	query += " ORDER BY metric_date DESC LIMIT $" + fmt.Sprintf("%d", argIdx) + " OFFSET $" + fmt.Sprintf("%d", argIdx+1)
+	args = append(args, req.Limit, offset)
+
+	rows, err := databaseManager.Query(ctx, query, args...)
+	if err != nil {
+		return nil, errors.New("failed to fetch agent metrics: " + err.Error())
+	}
+	defer rows.Close()
+
+	var metrics []*dto.MessagingAgentMetricsResponse
+	for rows.Next() {
+		var m dto.MessagingAgentMetricsResponse
+		if err := rows.Scan(
+			&m.ID, &m.OrganizationID, &m.AgentID, &m.MetricDate,
+			&m.ConversationsTotal, &m.ConversationsConverted, &m.ConversationsHandedOff,
+			&m.MessagesSent, &m.AvgTurnsToConvert, &m.AvgLatencyMs,
+			&m.TokensUsed, &m.RevenueGenerated, &m.CreatedAt,
+		); err != nil {
+			return nil, errors.New("failed to scan agent metric: " + err.Error())
+		}
+		metrics = append(metrics, &m)
+	}
+
+	return &dto.GetMessagingAgentMetricsResponse{
+		Code:    200,
+		Message: "agent metrics retrieved successfully",
+		Metrics: metrics,
+		Total:   len(metrics),
 	}, nil
 }
 

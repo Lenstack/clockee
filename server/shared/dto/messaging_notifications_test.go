@@ -252,8 +252,11 @@ func TestCreateWebhookRequest_WithAllFields(t *testing.T) {
 // CREATE CONVERSATION (MESSAGING - stub)
 // ============================================================================
 
-func TestCreateConversationRequest_Empty(t *testing.T) {
-	req := &dto.CreateConversationRequest{}
+func TestCreateConversationRequest_Valid(t *testing.T) {
+	req := &dto.CreateConversationRequest{
+		OrganizationID: "550e8400-e29b-41d4-a716-446655440000",
+		Channel:        "whatsapp",
+	}
 	assert.NoError(t, shared.ValidateStruct(req))
 }
 
