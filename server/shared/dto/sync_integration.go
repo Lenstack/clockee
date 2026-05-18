@@ -1,7 +1,6 @@
 package dto
 
-type SyncIntegrationRequest struct {
-}
+type SyncIntegrationRequest struct{}
 
 type SyncIntegrationResponse struct {
 	Code    int    `json:"code"`
