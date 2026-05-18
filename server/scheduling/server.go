@@ -437,6 +437,81 @@ func CreateService(ctx context.Context, req *dto.CreateServiceRequest) (*dto.Cre
 	}, nil
 }
 
+//encore:api auth method=GET path=/services/:serviceId
+func GetService(ctx context.Context, serviceId string) (*dto.GetServiceResponse, error) {
+	var s entities.Service
+	err := databaseManager.QueryRow(ctx, `
+		SELECT id, organization_id, name, description, duration,
+			buffer_before, buffer_after, price, currency, is_active,
+			color, image_url, metadata, created_at, updated_at
+		FROM services WHERE id = $1 AND deleted_at IS NULL`, serviceId).Scan(
+		&s.Id, &s.OrganizationId, &s.Name, &s.Description, &s.DurationMinutes,
+		&s.BufferBefore, &s.BufferAfter, &s.Price, &s.Currency,
+		&s.IsActive, &s.Color, &s.Metadata, &s.ImageUrl, &s.CreatedAt, &s.UpdatedAt)
+	if err == sqldb.ErrNoRows {
+		return nil, &errs.Error{Code: errs.NotFound, Message: "service not found"}
+	}
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to get service: %v", err)}
+	}
+
+	return &dto.GetServiceResponse{
+		Code:    200,
+		Message: "service retrieved successfully",
+		Service: &s,
+	}, nil
+}
+
+//encore:api auth method=PUT path=/services/:serviceId
+func UpdateService(ctx context.Context, serviceId string, req *dto.UpdateServiceRequest) (*dto.UpdateServiceResponse, error) {
+	_, ok := auth.UserID()
+	if !ok {
+		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
+	}
+
+	result, err := databaseManager.Exec(ctx, `
+		UPDATE services SET name = $1, description = $2, duration = $3,
+			buffer_before = $4, buffer_after = $5, price = $6, currency = $7,
+			color = $8, image_url = $9, is_active = $10, updated_at = NOW()
+		WHERE id = $11 AND deleted_at IS NULL`,
+		req.Name, req.Description, req.DurationMinutes,
+		req.BufferBefore, req.BufferAfter, req.Price, req.Currency,
+		req.Color, req.ImageUrl, req.IsActive, serviceId)
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to update service: %v", err)}
+	}
+	if result.RowsAffected() == 0 {
+		return nil, &errs.Error{Code: errs.NotFound, Message: "service not found"}
+	}
+
+	return &dto.UpdateServiceResponse{
+		Code:    200,
+		Message: "service updated successfully",
+	}, nil
+}
+
+//encore:api auth method=DELETE path=/services/:serviceId
+func DeleteService(ctx context.Context, serviceId string) (*dto.DeleteServiceResponse, error) {
+	_, ok := auth.UserID()
+	if !ok {
+		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
+	}
+
+	result, err := databaseManager.Exec(ctx,
+		`UPDATE services SET deleted_at = NOW() WHERE id = $1 AND deleted_at IS NULL`, serviceId)
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to delete service: %v", err)}
+	}
+	if result.RowsAffected() == 0 {
+		return nil, &errs.Error{Code: errs.NotFound, Message: "service not found"}
+	}
+
+	return &dto.DeleteServiceResponse{
+		Code:    200,
+		Message: "service deleted successfully",
+	}, nil
+}
+
 // ============================================================================
 // RESOURCES
 // ============================================================================
@@ -703,6 +778,79 @@ func CreateStaff(ctx context.Context, req *dto.CreateStaffRequest) (*dto.CreateS
 		Code:    201,
 		Message: "staff created successfully",
 		StaffId: id,
+	}, nil
+}
+
+//encore:api auth method=GET path=/staff/:staffId
+func GetStaffByID(ctx context.Context, staffId string) (*dto.GetStaffResponse, error) {
+	var s dto.StaffResponse
+
+	err := databaseManager.QueryRow(ctx, `
+		SELECT id, organization_id, user_id, primary_location_id, display_name, title, bio,
+			avatar_url, email, phone, color, is_active, is_bookable, booking_priority, sort_order
+		FROM staff WHERE id = $1 AND deleted_at IS NULL`, staffId).Scan(
+		&s.Id, &s.OrganizationId, &s.UserId, &s.PrimaryLocationId, &s.DisplayName,
+		&s.Title, &s.Bio, &s.AvatarUrl, &s.Email, &s.Phone, &s.Color,
+		&s.IsActive, &s.IsBookable, &s.BookingPriority, &s.SortOrder,
+	)
+	if err == sqldb.ErrNoRows {
+		return nil, &errs.Error{Code: errs.NotFound, Message: "staff not found"}
+	}
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to get staff: %v", err)}
+	}
+
+	return &dto.GetStaffResponse{
+		Code:    200,
+		Message: "staff retrieved successfully",
+		Staff:   []*dto.StaffResponse{&s},
+	}, nil
+}
+
+//encore:api auth method=PUT path=/staff/:staffId
+func UpdateStaff(ctx context.Context, staffId string, req *dto.UpdateStaffRequest) (*dto.UpdateStaffResponse, error) {
+	_, ok := auth.UserID()
+	if !ok {
+		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
+	}
+
+	result, err := databaseManager.Exec(ctx, `
+		UPDATE staff SET display_name = COALESCE($1, display_name), email = COALESCE($2, email),
+			phone = COALESCE($3, phone), title = COALESCE($4, title), updated_at = NOW()
+		WHERE id = $5 AND deleted_at IS NULL`,
+		req.Name, req.Email, req.Phone, req.Title, staffId)
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to update staff: %v", err)}
+	}
+	if result.RowsAffected() == 0 {
+		return nil, &errs.Error{Code: errs.NotFound, Message: "staff not found"}
+	}
+
+	return &dto.UpdateStaffResponse{
+		Code:    200,
+		Message: "staff updated successfully",
+	}, nil
+}
+
+//encore:api auth method=DELETE path=/staff/:staffId
+func DeleteStaff(ctx context.Context, staffId string) (*dto.DeleteStaffResponse, error) {
+	_, ok := auth.UserID()
+	if !ok {
+		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
+	}
+
+	result, err := databaseManager.Exec(ctx,
+		`UPDATE staff SET deleted_at = NOW() WHERE id = $1 AND deleted_at IS NULL`, staffId)
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to delete staff: %v", err)}
+	}
+	if result.RowsAffected() == 0 {
+		return nil, &errs.Error{Code: errs.NotFound, Message: "staff not found"}
+	}
+
+	return &dto.DeleteStaffResponse{
+		Code:    200,
+		Message: "staff deleted successfully",
 	}, nil
 }
 
@@ -1542,6 +1690,75 @@ func GetWaitlist(ctx context.Context, req *dto.GetWaitlistRequest) (*dto.GetWait
 		Code:    200,
 		Message: "waitlist retrieved successfully",
 		Entries: entries,
+	}, nil
+}
+
+//encore:api auth method=GET path=/waitlist/:entryId
+func GetWaitlistEntry(ctx context.Context, entryId string) (*dto.GetWaitlistEntryResponse, error) {
+	_, ok := auth.UserID()
+	if !ok {
+		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
+	}
+
+	var w dto.WaitlistEntryResponse
+	err := databaseManager.QueryRow(ctx, `
+		SELECT id, organization_id, customer_id, service_id, position, priority, is_active, created_at
+		FROM waitlist_entries WHERE id = $1 AND deleted_at IS NULL`, entryId).Scan(
+		&w.Id, &w.OrganizationId, &w.CustomerId, &w.ServiceId, &w.Position, &w.Priority, &w.IsActive, &w.CreatedAt)
+	if err == sqldb.ErrNoRows {
+		return nil, &errs.Error{Code: errs.NotFound, Message: "waitlist entry not found"}
+	}
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to get waitlist entry: %v", err)}
+	}
+
+	return &dto.GetWaitlistEntryResponse{
+		Code:    200,
+		Message: "waitlist entry retrieved successfully",
+	}, nil
+}
+
+//encore:api auth method=PUT path=/waitlist/:entryId
+func UpdateWaitlistEntry(ctx context.Context, entryId string, req *dto.UpdateWaitlistEntryRequest) (*dto.UpdateWaitlistEntryResponse, error) {
+	_, ok := auth.UserID()
+	if !ok {
+		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
+	}
+
+	result, err := databaseManager.Exec(ctx,
+		`UPDATE waitlist_entries SET updated_at = NOW() WHERE id = $1 AND deleted_at IS NULL`, entryId)
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to update waitlist entry: %v", err)}
+	}
+	if result.RowsAffected() == 0 {
+		return nil, &errs.Error{Code: errs.NotFound, Message: "waitlist entry not found"}
+	}
+
+	return &dto.UpdateWaitlistEntryResponse{
+		Code:    200,
+		Message: "waitlist entry updated successfully",
+	}, nil
+}
+
+//encore:api auth method=DELETE path=/waitlist/:entryId
+func DeleteWaitlistEntry(ctx context.Context, entryId string) (*dto.DeleteWaitlistEntryResponse, error) {
+	_, ok := auth.UserID()
+	if !ok {
+		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
+	}
+
+	result, err := databaseManager.Exec(ctx,
+		`UPDATE waitlist_entries SET deleted_at = NOW() WHERE id = $1 AND deleted_at IS NULL`, entryId)
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to delete waitlist entry: %v", err)}
+	}
+	if result.RowsAffected() == 0 {
+		return nil, &errs.Error{Code: errs.NotFound, Message: "waitlist entry not found"}
+	}
+
+	return &dto.DeleteWaitlistEntryResponse{
+		Code:    200,
+		Message: "waitlist entry deleted successfully",
 	}, nil
 }
 
