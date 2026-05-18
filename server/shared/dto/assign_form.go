@@ -1,7 +1,8 @@
 package dto
 
 type AssignFormRequest struct {
-	ServiceId string `json:"service_id"`
+	OrganizationId string `json:"organization_id" validate:"required,uuid"`
+	ServiceId      string `json:"service_id"`
 }
 
 type AssignFormResponse struct {

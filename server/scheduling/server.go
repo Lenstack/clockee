@@ -1763,6 +1763,899 @@ func DeleteWaitlistEntry(ctx context.Context, entryId string) (*dto.DeleteWaitli
 }
 
 // ============================================================================
+// AVAILABILITY EXCEPTIONS
+// ============================================================================
+
+//encore:api auth method=GET path=/availability-exceptions
+func GetAvailabilityExceptions(ctx context.Context, req *dto.GetAvailabilityExceptionsRequest) (*dto.GetAvailabilityExceptionsResponse, error) {
+	_, ok := auth.UserID()
+	if !ok {
+		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
+	}
+
+	pageReq := shared.PageRequest{Page: req.Page, Limit: req.Limit}
+	pageReq.Normalize()
+
+	query := `SELECT COUNT(*) FROM availability_exceptions WHERE deleted_at IS NULL`
+	var total int
+	err := databaseManager.QueryRow(ctx, query).Scan(&total)
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to count availability exceptions: %v", err)}
+	}
+
+	query = `SELECT id, staff_id, date, is_available, start_time, end_time, reason, created_at, updated_at
+		FROM availability_exceptions WHERE deleted_at IS NULL
+		ORDER BY date DESC, staff_id LIMIT $1 OFFSET $2`
+	rows, err := databaseManager.Query(ctx, query, pageReq.Limit, pageReq.Offset())
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to query availability exceptions: %v", err)}
+	}
+	defer rows.Close()
+
+	var exceptions []*entities.AvailabilityException
+	for rows.Next() {
+		var e entities.AvailabilityException
+		if err := rows.Scan(&e.Id, &e.StaffId, &e.Date, &e.IsAvailable, &e.StartTime, &e.EndTime, &e.Reason, &e.CreatedAt, &e.UpdatedAt); err != nil {
+			return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to scan availability exception: %v", err)}
+		}
+		exceptions = append(exceptions, &e)
+	}
+
+	return &dto.GetAvailabilityExceptionsResponse{
+		Code:                   200,
+		Message:                "availability exceptions retrieved successfully",
+		AvailabilityExceptions: exceptions,
+		PageResponse:           pageReq.BuildResponse(total),
+	}, nil
+}
+
+//encore:api auth method=POST path=/availability-exceptions
+func CreateAvailabilityException(ctx context.Context, req *dto.CreateAvailabilityExceptionRequest) (*dto.CreateAvailabilityExceptionResponse, error) {
+	_, ok := auth.UserID()
+	if !ok {
+		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
+	}
+
+	id := uuid.New().String()
+	_, err := databaseManager.Exec(ctx, `
+		INSERT INTO availability_exceptions (id, staff_id, date, is_available, start_time, end_time, reason)
+		VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+		id, req.StaffId, req.Date, req.IsAvailable, req.StartTime, req.EndTime, req.Reason)
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to create availability exception: %v", err)}
+	}
+
+	return &dto.CreateAvailabilityExceptionResponse{
+		Code:                  201,
+		Message:               "availability exception created successfully",
+		AvailabilityException: &entities.AvailabilityException{Id: id},
+	}, nil
+}
+
+//encore:api auth method=GET path=/availability-exceptions/:exceptionId
+func GetAvailabilityException(ctx context.Context, exceptionId string) (*dto.GetAvailabilityExceptionResponse, error) {
+	_, ok := auth.UserID()
+	if !ok {
+		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
+	}
+
+	var e entities.AvailabilityException
+	err := databaseManager.QueryRow(ctx, `
+		SELECT id, staff_id, date, is_available, start_time, end_time, reason, created_at, updated_at
+		FROM availability_exceptions WHERE id = $1 AND deleted_at IS NULL`, exceptionId).Scan(
+		&e.Id, &e.StaffId, &e.Date, &e.IsAvailable, &e.StartTime, &e.EndTime, &e.Reason, &e.CreatedAt, &e.UpdatedAt)
+	if err == sqldb.ErrNoRows {
+		return nil, &errs.Error{Code: errs.NotFound, Message: "availability exception not found"}
+	}
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to get availability exception: %v", err)}
+	}
+
+	return &dto.GetAvailabilityExceptionResponse{
+		Code:                  200,
+		Message:               "availability exception retrieved successfully",
+		AvailabilityException: &e,
+	}, nil
+}
+
+//encore:api auth method=PUT path=/availability-exceptions/:exceptionId
+func UpdateAvailabilityException(ctx context.Context, exceptionId string, req *dto.UpdateAvailabilityExceptionRequest) (*dto.UpdateAvailabilityExceptionResponse, error) {
+	_, ok := auth.UserID()
+	if !ok {
+		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
+	}
+
+	result, err := databaseManager.Exec(ctx, `
+		UPDATE availability_exceptions SET
+			date = COALESCE($2, date),
+			is_available = $3,
+			start_time = COALESCE($4, start_time),
+			end_time = COALESCE($5, end_time),
+			reason = COALESCE($6, reason)
+		WHERE id = $1 AND deleted_at IS NULL`,
+		exceptionId, req.Date, req.IsAvailable, req.StartTime, req.EndTime, req.Reason)
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to update availability exception: %v", err)}
+	}
+	if result.RowsAffected() == 0 {
+		return nil, &errs.Error{Code: errs.NotFound, Message: "availability exception not found"}
+	}
+
+	return &dto.UpdateAvailabilityExceptionResponse{
+		Code:    200,
+		Message: "availability exception updated successfully",
+	}, nil
+}
+
+//encore:api auth method=DELETE path=/availability-exceptions/:exceptionId
+func DeleteAvailabilityException(ctx context.Context, exceptionId string) (*dto.DeleteAvailabilityExceptionResponse, error) {
+	_, ok := auth.UserID()
+	if !ok {
+		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
+	}
+
+	result, err := databaseManager.Exec(ctx, `
+		UPDATE availability_exceptions SET deleted_at = NOW()
+		WHERE id = $1 AND deleted_at IS NULL`, exceptionId)
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to delete availability exception: %v", err)}
+	}
+	if result.RowsAffected() == 0 {
+		return nil, &errs.Error{Code: errs.NotFound, Message: "availability exception not found"}
+	}
+
+	return &dto.DeleteAvailabilityExceptionResponse{
+		Code:    200,
+		Message: "availability exception deleted successfully",
+	}, nil
+}
+
+// ============================================================================
+// GROUP APPOINTMENTS
+// ============================================================================
+
+//encore:api auth method=POST path=/group-appointments
+func CreateGroupAppointment(ctx context.Context, req *dto.CreateGroupAppointmentRequest) (*dto.CreateGroupAppointmentResponse, error) {
+	_, ok := auth.UserID()
+	if !ok {
+		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
+	}
+
+	return &dto.CreateGroupAppointmentResponse{
+		Code:    501,
+		Message: "not yet implemented — use CreateAppointment + attendees",
+	}, nil
+}
+
+//encore:api auth method=GET path=/appointments/:appointmentId/group
+func GetGroupAppointment(ctx context.Context, appointmentId string) (*dto.GetGroupAppointmentResponse, error) {
+	_, ok := auth.UserID()
+	if !ok {
+		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
+	}
+
+	var g entities.GroupAppointment
+	err := databaseManager.QueryRow(ctx, `
+		SELECT id, appointment_id, max_attendees, current_attendees, allow_waitlist, waitlist_count, created_at, updated_at
+		FROM group_appointments WHERE appointment_id = $1`, appointmentId).Scan(
+		&g.Id, &g.AppointmentId, &g.MaxAttendees, &g.CurrentAttendees, &g.AllowWaitlist, &g.WaitlistCount, &g.CreatedAt, &g.UpdatedAt)
+	if err == sqldb.ErrNoRows {
+		return nil, &errs.Error{Code: errs.NotFound, Message: "group appointment not found"}
+	}
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to get group appointment: %v", err)}
+	}
+
+	return &dto.GetGroupAppointmentResponse{
+		Code:    200,
+		Message: "group appointment retrieved successfully",
+	}, nil
+}
+
+//encore:api auth method=PUT path=/appointments/:appointmentId/group
+func UpdateGroupAppointment(ctx context.Context, appointmentId string, req *dto.UpdateGroupAppointmentRequest) (*dto.UpdateGroupAppointmentResponse, error) {
+	_, ok := auth.UserID()
+	if !ok {
+		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
+	}
+
+	return &dto.UpdateGroupAppointmentResponse{
+		Code:    501,
+		Message: "not yet implemented",
+	}, nil
+}
+
+// ============================================================================
+// APPOINTMENT ATTENDEES
+// ============================================================================
+
+//encore:api auth method=GET path=/appointments/:appointmentId/attendees
+func GetAppointmentAttendees(ctx context.Context, appointmentId string, req *dto.GetAppointmentAttendeesRequest) (*dto.GetAppointmentAttendeesResponse, error) {
+	_, ok := auth.UserID()
+	if !ok {
+		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
+	}
+
+	pageReq := shared.PageRequest{Page: req.Page, Limit: req.Limit}
+	pageReq.Normalize()
+
+	query := `SELECT COUNT(*) FROM appointment_attendees WHERE appointment_id = $1 AND deleted_at IS NULL`
+	var total int
+	err := databaseManager.QueryRow(ctx, query, appointmentId).Scan(&total)
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to count attendees: %v", err)}
+	}
+
+	query = `SELECT id, appointment_id, customer_id, status, notes, created_at, updated_at
+		FROM appointment_attendees WHERE appointment_id = $1 AND deleted_at IS NULL
+		ORDER BY created_at LIMIT $2 OFFSET $3`
+	rows, err := databaseManager.Query(ctx, query, appointmentId, pageReq.Limit, pageReq.Offset())
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to query attendees: %v", err)}
+	}
+	defer rows.Close()
+
+	var attendees []*entities.AppointmentAttendee
+	for rows.Next() {
+		var a entities.AppointmentAttendee
+		if err := rows.Scan(&a.Id, &a.AppointmentId, &a.CustomerId, &a.Status, &a.Notes, &a.CreatedAt, &a.UpdatedAt); err != nil {
+			return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to scan attendee: %v", err)}
+		}
+		attendees = append(attendees, &a)
+	}
+
+	return &dto.GetAppointmentAttendeesResponse{
+		Code:                 200,
+		Message:              "attendees retrieved successfully",
+		AppointmentAttendees: attendees,
+		PageResponse:         pageReq.BuildResponse(total),
+	}, nil
+}
+
+//encore:api auth method=POST path=/appointments/:appointmentId/attendees
+func AddAppointmentAttendee(ctx context.Context, appointmentId string, req *dto.AddAppointmentAttendeeRequest) (*dto.AddAppointmentAttendeeResponse, error) {
+	_, ok := auth.UserID()
+	if !ok {
+		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
+	}
+
+	id := uuid.New().String()
+	status := "confirmed"
+	if req.Status != nil {
+		status = *req.Status
+	}
+
+	_, err := databaseManager.Exec(ctx, `
+		INSERT INTO appointment_attendees (id, appointment_id, customer_id, status, notes)
+		VALUES ($1, $2, $3, $4, $5)`,
+		id, appointmentId, req.CustomerId, status, req.Notes)
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to add attendee: %v", err)}
+	}
+
+	return &dto.AddAppointmentAttendeeResponse{
+		Code:    201,
+		Message: "attendee added successfully",
+	}, nil
+}
+
+//encore:api auth method=DELETE path=/appointments/:appointmentId/attendees/:attendeeId
+func DeleteAppointmentAttendee(ctx context.Context, appointmentId, attendeeId string) (*dto.DeleteAppointmentAttendeeResponse, error) {
+	_, ok := auth.UserID()
+	if !ok {
+		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
+	}
+
+	result, err := databaseManager.Exec(ctx, `
+		UPDATE appointment_attendees SET deleted_at = NOW()
+		WHERE id = $1 AND appointment_id = $2 AND deleted_at IS NULL`,
+		attendeeId, appointmentId)
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to delete attendee: %v", err)}
+	}
+	if result.RowsAffected() == 0 {
+		return nil, &errs.Error{Code: errs.NotFound, Message: "attendee not found"}
+	}
+
+	return &dto.DeleteAppointmentAttendeeResponse{
+		Code:    200,
+		Message: "attendee removed successfully",
+	}, nil
+}
+
+// ============================================================================
+// RECURRING PATTERNS
+// ============================================================================
+
+//encore:api auth method=POST path=/appointments/:appointmentId/recurring
+func CreateRecurringPattern(ctx context.Context, appointmentId string, req *dto.CreateRecurringPatternRequest) (*dto.CreateRecurringPatternResponse, error) {
+	_, ok := auth.UserID()
+	if !ok {
+		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
+	}
+
+	id := uuid.New().String()
+	interval := 1
+	if req.Interval != nil {
+		interval = *req.Interval
+	}
+
+	_, err := databaseManager.Exec(ctx, `
+		INSERT INTO recurring_patterns (id, appointment_id, frequency, interval, days_of_week, day_of_month, end_type, end_date, occurrence_count)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+		id, appointmentId, req.Frequency, interval, req.DaysOfWeek, req.DayOfMonth, "date", req.EndDate, req.MaxOccurrences)
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to create recurring pattern: %v", err)}
+	}
+
+	return &dto.CreateRecurringPatternResponse{
+		Code:    201,
+		Message: "recurring pattern created successfully",
+		RecurringPattern: &entities.RecurringPattern{
+			Id:             id,
+			AppointmentId:  appointmentId,
+			Frequency:      req.Frequency,
+			Interval:       &interval,
+			DaysOfWeek:     req.DaysOfWeek,
+			DayOfMonth:     req.DayOfMonth,
+			EndDate:        req.EndDate,
+			MaxOccurrences: req.MaxOccurrences,
+		},
+	}, nil
+}
+
+//encore:api auth method=GET path=/appointments/:appointmentId/recurring
+func GetRecurringPattern(ctx context.Context, appointmentId string) (*dto.GetRecurringPatternResponse, error) {
+	_, ok := auth.UserID()
+	if !ok {
+		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
+	}
+
+	var r entities.RecurringPattern
+	err := databaseManager.QueryRow(ctx, `
+		SELECT id, appointment_id, frequency, interval, days_of_week, day_of_month,
+			end_type, end_date, occurrence_count, occurrences_created, created_at, updated_at
+		FROM recurring_patterns WHERE appointment_id = $1 AND deleted_at IS NULL`, appointmentId).Scan(
+		&r.Id, &r.AppointmentId, &r.Frequency, &r.Interval, &r.DaysOfWeek, &r.DayOfMonth,
+		&r.EndDate, &r.MaxOccurrences,
+	)
+	if err == sqldb.ErrNoRows {
+		return nil, &errs.Error{Code: errs.NotFound, Message: "recurring pattern not found"}
+	}
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to get recurring pattern: %v", err)}
+	}
+
+	return &dto.GetRecurringPatternResponse{
+		Code:    200,
+		Message: "recurring pattern retrieved successfully",
+	}, nil
+}
+
+//encore:api auth method=PUT path=/appointments/:appointmentId/recurring
+func UpdateRecurringPattern(ctx context.Context, appointmentId string, req *dto.UpdateRecurringPatternRequest) (*dto.UpdateRecurringPatternResponse, error) {
+	_, ok := auth.UserID()
+	if !ok {
+		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
+	}
+
+	result, err := databaseManager.Exec(ctx, `
+		UPDATE recurring_patterns SET
+			frequency = COALESCE($2, frequency),
+			interval = COALESCE($3, interval)
+		WHERE appointment_id = $1 AND deleted_at IS NULL`,
+		appointmentId, req.Frequency, req.Interval)
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to update recurring pattern: %v", err)}
+	}
+	if result.RowsAffected() == 0 {
+		return nil, &errs.Error{Code: errs.NotFound, Message: "recurring pattern not found"}
+	}
+
+	return &dto.UpdateRecurringPatternResponse{
+		Code:    200,
+		Message: "recurring pattern updated successfully",
+	}, nil
+}
+
+//encore:api auth method=DELETE path=/appointments/:appointmentId/recurring
+func DeleteRecurringPattern(ctx context.Context, appointmentId string) (*dto.DeleteRecurringPatternResponse, error) {
+	_, ok := auth.UserID()
+	if !ok {
+		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
+	}
+
+	result, err := databaseManager.Exec(ctx, `
+		UPDATE recurring_patterns SET deleted_at = NOW()
+		WHERE appointment_id = $1 AND deleted_at IS NULL`, appointmentId)
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to delete recurring pattern: %v", err)}
+	}
+	if result.RowsAffected() == 0 {
+		return nil, &errs.Error{Code: errs.NotFound, Message: "recurring pattern not found"}
+	}
+
+	return &dto.DeleteRecurringPatternResponse{
+		Code:    200,
+		Message: "recurring pattern deleted successfully",
+	}, nil
+}
+
+// ============================================================================
+// BUSINESS RULES
+// ============================================================================
+
+//encore:api auth method=POST path=/business-rules
+func CreateBusinessRule(ctx context.Context, req *dto.CreateBusinessRuleRequest) (*dto.CreateBusinessRuleResponse, error) {
+	_, ok := auth.UserID()
+	if !ok {
+		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
+	}
+
+	id := uuid.New().String()
+	_, err := databaseManager.Exec(ctx, `
+		INSERT INTO business_rules (id, organization_id, name, type, conditions, actions, is_active, priority)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+		id, req.OrganizationId, req.Name, req.Type, req.Conditions, req.Actions, req.IsActive, req.Priority)
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to create business rule: %v", err)}
+	}
+
+	return &dto.CreateBusinessRuleResponse{
+		Code:    201,
+		Message: "business rule created successfully",
+		BusinessRule: &entities.BusinessRule{
+			Id:   id,
+			Name: req.Name,
+			Type: req.Type,
+		},
+	}, nil
+}
+
+//encore:api auth method=GET path=/business-rules
+func GetBusinessRules(ctx context.Context, req *dto.GetBusinessRulesRequest) (*dto.GetBusinessRulesResponse, error) {
+	_, ok := auth.UserID()
+	if !ok {
+		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
+	}
+
+	pageReq := shared.PageRequest{Page: req.Page, Limit: req.Limit}
+	pageReq.Normalize()
+
+	query := `SELECT COUNT(*) FROM business_rules WHERE organization_id = $1 AND deleted_at IS NULL`
+	var total int
+	err := databaseManager.QueryRow(ctx, query, req.OrganizationId).Scan(&total)
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to count business rules: %v", err)}
+	}
+
+	query = `SELECT id, organization_id, name, type, conditions, actions, is_active, priority, created_at, updated_at
+		FROM business_rules WHERE organization_id = $1 AND deleted_at IS NULL
+		ORDER BY priority DESC, name LIMIT $2 OFFSET $3`
+	rows, err := databaseManager.Query(ctx, query, req.OrganizationId, pageReq.Limit, pageReq.Offset())
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to query business rules: %v", err)}
+	}
+	defer rows.Close()
+
+	var rules []*entities.BusinessRule
+	for rows.Next() {
+		var r entities.BusinessRule
+		var conditions, actions sql.NullString
+		if err := rows.Scan(&r.Id, &r.OrganizationId, &r.Name, &r.Type, &conditions, &actions, &r.IsActive, &r.Priority, &r.CreatedAt, &r.UpdatedAt); err != nil {
+			return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to scan business rule: %v", err)}
+		}
+		if conditions.Valid {
+			r.Conditions = &conditions.String
+		}
+		if actions.Valid {
+			r.Actions = &actions.String
+		}
+		rules = append(rules, &r)
+	}
+
+	return &dto.GetBusinessRulesResponse{
+		Code:          200,
+		Message:       "business rules retrieved successfully",
+		BusinessRules: rules,
+		PageResponse:  pageReq.BuildResponse(total),
+	}, nil
+}
+
+//encore:api auth method=GET path=/business-rules/:ruleId
+func GetBusinessRule(ctx context.Context, ruleId string) (*dto.GetBusinessRuleResponse, error) {
+	_, ok := auth.UserID()
+	if !ok {
+		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
+	}
+
+	var r entities.BusinessRule
+	var conditions, actions sql.NullString
+	err := databaseManager.QueryRow(ctx, `
+		SELECT id, organization_id, name, type, conditions, actions, is_active, priority, created_at, updated_at
+		FROM business_rules WHERE id = $1 AND deleted_at IS NULL`, ruleId).Scan(
+		&r.Id, &r.OrganizationId, &r.Name, &r.Type, &conditions, &actions, &r.IsActive, &r.Priority, &r.CreatedAt, &r.UpdatedAt)
+	if err == sqldb.ErrNoRows {
+		return nil, &errs.Error{Code: errs.NotFound, Message: "business rule not found"}
+	}
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to get business rule: %v", err)}
+	}
+	if conditions.Valid {
+		r.Conditions = &conditions.String
+	}
+	if actions.Valid {
+		r.Actions = &actions.String
+	}
+
+	return &dto.GetBusinessRuleResponse{
+		Code:         200,
+		Message:      "business rule retrieved successfully",
+		BusinessRule: &r,
+	}, nil
+}
+
+//encore:api auth method=PUT path=/business-rules/:ruleId
+func UpdateBusinessRule(ctx context.Context, ruleId string, req *dto.UpdateBusinessRuleRequest) (*dto.UpdateBusinessRuleResponse, error) {
+	_, ok := auth.UserID()
+	if !ok {
+		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
+	}
+
+	result, err := databaseManager.Exec(ctx, `
+		UPDATE business_rules SET
+			name = COALESCE($2, name),
+			type = COALESCE($3, type),
+			conditions = COALESCE($4, conditions),
+			actions = COALESCE($5, actions),
+			is_active = $6,
+			priority = COALESCE($7, priority)
+		WHERE id = $1 AND deleted_at IS NULL`,
+		ruleId, req.Name, req.Type, req.Conditions, req.Actions, req.IsActive, req.Priority)
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to update business rule: %v", err)}
+	}
+	if result.RowsAffected() == 0 {
+		return nil, &errs.Error{Code: errs.NotFound, Message: "business rule not found"}
+	}
+
+	return &dto.UpdateBusinessRuleResponse{
+		Code:    200,
+		Message: "business rule updated successfully",
+	}, nil
+}
+
+//encore:api auth method=DELETE path=/business-rules/:ruleId
+func DeleteBusinessRule(ctx context.Context, ruleId string) (*dto.DeleteBusinessRuleResponse, error) {
+	_, ok := auth.UserID()
+	if !ok {
+		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
+	}
+
+	result, err := databaseManager.Exec(ctx, `
+		UPDATE business_rules SET deleted_at = NOW()
+		WHERE id = $1 AND deleted_at IS NULL`, ruleId)
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to delete business rule: %v", err)}
+	}
+	if result.RowsAffected() == 0 {
+		return nil, &errs.Error{Code: errs.NotFound, Message: "business rule not found"}
+	}
+
+	return &dto.DeleteBusinessRuleResponse{
+		Code:    200,
+		Message: "business rule deleted successfully",
+	}, nil
+}
+
+// ============================================================================
+// FORMS
+// ============================================================================
+
+//encore:api auth method=POST path=/forms
+func CreateForm(ctx context.Context, req *dto.CreateFormRequest) (*dto.CreateFormResponse, error) {
+	_, ok := auth.UserID()
+	if !ok {
+		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
+	}
+
+	id := uuid.New().String()
+	_, err := databaseManager.Exec(ctx, `
+		INSERT INTO forms (id, organization_id, name, description, fields, is_active)
+		VALUES ($1, $2, $3, $4, $5, $6)`,
+		id, req.OrganizationId, req.Name, req.Description, req.Fields, req.IsActive)
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to create form: %v", err)}
+	}
+
+	return &dto.CreateFormResponse{
+		Code:    201,
+		Message: "form created successfully",
+		Form: &entities.Form{
+			Id:   id,
+			Name: req.Name,
+		},
+	}, nil
+}
+
+//encore:api auth method=GET path=/forms
+func GetForms(ctx context.Context, req *dto.GetFormsRequest) (*dto.GetFormsResponse, error) {
+	_, ok := auth.UserID()
+	if !ok {
+		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
+	}
+
+	pageReq := shared.PageRequest{Page: req.Page, Limit: req.Limit}
+	pageReq.Normalize()
+
+	query := `SELECT COUNT(*) FROM forms WHERE organization_id = $1 AND deleted_at IS NULL`
+	var total int
+	err := databaseManager.QueryRow(ctx, query, req.OrganizationId).Scan(&total)
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to count forms: %v", err)}
+	}
+
+	query = `SELECT id, organization_id, name, description, fields, is_active, created_at, updated_at
+		FROM forms WHERE organization_id = $1 AND deleted_at IS NULL
+		ORDER BY name LIMIT $2 OFFSET $3`
+	rows, err := databaseManager.Query(ctx, query, req.OrganizationId, pageReq.Limit, pageReq.Offset())
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to query forms: %v", err)}
+	}
+	defer rows.Close()
+
+	var forms []*entities.Form
+	for rows.Next() {
+		var f entities.Form
+		var desc, fields sql.NullString
+		if err := rows.Scan(&f.Id, &f.OrganizationId, &f.Name, &desc, &fields, &f.IsActive, &f.CreatedAt, &f.UpdatedAt); err != nil {
+			return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to scan form: %v", err)}
+		}
+		if desc.Valid {
+			f.Description = &desc.String
+		}
+		if fields.Valid {
+			f.Fields = &fields.String
+		}
+		forms = append(forms, &f)
+	}
+
+	return &dto.GetFormsResponse{
+		Code:         200,
+		Message:      "forms retrieved successfully",
+		Forms:        forms,
+		PageResponse: pageReq.BuildResponse(total),
+	}, nil
+}
+
+//encore:api auth method=GET path=/forms/:formId
+func GetForm(ctx context.Context, formId string) (*dto.GetFormResponse, error) {
+	_, ok := auth.UserID()
+	if !ok {
+		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
+	}
+
+	var f entities.Form
+	var desc, fields sql.NullString
+	err := databaseManager.QueryRow(ctx, `
+		SELECT id, organization_id, name, description, fields, is_active, created_at, updated_at
+		FROM forms WHERE id = $1 AND deleted_at IS NULL`, formId).Scan(
+		&f.Id, &f.OrganizationId, &f.Name, &desc, &fields, &f.IsActive, &f.CreatedAt, &f.UpdatedAt)
+	if err == sqldb.ErrNoRows {
+		return nil, &errs.Error{Code: errs.NotFound, Message: "form not found"}
+	}
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to get form: %v", err)}
+	}
+	if desc.Valid {
+		f.Description = &desc.String
+	}
+	if fields.Valid {
+		f.Fields = &fields.String
+	}
+
+	return &dto.GetFormResponse{
+		Code:    200,
+		Message: "form retrieved successfully",
+		Form:    &f,
+	}, nil
+}
+
+//encore:api auth method=PUT path=/forms/:formId
+func UpdateForm(ctx context.Context, formId string, req *dto.UpdateFormRequest) (*dto.UpdateFormResponse, error) {
+	_, ok := auth.UserID()
+	if !ok {
+		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
+	}
+
+	result, err := databaseManager.Exec(ctx, `
+		UPDATE forms SET
+			name = COALESCE($2, name),
+			description = COALESCE($3, description),
+			fields = COALESCE($4, fields),
+			is_active = $5
+		WHERE id = $1 AND deleted_at IS NULL`,
+		formId, req.Name, req.Description, req.Fields, req.IsActive)
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to update form: %v", err)}
+	}
+	if result.RowsAffected() == 0 {
+		return nil, &errs.Error{Code: errs.NotFound, Message: "form not found"}
+	}
+
+	return &dto.UpdateFormResponse{
+		Code:    200,
+		Message: "form updated successfully",
+	}, nil
+}
+
+//encore:api auth method=DELETE path=/forms/:formId
+func DeleteForm(ctx context.Context, formId string) (*dto.DeleteFormResponse, error) {
+	_, ok := auth.UserID()
+	if !ok {
+		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
+	}
+
+	result, err := databaseManager.Exec(ctx, `
+		UPDATE forms SET deleted_at = NOW()
+		WHERE id = $1 AND deleted_at IS NULL`, formId)
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to delete form: %v", err)}
+	}
+	if result.RowsAffected() == 0 {
+		return nil, &errs.Error{Code: errs.NotFound, Message: "form not found"}
+	}
+
+	return &dto.DeleteFormResponse{
+		Code:    200,
+		Message: "form deleted successfully",
+	}, nil
+}
+
+// ============================================================================
+// FORM ASSIGNMENTS
+// ============================================================================
+
+//encore:api auth method=POST path=/forms/:formId/assign
+func AssignFormToService(ctx context.Context, formId string, req *dto.AssignFormRequest) (*dto.AssignFormResponse, error) {
+	_, ok := auth.UserID()
+	if !ok {
+		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
+	}
+
+	id := uuid.New().String()
+	_, err := databaseManager.Exec(ctx, `
+		INSERT INTO form_assignments (id, organization_id, form_id, service_id)
+		VALUES ($1, $2, $3, $4)`,
+		id, req.OrganizationId, formId, req.ServiceId)
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to assign form: %v", err)}
+	}
+
+	return &dto.AssignFormResponse{
+		Code:    201,
+		Message: "form assigned successfully",
+	}, nil
+}
+
+//encore:api auth method=GET path=/forms/:formId/assignments
+func GetFormAssignments(ctx context.Context, formId string) (*dto.GetFormAssignmentsResponse, error) {
+	_, ok := auth.UserID()
+	if !ok {
+		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
+	}
+
+	return &dto.GetFormAssignmentsResponse{
+		Code:    501,
+		Message: "not yet implemented",
+	}, nil
+}
+
+//encore:api auth method=DELETE path=/forms/:formId/assignments/:assignmentId
+func DeleteFormAssignment(ctx context.Context, formId, assignmentId string) (*dto.DeleteFormAssignmentResponse, error) {
+	_, ok := auth.UserID()
+	if !ok {
+		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
+	}
+
+	result, err := databaseManager.Exec(ctx, `
+		UPDATE form_assignments SET deleted_at = NOW()
+		WHERE id = $1 AND form_id = $2 AND deleted_at IS NULL`,
+		assignmentId, formId)
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to delete form assignment: %v", err)}
+	}
+	if result.RowsAffected() == 0 {
+		return nil, &errs.Error{Code: errs.NotFound, Message: "form assignment not found"}
+	}
+
+	return &dto.DeleteFormAssignmentResponse{
+		Code:    200,
+		Message: "form assignment deleted successfully",
+	}, nil
+}
+
+// ============================================================================
+// FORM SUBMISSIONS
+// ============================================================================
+
+//encore:api auth method=POST path=/form-submissions
+func CreateFormSubmission(ctx context.Context, req *dto.CreateFormSubmissionRequest) (*dto.CreateFormSubmissionResponse, error) {
+	_, ok := auth.UserID()
+	if !ok {
+		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
+	}
+
+	id := uuid.New().String()
+	_, err := databaseManager.Exec(ctx, `
+		INSERT INTO form_submissions (id, organization_id, form_id, appointment_id, customer_id, responses)
+		VALUES ($1, $2, $3, $4, $5, $6)`,
+		id, req.OrganizationId, req.FormId, req.AppointmentId, req.CustomerId, req.Responses)
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to create form submission: %v", err)}
+	}
+
+	return &dto.CreateFormSubmissionResponse{
+		Code:    201,
+		Message: "form submission created successfully",
+	}, nil
+}
+
+//encore:api auth method=GET path=/form-submissions
+func GetFormSubmissions(ctx context.Context, req *dto.GetFormSubmissionsRequest) (*dto.GetFormSubmissionsResponse, error) {
+	_, ok := auth.UserID()
+	if !ok {
+		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
+	}
+
+	pageReq := shared.PageRequest{Page: req.Page, Limit: req.Limit}
+	pageReq.Normalize()
+
+	query := `SELECT COUNT(*) FROM form_submissions`
+	var total int
+	err := databaseManager.QueryRow(ctx, query).Scan(&total)
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to count form submissions: %v", err)}
+	}
+
+	query = `SELECT id, form_id, appointment_id, customer_id, responses, submitted_at, created_at
+		FROM form_submissions ORDER BY submitted_at DESC LIMIT $1 OFFSET $2`
+	rows, err := databaseManager.Query(ctx, query, pageReq.Limit, pageReq.Offset())
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to query form submissions: %v", err)}
+	}
+	defer rows.Close()
+
+	var submissions []*entities.FormSubmission
+	for rows.Next() {
+		var s entities.FormSubmission
+		if err := rows.Scan(&s.Id, &s.FormId, &s.AppointmentId, &s.CustomerId, &s.Responses, &s.SubmittedAt, &s.CreatedAt); err != nil {
+			return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to scan form submission: %v", err)}
+		}
+		submissions = append(submissions, &s)
+	}
+
+	return &dto.GetFormSubmissionsResponse{
+		Code:            200,
+		Message:         "form submissions retrieved successfully",
+		FormSubmissions: submissions,
+		PageResponse:    pageReq.BuildResponse(total),
+	}, nil
+}
+
+// ============================================================================
+// VIRTUAL QUEUE (walk-in management)
+// ============================================================================
+
+//encore:api auth method=POST path=/queue
+func CreateQueueEntry(ctx context.Context, req *dto.GetAppointmentsRequest) (*dto.HealthCheckResponse, error) {
+	return &dto.HealthCheckResponse{
+		Code:    501,
+		Message: "not yet implemented — virtual queue",
+	}, nil
+}
+
+// ============================================================================
 // HEALTH CHECK
 // ============================================================================
 
@@ -1949,6 +2842,35 @@ func handleOrgDeleted(ctx context.Context, orgID string) error {
 	)
 	if err != nil {
 		return fmt.Errorf("failed to delete waitlist entries for org %s: %w", orgID, err)
+	}
+
+	// Soft-delete business rules
+	_, err = databaseManager.Exec(ctx, `
+		UPDATE business_rules SET deleted_at = $1, updated_at = NOW()
+		WHERE organization_id = $2 AND deleted_at IS NULL`,
+		now, orgID,
+	)
+	if err != nil {
+		return fmt.Errorf("failed to delete business rules for org %s: %w", orgID, err)
+	}
+
+	// Soft-delete forms and form assignments
+	_, err = databaseManager.Exec(ctx, `
+		UPDATE forms SET deleted_at = $1, updated_at = NOW()
+		WHERE organization_id = $2 AND deleted_at IS NULL`,
+		now, orgID,
+	)
+	if err != nil {
+		return fmt.Errorf("failed to delete forms for org %s: %w", orgID, err)
+	}
+
+	_, err = databaseManager.Exec(ctx, `
+		UPDATE form_assignments SET deleted_at = $1, updated_at = NOW()
+		WHERE organization_id = $2 AND deleted_at IS NULL`,
+		now, orgID,
+	)
+	if err != nil {
+		return fmt.Errorf("failed to delete form assignments for org %s: %w", orgID, err)
 	}
 
 	rlog.Info("Scheduling cascade cleanup completed for deleted organization", "org_id", orgID)
