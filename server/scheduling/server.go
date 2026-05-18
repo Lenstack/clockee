@@ -2648,10 +2648,229 @@ func GetFormSubmissions(ctx context.Context, req *dto.GetFormSubmissionsRequest)
 // ============================================================================
 
 //encore:api auth method=POST path=/queue
-func CreateQueueEntry(ctx context.Context, req *dto.GetAppointmentsRequest) (*dto.HealthCheckResponse, error) {
-	return &dto.HealthCheckResponse{
-		Code:    501,
-		Message: "not yet implemented — virtual queue",
+func CreateQueueEntry(ctx context.Context, req *dto.CreateQueueEntryRequest) (*dto.CreateQueueEntryResponse, error) {
+	_, ok := auth.UserID()
+	if !ok {
+		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
+	}
+
+	id := uuid.New().String()
+
+	// Auto-assign next position for this org
+	var maxPos int
+	err := databaseManager.QueryRow(ctx, `
+		SELECT COALESCE(MAX(position), 0) FROM queue_entries
+		WHERE organization_id = $1 AND status = 'waiting'`, req.OrganizationId).Scan(&maxPos)
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to determine queue position: %v", err)}
+	}
+
+	_, err = databaseManager.Exec(ctx, `
+		INSERT INTO queue_entries (id, organization_id, location_id, service_id, staff_id,
+			customer_id, customer_name, customer_phone, status, position, notes)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'waiting', $9, $10)`,
+		id, req.OrganizationId, req.LocationId, req.ServiceId, req.StaffId,
+		req.CustomerId, req.CustomerName, req.CustomerPhone, maxPos+1, req.Notes)
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to create queue entry: %v", err)}
+	}
+
+	return &dto.CreateQueueEntryResponse{
+		Code:    201,
+		Message: "queue entry created successfully",
+		QueueEntry: &entities.QueueEntry{
+			Id:     id,
+			Status: "waiting",
+		},
+	}, nil
+}
+
+//encore:api auth method=GET path=/queue
+func GetQueueEntries(ctx context.Context, req *dto.GetQueueEntriesRequest) (*dto.GetQueueEntriesResponse, error) {
+	_, ok := auth.UserID()
+	if !ok {
+		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
+	}
+
+	pageReq := shared.PageRequest{Page: req.Page, Limit: req.Limit}
+	pageReq.Normalize()
+
+	where := "organization_id = $1"
+	args := []any{req.OrganizationId}
+	argIdx := 2
+
+	if req.LocationId != "" {
+		where += fmt.Sprintf(" AND location_id = $%d", argIdx)
+		args = append(args, req.LocationId)
+		argIdx++
+	}
+	if req.Status != "" {
+		where += fmt.Sprintf(" AND status = $%d", argIdx)
+		args = append(args, req.Status)
+		argIdx++
+	}
+
+	query := fmt.Sprintf(`SELECT COUNT(*) FROM queue_entries WHERE %s`, where)
+	var total int
+	err := databaseManager.QueryRow(ctx, query, args...).Scan(&total)
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to count queue entries: %v", err)}
+	}
+
+	query = fmt.Sprintf(`SELECT id, organization_id, location_id, service_id, staff_id,
+		customer_id, customer_name, customer_phone, status, position,
+		estimated_wait_minutes, check_in_at, called_at, serving_started_at,
+		completed_at, cancelled_at, notes, created_at, updated_at
+		FROM queue_entries WHERE %s ORDER BY position LIMIT $%d OFFSET $%d`,
+		where, argIdx, argIdx+1)
+	args = append(args, pageReq.Limit, pageReq.Offset())
+
+	rows, err := databaseManager.Query(ctx, query, args...)
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to query queue entries: %v", err)}
+	}
+	defer rows.Close()
+
+	var entries []*entities.QueueEntry
+	for rows.Next() {
+		var e entities.QueueEntry
+		if err := rows.Scan(
+			&e.Id, &e.OrganizationId, &e.LocationId, &e.ServiceId, &e.StaffId,
+			&e.CustomerId, &e.CustomerName, &e.CustomerPhone, &e.Status, &e.Position,
+			&e.EstimatedWaitMinutes, &e.CheckInAt, &e.CalledAt, &e.ServingStartedAt,
+			&e.CompletedAt, &e.CancelledAt, &e.Notes, &e.CreatedAt, &e.UpdatedAt,
+		); err != nil {
+			return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to scan queue entry: %v", err)}
+		}
+		entries = append(entries, &e)
+	}
+
+	return &dto.GetQueueEntriesResponse{
+		Code:         200,
+		Message:      "queue entries retrieved successfully",
+		QueueEntries: entries,
+		PageResponse: pageReq.BuildResponse(total),
+	}, nil
+}
+
+//encore:api auth method=GET path=/queue/:entryId
+func GetQueueEntry(ctx context.Context, entryId string) (*dto.GetQueueEntryResponse, error) {
+	_, ok := auth.UserID()
+	if !ok {
+		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
+	}
+
+	var e entities.QueueEntry
+	err := databaseManager.QueryRow(ctx, `
+		SELECT id, organization_id, location_id, service_id, staff_id,
+			customer_id, customer_name, customer_phone, status, position,
+			estimated_wait_minutes, check_in_at, called_at, serving_started_at,
+			completed_at, cancelled_at, notes, created_at, updated_at
+		FROM queue_entries WHERE id = $1`, entryId).Scan(
+		&e.Id, &e.OrganizationId, &e.LocationId, &e.ServiceId, &e.StaffId,
+		&e.CustomerId, &e.CustomerName, &e.CustomerPhone, &e.Status, &e.Position,
+		&e.EstimatedWaitMinutes, &e.CheckInAt, &e.CalledAt, &e.ServingStartedAt,
+		&e.CompletedAt, &e.CancelledAt, &e.Notes, &e.CreatedAt, &e.UpdatedAt,
+	)
+	if err == sqldb.ErrNoRows {
+		return nil, &errs.Error{Code: errs.NotFound, Message: "queue entry not found"}
+	}
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to get queue entry: %v", err)}
+	}
+
+	return &dto.GetQueueEntryResponse{
+		Code:       200,
+		Message:    "queue entry retrieved successfully",
+		QueueEntry: &e,
+	}, nil
+}
+
+//encore:api auth method=PUT path=/queue/:entryId
+func UpdateQueueEntry(ctx context.Context, entryId string, req *dto.UpdateQueueEntryRequest) (*dto.UpdateQueueEntryResponse, error) {
+	_, ok := auth.UserID()
+	if !ok {
+		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
+	}
+
+	// Handle status transitions with timestamps
+	setClause := ""
+	args := []any{entryId}
+	argIdx := 2
+
+	if req.Status != nil {
+		setClause += fmt.Sprintf(", status = $%d", argIdx)
+		args = append(args, *req.Status)
+		argIdx++
+
+		switch *req.Status {
+		case "called":
+			setClause += fmt.Sprintf(", called_at = NOW()")
+		case "serving":
+			setClause += fmt.Sprintf(", serving_started_at = NOW()")
+		case "completed":
+			setClause += fmt.Sprintf(", completed_at = NOW()")
+		case "cancelled":
+			setClause += fmt.Sprintf(", cancelled_at = NOW()")
+		case "no_show":
+			setClause += fmt.Sprintf(", completed_at = NOW()")
+		}
+	}
+	if req.StaffId != nil {
+		setClause += fmt.Sprintf(", staff_id = $%d", argIdx)
+		args = append(args, *req.StaffId)
+		argIdx++
+	}
+	if req.Position != nil {
+		setClause += fmt.Sprintf(", position = $%d", argIdx)
+		args = append(args, *req.Position)
+		argIdx++
+	}
+	if req.EstimatedWaitMinutes != nil {
+		setClause += fmt.Sprintf(", estimated_wait_minutes = $%d", argIdx)
+		args = append(args, *req.EstimatedWaitMinutes)
+		argIdx++
+	}
+	if req.Notes != nil {
+		setClause += fmt.Sprintf(", notes = $%d", argIdx)
+		args = append(args, *req.Notes)
+		argIdx++
+	}
+
+	query := fmt.Sprintf(`UPDATE queue_entries SET updated_at = NOW()%s WHERE id = $1`, setClause)
+	result, err := databaseManager.Exec(ctx, query, args...)
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to update queue entry: %v", err)}
+	}
+	if result.RowsAffected() == 0 {
+		return nil, &errs.Error{Code: errs.NotFound, Message: "queue entry not found"}
+	}
+
+	return &dto.UpdateQueueEntryResponse{
+		Code:    200,
+		Message: "queue entry updated successfully",
+	}, nil
+}
+
+//encore:api auth method=DELETE path=/queue/:entryId
+func DeleteQueueEntry(ctx context.Context, entryId string) (*dto.DeleteQueueEntryResponse, error) {
+	_, ok := auth.UserID()
+	if !ok {
+		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
+	}
+
+	result, err := databaseManager.Exec(ctx, `
+		DELETE FROM queue_entries WHERE id = $1`, entryId)
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to delete queue entry: %v", err)}
+	}
+	if result.RowsAffected() == 0 {
+		return nil, &errs.Error{Code: errs.NotFound, Message: "queue entry not found"}
+	}
+
+	return &dto.DeleteQueueEntryResponse{
+		Code:    200,
+		Message: "queue entry deleted successfully",
 	}, nil
 }
 
@@ -2871,6 +3090,15 @@ func handleOrgDeleted(ctx context.Context, orgID string) error {
 	)
 	if err != nil {
 		return fmt.Errorf("failed to delete form assignments for org %s: %w", orgID, err)
+	}
+
+	_, err = databaseManager.Exec(ctx, `
+		DELETE FROM queue_entries
+		WHERE organization_id = $1`,
+		orgID,
+	)
+	if err != nil {
+		return fmt.Errorf("failed to delete queue entries for org %s: %w", orgID, err)
 	}
 
 	rlog.Info("Scheduling cascade cleanup completed for deleted organization", "org_id", orgID)
