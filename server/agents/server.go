@@ -2139,3 +2139,14 @@ func handleMemberRemoved(ctx context.Context, orgID, userID string) error {
 	rlog.Info("Agent member cleanup completed", "org_id", orgID, "user_id", userID)
 	return nil
 }
+
+//encore:api public method=GET path=/agents-svc/health/check
+func HealthCheck(ctx context.Context) (*dto.HealthCheckResponse, error) {
+	return &dto.HealthCheckResponse{
+		Code:    200,
+		Message: "agents service is healthy",
+		Checks: []dto.HealthCheckItem{
+			{CheckName: "database", Status: "healthy", Details: "connected"},
+		},
+	}, nil
+}

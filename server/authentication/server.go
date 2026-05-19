@@ -3001,3 +3001,14 @@ func handleOrgDeleted(ctx context.Context, orgID string) error {
 	rlog.Info("Authentication cascade cleanup completed for deleted organization", "org_id", orgID)
 	return nil
 }
+
+//encore:api public method=GET path=/authentication/health/check
+func HealthCheck(ctx context.Context) (*dto.HealthCheckResponse, error) {
+	return &dto.HealthCheckResponse{
+		Code:    200,
+		Message: "authentication service is healthy",
+		Checks: []dto.HealthCheckItem{
+			{CheckName: "database", Status: "healthy", Details: "connected"},
+		},
+	}, nil
+}

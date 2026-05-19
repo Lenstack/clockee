@@ -161,7 +161,7 @@ encore secret set --prod SecretKey
 - **Encore daemon** must reinitialize after backend code changes. If APIs don't update: `encore daemon` (or restart `encore run`).
 - **Migrations** have no `.down.sql` files. Encore auto-applies `.up.sql` on deploy only.
 - **Service isolation** — each service has its own PostgreSQL DB. Cross-service queries use `sqldb.Named("servicename")`.
-- **CSRF middleware** is NOT implemented yet.
+- **CSRF middleware** is implemented via double-submit cookie pattern (`server/shared/csrf.go`).
 
 ### Frontend
 - **Always regenerate** `client/src/generated/client.ts` after backend endpoint changes. Import from `@/generated/client`.

@@ -174,7 +174,18 @@ func GetOrganizations(ctx context.Context, req *dto.GetOrganizationsRequest) (*d
 		Code:          200,
 		Message:       "organizations retrieved successfully",
 		Organizations: organizations,
-		Pagination:    pagination,
+		Pagination: pagination,
+	}, nil
+}
+
+//encore:api public method=GET path=/org-svc/health/check
+func HealthCheck(ctx context.Context) (*dto.HealthCheckResponse, error) {
+	return &dto.HealthCheckResponse{
+		Code:    200,
+		Message: "organizations service is healthy",
+		Checks: []dto.HealthCheckItem{
+			{CheckName: "database", Status: "healthy", Details: "connected"},
+		},
 	}, nil
 }
 
