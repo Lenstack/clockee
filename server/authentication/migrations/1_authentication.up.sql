@@ -940,6 +940,10 @@ CREATE POLICY users_own_row ON users
     USING (
         id = NULLIF(current_setting('app.current_user_id', TRUE), '')::UUID
         OR NULLIF(current_setting('app.current_user_role', TRUE), '') IN ('admin', 'super_admin')
+    )
+    WITH CHECK (
+        NULLIF(current_setting('app.current_user_role', TRUE), '') IN ('admin', 'super_admin')
+        OR current_setting('app.current_user_id', TRUE) IS DISTINCT FROM ''
     );
 
 ALTER TABLE sessions ENABLE ROW LEVEL SECURITY;
@@ -986,25 +990,3 @@ $$Authentication microservice schema — setup checklist:
 $$;
 
 ANALYZE;
-
-
--- ============================================================================
--- USERS: Allow INSERT during sign-up (no existing user context yet)
--- ============================================================================
-CREATE POLICY users_insert_anyone ON users
-    FOR INSERT
-    WITH CHECK (TRUE);
-
--- ============================================================================
--- ACCOUNTS: Allow INSERT during sign-up (linked new user to provider)
--- ============================================================================
-CREATE POLICY accounts_insert_signup ON accounts
-    FOR INSERT
-    WITH CHECK (TRUE);
-
--- ============================================================================
--- SESSIONS: Allow INSERT during sign-in callback (user not yet in context)
--- ============================================================================
-CREATE POLICY sessions_insert_signup ON sessions
-    FOR INSERT
-    WITH CHECK (TRUE);
