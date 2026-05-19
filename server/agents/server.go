@@ -502,6 +502,262 @@ func DeleteAgent(ctx context.Context, agentId string) (*dto.DeleteAgentResponse,
 	}, nil
 }
 
+// ============================================================================
+// KNOWLEDGE SOURCES CRUD
+// ============================================================================
+
+//encore:api auth method=GET path=/agents/:agentId/knowledge-sources
+func GetKnowledgeSources(ctx context.Context, agentId string, req *dto.GetKnowledgeSourcesRequest) (*dto.GetKnowledgeSourcesResponse, error) {
+	userID, ok := auth.UserID()
+	if !ok || userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	req.Normalize()
+	offset := req.Offset()
+
+	query := `
+		SELECT id, organization_id, name, description, type, language,
+		       raw_content, source_url, storage_path, file_mime_type, file_size_bytes,
+		       processed_at, summary, key_details, token_estimate, embedding_model, vector_index_id,
+		       status, is_active, refresh_interval_hours, last_refresh_at,
+		       metadata, created_at, updated_at
+		FROM knowledge_sources
+		WHERE deleted_at IS NULL`
+
+	args := []any{}
+	argIdx := 1
+
+	if req.Type != "" {
+		query += fmt.Sprintf(" AND type = $%d", argIdx)
+		args = append(args, req.Type)
+		argIdx++
+	}
+	if req.Status != "" {
+		query += fmt.Sprintf(" AND status = $%d", argIdx)
+		args = append(args, req.Status)
+		argIdx++
+	}
+	if req.IsActive != "" {
+		query += fmt.Sprintf(" AND is_active = $%d", argIdx)
+		args = append(args, req.IsActive == "true")
+		argIdx++
+	}
+
+	query += " ORDER BY created_at DESC LIMIT $" + fmt.Sprintf("%d", argIdx) + " OFFSET $" + fmt.Sprintf("%d", argIdx+1)
+	args = append(args, req.Limit, offset)
+
+	rows, err := databaseManager.Query(ctx, query, args...)
+	if err != nil {
+		return nil, errors.New("failed to fetch knowledge sources: " + err.Error())
+	}
+	defer rows.Close()
+
+	var sources []*dto.KnowledgeSourceResponse
+	for rows.Next() {
+		var source dto.KnowledgeSourceResponse
+		var metadata []byte
+		if err := rows.Scan(
+			&source.ID, &source.OrganizationID, &source.Name, &source.Description, &source.Type, &source.Language,
+			&source.RawContent, &source.SourceURL, &source.StoragePath, &source.FileMimeType, &source.FileSizeBytes,
+			&source.ProcessedAt, &source.Summary, &source.KeyDetails, &source.TokenEstimate, &source.EmbeddingModel, &source.VectorIndexID,
+			&source.Status, &source.IsActive, &source.RefreshIntervalHours, &source.LastRefreshAt,
+			&metadata, &source.CreatedAt, &source.UpdatedAt,
+		); err != nil {
+			return nil, errors.New("failed to scan knowledge source: " + err.Error())
+		}
+		source.Metadata = metadata
+		sources = append(sources, &source)
+	}
+
+	return &dto.GetKnowledgeSourcesResponse{
+		Code:       200,
+		Message:    "knowledge sources retrieved successfully",
+		Sources:    sources,
+		Pagination: req.BuildResponse(len(sources)),
+	}, nil
+}
+
+//encore:api auth method=GET path=/agents/:agentId/knowledge-sources/:sourceId
+func GetKnowledgeSource(ctx context.Context, agentId string, sourceId string) (*dto.GetKnowledgeSourceResponse, error) {
+	userID, ok := auth.UserID()
+	if !ok || userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	var source dto.KnowledgeSourceResponse
+	var metadata []byte
+
+	err := databaseManager.QueryRow(ctx, `
+		SELECT id, organization_id, name, description, type, language,
+		       raw_content, source_url, storage_path, file_mime_type, file_size_bytes,
+		       processed_at, summary, key_details, token_estimate, embedding_model, vector_index_id,
+		       status, is_active, refresh_interval_hours, last_refresh_at,
+		       metadata, created_at, updated_at
+		FROM knowledge_sources
+		WHERE id = $1 AND deleted_at IS NULL`,
+		sourceId,
+	).Scan(
+		&source.ID, &source.OrganizationID, &source.Name, &source.Description, &source.Type, &source.Language,
+		&source.RawContent, &source.SourceURL, &source.StoragePath, &source.FileMimeType, &source.FileSizeBytes,
+		&source.ProcessedAt, &source.Summary, &source.KeyDetails, &source.TokenEstimate, &source.EmbeddingModel, &source.VectorIndexID,
+		&source.Status, &source.IsActive, &source.RefreshIntervalHours, &source.LastRefreshAt,
+		&metadata, &source.CreatedAt, &source.UpdatedAt,
+	)
+	if err != nil {
+		return nil, errors.New("failed to fetch knowledge source: " + err.Error())
+	}
+	source.Metadata = metadata
+
+	return &dto.GetKnowledgeSourceResponse{
+		Code:    200,
+		Message: "knowledge source retrieved successfully",
+		Source:  &source,
+	}, nil
+}
+
+//encore:api auth method=POST path=/agents/:agentId/knowledge-sources
+func CreateKnowledgeSource(ctx context.Context, agentId string, req *dto.CreateKnowledgeSourceRequest) (*dto.CreateKnowledgeSourceResponse, error) {
+	userID, ok := auth.UserID()
+	if !ok || userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	if err := shared.ValidateStruct(req); err != nil {
+		return nil, err
+	}
+
+	sourceID := uuid.New().String()
+	now := time.Now()
+
+	_, err := databaseManager.Exec(ctx, `
+		INSERT INTO knowledge_sources (id, organization_id, name, description, type, language,
+			raw_content, source_url, storage_path, file_mime_type, file_size_bytes,
+			status, is_active, refresh_interval_hours, metadata, created_at, updated_at)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)`,
+		sourceID, req.OrganizationID, req.Name, req.Description, req.Type, req.Language,
+		req.RawContent, req.SourceURL, req.StoragePath, req.FileMimeType, req.FileSizeBytes,
+		"uploaded", true, req.RefreshIntervalHours, req.Metadata, now, now,
+	)
+	if err != nil {
+		return nil, errors.New("failed to create knowledge source: " + err.Error())
+	}
+
+	return &dto.CreateKnowledgeSourceResponse{
+		Code:     201,
+		Message:  "knowledge source created successfully",
+		SourceID: sourceID,
+	}, nil
+}
+
+//encore:api auth method=PUT path=/agents/:agentId/knowledge-sources/:sourceId
+func UpdateKnowledgeSource(ctx context.Context, agentId string, sourceId string, req *dto.UpdateKnowledgeSourceRequest) (*dto.UpdateKnowledgeSourceResponse, error) {
+	userID, ok := auth.UserID()
+	if !ok || userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	query := "UPDATE knowledge_sources SET updated_at = NOW()"
+	args := []any{}
+	argIdx := 1
+
+	if req.Name != "" {
+		query += fmt.Sprintf(", name = $%d", argIdx)
+		args = append(args, req.Name)
+		argIdx++
+	}
+	if req.Description != "" {
+		query += fmt.Sprintf(", description = $%d", argIdx)
+		args = append(args, req.Description)
+		argIdx++
+	}
+	if req.Type != "" {
+		query += fmt.Sprintf(", type = $%d", argIdx)
+		args = append(args, req.Type)
+		argIdx++
+	}
+	if req.Language != "" {
+		query += fmt.Sprintf(", language = $%d", argIdx)
+		args = append(args, req.Language)
+		argIdx++
+	}
+	if req.RawContent != "" {
+		query += fmt.Sprintf(", raw_content = $%d", argIdx)
+		args = append(args, req.RawContent)
+		argIdx++
+	}
+	if req.SourceURL != "" {
+		query += fmt.Sprintf(", source_url = $%d", argIdx)
+		args = append(args, req.SourceURL)
+		argIdx++
+	}
+	if req.StoragePath != "" {
+		query += fmt.Sprintf(", storage_path = $%d", argIdx)
+		args = append(args, req.StoragePath)
+		argIdx++
+	}
+	if req.RefreshIntervalHours != nil {
+		query += fmt.Sprintf(", refresh_interval_hours = $%d", argIdx)
+		args = append(args, *req.RefreshIntervalHours)
+		argIdx++
+	}
+	if req.IsActive != nil {
+		query += fmt.Sprintf(", is_active = $%d", argIdx)
+		args = append(args, *req.IsActive)
+		argIdx++
+	}
+	if req.Metadata != nil {
+		query += fmt.Sprintf(", metadata = $%d", argIdx)
+		args = append(args, req.Metadata)
+		argIdx++
+	}
+
+	query += fmt.Sprintf(" WHERE id = $%d AND deleted_at IS NULL", argIdx)
+	args = append(args, sourceId)
+
+	result, err := databaseManager.Exec(ctx, query, args...)
+	if err != nil {
+		return nil, errors.New("failed to update knowledge source: " + err.Error())
+	}
+	if result.RowsAffected() == 0 {
+		return nil, errors.New("knowledge source not found")
+	}
+
+	return &dto.UpdateKnowledgeSourceResponse{
+		Code:    200,
+		Message: "knowledge source updated successfully",
+	}, nil
+}
+
+//encore:api auth method=DELETE path=/agents/:agentId/knowledge-sources/:sourceId
+func DeleteKnowledgeSource(ctx context.Context, agentId string, sourceId string) (*dto.DeleteKnowledgeSourceResponse, error) {
+	userID, ok := auth.UserID()
+	if !ok || userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	result, err := databaseManager.Exec(ctx, `
+		UPDATE knowledge_sources SET deleted_at = $1, updated_at = NOW()
+		WHERE id = $2 AND deleted_at IS NULL`,
+		time.Now(), sourceId,
+	)
+	if err != nil {
+		return nil, errors.New("failed to delete knowledge source: " + err.Error())
+	}
+	if result.RowsAffected() == 0 {
+		return nil, errors.New("knowledge source not found")
+	}
+
+	return &dto.DeleteKnowledgeSourceResponse{
+		Code:    200,
+		Message: "knowledge source deleted successfully",
+	}, nil
+}
+
+// ============================================================================
+// KNOWLEDGE BASE LINKING (agent ↔ knowledge source junction)
+// ============================================================================
+
 //encore:api auth method=GET path=/agents/:agentId/knowledge-base
 func GetAgentKnowledgeBase(ctx context.Context, agentId string, req *dto.GetAgentKnowledgeBaseRequest) (*dto.GetAgentKnowledgeBaseResponse, error) {
 	userID, ok := auth.UserID()
@@ -509,15 +765,41 @@ func GetAgentKnowledgeBase(ctx context.Context, agentId string, req *dto.GetAgen
 		return nil, errors.New("unauthorized")
 	}
 
-	pageReq := shared.PageRequest{Page: req.Page, Limit: req.Limit}
-	pageReq.Normalize()
+	req.Normalize()
+	offset := req.Offset()
 
-	pagination := pageReq.BuildResponse(100)
+	rows, err := databaseManager.Query(ctx, `
+		SELECT aks.knowledge_source_id, ks.name, ks.type, ks.status, ks.language,
+		       aks.is_active, aks.priority, aks.attached_at
+		FROM agent_knowledge_sources aks
+		JOIN knowledge_sources ks ON ks.id = aks.knowledge_source_id
+		WHERE aks.agent_id = $1
+		ORDER BY aks.priority DESC
+		LIMIT $2 OFFSET $3`,
+		agentId, req.Limit, offset,
+	)
+	if err != nil {
+		return nil, errors.New("failed to fetch agent knowledge base: " + err.Error())
+	}
+	defer rows.Close()
+
+	var entries []*dto.KnowledgeBaseEntryResponse
+	for rows.Next() {
+		var entry dto.KnowledgeBaseEntryResponse
+		if err := rows.Scan(
+			&entry.KnowledgeSourceID, &entry.Name, &entry.Type, &entry.Status, &entry.Language,
+			&entry.IsActive, &entry.Priority, &entry.AttachedAt,
+		); err != nil {
+			return nil, errors.New("failed to scan knowledge base entry: " + err.Error())
+		}
+		entries = append(entries, &entry)
+	}
 
 	return &dto.GetAgentKnowledgeBaseResponse{
 		Code:       200,
-		Message:    "knowledge base retrieved successfully",
-		Pagination: pagination,
+		Message:    "agent knowledge base retrieved successfully",
+		Entries:    entries,
+		Pagination: req.BuildResponse(len(entries)),
 	}, nil
 }
 
@@ -528,9 +810,26 @@ func CreateAgentKnowledgeBase(ctx context.Context, agentId string, req *dto.Crea
 		return nil, errors.New("unauthorized")
 	}
 
+	if err := shared.ValidateStruct(req); err != nil {
+		return nil, err
+	}
+
+	now := time.Now()
+
+	_, err := databaseManager.Exec(ctx, `
+		INSERT INTO agent_knowledge_sources (agent_id, knowledge_source_id, priority, is_active, attached_at, updated_at)
+		VALUES ($1, $2, $3, $4, $5, $6)
+		ON CONFLICT (agent_id, knowledge_source_id)
+		DO UPDATE SET priority = EXCLUDED.priority, is_active = EXCLUDED.is_active, updated_at = NOW()`,
+		agentId, req.KnowledgeSourceID, req.Priority, req.IsActive, now, now,
+	)
+	if err != nil {
+		return nil, errors.New("failed to link knowledge source to agent: " + err.Error())
+	}
+
 	return &dto.CreateAgentKnowledgeBaseResponse{
-		Code:    200,
-		Message: "knowledge base uploaded successfully",
+		Code:    201,
+		Message: "knowledge source linked to agent successfully",
 	}, nil
 }
 
@@ -541,22 +840,1033 @@ func UpdateAgentKnowledgeBase(ctx context.Context, agentId string, req *dto.Upda
 		return nil, errors.New("unauthorized")
 	}
 
+	if err := shared.ValidateStruct(req); err != nil {
+		return nil, err
+	}
+
+	query := "UPDATE agent_knowledge_sources SET updated_at = NOW()"
+	args := []any{}
+	argIdx := 1
+
+	if req.Priority != nil {
+		query += fmt.Sprintf(", priority = $%d", argIdx)
+		args = append(args, *req.Priority)
+		argIdx++
+	}
+	if req.IsActive != nil {
+		query += fmt.Sprintf(", is_active = $%d", argIdx)
+		args = append(args, *req.IsActive)
+		argIdx++
+	}
+
+	query += fmt.Sprintf(" WHERE agent_id = $%d AND knowledge_source_id = $%d", argIdx, argIdx+1)
+	args = append(args, agentId, req.KnowledgeSourceID)
+
+	result, err := databaseManager.Exec(ctx, query, args...)
+	if err != nil {
+		return nil, errors.New("failed to update knowledge base entry: " + err.Error())
+	}
+	if result.RowsAffected() == 0 {
+		return nil, errors.New("knowledge base entry not found")
+	}
+
 	return &dto.UpdateAgentKnowledgeBaseResponse{
 		Code:    200,
-		Message: "knowledge base updated successfully",
+		Message: "knowledge base entry updated successfully",
 	}, nil
 }
 
 //encore:api auth method=DELETE path=/agents/:agentId/knowledge-base
-func DeleteAgentKnowledgeBase(ctx context.Context, agentId string) (*dto.DeleteAgentKnowledgeBaseResponse, error) {
+func DeleteAgentKnowledgeBase(ctx context.Context, agentId string, req *dto.DeleteAgentKnowledgeBaseRequest) (*dto.DeleteAgentKnowledgeBaseResponse, error) {
 	userID, ok := auth.UserID()
 	if !ok || userID == "" {
 		return nil, errors.New("unauthorized")
 	}
 
+	result, err := databaseManager.Exec(ctx, `
+		DELETE FROM agent_knowledge_sources
+		WHERE agent_id = $1 AND knowledge_source_id = $2`,
+		agentId, req.KnowledgeSourceID,
+	)
+	if err != nil {
+		return nil, errors.New("failed to unlink knowledge source from agent: " + err.Error())
+	}
+	if result.RowsAffected() == 0 {
+		return nil, errors.New("knowledge base entry not found")
+	}
+
 	return &dto.DeleteAgentKnowledgeBaseResponse{
 		Code:    200,
-		Message: "knowledge base deleted successfully",
+		Message: "knowledge source unlinked from agent successfully",
+	}, nil
+}
+
+// ============================================================================
+// CONVERSATION FLOWS CRUD
+// ============================================================================
+
+//encore:api auth method=GET path=/agents/:agentId/conversation-flows
+func GetConversationFlows(ctx context.Context, agentId string, req *dto.GetConversationFlowsRequest) (*dto.GetConversationFlowsResponse, error) {
+	userID, ok := auth.UserID()
+	if !ok || userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	req.Normalize()
+	offset := req.Offset()
+
+	query := `
+		SELECT id, organization_id, agent_id, name, description,
+		       trigger_intent, trigger_keywords, trigger_channels,
+		       steps, is_active, priority, execution_count, last_executed_at,
+		       created_at, updated_at
+		FROM conversation_flows
+		WHERE deleted_at IS NULL`
+
+	args := []any{}
+	argIdx := 1
+
+	if req.AgentID != "" {
+		query += fmt.Sprintf(" AND agent_id = $%d", argIdx)
+		args = append(args, req.AgentID)
+		argIdx++
+	}
+	if req.IsActive != "" {
+		query += fmt.Sprintf(" AND is_active = $%d", argIdx)
+		args = append(args, req.IsActive == "true")
+		argIdx++
+	}
+
+	query += " ORDER BY priority DESC, created_at DESC LIMIT $" + fmt.Sprintf("%d", argIdx) + " OFFSET $" + fmt.Sprintf("%d", argIdx+1)
+	args = append(args, req.Limit, offset)
+
+	rows, err := databaseManager.Query(ctx, query, args...)
+	if err != nil {
+		return nil, errors.New("failed to fetch conversation flows: " + err.Error())
+	}
+	defer rows.Close()
+
+	var flows []*dto.ConversationFlowResponse
+	for rows.Next() {
+		var flow dto.ConversationFlowResponse
+		var triggerKeywords, triggerChannels []string
+		var steps []byte
+		if err := rows.Scan(
+			&flow.ID, &flow.OrganizationID, &flow.AgentID, &flow.Name, &flow.Description,
+			&flow.TriggerIntent, &triggerKeywords, &triggerChannels,
+			&steps, &flow.IsActive, &flow.Priority, &flow.ExecutionCount, &flow.LastExecutedAt,
+			&flow.CreatedAt, &flow.UpdatedAt,
+		); err != nil {
+			return nil, errors.New("failed to scan conversation flow: " + err.Error())
+		}
+		flow.TriggerKeywords = triggerKeywords
+		flow.TriggerChannels = triggerChannels
+		flow.Steps = steps
+		flows = append(flows, &flow)
+	}
+
+	return &dto.GetConversationFlowsResponse{
+		Code:       200,
+		Message:    "conversation flows retrieved successfully",
+		Flows:      flows,
+		Pagination: req.BuildResponse(len(flows)),
+	}, nil
+}
+
+//encore:api auth method=GET path=/agents/:agentId/conversation-flows/:flowId
+func GetConversationFlow(ctx context.Context, agentId string, flowId string) (*dto.GetConversationFlowResponse, error) {
+	userID, ok := auth.UserID()
+	if !ok || userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	var flow dto.ConversationFlowResponse
+	var triggerKeywords, triggerChannels []string
+	var steps []byte
+
+	err := databaseManager.QueryRow(ctx, `
+		SELECT id, organization_id, agent_id, name, description,
+		       trigger_intent, trigger_keywords, trigger_channels,
+		       steps, is_active, priority, execution_count, last_executed_at,
+		       created_at, updated_at
+		FROM conversation_flows
+		WHERE id = $1 AND deleted_at IS NULL`,
+		flowId,
+	).Scan(
+		&flow.ID, &flow.OrganizationID, &flow.AgentID, &flow.Name, &flow.Description,
+		&flow.TriggerIntent, &triggerKeywords, &triggerChannels,
+		&steps, &flow.IsActive, &flow.Priority, &flow.ExecutionCount, &flow.LastExecutedAt,
+		&flow.CreatedAt, &flow.UpdatedAt,
+	)
+	if err != nil {
+		return nil, errors.New("failed to fetch conversation flow: " + err.Error())
+	}
+	flow.TriggerKeywords = triggerKeywords
+	flow.TriggerChannels = triggerChannels
+	flow.Steps = steps
+
+	return &dto.GetConversationFlowResponse{
+		Code:    200,
+		Message: "conversation flow retrieved successfully",
+		Flow:    &flow,
+	}, nil
+}
+
+//encore:api auth method=POST path=/agents/:agentId/conversation-flows
+func CreateConversationFlow(ctx context.Context, agentId string, req *dto.CreateConversationFlowRequest) (*dto.CreateConversationFlowResponse, error) {
+	userID, ok := auth.UserID()
+	if !ok || userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	if err := shared.ValidateStruct(req); err != nil {
+		return nil, err
+	}
+
+	flowID := uuid.New().String()
+	now := time.Now()
+
+	_, err := databaseManager.Exec(ctx, `
+		INSERT INTO conversation_flows (id, organization_id, agent_id, name, description,
+			trigger_intent, trigger_keywords, trigger_channels, steps, is_active, priority,
+			created_at, updated_at)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)`,
+		flowID, req.OrganizationID, req.AgentID, req.Name, req.Description,
+		req.TriggerIntent, req.TriggerKeywords, req.TriggerChannels, req.Steps, req.IsActive, req.Priority,
+		now, now,
+	)
+	if err != nil {
+		return nil, errors.New("failed to create conversation flow: " + err.Error())
+	}
+
+	return &dto.CreateConversationFlowResponse{
+		Code:    201,
+		Message: "conversation flow created successfully",
+		FlowID:  flowID,
+	}, nil
+}
+
+//encore:api auth method=PUT path=/agents/:agentId/conversation-flows/:flowId
+func UpdateConversationFlow(ctx context.Context, agentId string, flowId string, req *dto.UpdateConversationFlowRequest) (*dto.UpdateConversationFlowResponse, error) {
+	userID, ok := auth.UserID()
+	if !ok || userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	query := "UPDATE conversation_flows SET updated_at = NOW()"
+	args := []any{}
+	argIdx := 1
+
+	if req.Name != "" {
+		query += fmt.Sprintf(", name = $%d", argIdx)
+		args = append(args, req.Name)
+		argIdx++
+	}
+	if req.Description != "" {
+		query += fmt.Sprintf(", description = $%d", argIdx)
+		args = append(args, req.Description)
+		argIdx++
+	}
+	if req.AgentID != nil {
+		query += fmt.Sprintf(", agent_id = $%d", argIdx)
+		args = append(args, *req.AgentID)
+		argIdx++
+	}
+	if req.TriggerIntent != "" {
+		query += fmt.Sprintf(", trigger_intent = $%d", argIdx)
+		args = append(args, req.TriggerIntent)
+		argIdx++
+	}
+	if req.TriggerKeywords != nil {
+		query += fmt.Sprintf(", trigger_keywords = $%d", argIdx)
+		args = append(args, req.TriggerKeywords)
+		argIdx++
+	}
+	if req.TriggerChannels != nil {
+		query += fmt.Sprintf(", trigger_channels = $%d", argIdx)
+		args = append(args, req.TriggerChannels)
+		argIdx++
+	}
+	if req.Steps != nil {
+		query += fmt.Sprintf(", steps = $%d", argIdx)
+		args = append(args, req.Steps)
+		argIdx++
+	}
+	if req.IsActive != nil {
+		query += fmt.Sprintf(", is_active = $%d", argIdx)
+		args = append(args, *req.IsActive)
+		argIdx++
+	}
+	if req.Priority != nil {
+		query += fmt.Sprintf(", priority = $%d", argIdx)
+		args = append(args, *req.Priority)
+		argIdx++
+	}
+
+	query += fmt.Sprintf(" WHERE id = $%d AND deleted_at IS NULL", argIdx)
+	args = append(args, flowId)
+
+	result, err := databaseManager.Exec(ctx, query, args...)
+	if err != nil {
+		return nil, errors.New("failed to update conversation flow: " + err.Error())
+	}
+	if result.RowsAffected() == 0 {
+		return nil, errors.New("conversation flow not found")
+	}
+
+	return &dto.UpdateConversationFlowResponse{
+		Code:    200,
+		Message: "conversation flow updated successfully",
+	}, nil
+}
+
+//encore:api auth method=DELETE path=/agents/:agentId/conversation-flows/:flowId
+func DeleteConversationFlow(ctx context.Context, agentId string, flowId string) (*dto.DeleteConversationFlowResponse, error) {
+	userID, ok := auth.UserID()
+	if !ok || userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	result, err := databaseManager.Exec(ctx, `
+		UPDATE conversation_flows SET deleted_at = $1, updated_at = NOW()
+		WHERE id = $2 AND deleted_at IS NULL`,
+		time.Now(), flowId,
+	)
+	if err != nil {
+		return nil, errors.New("failed to delete conversation flow: " + err.Error())
+	}
+	if result.RowsAffected() == 0 {
+		return nil, errors.New("conversation flow not found")
+	}
+
+	return &dto.DeleteConversationFlowResponse{
+		Code:    200,
+		Message: "conversation flow deleted successfully",
+	}, nil
+}
+
+// ============================================================================
+// FALLBACK RULES CRUD (agents-specific — agent_fallback_rules table)
+// ============================================================================
+
+//encore:api auth method=GET path=/agents/:agentId/fallback-rules
+func GetFallbackRules(ctx context.Context, agentId string, req *dto.GetFallbackRulesRequest) (*dto.GetFallbackRulesResponse, error) {
+	userID, ok := auth.UserID()
+	if !ok || userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	req.Normalize()
+	offset := req.Offset()
+
+	query := `
+		SELECT id, organization_id, agent_id, condition, threshold, action,
+		       template_message, notify_staff, transfer_agent_id,
+		       is_active, priority, created_at, updated_at
+		FROM agent_fallback_rules
+		WHERE deleted_at IS NULL`
+
+	args := []any{}
+	argIdx := 1
+
+	if req.AgentID != "" {
+		query += fmt.Sprintf(" AND agent_id = $%d", argIdx)
+		args = append(args, req.AgentID)
+		argIdx++
+	}
+	if req.IsActive != "" {
+		query += fmt.Sprintf(" AND is_active = $%d", argIdx)
+		args = append(args, req.IsActive == "true")
+		argIdx++
+	}
+
+	query += " ORDER BY priority DESC, created_at DESC LIMIT $" + fmt.Sprintf("%d", argIdx) + " OFFSET $" + fmt.Sprintf("%d", argIdx+1)
+	args = append(args, req.Limit, offset)
+
+	rows, err := databaseManager.Query(ctx, query, args...)
+	if err != nil {
+		return nil, errors.New("failed to fetch fallback rules: " + err.Error())
+	}
+	defer rows.Close()
+
+	var rules []*dto.FallbackRuleResponse
+	for rows.Next() {
+		var rule dto.FallbackRuleResponse
+		if err := rows.Scan(
+			&rule.ID, &rule.OrganizationID, &rule.AgentID, &rule.Condition, &rule.Threshold, &rule.Action,
+			&rule.TemplateMessage, &rule.NotifyStaff, &rule.TransferAgentID,
+			&rule.IsActive, &rule.Priority, &rule.CreatedAt, &rule.UpdatedAt,
+		); err != nil {
+			return nil, errors.New("failed to scan fallback rule: " + err.Error())
+		}
+		rules = append(rules, &rule)
+	}
+
+	return &dto.GetFallbackRulesResponse{
+		Code:       200,
+		Message:    "fallback rules retrieved successfully",
+		Rules:      rules,
+		Pagination: req.BuildResponse(len(rules)),
+	}, nil
+}
+
+//encore:api auth method=GET path=/agents/:agentId/fallback-rules/:ruleId
+func GetFallbackRule(ctx context.Context, agentId string, ruleId string) (*dto.GetFallbackRuleResponse, error) {
+	userID, ok := auth.UserID()
+	if !ok || userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	var rule dto.FallbackRuleResponse
+	err := databaseManager.QueryRow(ctx, `
+		SELECT id, organization_id, agent_id, condition, threshold, action,
+		       template_message, notify_staff, transfer_agent_id,
+		       is_active, priority, created_at, updated_at
+		FROM agent_fallback_rules
+		WHERE id = $1 AND deleted_at IS NULL`,
+		ruleId,
+	).Scan(
+		&rule.ID, &rule.OrganizationID, &rule.AgentID, &rule.Condition, &rule.Threshold, &rule.Action,
+		&rule.TemplateMessage, &rule.NotifyStaff, &rule.TransferAgentID,
+		&rule.IsActive, &rule.Priority, &rule.CreatedAt, &rule.UpdatedAt,
+	)
+	if err != nil {
+		return nil, errors.New("failed to fetch fallback rule: " + err.Error())
+	}
+
+	return &dto.GetFallbackRuleResponse{
+		Code:    200,
+		Message: "fallback rule retrieved successfully",
+		Rule:    &rule,
+	}, nil
+}
+
+//encore:api auth method=POST path=/agents/:agentId/fallback-rules
+func CreateFallbackRule(ctx context.Context, agentId string, req *dto.CreateFallbackRuleRequest) (*dto.CreateFallbackRuleResponse, error) {
+	userID, ok := auth.UserID()
+	if !ok || userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	if err := shared.ValidateStruct(req); err != nil {
+		return nil, err
+	}
+
+	ruleID := uuid.New().String()
+	now := time.Now()
+
+	_, err := databaseManager.Exec(ctx, `
+		INSERT INTO agent_fallback_rules (id, organization_id, agent_id, condition, threshold, action,
+			template_message, notify_staff, transfer_agent_id, is_active, priority, created_at, updated_at)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)`,
+		ruleID, req.OrganizationID, req.AgentID, req.Condition, req.Threshold, req.Action,
+		req.TemplateMessage, req.NotifyStaff, req.TransferAgentID, req.IsActive, req.Priority, now, now,
+	)
+	if err != nil {
+		return nil, errors.New("failed to create fallback rule: " + err.Error())
+	}
+
+	return &dto.CreateFallbackRuleResponse{
+		Code:    201,
+		Message: "fallback rule created successfully",
+		RuleID:  ruleID,
+	}, nil
+}
+
+//encore:api auth method=PUT path=/agents/:agentId/fallback-rules/:ruleId
+func UpdateFallbackRule(ctx context.Context, agentId string, ruleId string, req *dto.UpdateFallbackRuleRequest) (*dto.UpdateFallbackRuleResponse, error) {
+	userID, ok := auth.UserID()
+	if !ok || userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	query := "UPDATE agent_fallback_rules SET updated_at = NOW()"
+	args := []any{}
+	argIdx := 1
+
+	if req.AgentID != nil {
+		query += fmt.Sprintf(", agent_id = $%d", argIdx)
+		args = append(args, *req.AgentID)
+		argIdx++
+	}
+	if req.Condition != "" {
+		query += fmt.Sprintf(", condition = $%d", argIdx)
+		args = append(args, req.Condition)
+		argIdx++
+	}
+	if req.Threshold != nil {
+		query += fmt.Sprintf(", threshold = $%d", argIdx)
+		args = append(args, *req.Threshold)
+		argIdx++
+	}
+	if req.Action != "" {
+		query += fmt.Sprintf(", action = $%d", argIdx)
+		args = append(args, req.Action)
+		argIdx++
+	}
+	if req.TemplateMessage != "" {
+		query += fmt.Sprintf(", template_message = $%d", argIdx)
+		args = append(args, req.TemplateMessage)
+		argIdx++
+	}
+	if req.NotifyStaff != nil {
+		query += fmt.Sprintf(", notify_staff = $%d", argIdx)
+		args = append(args, *req.NotifyStaff)
+		argIdx++
+	}
+	if req.TransferAgentID != nil {
+		query += fmt.Sprintf(", transfer_agent_id = $%d", argIdx)
+		args = append(args, *req.TransferAgentID)
+		argIdx++
+	}
+	if req.IsActive != nil {
+		query += fmt.Sprintf(", is_active = $%d", argIdx)
+		args = append(args, *req.IsActive)
+		argIdx++
+	}
+	if req.Priority != nil {
+		query += fmt.Sprintf(", priority = $%d", argIdx)
+		args = append(args, *req.Priority)
+		argIdx++
+	}
+
+	query += fmt.Sprintf(" WHERE id = $%d AND deleted_at IS NULL", argIdx)
+	args = append(args, ruleId)
+
+	result, err := databaseManager.Exec(ctx, query, args...)
+	if err != nil {
+		return nil, errors.New("failed to update fallback rule: " + err.Error())
+	}
+	if result.RowsAffected() == 0 {
+		return nil, errors.New("fallback rule not found")
+	}
+
+	return &dto.UpdateFallbackRuleResponse{
+		Code:    200,
+		Message: "fallback rule updated successfully",
+	}, nil
+}
+
+//encore:api auth method=DELETE path=/agents/:agentId/fallback-rules/:ruleId
+func DeleteFallbackRule(ctx context.Context, agentId string, ruleId string) (*dto.DeleteFallbackRuleResponse, error) {
+	userID, ok := auth.UserID()
+	if !ok || userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	result, err := databaseManager.Exec(ctx, `
+		UPDATE agent_fallback_rules SET deleted_at = $1, updated_at = NOW()
+		WHERE id = $2 AND deleted_at IS NULL`,
+		time.Now(), ruleId,
+	)
+	if err != nil {
+		return nil, errors.New("failed to delete fallback rule: " + err.Error())
+	}
+	if result.RowsAffected() == 0 {
+		return nil, errors.New("fallback rule not found")
+	}
+
+	return &dto.DeleteFallbackRuleResponse{
+		Code:    200,
+		Message: "fallback rule deleted successfully",
+	}, nil
+}
+
+// ============================================================================
+// RESPONSE TEMPLATES CRUD
+// ============================================================================
+
+//encore:api auth method=GET path=/agents/:agentId/response-templates
+func GetResponseTemplates(ctx context.Context, agentId string, req *dto.GetResponseTemplatesRequest) (*dto.GetResponseTemplatesResponse, error) {
+	userID, ok := auth.UserID()
+	if !ok || userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	req.Normalize()
+	offset := req.Offset()
+
+	query := `
+		SELECT id, organization_id, agent_id, intent, language, template,
+		       variables, is_active, priority, use_count, created_at, updated_at
+		FROM agent_response_templates
+		WHERE deleted_at IS NULL`
+
+	args := []any{}
+	argIdx := 1
+
+	if req.AgentID != "" {
+		query += fmt.Sprintf(" AND agent_id = $%d", argIdx)
+		args = append(args, req.AgentID)
+		argIdx++
+	}
+	if req.Intent != "" {
+		query += fmt.Sprintf(" AND intent = $%d", argIdx)
+		args = append(args, req.Intent)
+		argIdx++
+	}
+	if req.Language != "" {
+		query += fmt.Sprintf(" AND language = $%d", argIdx)
+		args = append(args, req.Language)
+		argIdx++
+	}
+	if req.IsActive != "" {
+		query += fmt.Sprintf(" AND is_active = $%d", argIdx)
+		args = append(args, req.IsActive == "true")
+		argIdx++
+	}
+
+	query += " ORDER BY priority DESC, created_at DESC LIMIT $" + fmt.Sprintf("%d", argIdx) + " OFFSET $" + fmt.Sprintf("%d", argIdx+1)
+	args = append(args, req.Limit, offset)
+
+	rows, err := databaseManager.Query(ctx, query, args...)
+	if err != nil {
+		return nil, errors.New("failed to fetch response templates: " + err.Error())
+	}
+	defer rows.Close()
+
+	var templates []*dto.ResponseTemplateResponse
+	for rows.Next() {
+		var template dto.ResponseTemplateResponse
+		var variables []byte
+		if err := rows.Scan(
+			&template.ID, &template.OrganizationID, &template.AgentID, &template.Intent, &template.Language, &template.Template,
+			&variables, &template.IsActive, &template.Priority, &template.UseCount, &template.CreatedAt, &template.UpdatedAt,
+		); err != nil {
+			return nil, errors.New("failed to scan response template: " + err.Error())
+		}
+		template.Variables = variables
+		templates = append(templates, &template)
+	}
+
+	return &dto.GetResponseTemplatesResponse{
+		Code:       200,
+		Message:    "response templates retrieved successfully",
+		Templates:  templates,
+		Pagination: req.BuildResponse(len(templates)),
+	}, nil
+}
+
+//encore:api auth method=POST path=/agents/:agentId/response-templates
+func CreateResponseTemplate(ctx context.Context, agentId string, req *dto.CreateResponseTemplateRequest) (*dto.CreateResponseTemplateResponse, error) {
+	userID, ok := auth.UserID()
+	if !ok || userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	if err := shared.ValidateStruct(req); err != nil {
+		return nil, err
+	}
+
+	templateID := uuid.New().String()
+	now := time.Now()
+
+	_, err := databaseManager.Exec(ctx, `
+		INSERT INTO agent_response_templates (id, organization_id, agent_id, intent, language, template,
+			variables, is_active, priority, created_at, updated_at)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
+		templateID, req.OrganizationID, req.AgentID, req.Intent, req.Language, req.Template,
+		req.Variables, req.IsActive, req.Priority, now, now,
+	)
+	if err != nil {
+		return nil, errors.New("failed to create response template: " + err.Error())
+	}
+
+	return &dto.CreateResponseTemplateResponse{
+		Code:       201,
+		Message:    "response template created successfully",
+		TemplateID: templateID,
+	}, nil
+}
+
+//encore:api auth method=PUT path=/agents/:agentId/response-templates/:templateId
+func UpdateResponseTemplate(ctx context.Context, agentId string, templateId string, req *dto.UpdateResponseTemplateRequest) (*dto.UpdateResponseTemplateResponse, error) {
+	userID, ok := auth.UserID()
+	if !ok || userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	query := "UPDATE agent_response_templates SET updated_at = NOW()"
+	args := []any{}
+	argIdx := 1
+
+	if req.AgentID != nil {
+		query += fmt.Sprintf(", agent_id = $%d", argIdx)
+		args = append(args, *req.AgentID)
+		argIdx++
+	}
+	if req.Intent != "" {
+		query += fmt.Sprintf(", intent = $%d", argIdx)
+		args = append(args, req.Intent)
+		argIdx++
+	}
+	if req.Language != "" {
+		query += fmt.Sprintf(", language = $%d", argIdx)
+		args = append(args, req.Language)
+		argIdx++
+	}
+	if req.Template != "" {
+		query += fmt.Sprintf(", template = $%d", argIdx)
+		args = append(args, req.Template)
+		argIdx++
+	}
+	if req.Variables != nil {
+		query += fmt.Sprintf(", variables = $%d", argIdx)
+		args = append(args, req.Variables)
+		argIdx++
+	}
+	if req.IsActive != nil {
+		query += fmt.Sprintf(", is_active = $%d", argIdx)
+		args = append(args, *req.IsActive)
+		argIdx++
+	}
+	if req.Priority != nil {
+		query += fmt.Sprintf(", priority = $%d", argIdx)
+		args = append(args, *req.Priority)
+		argIdx++
+	}
+
+	query += fmt.Sprintf(" WHERE id = $%d AND deleted_at IS NULL", argIdx)
+	args = append(args, templateId)
+
+	result, err := databaseManager.Exec(ctx, query, args...)
+	if err != nil {
+		return nil, errors.New("failed to update response template: " + err.Error())
+	}
+	if result.RowsAffected() == 0 {
+		return nil, errors.New("response template not found")
+	}
+
+	return &dto.UpdateResponseTemplateResponse{
+		Code:    200,
+		Message: "response template updated successfully",
+	}, nil
+}
+
+//encore:api auth method=DELETE path=/agents/:agentId/response-templates/:templateId
+func DeleteResponseTemplate(ctx context.Context, agentId string, templateId string) (*dto.DeleteResponseTemplateResponse, error) {
+	userID, ok := auth.UserID()
+	if !ok || userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	result, err := databaseManager.Exec(ctx, `
+		UPDATE agent_response_templates SET deleted_at = $1, updated_at = NOW()
+		WHERE id = $2 AND deleted_at IS NULL`,
+		time.Now(), templateId,
+	)
+	if err != nil {
+		return nil, errors.New("failed to delete response template: " + err.Error())
+	}
+	if result.RowsAffected() == 0 {
+		return nil, errors.New("response template not found")
+	}
+
+	return &dto.DeleteResponseTemplateResponse{
+		Code:    200,
+		Message: "response template deleted successfully",
+	}, nil
+}
+
+// ============================================================================
+// CHANNEL ROUTING CRUD
+// ============================================================================
+
+//encore:api auth method=GET path=/agents/:agentId/channel-routing
+func GetChannelRouting(ctx context.Context, agentId string, req *dto.GetChannelRoutingRequest) (*dto.GetChannelRoutingResponse, error) {
+	userID, ok := auth.UserID()
+	if !ok || userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	req.Normalize()
+	offset := req.Offset()
+
+	query := `
+		SELECT id, organization_id, agent_id, channel, integration_id, channel_id,
+		       priority, is_active, created_at, updated_at
+		FROM agent_channel_routing`
+
+	args := []any{}
+	argIdx := 1
+
+	if req.AgentID != "" {
+		query += fmt.Sprintf(" WHERE agent_id = $%d", argIdx)
+		args = append(args, req.AgentID)
+		argIdx++
+	}
+	if req.Channel != "" {
+		if argIdx > 1 {
+			query += fmt.Sprintf(" AND channel = $%d", argIdx)
+		} else {
+			query += fmt.Sprintf(" WHERE channel = $%d", argIdx)
+		}
+		args = append(args, req.Channel)
+		argIdx++
+	}
+	if req.IsActive != "" {
+		if argIdx > 1 {
+			query += fmt.Sprintf(" AND is_active = $%d", argIdx)
+		} else {
+			query += fmt.Sprintf(" WHERE is_active = $%d", argIdx)
+		}
+		args = append(args, req.IsActive == "true")
+		argIdx++
+	}
+
+	query += " ORDER BY priority DESC, created_at DESC LIMIT $" + fmt.Sprintf("%d", argIdx) + " OFFSET $" + fmt.Sprintf("%d", argIdx+1)
+	args = append(args, req.Limit, offset)
+
+	rows, err := databaseManager.Query(ctx, query, args...)
+	if err != nil {
+		return nil, errors.New("failed to fetch channel routing: " + err.Error())
+	}
+	defer rows.Close()
+
+	var routings []*dto.ChannelRoutingResponse
+	for rows.Next() {
+		var routing dto.ChannelRoutingResponse
+		if err := rows.Scan(
+			&routing.ID, &routing.OrganizationID, &routing.AgentID, &routing.Channel, &routing.IntegrationID, &routing.ChannelID,
+			&routing.Priority, &routing.IsActive, &routing.CreatedAt, &routing.UpdatedAt,
+		); err != nil {
+			return nil, errors.New("failed to scan channel routing: " + err.Error())
+		}
+		routings = append(routings, &routing)
+	}
+
+	return &dto.GetChannelRoutingResponse{
+		Code:       200,
+		Message:    "channel routing retrieved successfully",
+		Routings:   routings,
+		Pagination: req.BuildResponse(len(routings)),
+	}, nil
+}
+
+//encore:api auth method=POST path=/agents/:agentId/channel-routing
+func CreateChannelRouting(ctx context.Context, agentId string, req *dto.CreateChannelRoutingRequest) (*dto.CreateChannelRoutingResponse, error) {
+	userID, ok := auth.UserID()
+	if !ok || userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	if err := shared.ValidateStruct(req); err != nil {
+		return nil, err
+	}
+
+	routingID := uuid.New().String()
+	now := time.Now()
+
+	_, err := databaseManager.Exec(ctx, `
+		INSERT INTO agent_channel_routing (id, organization_id, agent_id, channel, integration_id, channel_id,
+			priority, is_active, created_at, updated_at)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+		routingID, req.OrganizationID, req.AgentID, req.Channel, req.IntegrationID, req.ChannelID,
+		req.Priority, req.IsActive, now, now,
+	)
+	if err != nil {
+		return nil, errors.New("failed to create channel routing: " + err.Error())
+	}
+
+	return &dto.CreateChannelRoutingResponse{
+		Code:      201,
+		Message:   "channel routing created successfully",
+		RoutingID: routingID,
+	}, nil
+}
+
+//encore:api auth method=PUT path=/agents/:agentId/channel-routing/:routingId
+func UpdateChannelRouting(ctx context.Context, agentId string, routingId string, req *dto.UpdateChannelRoutingRequest) (*dto.UpdateChannelRoutingResponse, error) {
+	userID, ok := auth.UserID()
+	if !ok || userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	query := "UPDATE agent_channel_routing SET updated_at = NOW()"
+	args := []any{}
+	argIdx := 1
+
+	if req.AgentID != nil {
+		query += fmt.Sprintf(", agent_id = $%d", argIdx)
+		args = append(args, *req.AgentID)
+		argIdx++
+	}
+	if req.Channel != "" {
+		query += fmt.Sprintf(", channel = $%d", argIdx)
+		args = append(args, req.Channel)
+		argIdx++
+	}
+	if req.IntegrationID != nil {
+		query += fmt.Sprintf(", integration_id = $%d", argIdx)
+		args = append(args, *req.IntegrationID)
+		argIdx++
+	}
+	if req.ChannelID != nil {
+		query += fmt.Sprintf(", channel_id = $%d", argIdx)
+		args = append(args, *req.ChannelID)
+		argIdx++
+	}
+	if req.Priority != nil {
+		query += fmt.Sprintf(", priority = $%d", argIdx)
+		args = append(args, *req.Priority)
+		argIdx++
+	}
+	if req.IsActive != nil {
+		query += fmt.Sprintf(", is_active = $%d", argIdx)
+		args = append(args, *req.IsActive)
+		argIdx++
+	}
+
+	query += fmt.Sprintf(" WHERE id = $%d", argIdx)
+	args = append(args, routingId)
+
+	result, err := databaseManager.Exec(ctx, query, args...)
+	if err != nil {
+		return nil, errors.New("failed to update channel routing: " + err.Error())
+	}
+	if result.RowsAffected() == 0 {
+		return nil, errors.New("channel routing not found")
+	}
+
+	return &dto.UpdateChannelRoutingResponse{
+		Code:    200,
+		Message: "channel routing updated successfully",
+	}, nil
+}
+
+//encore:api auth method=DELETE path=/agents/:agentId/channel-routing/:routingId
+func DeleteChannelRouting(ctx context.Context, agentId string, routingId string) (*dto.DeleteChannelRoutingResponse, error) {
+	userID, ok := auth.UserID()
+	if !ok || userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	result, err := databaseManager.Exec(ctx, `
+		DELETE FROM agent_channel_routing WHERE id = $1`,
+		routingId,
+	)
+	if err != nil {
+		return nil, errors.New("failed to delete channel routing: " + err.Error())
+	}
+	if result.RowsAffected() == 0 {
+		return nil, errors.New("channel routing not found")
+	}
+
+	return &dto.DeleteChannelRoutingResponse{
+		Code:    200,
+		Message: "channel routing deleted successfully",
+	}, nil
+}
+
+// ============================================================================
+// AGENT PERFORMANCE METRICS
+// ============================================================================
+
+//encore:api auth method=GET path=/agents/:agentId/agent-metrics
+func GetAgentMetrics(ctx context.Context, agentId string, req *dto.GetAgentMetricsRequest) (*dto.GetAgentMetricsResponse, error) {
+	userID, ok := auth.UserID()
+	if !ok || userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	req.Normalize()
+	offset := req.Offset()
+
+	query := `
+		SELECT id, organization_id, agent_id, metric_date,
+		       conversations_total, conversations_resolved, conversations_escalated, conversations_converted,
+		       messages_sent, messages_received,
+		       avg_turns_to_resolve, avg_response_latency_ms, avg_confidence_score,
+		       tokens_consumed, revenue_attributed, created_at
+		FROM agent_performance_metrics`
+
+	args := []any{}
+	argIdx := 1
+
+	if req.AgentID != "" {
+		query += fmt.Sprintf(" WHERE agent_id = $%d", argIdx)
+		args = append(args, req.AgentID)
+		argIdx++
+	}
+	if req.StartDate != "" {
+		if argIdx > 1 {
+			query += fmt.Sprintf(" AND metric_date >= $%d", argIdx)
+		} else {
+			query += fmt.Sprintf(" WHERE metric_date >= $%d", argIdx)
+		}
+		args = append(args, req.StartDate)
+		argIdx++
+	}
+	if req.EndDate != "" {
+		if argIdx > 1 {
+			query += fmt.Sprintf(" AND metric_date <= $%d", argIdx)
+		} else {
+			query += fmt.Sprintf(" WHERE metric_date <= $%d", argIdx)
+		}
+		args = append(args, req.EndDate)
+		argIdx++
+	}
+
+	query += " ORDER BY metric_date DESC LIMIT $" + fmt.Sprintf("%d", argIdx) + " OFFSET $" + fmt.Sprintf("%d", argIdx+1)
+	args = append(args, req.Limit, offset)
+
+	rows, err := databaseManager.Query(ctx, query, args...)
+	if err != nil {
+		return nil, errors.New("failed to fetch agent metrics: " + err.Error())
+	}
+	defer rows.Close()
+
+	var metrics []*dto.AgentMetricsResponse
+	for rows.Next() {
+		var metric dto.AgentMetricsResponse
+		if err := rows.Scan(
+			&metric.ID, &metric.OrganizationID, &metric.AgentID, &metric.MetricDate,
+			&metric.ConversationsTotal, &metric.ConversationsResolved, &metric.ConversationsEscalated, &metric.ConversationsConverted,
+			&metric.MessagesSent, &metric.MessagesReceived,
+			&metric.AvgTurnsToResolve, &metric.AvgResponseLatencyMs, &metric.AvgConfidenceScore,
+			&metric.TokensConsumed, &metric.RevenueAttributed, &metric.CreatedAt,
+		); err != nil {
+			return nil, errors.New("failed to scan agent metrics: " + err.Error())
+		}
+		metrics = append(metrics, &metric)
+	}
+
+	var total int
+	countQuery := "SELECT COUNT(*) FROM agent_performance_metrics"
+	countArgs := []any{}
+	countIdx := 1
+
+	if req.AgentID != "" {
+		countQuery += fmt.Sprintf(" WHERE agent_id = $%d", countIdx)
+		countArgs = append(countArgs, req.AgentID)
+		countIdx++
+	}
+	if req.StartDate != "" {
+		if countIdx > 1 {
+			countQuery += fmt.Sprintf(" AND metric_date >= $%d", countIdx)
+		} else {
+			countQuery += fmt.Sprintf(" WHERE metric_date >= $%d", countIdx)
+		}
+		countArgs = append(countArgs, req.StartDate)
+		countIdx++
+	}
+	if req.EndDate != "" {
+		if countIdx > 1 {
+			countQuery += fmt.Sprintf(" AND metric_date <= $%d", countIdx)
+		} else {
+			countQuery += fmt.Sprintf(" WHERE metric_date <= $%d", countIdx)
+		}
+		countArgs = append(countArgs, req.EndDate)
+		countIdx++
+	}
+
+	databaseManager.QueryRow(ctx, countQuery, countArgs...).Scan(&total)
+
+	return &dto.GetAgentMetricsResponse{
+		Code:    200,
+		Message: "agent metrics retrieved successfully",
+		Metrics: metrics,
+		Total:   total,
 	}, nil
 }
 
