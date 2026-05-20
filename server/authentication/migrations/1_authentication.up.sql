@@ -932,37 +932,145 @@ ORDER BY s.created_at DESC;
 -- ROW LEVEL SECURITY
 -- ============================================================================
 
--- users: each user sees only their own row; admins see all
-ALTER TABLE users ENABLE ROW LEVEL SECURITY;
+-- 1. Enable RLS on all system tables
+--ALTER TABLE users ENABLE ROW LEVEL SECURITY;
+--ALTER TABLE accounts ENABLE ROW LEVEL SECURITY;
+--ALTER TABLE sessions ENABLE ROW LEVEL SECURITY;
+--ALTER TABLE refresh_token_families ENABLE ROW LEVEL SECURITY;
+--ALTER TABLE token_hashes ENABLE ROW LEVEL SECURITY;
+--ALTER TABLE revoked_tokens ENABLE ROW LEVEL SECURITY;
+--ALTER TABLE pkce_challenges ENABLE ROW LEVEL SECURITY;
+--ALTER TABLE password_resets ENABLE ROW LEVEL SECURITY;
+--ALTER TABLE two_factor ENABLE ROW LEVEL SECURITY;
+--ALTER TABLE verifications ENABLE ROW LEVEL SECURITY;
+--ALTER TABLE trusted_devices ENABLE ROW LEVEL SECURITY;
+--ALTER TABLE login_attempts ENABLE ROW LEVEL SECURITY;
+--ALTER TABLE api_keys ENABLE ROW LEVEL SECURITY;
+--ALTER TABLE security_events ENABLE ROW LEVEL SECURITY;
+--ALTER TABLE rate_limit_buckets ENABLE ROW LEVEL SECURITY;
 
-CREATE POLICY users_own_row ON users
-    FOR ALL
-    USING (
-        id = NULLIF(current_setting('app.current_user_id', TRUE), '')::UUID
-        OR NULLIF(current_setting('app.current_user_role', TRUE), '') IN ('admin', 'super_admin')
-    )
-    WITH CHECK (
-        NULLIF(current_setting('app.current_user_role', TRUE), '') IN ('admin', 'super_admin')
-        OR current_setting('app.current_user_id', TRUE) IS DISTINCT FROM ''
-    );
+-- 2. Helper function to check administrative context bypass cleanly
+--CREATE OR REPLACE FUNCTION auth_is_privileged()
+--RETURNS BOOLEAN LANGUAGE plpgsql STABLE AS $$
+--BEGIN
+--    RETURN COALESCE(current_setting('app.current_user_role', true), '') IN ('admin', 'super_admin', 'service');
+--END;
+--$$;
 
-ALTER TABLE sessions ENABLE ROW LEVEL SECURITY;
-CREATE POLICY sessions_own ON sessions
-    FOR ALL
-    USING (user_id = NULLIF(current_setting('app.current_user_id', TRUE), '')::UUID
-        OR NULLIF(current_setting('app.current_user_role', TRUE), '') IN ('admin', 'super_admin'));
+-- ── USERS POLICIES ──────────────────────────────────────────────────────────
+--CREATE POLICY users_privileged_all ON users
+--    FOR ALL USING (auth_is_privileged());
 
-ALTER TABLE trusted_devices ENABLE ROW LEVEL SECURITY;
-CREATE POLICY trusted_devices_own ON trusted_devices
-    FOR ALL
-    USING (user_id = NULLIF(current_setting('app.current_user_id', TRUE), '')::UUID
-        OR NULLIF(current_setting('app.current_user_role', TRUE), '') IN ('admin', 'super_admin'));
+--CREATE POLICY users_self_select ON users
+--    FOR SELECT USING (id = NULLIF(current_setting('app.current_user_id', true), '')::uuid);
 
-ALTER TABLE security_events ENABLE ROW LEVEL SECURITY;
-CREATE POLICY security_events_own ON security_events
-    FOR SELECT
-    USING (user_id = NULLIF(current_setting('app.current_user_id', TRUE), '')::UUID
-        OR NULLIF(current_setting('app.current_user_role', TRUE), '') IN ('admin', 'super_admin'));
+--CREATE POLICY users_self_update ON users
+--    FOR UPDATE USING (id = NULLIF(current_setting('app.current_user_id', true), '')::uuid)
+--    WITH CHECK (id = NULLIF(current_setting('app.current_user_id', true), '')::uuid);
+
+-- ── ACCOUNTS POLICIES ────────────────────────────────────────────────────────
+--CREATE POLICY accounts_privileged_all ON accounts
+--    FOR ALL USING (auth_is_privileged());
+
+--CREATE POLICY accounts_self_all ON accounts
+--    FOR ALL USING (user_id = NULLIF(current_setting('app.current_user_id', true), '')::uuid);
+
+-- ── SESSIONS POLICIES ────────────────────────────────────────────────────────
+--CREATE POLICY sessions_privileged_all ON sessions
+--    FOR ALL USING (auth_is_privileged());
+
+--CREATE POLICY sessions_self_all ON sessions
+--    FOR ALL USING (user_id = NULLIF(current_setting('app.current_user_id', true), '')::uuid);
+
+-- ── REFRESH TOKEN FAMILIES POLICIES ──────────────────────────────────────────
+--CREATE POLICY rtf_privileged_all ON refresh_token_families
+--    FOR ALL USING (auth_is_privileged());
+
+--CREATE POLICY rtf_self_all ON refresh_token_families
+--    FOR ALL USING (user_id = NULLIF(current_setting('app.current_user_id', true), '')::uuid);
+
+-- ── TOKEN HASHES POLICIES ────────────────────────────────────────────────────
+--CREATE POLICY token_hashes_privileged_all ON token_hashes
+--    FOR ALL USING (auth_is_privileged());
+
+--CREATE POLICY token_hashes_self_all ON token_hashes
+--    FOR ALL USING (user_id = NULLIF(current_setting('app.current_user_id', true), '')::uuid);
+
+-- ── REVOKED TOKENS POLICIES ──────────────────────────────────────────────────
+--CREATE POLICY revoked_tokens_privileged_all ON revoked_tokens
+--    FOR ALL USING (auth_is_privileged());
+
+--CREATE POLICY revoked_tokens_self_select ON revoked_tokens
+--    FOR SELECT USING (user_id = NULLIF(current_setting('app.current_user_id', true), '')::uuid);
+
+--CREATE POLICY revoked_tokens_self_insert ON revoked_tokens
+--    FOR INSERT WITH CHECK (user_id = NULLIF(current_setting('app.current_user_id', true), '')::uuid);
+
+-- ── PKCE CHALLENGES POLICIES ─────────────────────────────────────────────────
+--CREATE POLICY pkce_privileged_all ON pkce_challenges
+--    FOR ALL USING (auth_is_privileged());
+
+--CREATE POLICY pkce_self_all ON pkce_challenges
+--    FOR ALL USING (user_id = NULLIF(current_setting('app.current_user_id', true), '')::uuid);
+
+-- ── PASSWORD RESETS POLICIES ─────────────────────────────────────────────────
+--CREATE POLICY pwd_resets_privileged_all ON password_resets
+--    FOR ALL USING (auth_is_privileged());
+
+--CREATE POLICY pwd_resets_self_all ON password_resets
+--    FOR ALL USING (user_id = NULLIF(current_setting('app.current_user_id', true), '')::uuid);
+
+-- ── TWO FACTOR POLICIES ──────────────────────────────────────────────────────
+--CREATE POLICY two_factor_privileged_all ON two_factor
+--    FOR ALL USING (auth_is_privileged());
+
+--CREATE POLICY two_factor_self_all ON two_factor
+--    FOR ALL USING (user_id = NULLIF(current_setting('app.current_user_id', true), '')::uuid);
+
+-- ── VERIFICATIONS POLICIES ───────────────────────────────────────────────────
+--CREATE POLICY verifications_privileged_all ON verifications
+--    FOR ALL USING (auth_is_privileged());
+
+--CREATE POLICY verifications_self_lookup ON verifications
+--    FOR ALL USING (identifier = (SELECT email FROM users WHERE id = NULLIF(current_setting('app.current_user_id', true), '')::uuid));
+
+-- ── TRUSTED DEVICES POLICIES ─────────────────────────────────────────────────
+--CREATE POLICY trusted_devices_privileged_all ON trusted_devices
+--    FOR ALL USING (auth_is_privileged());
+
+--CREATE POLICY trusted_devices_self_all ON trusted_devices
+--    FOR ALL USING (user_id = NULLIF(current_setting('app.current_user_id', true), '')::uuid);
+
+-- ── LOGIN ATTEMPTS POLICIES ──────────────────────────────────────────────────
+--CREATE POLICY login_attempts_privileged_all ON login_attempts
+--    FOR ALL USING (auth_is_privileged());
+
+--CREATE POLICY login_attempts_self_select ON login_attempts
+--    FOR SELECT USING (email = (SELECT email FROM users WHERE id = NULLIF(current_setting('app.current_user_id', true), '')::uuid));
+
+-- ── API KEYS POLICIES ────────────────────────────────────────────────────────
+--CREATE POLICY api_keys_privileged_all ON api_keys
+--    FOR ALL USING (auth_is_privileged());
+
+--CREATE POLICY api_keys_self_all ON api_keys
+--    FOR ALL USING (owner_type = 'user' AND owner_id = NULLIF(current_setting('app.current_user_id', true), '')::uuid);
+
+-- ── SECURITY EVENTS POLICIES ─────────────────────────────────────────────────
+--CREATE POLICY sec_events_privileged_all ON security_events
+--    FOR ALL USING (auth_is_privileged());
+
+--CREATE POLICY sec_events_self_select ON security_events
+--    FOR SELECT USING (user_id = NULLIF(current_setting('app.current_user_id', true), '')::uuid);
+
+--CREATE POLICY sec_events_self_insert ON security_events
+--    FOR INSERT WITH CHECK (user_id = NULLIF(current_setting('app.current_user_id', true), '')::uuid);
+
+-- ── RATE LIMIT BUCKETS POLICIES ──────────────────────────────────────────────
+--CREATE POLICY rl_buckets_privileged_all ON rate_limit_buckets
+--    FOR ALL USING (auth_is_privileged());
+
+--CREATE POLICY rl_buckets_self_all ON rate_limit_buckets
+--    FOR ALL USING (identifier = NULLIF(current_setting('app.current_user_id', true), ''));
 
 -- ============================================================================
 -- STATISTICS (query planner hints)
@@ -980,13 +1088,21 @@ CREATE STATISTICS IF NOT EXISTS stats_security_events_user_type
 -- POST-INSTALL NOTES (surfaced as comments)
 -- ============================================================================
 COMMENT ON SCHEMA public IS
-$$Authentication microservice schema — setup checklist:
-1. SET app.encryption_key = '<256-bit-key>';        -- AES-256 for token encryption
-2. SET app.current_user_id in connection middleware  -- Required for RLS policies
-3. SET app.current_user_role in connection middleware
-4. Schedule: SELECT auth_cleanup_expired();          -- Via pg_cron, daily
-5. Rotate app.encryption_key periodically and re-encrypt stored tokens
-6. Enable WAL archiving for PITR compliance
+$$Authentication microservice schema v002 — setup checklist:
+1.  SET app.encryption_key = '<256-bit-key>';        -- AES-256 para cifrado de tokens
+2.  SET app.current_user_id   en middleware de conexión -- Requerido para políticas RLS
+3.  SET app.current_user_role en middleware de conexión -- 'user'|'admin'|'super_admin'|'service'
+4.  El backend conecta SIEMPRE como auth_service (BYPASSRLS) en producción
+5.  NUNCA exponer app.current_user_role al cliente final
+6.  Middleware por transacción:
+      BEGIN;
+      SET LOCAL app.current_user_id   = '<uuid>';
+      SET LOCAL app.current_user_role = 'user';
+      -- queries --
+      COMMIT;
+7.  Programar: SELECT auth_cleanup_expired();  -- Via pg_cron, diario
+8.  Rotar app.encryption_key periódicamente y re-cifrar tokens almacenados
+9.  Habilitar WAL archiving para cumplimiento PITR
 $$;
 
 ANALYZE;

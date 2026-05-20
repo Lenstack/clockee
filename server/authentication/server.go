@@ -178,6 +178,11 @@ func SignUp(ctx context.Context, req *dto.SignUpRequest) (*dto.SignUpResponse, e
 	}
 	defer tx.Rollback()
 
+	_, err = tx.Exec(ctx, "SET LOCAL app.current_user_role = 'service'; SET LOCAL app.current_user_id = '';")
+	if err != nil {
+		return nil, errors.New("failed to set secure transactional context: " + err.Error())
+	}
+
 	var count int
 	err = tx.QueryRow(ctx, "SELECT COUNT(*) FROM users WHERE email = $1", req.Email).Scan(&count)
 	if err != nil {
