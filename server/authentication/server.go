@@ -158,6 +158,7 @@ func AuthenticationHandler(ctx context.Context, req *authHandler) (auth.UID, err
 			Message: "unauthenticated",
 		}
 	}
+
 	return auth.UID(token.Subject()), nil
 }
 
@@ -200,6 +201,7 @@ func SignUp(ctx context.Context, req *dto.SignUpRequest) (*dto.SignUpResponse, e
 		CreatedAt:     shared.PtrTime(time.Now()),
 		UpdatedAt:     shared.PtrTime(time.Now()),
 	}
+
 	_, err = tx.Exec(ctx, `
 	INSERT INTO users (id, name, email, email_verified, created_at, updated_at)
 	VALUES ($1, $2, $3, $4, $5, $6)`,
@@ -294,7 +296,7 @@ func SignIn(ctx context.Context, req *dto.SignInRequest) (*dto.SignInResponse, e
 	WHERE u.email = $1 AND a.provider = 'credentials'`,
 		req.Email).Scan(&user.ID, &user.Name, &user.Email, &user.EmailVerified, &account.PasswordHash, &user.TwoFactorEnabled, &user.Banned)
 	if err != nil {
-		if err == sqldb.ErrNoRows {
+		if errors.Is(err, sqldb.ErrNoRows) {
 			_, _ = databaseManager.Exec(context.Background(), "SELECT auth_record_failed_login($1, $2::inet, $3, $4)", req.Email, ip, ua, deviceFingerprint)
 			return nil, errors.New("invalid email or password")
 		}
