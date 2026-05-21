@@ -374,24 +374,8 @@ ORDER BY n.priority DESC, n.created_at DESC;
 -- ROW LEVEL SECURITY
 -- ============================================================================
 
-ALTER TABLE communication_templates ENABLE ROW LEVEL SECURITY;
-CREATE POLICY tmpl_org_isolation ON communication_templates FOR ALL
-    USING (organization_id = NULLIF(current_setting('app.current_organization_id', TRUE), '')::UUID
-        OR NULLIF(current_setting('app.current_user_role', TRUE), '') = 'super_admin');
 
-ALTER TABLE notification_preferences ENABLE ROW LEVEL SECURITY;
-CREATE POLICY notif_pref_isolation ON notification_preferences FOR ALL
-    USING (organization_id = NULLIF(current_setting('app.current_organization_id', TRUE), '')::UUID
-        OR NULLIF(current_setting('app.current_user_role', TRUE), '') = 'super_admin');
 
-ALTER TABLE notifications ENABLE ROW LEVEL SECURITY;
-CREATE POLICY notifications_own ON notifications FOR ALL
-    USING (user_id = NULLIF(current_setting('app.current_user_id', TRUE), '')::UUID
-        OR NULLIF(current_setting('app.current_user_role', TRUE), '') IN ('admin', 'super_admin'));
 
-ALTER TABLE notification_schedules ENABLE ROW LEVEL SECURITY;
-CREATE POLICY notif_sched_isolation ON notification_schedules FOR ALL
-    USING (organization_id = NULLIF(current_setting('app.current_organization_id', TRUE), '')::UUID
-        OR NULLIF(current_setting('app.current_user_role', TRUE), '') = 'super_admin');
 
 ANALYZE;

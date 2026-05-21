@@ -178,10 +178,6 @@ func SignUp(ctx context.Context, req *dto.SignUpRequest) (*dto.SignUpResponse, e
 	}
 	defer tx.Rollback()
 
-	_, err = tx.Exec(ctx, "SET LOCAL app.current_user_role = 'service'; SET LOCAL app.current_user_id = '';")
-	if err != nil {
-		return nil, errors.New("failed to set secure transactional context: " + err.Error())
-	}
 
 	var count int
 	err = tx.QueryRow(ctx, "SELECT COUNT(*) FROM users WHERE email = $1", req.Email).Scan(&count)
@@ -471,10 +467,6 @@ func SignOut(ctx context.Context) (*dto.SignOutResponse, error) {
 	}
 	defer tx.Rollback()
 
-	_, err = tx.Exec(ctx, fmt.Sprintf("SET LOCAL app.current_user_role = 'service'; SET LOCAL app.current_user_id = '%s';", userIDStr))
-	if err != nil {
-		return nil, errors.New("failed to set secure transactional context: " + err.Error())
-	}
 
 	// Extract request from context
 	request := encore.CurrentRequest()
@@ -1566,10 +1558,6 @@ func MagicLinkVerify(ctx context.Context, req *dto.MagicLinkVerifyRequest) (*dto
 	}
 	defer tx.Rollback()
 
-	_, err = tx.Exec(ctx, "SET LOCAL app.current_user_role = 'service'; SET LOCAL app.current_user_id = '';")
-	if err != nil {
-		return nil, errors.New("failed to set secure transactional context: " + err.Error())
-	}
 
 	var verification entities.Verification
 	err = tx.QueryRow(ctx, `
@@ -1836,10 +1824,6 @@ func SignInSocialCallback(ctx context.Context, provider string, req *dto.SignInS
 	}
 	defer tx.Rollback()
 
-	_, err = tx.Exec(ctx, "SET LOCAL app.current_user_role = 'service'; SET LOCAL app.current_user_id = '';")
-	if err != nil {
-		return nil, errors.New("failed to set secure transactional context: " + err.Error())
-	}
 
 	var user entities.User
 	err = tx.QueryRow(ctx, `

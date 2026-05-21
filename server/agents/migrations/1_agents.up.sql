@@ -596,35 +596,11 @@ GROUP BY ks.id, ks.organization_id, ks.name, ks.type, ks.status,
 -- ROW LEVEL SECURITY
 -- ============================================================================
 
-ALTER TABLE agents ENABLE ROW LEVEL SECURITY;
-CREATE POLICY agents_isolation ON agents FOR ALL
-    USING (organization_id = NULLIF(current_setting('app.current_organization_id', TRUE), '')::UUID
-        OR NULLIF(current_setting('app.current_user_role', TRUE), '') = 'super_admin');
 
-ALTER TABLE knowledge_sources ENABLE ROW LEVEL SECURITY;
-CREATE POLICY ks_isolation ON knowledge_sources FOR ALL
-    USING (organization_id = NULLIF(current_setting('app.current_organization_id', TRUE), '')::UUID
-        OR NULLIF(current_setting('app.current_user_role', TRUE), '') = 'super_admin');
 
-ALTER TABLE agent_training_data ENABLE ROW LEVEL SECURITY;
-CREATE POLICY training_isolation ON agent_training_data FOR ALL
-    USING (organization_id = NULLIF(current_setting('app.current_organization_id', TRUE), '')::UUID
-        OR NULLIF(current_setting('app.current_user_role', TRUE), '') = 'super_admin');
 
-ALTER TABLE conversation_flows ENABLE ROW LEVEL SECURITY;
-CREATE POLICY flows_isolation ON conversation_flows FOR ALL
-    USING (organization_id = NULLIF(current_setting('app.current_organization_id', TRUE), '')::UUID
-        OR NULLIF(current_setting('app.current_user_role', TRUE), '') = 'super_admin');
 
-ALTER TABLE agent_response_templates ENABLE ROW LEVEL SECURITY;
-CREATE POLICY templates_isolation ON agent_response_templates FOR ALL
-    USING (organization_id = NULLIF(current_setting('app.current_organization_id', TRUE), '')::UUID
-        OR NULLIF(current_setting('app.current_user_role', TRUE), '') = 'super_admin');
 
-ALTER TABLE agent_performance_metrics ENABLE ROW LEVEL SECURITY;
-CREATE POLICY agent_perf_isolation ON agent_performance_metrics FOR ALL
-    USING (organization_id = NULLIF(current_setting('app.current_organization_id', TRUE), '')::UUID
-        OR NULLIF(current_setting('app.current_user_role', TRUE), '') = 'super_admin');
 
 -- ============================================================================
 -- STATISTICS

@@ -630,25 +630,9 @@ ORDER BY cp.expires_at;
 -- ROW LEVEL SECURITY
 -- ============================================================================
 
-ALTER TABLE subscriptions ENABLE ROW LEVEL SECURITY;
-CREATE POLICY subs_isolation ON subscriptions FOR ALL
-    USING (organization_id = NULLIF(current_setting('app.current_organization_id', TRUE), '')::UUID
-        OR NULLIF(current_setting('app.current_user_role', TRUE), '') = 'super_admin');
 
-ALTER TABLE usage_metrics ENABLE ROW LEVEL SECURITY;
-CREATE POLICY usage_isolation ON usage_metrics FOR ALL
-    USING (organization_id = NULLIF(current_setting('app.current_organization_id', TRUE), '')::UUID
-        OR NULLIF(current_setting('app.current_user_role', TRUE), '') = 'super_admin');
 
-ALTER TABLE customer_packages ENABLE ROW LEVEL SECURITY;
-CREATE POLICY cust_pkg_isolation ON customer_packages FOR ALL
-    USING (organization_id = NULLIF(current_setting('app.current_organization_id', TRUE), '')::UUID
-        OR NULLIF(current_setting('app.current_user_role', TRUE), '') = 'super_admin');
 
-ALTER TABLE customer_memberships ENABLE ROW LEVEL SECURITY;
-CREATE POLICY cust_mem_isolation ON customer_memberships FOR ALL
-    USING (organization_id = NULLIF(current_setting('app.current_organization_id', TRUE), '')::UUID
-        OR NULLIF(current_setting('app.current_user_role', TRUE), '') = 'super_admin');
 
 -- ============================================================================
 -- STATISTICS

@@ -917,25 +917,9 @@ WHERE s.is_active = TRUE AND s.is_bookable = TRUE AND s.deleted_at IS NULL;
 -- ROW LEVEL SECURITY
 -- ============================================================================
 
-ALTER TABLE appointments ENABLE ROW LEVEL SECURITY;
-CREATE POLICY appt_isolation ON appointments FOR ALL
-    USING (organization_id = NULLIF(current_setting('app.current_organization_id', TRUE), '')::UUID
-        OR NULLIF(current_setting('app.current_user_role', TRUE), '') = 'super_admin');
 
-ALTER TABLE services ENABLE ROW LEVEL SECURITY;
-CREATE POLICY services_isolation ON services FOR ALL
-    USING (organization_id = NULLIF(current_setting('app.current_organization_id', TRUE), '')::UUID
-        OR NULLIF(current_setting('app.current_user_role', TRUE), '') = 'super_admin');
 
-ALTER TABLE staff ENABLE ROW LEVEL SECURITY;
-CREATE POLICY staff_isolation ON staff FOR ALL
-    USING (organization_id = NULLIF(current_setting('app.current_organization_id', TRUE), '')::UUID
-        OR NULLIF(current_setting('app.current_user_role', TRUE), '') = 'super_admin');
 
-ALTER TABLE locations ENABLE ROW LEVEL SECURITY;
-CREATE POLICY locations_isolation ON locations FOR ALL
-    USING (organization_id = NULLIF(current_setting('app.current_organization_id', TRUE), '')::UUID
-        OR NULLIF(current_setting('app.current_user_role', TRUE), '') = 'super_admin');
 
 -- ============================================================================
 -- STATISTICS

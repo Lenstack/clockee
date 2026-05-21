@@ -570,8 +570,6 @@ ORDER BY i.created_at DESC;
 --
 -- PATRÓN DE MIDDLEWARE (cada transacción):
 --   BEGIN;
---   SET LOCAL app.current_user_id   = '<uuid>';
---   SET LOCAL app.current_user_role = 'service'; -- 'admin'|'super_admin'|'member'
 --   COMMIT;
 --
 -- PROBLEMA CRÍTICO ORIGINAL — RECURSIÓN EN members:
@@ -585,52 +583,14 @@ ORDER BY i.created_at DESC;
 
 -- ── ORGANIZATIONS ────────────────────────────────────────────────────────────
 
-ALTER TABLE organizations ENABLE ROW LEVEL SECURITY;
 
 -- Privileged: acceso total
-CREATE POLICY org_privileged_all ON organizations
-    FOR ALL
-    USING      (org_is_privileged())
-    WITH CHECK (org_is_privileged());
 
 -- SELECT: cualquier miembro activo de la org la puede leer
-CREATE POLICY org_member_select ON organizations
-    FOR SELECT
-    USING (
-        id IN (
-            SELECT organization_id
-            FROM   org_user_org_ids(org_current_uid())
-        )
-    );
 
 -- UPDATE: solo owner o admin pueden modificar la org
-CREATE POLICY org_owner_admin_update ON organizations
-    FOR UPDATE
-    USING (
-        id IN (
-            SELECT organization_id
-            FROM   org_user_org_ids(org_current_uid())
-        )
-        AND org_current_user_role_in(id) = ANY(ARRAY['owner', 'admin']::member_role[])
-    )
-    WITH CHECK (
-        id IN (
-            SELECT organization_id
-            FROM   org_user_org_ids(org_current_uid())
-        )
-        AND org_current_user_role_in(id) = ANY(ARRAY['owner', 'admin']::member_role[])
-    );
 
 -- DELETE (soft): solo owner (el servicio lo implementa como UPDATE deleted_at)
-CREATE POLICY org_owner_delete ON organizations
-    FOR DELETE
-    USING (
-        id IN (
-            SELECT organization_id
-            FROM   org_user_org_ids(org_current_uid())
-        )
-        AND org_current_user_role_in(id) = 'owner'
-    );
 
 -- INSERT: la creación de una org nueva la hace el servicio con role='service'.
 -- Si quieres self-service, encapsula en función SECURITY DEFINER en tu API.
@@ -638,410 +598,92 @@ CREATE POLICY org_owner_delete ON organizations
 -- ── MEMBERS ──────────────────────────────────────────────────────────────────
 -- CORRECCIÓN CRÍTICA: org_user_org_ids() corta la auto-referencia.
 
-ALTER TABLE members ENABLE ROW LEVEL SECURITY;
 
 -- Privileged: acceso total
-CREATE POLICY members_privileged ON members
-    FOR ALL
-    USING      (org_is_privileged())
-    WITH CHECK (org_is_privileged());
 
 -- SELECT: cualquier miembro de la org ve la lista completa de miembros
-CREATE POLICY members_select ON members
-    FOR SELECT
-    USING (
-        organization_id IN (
-            SELECT organization_id
-            FROM   org_user_org_ids(org_current_uid())
-        )
-    );
 
 -- INSERT (añadir miembro): owner, admin o manager
-CREATE POLICY members_insert ON members
-    FOR INSERT
-    WITH CHECK (
-        organization_id IN (
-            SELECT organization_id
-            FROM   org_user_org_ids(org_current_uid())
-        )
-        AND org_current_user_role_in(organization_id) = ANY(
-            ARRAY['owner', 'admin', 'manager']::member_role[]
-        )
-    );
 
 -- UPDATE (cambiar rol / permisos): solo owner o admin
-CREATE POLICY members_update ON members
-    FOR UPDATE
-    USING (
-        organization_id IN (
-            SELECT organization_id
-            FROM   org_user_org_ids(org_current_uid())
-        )
-        AND org_current_user_role_in(organization_id) = ANY(
-            ARRAY['owner', 'admin']::member_role[]
-        )
-    )
-    WITH CHECK (
-        organization_id IN (
-            SELECT organization_id
-            FROM   org_user_org_ids(org_current_uid())
-        )
-        AND org_current_user_role_in(organization_id) = ANY(
-            ARRAY['owner', 'admin']::member_role[]
-        )
-    );
 
 -- DELETE (expulsar o salirse): el usuario se expulsa a sí mismo,
 --   o un owner/admin expulsa a otro miembro
-CREATE POLICY members_delete ON members
-    FOR DELETE
-    USING (
-        user_id = org_current_uid()     -- auto-salida
-        OR (
-            organization_id IN (
-                SELECT organization_id
-                FROM   org_user_org_ids(org_current_uid())
-            )
-            AND org_current_user_role_in(organization_id) = ANY(
-                ARRAY['owner', 'admin']::member_role[]
-            )
-        )
-    );
 
 -- ── INVITATIONS ──────────────────────────────────────────────────────────────
 
-ALTER TABLE invitations ENABLE ROW LEVEL SECURITY;
 
-CREATE POLICY invitations_privileged ON invitations
-    FOR ALL
-    USING      (org_is_privileged())
-    WITH CHECK (org_is_privileged());
 
 -- SELECT: miembros de la org ven todas las invitaciones de su org
-CREATE POLICY invitations_select ON invitations
-    FOR SELECT
-    USING (
-        organization_id IN (
-            SELECT organization_id
-            FROM   org_user_org_ids(org_current_uid())
-        )
-    );
 
 -- INSERT (invitar): owner, admin o manager
-CREATE POLICY invitations_insert ON invitations
-    FOR INSERT
-    WITH CHECK (
-        organization_id IN (
-            SELECT organization_id
-            FROM   org_user_org_ids(org_current_uid())
-        )
-        AND org_current_user_role_in(organization_id) = ANY(
-            ARRAY['owner', 'admin', 'manager']::member_role[]
-        )
-    );
 
 -- UPDATE: admin/owner cancela invitaciones.
 -- El invitado acepta/declina vía endpoint con token (validación en Go, no RLS).
-CREATE POLICY invitations_update ON invitations
-    FOR UPDATE
-    USING (
-        organization_id IN (
-            SELECT organization_id
-            FROM   org_user_org_ids(org_current_uid())
-        )
-        AND org_current_user_role_in(organization_id) = ANY(
-            ARRAY['owner', 'admin']::member_role[]
-        )
-    )
-    WITH CHECK (
-        organization_id IN (
-            SELECT organization_id
-            FROM   org_user_org_ids(org_current_uid())
-        )
-        AND org_current_user_role_in(organization_id) = ANY(
-            ARRAY['owner', 'admin']::member_role[]
-        )
-    );
 
 -- ── FEATURE FLAGS ─────────────────────────────────────────────────────────────
 -- Los flags globales los gestiona solo el servicio (plataforma).
 -- Cualquier usuario autenticado puede leerlos (necesarios para feature gating).
 
-ALTER TABLE feature_flags ENABLE ROW LEVEL SECURITY;
 
-CREATE POLICY ff_privileged_all ON feature_flags
-    FOR ALL
-    USING      (org_is_privileged())
-    WITH CHECK (org_is_privileged());
 
 -- SELECT: cualquier usuario con sesión válida puede leer flags globales
-CREATE POLICY ff_authenticated_select ON feature_flags
-    FOR SELECT
-    USING (org_current_uid() IS NOT NULL);
 
 -- ── ORGANIZATION FEATURE FLAGS ────────────────────────────────────────────────
 
-ALTER TABLE organization_feature_flags ENABLE ROW LEVEL SECURITY;
 
-CREATE POLICY org_ff_privileged_all ON organization_feature_flags
-    FOR ALL
-    USING      (org_is_privileged())
-    WITH CHECK (org_is_privileged());
 
 -- SELECT: miembros de la org ven sus overrides
-CREATE POLICY org_ff_member_select ON organization_feature_flags
-    FOR SELECT
-    USING (
-        organization_id IN (
-            SELECT organization_id
-            FROM   org_user_org_ids(org_current_uid())
-        )
-    );
 
 -- INSERT: solo owner o admin
-CREATE POLICY org_ff_admin_insert ON organization_feature_flags
-    FOR INSERT
-    WITH CHECK (
-        organization_id IN (
-            SELECT organization_id
-            FROM   org_user_org_ids(org_current_uid())
-        )
-        AND org_current_user_role_in(organization_id) = ANY(
-            ARRAY['owner', 'admin']::member_role[]
-        )
-    );
 
 -- UPDATE: solo owner o admin
-CREATE POLICY org_ff_admin_update ON organization_feature_flags
-    FOR UPDATE
-    USING (
-        organization_id IN (
-            SELECT organization_id
-            FROM   org_user_org_ids(org_current_uid())
-        )
-        AND org_current_user_role_in(organization_id) = ANY(
-            ARRAY['owner', 'admin']::member_role[]
-        )
-    )
-    WITH CHECK (
-        organization_id IN (
-            SELECT organization_id
-            FROM   org_user_org_ids(org_current_uid())
-        )
-        AND org_current_user_role_in(organization_id) = ANY(
-            ARRAY['owner', 'admin']::member_role[]
-        )
-    );
 
 -- DELETE: solo owner o admin
-CREATE POLICY org_ff_admin_delete ON organization_feature_flags
-    FOR DELETE
-    USING (
-        organization_id IN (
-            SELECT organization_id
-            FROM   org_user_org_ids(org_current_uid())
-        )
-        AND org_current_user_role_in(organization_id) = ANY(
-            ARRAY['owner', 'admin']::member_role[]
-        )
-    );
 
 -- ── API KEYS ─────────────────────────────────────────────────────────────────
 
-ALTER TABLE api_keys ENABLE ROW LEVEL SECURITY;
 
-CREATE POLICY api_keys_privileged_all ON api_keys
-    FOR ALL
-    USING      (org_is_privileged())
-    WITH CHECK (org_is_privileged());
 
 -- SELECT: todos los miembros de la org pueden ver las API keys (sin el hash)
-CREATE POLICY api_keys_member_select ON api_keys
-    FOR SELECT
-    USING (
-        organization_id IN (
-            SELECT organization_id
-            FROM   org_user_org_ids(org_current_uid())
-        )
-    );
 
 -- INSERT: solo owner o admin crean API keys
-CREATE POLICY api_keys_admin_insert ON api_keys
-    FOR INSERT
-    WITH CHECK (
-        organization_id IN (
-            SELECT organization_id
-            FROM   org_user_org_ids(org_current_uid())
-        )
-        AND org_current_user_role_in(organization_id) = ANY(
-            ARRAY['owner', 'admin']::member_role[]
-        )
-    );
 
 -- UPDATE (activar/desactivar, renombrar): solo owner o admin
-CREATE POLICY api_keys_admin_update ON api_keys
-    FOR UPDATE
-    USING (
-        organization_id IN (
-            SELECT organization_id
-            FROM   org_user_org_ids(org_current_uid())
-        )
-        AND org_current_user_role_in(organization_id) = ANY(
-            ARRAY['owner', 'admin']::member_role[]
-        )
-    )
-    WITH CHECK (
-        organization_id IN (
-            SELECT organization_id
-            FROM   org_user_org_ids(org_current_uid())
-        )
-        AND org_current_user_role_in(organization_id) = ANY(
-            ARRAY['owner', 'admin']::member_role[]
-        )
-    );
 
 -- DELETE (revocar): solo owner o admin
-CREATE POLICY api_keys_admin_delete ON api_keys
-    FOR DELETE
-    USING (
-        organization_id IN (
-            SELECT organization_id
-            FROM   org_user_org_ids(org_current_uid())
-        )
-        AND org_current_user_role_in(organization_id) = ANY(
-            ARRAY['owner', 'admin']::member_role[]
-        )
-    );
 
 -- ── WEBHOOKS ─────────────────────────────────────────────────────────────────
 
-ALTER TABLE webhooks ENABLE ROW LEVEL SECURITY;
 
-CREATE POLICY webhooks_privileged_all ON webhooks
-    FOR ALL
-    USING      (org_is_privileged())
-    WITH CHECK (org_is_privileged());
 
 -- SELECT: todos los miembros ven los webhooks de su org
-CREATE POLICY webhooks_member_select ON webhooks
-    FOR SELECT
-    USING (
-        organization_id IN (
-            SELECT organization_id
-            FROM   org_user_org_ids(org_current_uid())
-        )
-    );
 
 -- INSERT: solo owner o admin
-CREATE POLICY webhooks_admin_insert ON webhooks
-    FOR INSERT
-    WITH CHECK (
-        organization_id IN (
-            SELECT organization_id
-            FROM   org_user_org_ids(org_current_uid())
-        )
-        AND org_current_user_role_in(organization_id) = ANY(
-            ARRAY['owner', 'admin']::member_role[]
-        )
-    );
 
 -- UPDATE: solo owner o admin
-CREATE POLICY webhooks_admin_update ON webhooks
-    FOR UPDATE
-    USING (
-        organization_id IN (
-            SELECT organization_id
-            FROM   org_user_org_ids(org_current_uid())
-        )
-        AND org_current_user_role_in(organization_id) = ANY(
-            ARRAY['owner', 'admin']::member_role[]
-        )
-    )
-    WITH CHECK (
-        organization_id IN (
-            SELECT organization_id
-            FROM   org_user_org_ids(org_current_uid())
-        )
-        AND org_current_user_role_in(organization_id) = ANY(
-            ARRAY['owner', 'admin']::member_role[]
-        )
-    );
 
 -- DELETE: solo owner o admin
-CREATE POLICY webhooks_admin_delete ON webhooks
-    FOR DELETE
-    USING (
-        organization_id IN (
-            SELECT organization_id
-            FROM   org_user_org_ids(org_current_uid())
-        )
-        AND org_current_user_role_in(organization_id) = ANY(
-            ARRAY['owner', 'admin']::member_role[]
-        )
-    );
 
 -- ── WEBHOOK DELIVERIES ───────────────────────────────────────────────────────
 -- Escritura exclusiva del servicio (delivery worker).
 -- Admins/owners pueden leer el log de entregas de sus webhooks.
 -- El worker usa app.current_user_role = 'service'.
 
-ALTER TABLE webhook_deliveries ENABLE ROW LEVEL SECURITY;
 
-CREATE POLICY wd_privileged_all ON webhook_deliveries
-    FOR ALL
-    USING      (org_is_privileged())
-    WITH CHECK (org_is_privileged());
 
 -- SELECT: admins/owners ven las entregas de los webhooks de su org
-CREATE POLICY wd_admin_select ON webhook_deliveries
-    FOR SELECT
-    USING (
-        webhook_id IN (
-            SELECT w.id
-            FROM   webhooks w
-            WHERE  w.organization_id IN (
-                SELECT organization_id
-                FROM   org_user_org_ids(org_current_uid())
-            )
-            AND    w.deleted_at IS NULL
-        )
-        AND (
-            SELECT org_current_user_role_in(w2.organization_id)
-            FROM   webhooks w2
-            WHERE  w2.id = webhook_id
-            LIMIT  1
-        ) = ANY(ARRAY['owner', 'admin']::member_role[])
-    );
 
 -- ── AUDIT LOGS ───────────────────────────────────────────────────────────────
 -- Append-only. Escritura exclusiva del servicio.
 -- Owners/admins leen el audit log de su org.
 -- Usuarios leen sus propias acciones.
 
-ALTER TABLE audit_logs ENABLE ROW LEVEL SECURITY;
 
-CREATE POLICY al_privileged_all ON audit_logs
-    FOR ALL
-    USING      (org_is_privileged())
-    WITH CHECK (org_is_privileged());
 
 -- SELECT para owner/admin: todo el audit log de la org
-CREATE POLICY al_admin_select ON audit_logs
-    FOR SELECT
-    USING (
-        organization_id IN (
-            SELECT organization_id
-            FROM   org_user_org_ids(org_current_uid())
-        )
-        AND org_current_user_role_in(organization_id) = ANY(
-            ARRAY['owner', 'admin']::member_role[]
-        )
-    );
 
 -- SELECT para cualquier miembro: solo sus propias acciones
-CREATE POLICY al_self_select ON audit_logs
-    FOR SELECT
-    USING (user_id = org_current_uid());
 
 -- ============================================================================
 -- GRANTS DE FUNCIONES
@@ -1078,8 +720,6 @@ $$Organizations microservice schema v002 — setup checklist:
 CONFIGURACIÓN REQUERIDA:
   1. MIDDLEWARE por transacción:
        BEGIN;
-       SET LOCAL app.current_user_id   = '<uuid>';
-       SET LOCAL app.current_user_role = 'service'; -- para operaciones del backend
        COMMIT;
 
   2. NUNCA exponer app.current_user_role al cliente final.

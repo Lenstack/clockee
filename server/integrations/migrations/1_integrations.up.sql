@@ -399,36 +399,8 @@ GROUP BY cc.id, cc.organization_id, cc.user_scoped_id,
 -- ROW LEVEL SECURITY
 -- ============================================================================
 
-ALTER TABLE integrations ENABLE ROW LEVEL SECURITY;
-CREATE POLICY integrations_isolation ON integrations
-    FOR ALL
-    USING (
-        organization_id = NULLIF(current_setting('app.current_organization_id', TRUE), '')::UUID
-        OR NULLIF(current_setting('app.current_user_role', TRUE), '') = 'super_admin'
-    );
 
-ALTER TABLE social_channel_configs ENABLE ROW LEVEL SECURITY;
-CREATE POLICY social_cfg_isolation ON social_channel_configs
-    FOR ALL
-    USING (
-        organization_id = NULLIF(current_setting('app.current_organization_id', TRUE), '')::UUID
-        OR NULLIF(current_setting('app.current_user_role', TRUE), '') = 'super_admin'
-    );
 
-ALTER TABLE whatsapp_templates ENABLE ROW LEVEL SECURITY;
-CREATE POLICY wa_templates_isolation ON whatsapp_templates
-    FOR ALL
-    USING (
-        organization_id = NULLIF(current_setting('app.current_organization_id', TRUE), '')::UUID
-        OR NULLIF(current_setting('app.current_user_role', TRUE), '') = 'super_admin'
-    );
 
-ALTER TABLE calendar_connections ENABLE ROW LEVEL SECURITY;
-CREATE POLICY cal_conn_isolation ON calendar_connections
-    FOR ALL
-    USING (
-        organization_id = NULLIF(current_setting('app.current_organization_id', TRUE), '')::UUID
-        OR NULLIF(current_setting('app.current_user_role', TRUE), '') = 'super_admin'
-    );
 
 ANALYZE;

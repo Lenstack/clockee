@@ -448,45 +448,10 @@ ORDER BY o.opted_out_at DESC;
 -- ROW LEVEL SECURITY
 -- ============================================================================
 
-ALTER TABLE customers ENABLE ROW LEVEL SECURITY;
-CREATE POLICY customers_org_isolation ON customers
-    FOR ALL
-    USING (
-        organization_id = NULLIF(current_setting('app.current_organization_id', TRUE), '')::UUID
-        OR NULLIF(current_setting('app.current_user_role', TRUE), '') = 'super_admin'
-    );
 
-ALTER TABLE customer_notes ENABLE ROW LEVEL SECURITY;
-CREATE POLICY customer_notes_org_isolation ON customer_notes
-    FOR ALL
-    USING (
-        organization_id = NULLIF(current_setting('app.current_organization_id', TRUE), '')::UUID
-        OR NULLIF(current_setting('app.current_user_role', TRUE), '') = 'super_admin'
-    );
 
-ALTER TABLE loyalty_ledger ENABLE ROW LEVEL SECURITY;
-CREATE POLICY loyalty_ledger_org_isolation ON loyalty_ledger
-    FOR ALL
-    USING (
-        organization_id = NULLIF(current_setting('app.current_organization_id', TRUE), '')::UUID
-        OR NULLIF(current_setting('app.current_user_role', TRUE), '') = 'super_admin'
-    );
 
-ALTER TABLE message_opt_outs ENABLE ROW LEVEL SECURITY;
-CREATE POLICY opt_outs_org_isolation ON message_opt_outs
-    FOR ALL
-    USING (
-        organization_id = NULLIF(current_setting('app.current_organization_id', TRUE), '')::UUID
-        OR NULLIF(current_setting('app.current_user_role', TRUE), '') = 'super_admin'
-    );
 
-ALTER TABLE referrals ENABLE ROW LEVEL SECURITY;
-CREATE POLICY referrals_org_isolation ON referrals
-    FOR ALL
-    USING (
-        organization_id = NULLIF(current_setting('app.current_organization_id', TRUE), '')::UUID
-        OR NULLIF(current_setting('app.current_user_role', TRUE), '') = 'super_admin'
-    );
 
 -- ============================================================================
 -- STATISTICS

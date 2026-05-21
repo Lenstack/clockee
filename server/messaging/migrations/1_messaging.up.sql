@@ -610,25 +610,9 @@ GROUP BY ag.id, ag.organization_id, ag.name;
 -- ROW LEVEL SECURITY
 -- ============================================================================
 
-ALTER TABLE agents ENABLE ROW LEVEL SECURITY;
-CREATE POLICY agents_isolation ON agents FOR ALL
-    USING (organization_id = NULLIF(current_setting('app.current_organization_id', TRUE), '')::UUID
-        OR NULLIF(current_setting('app.current_user_role', TRUE), '') = 'super_admin');
 
-ALTER TABLE conversations ENABLE ROW LEVEL SECURITY;
-CREATE POLICY conversations_isolation ON conversations FOR ALL
-    USING (organization_id = NULLIF(current_setting('app.current_organization_id', TRUE), '')::UUID
-        OR NULLIF(current_setting('app.current_user_role', TRUE), '') = 'super_admin');
 
-ALTER TABLE messages ENABLE ROW LEVEL SECURITY;
-CREATE POLICY messages_isolation ON messages FOR ALL
-    USING (organization_id = NULLIF(current_setting('app.current_organization_id', TRUE), '')::UUID
-        OR NULLIF(current_setting('app.current_user_role', TRUE), '') = 'super_admin');
 
-ALTER TABLE ai_tool_calls ENABLE ROW LEVEL SECURITY;
-CREATE POLICY tool_calls_isolation ON ai_tool_calls FOR ALL
-    USING (organization_id = NULLIF(current_setting('app.current_organization_id', TRUE), '')::UUID
-        OR NULLIF(current_setting('app.current_user_role', TRUE), '') = 'super_admin');
 
 -- ============================================================================
 -- STATISTICS

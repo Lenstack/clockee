@@ -45,10 +45,6 @@ CREATE TRIGGER trg_usage_metrics_updated_at
 -- ============================================================================
 -- ROW LEVEL SECURITY
 -- ============================================================================
-ALTER TABLE usage_metrics ENABLE ROW LEVEL SECURITY;
-CREATE POLICY usage_metrics_isolation ON usage_metrics FOR ALL
-    USING (organization_id = NULLIF(current_setting('app.current_organization_id', TRUE), '')::UUID
-        OR NULLIF(current_setting('app.current_user_role', TRUE), '') = 'super_admin');
 
 ANALYZE;
 

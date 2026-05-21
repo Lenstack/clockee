@@ -512,30 +512,10 @@ ORDER BY dm.organization_id, dm.metric_date DESC;
 -- ROW LEVEL SECURITY
 -- ============================================================================
 
-ALTER TABLE daily_metrics ENABLE ROW LEVEL SECURITY;
-CREATE POLICY daily_metrics_isolation ON daily_metrics FOR ALL
-    USING (organization_id = NULLIF(current_setting('app.current_organization_id', TRUE), '')::UUID
-        OR NULLIF(current_setting('app.current_user_role', TRUE), '') = 'super_admin');
 
-ALTER TABLE ai_booking_analytics ENABLE ROW LEVEL SECURITY;
-CREATE POLICY ai_ba_isolation ON ai_booking_analytics FOR ALL
-    USING (organization_id = NULLIF(current_setting('app.current_organization_id', TRUE), '')::UUID
-        OR NULLIF(current_setting('app.current_user_role', TRUE), '') = 'super_admin');
 
-ALTER TABLE audit_logs ENABLE ROW LEVEL SECURITY;
-CREATE POLICY audit_logs_isolation ON audit_logs FOR SELECT
-    USING (organization_id = NULLIF(current_setting('app.current_organization_id', TRUE), '')::UUID
-        OR NULLIF(current_setting('app.current_user_role', TRUE), '') = 'super_admin');
 
-ALTER TABLE analytics_events ENABLE ROW LEVEL SECURITY;
-CREATE POLICY analytics_events_isolation ON analytics_events FOR SELECT
-    USING (organization_id = NULLIF(current_setting('app.current_organization_id', TRUE), '')::UUID
-        OR NULLIF(current_setting('app.current_user_role', TRUE), '') = 'super_admin');
 
-ALTER TABLE feature_usage ENABLE ROW LEVEL SECURITY;
-CREATE POLICY feature_usage_isolation ON feature_usage FOR ALL
-    USING (organization_id = NULLIF(current_setting('app.current_organization_id', TRUE), '')::UUID
-        OR NULLIF(current_setting('app.current_user_role', TRUE), '') = 'super_admin');
 
 ANALYZE;
 

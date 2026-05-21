@@ -52,10 +52,6 @@ func CreateOrganization(ctx context.Context, req *dto.CreateOrganizationRequest)
 	}
 	defer tx.Rollback()
 
-	_, err = tx.Exec(ctx, fmt.Sprintf("SET LOCAL app.current_user_role = 'service'; SET LOCAL app.current_user_id = '%s';", userIDStr))
-	if err != nil {
-		return nil, errors.New("failed to set secure transactional context: " + err.Error())
-	}
 
 	// Check slug uniqueness
 	slug := strings.ToLower(req.Slug)

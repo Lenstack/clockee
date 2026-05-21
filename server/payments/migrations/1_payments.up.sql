@@ -624,30 +624,10 @@ ORDER BY created_at;
 -- ROW LEVEL SECURITY
 -- ============================================================================
 
-ALTER TABLE payments ENABLE ROW LEVEL SECURITY;
-CREATE POLICY payments_isolation ON payments FOR ALL
-    USING (organization_id = NULLIF(current_setting('app.current_organization_id', TRUE), '')::UUID
-        OR NULLIF(current_setting('app.current_user_role', TRUE), '') = 'super_admin');
 
-ALTER TABLE orders ENABLE ROW LEVEL SECURITY;
-CREATE POLICY orders_isolation ON orders FOR ALL
-    USING (organization_id = NULLIF(current_setting('app.current_organization_id', TRUE), '')::UUID
-        OR NULLIF(current_setting('app.current_user_role', TRUE), '') = 'super_admin');
 
-ALTER TABLE refunds ENABLE ROW LEVEL SECURITY;
-CREATE POLICY refunds_isolation ON refunds FOR ALL
-    USING (organization_id = NULLIF(current_setting('app.current_organization_id', TRUE), '')::UUID
-        OR NULLIF(current_setting('app.current_user_role', TRUE), '') = 'super_admin');
 
-ALTER TABLE invoices ENABLE ROW LEVEL SECURITY;
-CREATE POLICY invoices_isolation ON invoices FOR ALL
-    USING (organization_id = NULLIF(current_setting('app.current_organization_id', TRUE), '')::UUID
-        OR NULLIF(current_setting('app.current_user_role', TRUE), '') = 'super_admin');
 
-ALTER TABLE promo_codes ENABLE ROW LEVEL SECURITY;
-CREATE POLICY promo_codes_isolation ON promo_codes FOR ALL
-    USING (organization_id = NULLIF(current_setting('app.current_organization_id', TRUE), '')::UUID
-        OR NULLIF(current_setting('app.current_user_role', TRUE), '') = 'super_admin');
 
 -- ============================================================================
 -- STATISTICS
