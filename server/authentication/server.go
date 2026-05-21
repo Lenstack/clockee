@@ -465,6 +465,17 @@ func SignOut(ctx context.Context) (*dto.SignOutResponse, error) {
 	}
 	userIDStr := string(userID)
 
+	tx, err := databaseManager.Begin(ctx)
+	if err != nil {
+		return nil, errors.New("failed to begin transaction: " + err.Error())
+	}
+	defer tx.Rollback()
+
+	_, err = tx.Exec(ctx, "SET LOCAL app.current_user_role = 'service'; SET LOCAL app.current_user_id = $1;", userIDStr)
+	if err != nil {
+		return nil, errors.New("failed to set secure transactional context: " + err.Error())
+	}
+
 	// Extract request from context
 	request := encore.CurrentRequest()
 	httpReq := &http.Request{Header: request.Headers}
@@ -505,7 +516,7 @@ func SignOut(ctx context.Context) (*dto.SignOutResponse, error) {
 			if err != nil {
 				return nil, errors.New("failed to revoke access token: " + err.Error())
 			}
-			_, err = databaseManager.Exec(ctx, `
+			_, err = tx.Exec(ctx, `
 			INSERT INTO revoked_tokens (jti, user_id, token_type, revoked_at, expires_at, reason)
 			VALUES ($1, $2, 'access', $3, $4, 'signout')`,
 				accessJTI, userIDStr, time.Now(), token.Expiration())
@@ -523,7 +534,7 @@ func SignOut(ctx context.Context) (*dto.SignOutResponse, error) {
 			if err != nil {
 				return nil, errors.New("failed to revoke refresh token: " + err.Error())
 			}
-			_, err = databaseManager.Exec(ctx, `
+			_, err = tx.Exec(ctx, `
 			INSERT INTO revoked_tokens (jti, user_id, token_type, revoked_at, expires_at, reason)
 			VALUES ($1, $2, 'refresh', $3, $4, 'signout')`,
 				refreshJTI, userIDStr, time.Now(), token.Expiration())
@@ -534,25 +545,29 @@ func SignOut(ctx context.Context) (*dto.SignOutResponse, error) {
 
 		hashedRefresh := shared.GenerateHashToken(refreshTokenCookieValue)
 		var tokenFamily string
-		err = databaseManager.QueryRow(ctx, `SELECT token_family FROM sessions WHERE refresh_token_hash = $1`, hashedRefresh).Scan(&tokenFamily)
+		err = tx.QueryRow(ctx, `SELECT token_family FROM sessions WHERE refresh_token_hash = $1`, hashedRefresh).Scan(&tokenFamily)
 		if err == nil {
-			_, err = databaseManager.Exec(ctx, `
+			_, err = tx.Exec(ctx, `
 			UPDATE refresh_token_families SET is_compromised = TRUE, compromised_at = NOW(), updated_at = NOW() WHERE family_id = $1`, tokenFamily)
 			if err != nil {
 				rlog.Error("failed to mark family compromised", "error", err)
 			}
-			_, err = databaseManager.Exec(ctx, `DELETE FROM sessions WHERE token_family = $1`, tokenFamily)
+			_, err = tx.Exec(ctx, `DELETE FROM sessions WHERE token_family = $1`, tokenFamily)
 			if err != nil {
 				rlog.Error("failed to delete family sessions", "error", err)
 			}
 		}
 	}
 
-	_, err = databaseManager.Exec(ctx, `
+	_, err = tx.Exec(ctx, `
 	DELETE FROM sessions WHERE access_token_jti = $1 OR refresh_token_hash = $2`,
 		accessJTI, shared.GenerateHashToken(refreshTokenCookieValue))
 	if err != nil {
 		return nil, errors.New("failed to delete session: " + err.Error())
+	}
+
+	if err = tx.Commit(); err != nil {
+		return nil, errors.New("failed to commit transaction: " + err.Error())
 	}
 
 	cookiesStr := shared.DeleteAllSessionCookies(cookieManager, secrets.CookieDomain)
