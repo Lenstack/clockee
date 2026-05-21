@@ -1454,11 +1454,6 @@ func GetBookingSession(ctx context.Context, sessionId string, req *dto.GetBookin
 
 //encore:api auth method=POST path=/messaging/conversations
 func CreateConversation(ctx context.Context, req *dto.CreateConversationRequest) (*dto.CreateConversationResponse, error) {
-	userID, _ := auth.UserID()
-	if userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-
 	if err := shared.ValidateStruct(req); err != nil {
 		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
 	}
@@ -1466,6 +1461,12 @@ func CreateConversation(ctx context.Context, req *dto.CreateConversationRequest)
 	if req.OrganizationID == "" {
 		return nil, &errs.Error{Code: errs.InvalidArgument, Message: "organization_id is required"}
 	}
+
+	tx, err := beginRLSTx(ctx, req.OrganizationID)
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
 
 	if err := checkOrganization(ctx, req.OrganizationID); err != nil {
 		return nil, &errs.Error{Code: errs.NotFound, Message: err.Error()}
@@ -1488,7 +1489,7 @@ func CreateConversation(ctx context.Context, req *dto.CreateConversationRequest)
 		externalID = id
 	}
 
-	_, err := databaseManager.Exec(ctx, `
+	_, err = tx.Exec(ctx, `
 		INSERT INTO conversations
 			(id, organization_id, customer_id, integration_id, agent_id, channel, platform,
 			 external_id, external_user_id, external_user_name,
@@ -1518,7 +1519,7 @@ func CreateConversation(ctx context.Context, req *dto.CreateConversationRequest)
 	// Read back the created conversation
 	var c dto.ConversationResponse
 	var context, metadata []byte
-	err = databaseManager.QueryRow(ctx, `
+	err = tx.QueryRow(ctx, `
 		SELECT id, organization_id, customer_id, integration_id, agent_id, channel, platform,
 		       external_id, external_thread_id, external_user_id, external_user_name,
 		       status, ai_enabled, escalated_to_human, escalated_at, escalation_reason,
@@ -1543,6 +1544,10 @@ func CreateConversation(ctx context.Context, req *dto.CreateConversationRequest)
 	}
 	c.Context = context
 	c.Metadata = metadata
+
+	if err := tx.Commit(); err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to commit: %v", err)}
+	}
 
 	// Publish ConversationStarted event
 	topics.MessagingEventTopic.Publish(ctx,
@@ -1599,11 +1604,6 @@ func DeleteConversation(ctx context.Context, conversationId string) (*dto.Delete
 
 //encore:api auth method=POST path=/messaging/conversations/:conversationId/messages
 func SendMessage(ctx context.Context, conversationId string, req *dto.SendMessageRequest) (*dto.SendMessageResponse, error) {
-	userID, _ := auth.UserID()
-	if userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-
 	if err := shared.ValidateStruct(req); err != nil {
 		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
 	}
@@ -1626,6 +1626,12 @@ func SendMessage(ctx context.Context, conversationId string, req *dto.SendMessag
 		return nil, errors.New("failed to fetch conversation: " + err.Error())
 	}
 
+	tx, err := beginRLSTx(ctx, req.OrganizationID)
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
+
 	msgID := uuid.New().String()
 	now := time.Now()
 
@@ -1639,7 +1645,7 @@ func SendMessage(ctx context.Context, conversationId string, req *dto.SendMessag
 		role = "assistant"
 	}
 
-	_, err = databaseManager.Exec(ctx, `
+	_, err = tx.Exec(ctx, `
 		INSERT INTO messages
 			(id, conversation_id, organization_id, role, sender_type, sender_id,
 			 content, message_type, media_url, media_urls, media_type,
@@ -1667,7 +1673,7 @@ func SendMessage(ctx context.Context, conversationId string, req *dto.SendMessag
 	// Read back the created message
 	var m dto.MessageResponse
 	var aiEntities, functionCall, functionResult, metadata []byte
-	err = databaseManager.QueryRow(ctx, `
+	err = tx.QueryRow(ctx, `
 		SELECT id, conversation_id, organization_id, role, sender_type, sender_id,
 		       content, message_type, media_url, media_urls, media_type,
 		       external_id, external_message_id, status, delivered_at, read_at, error_message,
@@ -1692,6 +1698,10 @@ func SendMessage(ctx context.Context, conversationId string, req *dto.SendMessag
 	m.FunctionCall = functionCall
 	m.FunctionResult = functionResult
 	m.Metadata = metadata
+
+	if err := tx.Commit(); err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to commit: %v", err)}
+	}
 
 	// Publish outbound message event so the platform SDK sends it
 	topics.MessagingEventTopic.Publish(ctx,
@@ -1964,11 +1974,6 @@ func GetToolCall(ctx context.Context, toolCallId string, req *dto.GetToolCallReq
 
 //encore:api auth method=POST path=/messaging/fallback-rules
 func CreateFallbackRule(ctx context.Context, req *dto.MessagingCreateFallbackRuleRequest) (*dto.MessagingCreateFallbackRuleResponse, error) {
-	userID, _ := auth.UserID()
-	if userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-
 	if err := shared.ValidateStruct(req); err != nil {
 		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
 	}
@@ -1976,6 +1981,12 @@ func CreateFallbackRule(ctx context.Context, req *dto.MessagingCreateFallbackRul
 	if req.OrganizationID == "" {
 		return nil, &errs.Error{Code: errs.InvalidArgument, Message: "organization_id is required"}
 	}
+
+	tx, err := beginRLSTx(ctx, req.OrganizationID)
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
 
 	id := uuid.New().String()
 	now := time.Now()
@@ -1990,7 +2001,7 @@ func CreateFallbackRule(ctx context.Context, req *dto.MessagingCreateFallbackRul
 		isActive = *req.IsActive
 	}
 
-	_, err := databaseManager.Exec(ctx, `
+	_, err = tx.Exec(ctx, `
 		INSERT INTO ai_fallback_rules
 			(id, organization_id, condition, threshold, action, template_message,
 			 notify_staff, is_active, priority, created_at, updated_at)
@@ -2004,7 +2015,7 @@ func CreateFallbackRule(ctx context.Context, req *dto.MessagingCreateFallbackRul
 
 	// Read back the created rule
 	var rule dto.MessagingFallbackRuleResponse
-	err = databaseManager.QueryRow(ctx, `
+	err = tx.QueryRow(ctx, `
 		SELECT id, organization_id, condition, threshold, action, template_message,
 		       notify_staff, is_active, priority, created_at, updated_at
 		FROM ai_fallback_rules
@@ -2017,6 +2028,10 @@ func CreateFallbackRule(ctx context.Context, req *dto.MessagingCreateFallbackRul
 	)
 	if err != nil {
 		return nil, errors.New("failed to fetch created fallback rule: " + err.Error())
+	}
+
+	if err := tx.Commit(); err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to commit: %v", err)}
 	}
 
 	return &dto.MessagingCreateFallbackRuleResponse{

@@ -1108,15 +1108,17 @@ func CancelSubscription(ctx context.Context, organizationId string) (*dto.Cancel
 
 //encore:api auth method=POST path=/organizations/:organizationId/subscriptions/pause
 func PauseSubscription(ctx context.Context, organizationId string, req *dto.PauseSubscriptionRequest) (*dto.PauseSubscriptionResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
-	}
-
 	if err := shared.ValidateStruct(req); err != nil {
 		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
 	}
 
+	tx, err := beginRLSTx(ctx, req.OrganizationId)
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
+
+	userID, _ := auth.UserID()
 	res, err := organizations.CheckMembership(ctx, organizationId, &dto.CheckMembershipRequest{UserId: string(userID), AllowedRoles: []string{"admin", "owner"}})
 	if err != nil {
 		return nil, err
@@ -1126,7 +1128,7 @@ func PauseSubscription(ctx context.Context, organizationId string, req *dto.Paus
 	}
 
 	var subscriptionStatus string
-	err = databaseManager.QueryRow(ctx, `
+	err = tx.QueryRow(ctx, `
 		SELECT status FROM subscriptions WHERE organization_id = $1 AND deleted_at IS NULL`, organizationId).Scan(&subscriptionStatus)
 	if err == pgx.ErrNoRows {
 		return nil, &errs.Error{Code: errs.NotFound, Message: "subscription not found"}
@@ -1140,11 +1142,15 @@ func PauseSubscription(ctx context.Context, organizationId string, req *dto.Paus
 	}
 
 	now := time.Now()
-	_, err = databaseManager.Exec(ctx, `
+	_, err = tx.Exec(ctx, `
 		UPDATE subscriptions SET is_paused = true, paused_at = $1, pause_reason = $2, updated_at = $3 WHERE organization_id = $4`,
 		now, req.PauseReason, now, organizationId)
 	if err != nil {
 		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to pause subscription: %v", err)}
+	}
+
+	if err := tx.Commit(); err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to commit: %v", err)}
 	}
 
 	return &dto.PauseSubscriptionResponse{
@@ -1155,15 +1161,17 @@ func PauseSubscription(ctx context.Context, organizationId string, req *dto.Paus
 
 //encore:api auth method=POST path=/organizations/:organizationId/subscriptions/resume
 func ResumeSubscription(ctx context.Context, organizationId string, req *dto.ResumeSubscriptionRequest) (*dto.ResumeSubscriptionResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
-	}
-
 	if err := shared.ValidateStruct(req); err != nil {
 		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
 	}
 
+	tx, err := beginRLSTx(ctx, req.OrganizationId)
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
+
+	userID, _ := auth.UserID()
 	res, err := organizations.CheckMembership(ctx, organizationId, &dto.CheckMembershipRequest{UserId: string(userID), AllowedRoles: []string{"admin", "owner"}})
 	if err != nil {
 		return nil, err
@@ -1173,7 +1181,7 @@ func ResumeSubscription(ctx context.Context, organizationId string, req *dto.Res
 	}
 
 	var isPaused bool
-	err = databaseManager.QueryRow(ctx, `
+	err = tx.QueryRow(ctx, `
 		SELECT is_paused FROM subscriptions WHERE organization_id = $1 AND deleted_at IS NULL`, organizationId).Scan(&isPaused)
 	if err == pgx.ErrNoRows {
 		return nil, &errs.Error{Code: errs.NotFound, Message: "subscription not found"}
@@ -1187,11 +1195,15 @@ func ResumeSubscription(ctx context.Context, organizationId string, req *dto.Res
 	}
 
 	now := time.Now()
-	_, err = databaseManager.Exec(ctx, `
+	_, err = tx.Exec(ctx, `
 		UPDATE subscriptions SET is_paused = false, paused_at = NULL, pause_reason = NULL, pause_expires_at = NULL, resumed_at = $1, updated_at = $2 WHERE organization_id = $3`,
 		now, now, organizationId)
 	if err != nil {
 		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to resume subscription: %v", err)}
+	}
+
+	if err := tx.Commit(); err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to commit: %v", err)}
 	}
 
 	return &dto.ResumeSubscriptionResponse{
@@ -1423,15 +1435,17 @@ func GetSubscriptionUsage(ctx context.Context, organizationId string, req *dto.G
 
 //encore:api auth method=POST path=/organizations/:organizationId/subscription/usage/increment
 func IncrementUsage(ctx context.Context, organizationId string, req *dto.IncrementUsageRequest) (*dto.IncrementUsageResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
-	}
-
 	if err := shared.ValidateStruct(req); err != nil {
 		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
 	}
 
+	tx, err := beginRLSTx(ctx, req.OrganizationId)
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
+
+	userID, _ := auth.UserID()
 	res, err := organizations.CheckMembership(ctx, organizationId, &dto.CheckMembershipRequest{UserId: string(userID), AllowedRoles: []string{"owner", "admin"}})
 	if err != nil {
 		return nil, err
@@ -1442,7 +1456,7 @@ func IncrementUsage(ctx context.Context, organizationId string, req *dto.Increme
 
 	// Get active subscription plan
 	var planID string
-	err = databaseManager.QueryRow(ctx, `
+	err = tx.QueryRow(ctx, `
 		SELECT s.plan_id FROM subscriptions s
 		WHERE s.organization_id = $1 AND s.status IN ('active', 'trialing') AND s.deleted_at IS NULL
 		ORDER BY s.created_at DESC LIMIT 1`, organizationId).Scan(&planID)
@@ -1463,7 +1477,7 @@ func IncrementUsage(ctx context.Context, organizationId string, req *dto.Increme
 	now := time.Now()
 	periodStart := time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, now.Location())
 	var currentValue int
-	err = databaseManager.QueryRow(ctx, `
+	err = tx.QueryRow(ctx, `
 		SELECT COALESCE(value, 0) FROM usage_metrics
 		WHERE organization_id = $1 AND metric_key = $2 AND period_start = $3`,
 		organizationId, req.MetricKey, periodStart).Scan(&currentValue)
@@ -1479,7 +1493,7 @@ func IncrementUsage(ctx context.Context, organizationId string, req *dto.Increme
 
 	// Upsert usage
 	periodEnd := periodStart.AddDate(0, 1, 0).Add(-time.Nanosecond)
-	_, err = databaseManager.Exec(ctx, `
+	_, err = tx.Exec(ctx, `
 		INSERT INTO usage_metrics (organization_id, metric_key, period_start, period_end, value, created_at, updated_at)
 		VALUES ($1, $2, $3, $4, $5, NOW(), NOW())
 		ON CONFLICT (organization_id, metric_key, period_start)
@@ -1487,6 +1501,10 @@ func IncrementUsage(ctx context.Context, organizationId string, req *dto.Increme
 		organizationId, req.MetricKey, periodStart, periodEnd, req.Increment)
 	if err != nil {
 		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to increment usage: %v", err)}
+	}
+
+	if err := tx.Commit(); err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to commit: %v", err)}
 	}
 
 	var limit *int
@@ -1509,15 +1527,17 @@ func IncrementUsage(ctx context.Context, organizationId string, req *dto.Increme
 
 //encore:api auth method=POST path=/organizations/:organizationId/packages
 func CreatePackage(ctx context.Context, organizationId string, req *dto.CreatePackageRequest) (*dto.CreatePackageResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
-	}
-
 	if err := shared.ValidateStruct(req); err != nil {
 		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
 	}
 
+	tx, err := beginRLSTx(ctx, req.OrganizationId)
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
+
+	userID, _ := auth.UserID()
 	res, err := organizations.CheckMembership(ctx, organizationId, &dto.CheckMembershipRequest{UserId: string(userID), AllowedRoles: []string{"owner", "admin"}})
 	if err != nil {
 		return nil, err
@@ -1533,7 +1553,7 @@ func CreatePackage(ctx context.Context, organizationId string, req *dto.CreatePa
 		isActive = *req.IsActive
 	}
 
-	_, err = databaseManager.Exec(ctx, `
+	_, err = tx.Exec(ctx, `
 		INSERT INTO packages (id, organization_id, name, description, package_type, total_sessions, valid_days, price, currency, applicable_service_ids, is_active, provider_product_id, provider_price_id, metadata, created_at, updated_at)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)`,
 		id, organizationId, req.Name, req.Description, req.PackageType, req.TotalSessions,
@@ -1541,6 +1561,10 @@ func CreatePackage(ctx context.Context, organizationId string, req *dto.CreatePa
 		req.ProviderProductId, req.ProviderPriceId, req.Metadata, now, now)
 	if err != nil {
 		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to create package: %v", err)}
+	}
+
+	if err := tx.Commit(); err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to commit: %v", err)}
 	}
 
 	return &dto.CreatePackageResponse{
@@ -1832,15 +1856,17 @@ func DeletePackage(ctx context.Context, organizationId string, packageId string)
 
 //encore:api auth method=POST path=/organizations/:organizationId/customer-packages
 func CreateCustomerPackage(ctx context.Context, organizationId string, req *dto.CreateCustomerPackageRequest) (*dto.CreateCustomerPackageResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
-	}
-
 	if err := shared.ValidateStruct(req); err != nil {
 		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
 	}
 
+	tx, err := beginRLSTx(ctx, req.OrganizationId)
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
+
+	userID, _ := auth.UserID()
 	res, err := organizations.CheckMembership(ctx, organizationId, &dto.CheckMembershipRequest{UserId: string(userID), AllowedRoles: []string{"owner", "admin"}})
 	if err != nil {
 		return nil, err
@@ -1852,13 +1878,17 @@ func CreateCustomerPackage(ctx context.Context, organizationId string, req *dto.
 	id := uuid.New().String()
 	now := time.Now()
 
-	_, err = databaseManager.Exec(ctx, `
+	_, err = tx.Exec(ctx, `
 		INSERT INTO customer_packages (id, organization_id, customer_id, package_id, payment_id, status, sessions_total, sessions_used, purchased_at, expires_at, notes, created_at, updated_at)
 		VALUES ($1, $2, $3, $4, $5, 'active', $6, 0, $7, $8, $9, $10, $11)`,
 		id, organizationId, req.CustomerId, req.PackageId, req.PaymentId,
 		req.SessionsTotal, now, req.ExpiresAt, req.Notes, now, now)
 	if err != nil {
 		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to create customer package: %v", err)}
+	}
+
+	if err := tx.Commit(); err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to commit: %v", err)}
 	}
 
 	return &dto.CreateCustomerPackageResponse{
@@ -2101,15 +2131,17 @@ func DeleteCustomerPackage(ctx context.Context, organizationId string, customerP
 
 //encore:api auth method=POST path=/organizations/:organizationId/customer-packages/:customerPackageId/redeem
 func RedeemPackageSession(ctx context.Context, organizationId string, customerPackageId string, req *dto.RedeemPackageSessionRequest) (*dto.RedeemPackageSessionResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
-	}
-
 	if err := shared.ValidateStruct(req); err != nil {
 		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
 	}
 
+	tx, err := beginRLSTx(ctx, req.OrganizationId)
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
+
+	userID, _ := auth.UserID()
 	res, err := organizations.CheckMembership(ctx, organizationId, &dto.CheckMembershipRequest{UserId: string(userID), AllowedRoles: []string{"owner", "admin"}})
 	if err != nil {
 		return nil, err
@@ -2117,13 +2149,6 @@ func RedeemPackageSession(ctx context.Context, organizationId string, customerPa
 	if !res.IsMember {
 		return nil, &errs.Error{Code: errs.PermissionDenied, Message: "forbidden"}
 	}
-
-	// Check package balance and redeem in a transaction
-	tx, err := databaseManager.Begin(ctx)
-	if err != nil {
-		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to begin transaction: %v", err)}
-	}
-	defer tx.Rollback()
 
 	var sessionsRemaining int
 	var status string
@@ -2181,15 +2206,17 @@ func RedeemPackageSession(ctx context.Context, organizationId string, customerPa
 
 //encore:api auth method=POST path=/organizations/:organizationId/memberships
 func CreateMembership(ctx context.Context, organizationId string, req *dto.CreateMembershipRequest) (*dto.CreateMembershipResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
-	}
-
 	if err := shared.ValidateStruct(req); err != nil {
 		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
 	}
 
+	tx, err := beginRLSTx(ctx, req.OrganizationId)
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
+
+	userID, _ := auth.UserID()
 	res, err := organizations.CheckMembership(ctx, organizationId, &dto.CheckMembershipRequest{UserId: string(userID), AllowedRoles: []string{"owner", "admin"}})
 	if err != nil {
 		return nil, err
@@ -2205,13 +2232,17 @@ func CreateMembership(ctx context.Context, organizationId string, req *dto.Creat
 		isActive = *req.IsActive
 	}
 
-	_, err = databaseManager.Exec(ctx, `
+	_, err = tx.Exec(ctx, `
 		INSERT INTO memberships (id, organization_id, name, description, price, billing_cycle, currency, trial_days, is_active, metadata, created_at, updated_at)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
 		id, organizationId, req.Name, req.Description, req.Price, req.BillingCycle,
 		req.Currency, req.TrialDays, isActive, req.Metadata, now, now)
 	if err != nil {
 		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to create membership: %v", err)}
+	}
+
+	if err := tx.Commit(); err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to commit: %v", err)}
 	}
 
 	return &dto.CreateMembershipResponse{
@@ -2678,15 +2709,17 @@ func DeleteMembershipBenefit(ctx context.Context, organizationId string, members
 
 //encore:api auth method=POST path=/organizations/:organizationId/customer-memberships
 func CreateCustomerMembership(ctx context.Context, organizationId string, req *dto.CreateCustomerMembershipRequest) (*dto.CreateCustomerMembershipResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
-	}
-
 	if err := shared.ValidateStruct(req); err != nil {
 		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
 	}
 
+	tx, err := beginRLSTx(ctx, req.OrganizationId)
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
+
+	userID, _ := auth.UserID()
 	res, err := organizations.CheckMembership(ctx, organizationId, &dto.CheckMembershipRequest{UserId: string(userID), AllowedRoles: []string{"owner", "admin"}})
 	if err != nil {
 		return nil, err
@@ -2698,12 +2731,16 @@ func CreateCustomerMembership(ctx context.Context, organizationId string, req *d
 	id := uuid.New().String()
 	now := time.Now()
 
-	_, err = databaseManager.Exec(ctx, `
+	_, err = tx.Exec(ctx, `
 		INSERT INTO customer_memberships (id, organization_id, customer_id, membership_id, status, metadata, created_at, updated_at)
 		VALUES ($1, $2, $3, $4, 'pending', '{}', $5, $6)`,
 		id, organizationId, req.CustomerId, req.MembershipId, now, now)
 	if err != nil {
 		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to create customer membership: %v", err)}
+	}
+
+	if err := tx.Commit(); err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to commit: %v", err)}
 	}
 
 	return &dto.CreateCustomerMembershipResponse{

@@ -31,14 +31,15 @@ var (
 
 //encore:api auth method=POST path=/usage/analytics/events
 func TrackAnalyticsEvent(ctx context.Context, req *dto.TrackAnalyticsEventRequest) (*dto.TrackAnalyticsEventResponse, error) {
-	_, ok := auth.UserID()
-	if !ok {
-		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
-	}
-
 	if err := shared.ValidateStruct(req); err != nil {
 		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
 	}
+
+	tx, err := beginRLSTx(ctx, req.OrganizationId)
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
 
 	id := uuid.New().String()
 	now := time.Now()
@@ -71,7 +72,7 @@ func TrackAnalyticsEvent(ctx context.Context, req *dto.TrackAnalyticsEventReques
 		properties = req.Properties
 	}
 
-	_, err := databaseManager.Exec(ctx, `
+	_, err = tx.Exec(ctx, `
 		INSERT INTO analytics_events (
 			id, organization_id, event_type, event_category, entity_type, entity_id,
 			actor_type, actor_id, session_id, ip_address, user_agent, properties, created_at
@@ -81,6 +82,10 @@ func TrackAnalyticsEvent(ctx context.Context, req *dto.TrackAnalyticsEventReques
 		properties, now)
 	if err != nil {
 		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to track analytics event: %v", err)}
+	}
+
+	if err := tx.Commit(); err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to commit: %v", err)}
 	}
 
 	return &dto.TrackAnalyticsEventResponse{
@@ -407,14 +412,15 @@ func GetDailyMetrics(ctx context.Context, req *dto.GetDailyMetricsRequest) (*dto
 
 //encore:api auth method=POST path=/usage/analytics/daily-metrics
 func UpsertDailyMetric(ctx context.Context, req *dto.UpsertDailyMetricRequest) (*dto.UpsertDailyMetricResponse, error) {
-	_, ok := auth.UserID()
-	if !ok {
-		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
-	}
-
 	if err := shared.ValidateStruct(req); err != nil {
 		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
 	}
+
+	tx, err := beginRLSTx(ctx, req.OrganizationId)
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
 
 	var locationId, staffId, serviceId sql.NullString
 	if req.LocationId != nil {
@@ -427,7 +433,7 @@ func UpsertDailyMetric(ctx context.Context, req *dto.UpsertDailyMetricRequest) (
 		serviceId = sql.NullString{String: *req.ServiceId, Valid: true}
 	}
 
-	_, err := databaseManager.Exec(ctx, `
+	_, err = tx.Exec(ctx, `
 		INSERT INTO daily_metrics (
 			organization_id, location_id, staff_id, service_id, metric_date
 		) VALUES ($1, $2, $3, $4, $5)
@@ -483,11 +489,15 @@ func UpsertDailyMetric(ctx context.Context, req *dto.UpsertDailyMetricRequest) (
 			args = append(args, req.OrganizationId, req.MetricDate)
 			query := fmt.Sprintf("UPDATE daily_metrics SET %s WHERE organization_id = $%d AND metric_date = $%d",
 				strings.Join(setClauses, ", "), argCount, argCount+1)
-			_, err = databaseManager.Exec(ctx, query, args...)
+			_, err = tx.Exec(ctx, query, args...)
 			if err != nil {
 				return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to update daily metrics: %v", err)}
 			}
 		}
+	}
+
+	if err := tx.Commit(); err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to commit: %v", err)}
 	}
 
 	return &dto.UpsertDailyMetricResponse{
@@ -615,16 +625,17 @@ func GetAiBookingAnalytics(ctx context.Context, req *dto.GetAiBookingAnalyticsRe
 
 //encore:api auth method=POST path=/usage/analytics/ai-bookings
 func UpsertAiBookingAnalytics(ctx context.Context, req *dto.UpsertAiBookingAnalyticsRequest) (*dto.UpsertAiBookingAnalyticsResponse, error) {
-	_, ok := auth.UserID()
-	if !ok {
-		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
-	}
-
 	if err := shared.ValidateStruct(req); err != nil {
 		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
 	}
 
-	_, err := databaseManager.Exec(ctx, `
+	tx, err := beginRLSTx(ctx, req.OrganizationId)
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
+
+	_, err = tx.Exec(ctx, `
 		INSERT INTO ai_booking_analytics (
 			organization_id, channel, metric_date,
 			conversations_started, booking_intents_detected, sessions_started,
@@ -655,6 +666,10 @@ func UpsertAiBookingAnalytics(ctx context.Context, req *dto.UpsertAiBookingAnaly
 		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to upsert AI booking analytics: %v", err)}
 	}
 
+	if err := tx.Commit(); err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to commit: %v", err)}
+	}
+
 	return &dto.UpsertAiBookingAnalyticsResponse{
 		Code:    200,
 		Message: "AI booking analytics upserted successfully",
@@ -667,14 +682,15 @@ func UpsertAiBookingAnalytics(ctx context.Context, req *dto.UpsertAiBookingAnaly
 
 //encore:api auth method=POST path=/usage/audit-logs
 func CreateAuditLog(ctx context.Context, req *dto.CreateAuditLogRequest) (*dto.CreateAuditLogResponse, error) {
-	_, ok := auth.UserID()
-	if !ok {
-		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
-	}
-
 	if err := shared.ValidateStruct(req); err != nil {
 		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
 	}
+
+	tx, err := beginRLSTx(ctx, req.OrganizationId)
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
 
 	id := uuid.New().String()
 	now := time.Now()
@@ -709,7 +725,7 @@ func CreateAuditLog(ctx context.Context, req *dto.CreateAuditLogRequest) (*dto.C
 		changes = req.Changes
 	}
 
-	_, err := databaseManager.Exec(ctx, `
+	_, err = tx.Exec(ctx, `
 		INSERT INTO audit_logs (
 			id, organization_id, user_id, action, entity_type, entity_id,
 			old_data, new_data, changes, ip_address, user_agent, session_id, request_id, created_at
@@ -718,6 +734,10 @@ func CreateAuditLog(ctx context.Context, req *dto.CreateAuditLogRequest) (*dto.C
 		oldData, newData, changes, ipAddress, userAgent, sessionId, requestId, now)
 	if err != nil {
 		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to create audit log: %v", err)}
+	}
+
+	if err := tx.Commit(); err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to commit: %v", err)}
 	}
 
 	return &dto.CreateAuditLogResponse{
@@ -884,20 +904,25 @@ func GetUsageAuditLogs(ctx context.Context, req *dto.GetUsageAuditLogsRequest) (
 
 //encore:api auth method=POST path=/usage/features/track
 func TrackFeatureUsage(ctx context.Context, req *dto.TrackFeatureUsageRequest) (*dto.TrackFeatureUsageResponse, error) {
-	_, ok := auth.UserID()
-	if !ok {
-		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
-	}
-
 	if err := shared.ValidateStruct(req); err != nil {
 		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
 	}
 
-	_, err := databaseManager.Exec(ctx,
+	tx, err := beginRLSTx(ctx, req.OrganizationId)
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
+
+	_, err = tx.Exec(ctx,
 		`SELECT usage_track_feature($1, $2)`,
 		req.OrganizationId, req.FeatureKey)
 	if err != nil {
 		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to track feature usage: %v", err)}
+	}
+
+	if err := tx.Commit(); err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to commit: %v", err)}
 	}
 
 	return &dto.TrackFeatureUsageResponse{
@@ -1158,11 +1183,6 @@ func HealthCheck(ctx context.Context) (*dto.HealthCheckResponse, error) {
 
 //encore:api auth method=POST path=/usage/subscription/increment
 func IncrementUsage(ctx context.Context, req *dto.IncrementUsageRequest) (*dto.IncrementUsageResponse, error) {
-	_, ok := auth.UserID()
-	if !ok {
-		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
-	}
-
 	if err := shared.ValidateStruct(req); err != nil {
 		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
 	}
@@ -1171,12 +1191,18 @@ func IncrementUsage(ctx context.Context, req *dto.IncrementUsageRequest) (*dto.I
 		return nil, &errs.Error{Code: errs.InvalidArgument, Message: "increment must be greater than 0"}
 	}
 
+	tx, err := beginRLSTx(ctx, req.OrganizationId)
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
+
 	// Get current usage
 	var currentValue int
 	var limitValue sql.NullInt64
 	var periodStart, periodEnd time.Time
 
-	err := databaseManager.QueryRow(ctx, `
+	err = tx.QueryRow(ctx, `
 		SELECT value, limit_value, period_start, period_end
 		FROM usage_metrics
 		WHERE organization_id = $1 AND metric_key = $2`,
@@ -1188,7 +1214,7 @@ func IncrementUsage(ctx context.Context, req *dto.IncrementUsageRequest) (*dto.I
 		periodStart = time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, now.Location())
 		periodEnd = periodStart.AddDate(0, 1, 0)
 
-		_, err = databaseManager.Exec(ctx, `
+		_, err = tx.Exec(ctx, `
 			INSERT INTO usage_metrics (
 				id, organization_id, metric_key, value, period_start, period_end, created_at, updated_at
 			) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
@@ -1207,7 +1233,7 @@ func IncrementUsage(ctx context.Context, req *dto.IncrementUsageRequest) (*dto.I
 			// Reset period
 			newStart := time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, now.Location())
 			newEnd := newStart.AddDate(0, 1, 0)
-			_, err = databaseManager.Exec(ctx, `
+			_, err = tx.Exec(ctx, `
 				UPDATE usage_metrics
 				SET value = $1, period_start = $2, period_end = $3, last_reset_at = $4, updated_at = NOW()
 				WHERE organization_id = $5 AND metric_key = $6`,
@@ -1221,7 +1247,7 @@ func IncrementUsage(ctx context.Context, req *dto.IncrementUsageRequest) (*dto.I
 		} else {
 			// Increment existing
 			newValue := currentValue + req.Increment
-			_, err = databaseManager.Exec(ctx, `
+			_, err = tx.Exec(ctx, `
 				UPDATE usage_metrics
 				SET value = $1, updated_at = NOW()
 				WHERE organization_id = $2 AND metric_key = $3`,
@@ -1231,6 +1257,10 @@ func IncrementUsage(ctx context.Context, req *dto.IncrementUsageRequest) (*dto.I
 			}
 			currentValue = newValue
 		}
+	}
+
+	if err := tx.Commit(); err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to commit: %v", err)}
 	}
 
 	// Check limits and publish events

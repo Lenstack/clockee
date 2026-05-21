@@ -31,11 +31,6 @@ var (
 
 //encore:api auth method=POST path=/integrations
 func CreateIntegration(ctx context.Context, req *dto.CreateIntegrationRequest) (*dto.CreateIntegrationResponse, error) {
-	_, ok := auth.UserID()
-	if !ok {
-		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
-	}
-
 	if err := shared.ValidateStruct(req); err != nil {
 		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
 	}
@@ -83,7 +78,13 @@ func CreateIntegration(ctx context.Context, req *dto.CreateIntegrationRequest) (
 		}
 	}
 
-	_, err := databaseManager.Exec(ctx, `
+	tx, err := beginRLSTx(ctx, req.OrganizationId)
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
+
+	_, err = tx.Exec(ctx, `
 		INSERT INTO integrations (
 			id, organization_id, user_scoped_id, integration_type, provider_name,
 			external_id, external_name, access_token, refresh_token, token_expires_at,
@@ -102,6 +103,10 @@ func CreateIntegration(ctx context.Context, req *dto.CreateIntegrationRequest) (
 			return nil, &errs.Error{Code: errs.AlreadyExists, Message: "an integration with this provider and external ID already exists in this organization"}
 		}
 		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to create integration: %v", err)}
+	}
+
+	if err := tx.Commit(); err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to commit: %v", err)}
 	}
 
 	integration, err := getIntegrationByID(ctx, id)
@@ -240,11 +245,6 @@ func GetIntegrations(ctx context.Context, req *dto.GetIntegrationsRequest) (*dto
 
 //encore:api auth method=PUT path=/integrations/:id
 func UpdateIntegration(ctx context.Context, id string, req *dto.UpdateIntegrationRequest) (*dto.UpdateIntegrationResponse, error) {
-	_, ok := auth.UserID()
-	if !ok {
-		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
-	}
-
 	if err := shared.ValidateStruct(req); err != nil {
 		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
 	}
@@ -345,13 +345,23 @@ func UpdateIntegration(ctx context.Context, id string, req *dto.UpdateIntegratio
 		strings.Join(setClauses, ", "), argCount)
 	updateArgs = append(updateArgs, id)
 
-	result, err := databaseManager.Exec(ctx, query, updateArgs...)
+	tx, err := beginRLSTx(ctx, existing.OrganizationId)
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
+
+	result, err := tx.Exec(ctx, query, updateArgs...)
 	if err != nil {
 		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to update integration: %v", err)}
 	}
 
 	if result.RowsAffected() == 0 {
 		return nil, &errs.Error{Code: errs.NotFound, Message: "integration not found"}
+	}
+
+	if err := tx.Commit(); err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to commit: %v", err)}
 	}
 
 	var updatedFields []string
@@ -369,17 +379,18 @@ func UpdateIntegration(ctx context.Context, id string, req *dto.UpdateIntegratio
 
 //encore:api auth method=DELETE path=/integrations/:id
 func DeleteIntegration(ctx context.Context, id string) (*dto.DeleteIntegrationResponse, error) {
-	_, ok := auth.UserID()
-	if !ok {
-		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
-	}
-
 	existing, err := getIntegrationByID(ctx, id)
 	if err != nil {
 		return nil, err
 	}
 
-	result, err := databaseManager.Exec(ctx,
+	tx, err := beginRLSTx(ctx, existing.OrganizationId)
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
+
+	result, err := tx.Exec(ctx,
 		`UPDATE integrations SET deleted_at = NOW(), updated_at = NOW() WHERE id = $1 AND deleted_at IS NULL`,
 		id)
 	if err != nil {
@@ -388,6 +399,10 @@ func DeleteIntegration(ctx context.Context, id string) (*dto.DeleteIntegrationRe
 
 	if result.RowsAffected() == 0 {
 		return nil, &errs.Error{Code: errs.NotFound, Message: "integration not found"}
+	}
+
+	if err := tx.Commit(); err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to commit: %v", err)}
 	}
 
 	event := events.NewIntegrationDeletedEvent(existing.OrganizationId, id, existing.ProviderName)
@@ -407,11 +422,6 @@ func DeleteIntegration(ctx context.Context, id string) (*dto.DeleteIntegrationRe
 
 //encore:api auth method=POST path=/integrations/:id/sync
 func SyncIntegration(ctx context.Context, id string, req *dto.SyncIntegrationRequest) (*dto.SyncIntegrationResponse, error) {
-	_, ok := auth.UserID()
-	if !ok {
-		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
-	}
-
 	existing, err := getIntegrationByID(ctx, id)
 	if err != nil {
 		return nil, err
@@ -421,7 +431,13 @@ func SyncIntegration(ctx context.Context, id string, req *dto.SyncIntegrationReq
 		return nil, &errs.Error{Code: errs.FailedPrecondition, Message: "integration is not active"}
 	}
 
-	_, err = databaseManager.Exec(ctx, `
+	tx, err := beginRLSTx(ctx, existing.OrganizationId)
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
+
+	_, err = tx.Exec(ctx, `
 		UPDATE integrations SET sync_status = 'syncing', updated_at = NOW()
 		WHERE id = $1 AND deleted_at IS NULL`,
 		id)
@@ -432,12 +448,16 @@ func SyncIntegration(ctx context.Context, id string, req *dto.SyncIntegrationReq
 	// Log the sync start
 	syncLogID := uuid.New().String()
 	now := time.Now()
-	_, err = databaseManager.Exec(ctx, `
+	_, err = tx.Exec(ctx, `
 		INSERT INTO integration_sync_logs (id, integration_id, sync_type, started_at)
 		VALUES ($1, $2, 'full', $3)`,
 		syncLogID, id, now)
 	if err != nil {
 		rlog.Error("failed to create sync log entry", "error", err, "integration_id", id)
+	}
+
+	if err := tx.Commit(); err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to commit: %v", err)}
 	}
 
 	rlog.Info("Integration sync triggered", "org_id", existing.OrganizationId, "integration_id", id, "provider", existing.ProviderName)

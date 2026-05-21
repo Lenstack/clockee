@@ -11,6 +11,7 @@ import (
 	"encore.app/server/shared/events"
 	"encore.app/server/shared/topics"
 	"encore.dev/beta/auth"
+	"encore.dev/beta/errs"
 	"encore.dev/pubsub"
 	"encore.dev/rlog"
 	"encore.dev/storage/cache"
@@ -250,14 +251,15 @@ func GetAgent(ctx context.Context, agentId string, req *dto.GetAgentRequest) (*d
 
 //encore:api auth method=POST path=/agents
 func CreateAgent(ctx context.Context, req *dto.CreateAgentRequest) (*dto.CreateAgentResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-
 	if err := shared.ValidateStruct(req); err != nil {
 		return nil, err
 	}
+
+	tx, err := beginRLSTx(ctx, req.OrganizationID)
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
 
 	agentID := uuid.New().String()
 	now := time.Now()
@@ -285,7 +287,7 @@ func CreateAgent(ctx context.Context, req *dto.CreateAgentRequest) (*dto.CreateA
 		req.Status = "active"
 	}
 
-	_, err := databaseManager.Exec(ctx, `
+	_, err = tx.Exec(ctx, `
 		INSERT INTO agents (id, organization_id, name, description, type, status, platform,
 			provider, model_name, api_key_encrypted, api_key_hint, temperature, max_tokens, max_context_messages,
 			system_prompt, greeting_message, fallback_message, out_of_scope_message,
@@ -304,6 +306,10 @@ func CreateAgent(ctx context.Context, req *dto.CreateAgentRequest) (*dto.CreateA
 	)
 	if err != nil {
 		return nil, errors.New("failed to create agent: " + err.Error())
+	}
+
+	if err := tx.Commit(); err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to commit: %v", err)}
 	}
 
 	return &dto.CreateAgentResponse{
@@ -618,19 +624,20 @@ func GetKnowledgeSource(ctx context.Context, agentId string, sourceId string) (*
 
 //encore:api auth method=POST path=/agents/:agentId/knowledge-sources
 func CreateKnowledgeSource(ctx context.Context, agentId string, req *dto.CreateKnowledgeSourceRequest) (*dto.CreateKnowledgeSourceResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-
 	if err := shared.ValidateStruct(req); err != nil {
 		return nil, err
 	}
 
+	tx, err := beginRLSTx(ctx, req.OrganizationID)
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
+
 	sourceID := uuid.New().String()
 	now := time.Now()
 
-	_, err := databaseManager.Exec(ctx, `
+	_, err = tx.Exec(ctx, `
 		INSERT INTO knowledge_sources (id, organization_id, name, description, type, language,
 			raw_content, source_url, storage_path, file_mime_type, file_size_bytes,
 			status, is_active, refresh_interval_hours, metadata, created_at, updated_at)
@@ -641,6 +648,10 @@ func CreateKnowledgeSource(ctx context.Context, agentId string, req *dto.CreateK
 	)
 	if err != nil {
 		return nil, errors.New("failed to create knowledge source: " + err.Error())
+	}
+
+	if err := tx.Commit(); err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to commit: %v", err)}
 	}
 
 	return &dto.CreateKnowledgeSourceResponse{
@@ -1014,19 +1025,20 @@ func GetConversationFlow(ctx context.Context, agentId string, flowId string) (*d
 
 //encore:api auth method=POST path=/agents/:agentId/conversation-flows
 func CreateConversationFlow(ctx context.Context, agentId string, req *dto.CreateConversationFlowRequest) (*dto.CreateConversationFlowResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-
 	if err := shared.ValidateStruct(req); err != nil {
 		return nil, err
 	}
 
+	tx, err := beginRLSTx(ctx, req.OrganizationID)
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
+
 	flowID := uuid.New().String()
 	now := time.Now()
 
-	_, err := databaseManager.Exec(ctx, `
+	_, err = tx.Exec(ctx, `
 		INSERT INTO conversation_flows (id, organization_id, agent_id, name, description,
 			trigger_intent, trigger_keywords, trigger_channels, steps, is_active, priority,
 			created_at, updated_at)
@@ -1037,6 +1049,10 @@ func CreateConversationFlow(ctx context.Context, agentId string, req *dto.Create
 	)
 	if err != nil {
 		return nil, errors.New("failed to create conversation flow: " + err.Error())
+	}
+
+	if err := tx.Commit(); err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to commit: %v", err)}
 	}
 
 	return &dto.CreateConversationFlowResponse{
@@ -1243,19 +1259,20 @@ func GetFallbackRule(ctx context.Context, agentId string, ruleId string) (*dto.G
 
 //encore:api auth method=POST path=/agents/:agentId/fallback-rules
 func CreateFallbackRule(ctx context.Context, agentId string, req *dto.CreateFallbackRuleRequest) (*dto.CreateFallbackRuleResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-
 	if err := shared.ValidateStruct(req); err != nil {
 		return nil, err
 	}
 
+	tx, err := beginRLSTx(ctx, req.OrganizationID)
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
+
 	ruleID := uuid.New().String()
 	now := time.Now()
 
-	_, err := databaseManager.Exec(ctx, `
+	_, err = tx.Exec(ctx, `
 		INSERT INTO agent_fallback_rules (id, organization_id, agent_id, condition, threshold, action,
 			template_message, notify_staff, transfer_agent_id, is_active, priority, created_at, updated_at)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)`,
@@ -1264,6 +1281,10 @@ func CreateFallbackRule(ctx context.Context, agentId string, req *dto.CreateFall
 	)
 	if err != nil {
 		return nil, errors.New("failed to create fallback rule: " + err.Error())
+	}
+
+	if err := tx.Commit(); err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to commit: %v", err)}
 	}
 
 	return &dto.CreateFallbackRuleResponse{
@@ -1449,19 +1470,20 @@ func GetResponseTemplates(ctx context.Context, agentId string, req *dto.GetRespo
 
 //encore:api auth method=POST path=/agents/:agentId/response-templates
 func CreateResponseTemplate(ctx context.Context, agentId string, req *dto.CreateResponseTemplateRequest) (*dto.CreateResponseTemplateResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-
 	if err := shared.ValidateStruct(req); err != nil {
 		return nil, err
 	}
 
+	tx, err := beginRLSTx(ctx, req.OrganizationID)
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
+
 	templateID := uuid.New().String()
 	now := time.Now()
 
-	_, err := databaseManager.Exec(ctx, `
+	_, err = tx.Exec(ctx, `
 		INSERT INTO agent_response_templates (id, organization_id, agent_id, intent, language, template,
 			variables, is_active, priority, created_at, updated_at)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
@@ -1470,6 +1492,10 @@ func CreateResponseTemplate(ctx context.Context, agentId string, req *dto.Create
 	)
 	if err != nil {
 		return nil, errors.New("failed to create response template: " + err.Error())
+	}
+
+	if err := tx.Commit(); err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to commit: %v", err)}
 	}
 
 	return &dto.CreateResponseTemplateResponse{
@@ -1645,19 +1671,20 @@ func GetChannelRouting(ctx context.Context, agentId string, req *dto.GetChannelR
 
 //encore:api auth method=POST path=/agents/:agentId/channel-routing
 func CreateChannelRouting(ctx context.Context, agentId string, req *dto.CreateChannelRoutingRequest) (*dto.CreateChannelRoutingResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-
 	if err := shared.ValidateStruct(req); err != nil {
 		return nil, err
 	}
 
+	tx, err := beginRLSTx(ctx, req.OrganizationID)
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
+
 	routingID := uuid.New().String()
 	now := time.Now()
 
-	_, err := databaseManager.Exec(ctx, `
+	_, err = tx.Exec(ctx, `
 		INSERT INTO agent_channel_routing (id, organization_id, agent_id, channel, integration_id, channel_id,
 			priority, is_active, created_at, updated_at)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
@@ -1666,6 +1693,10 @@ func CreateChannelRouting(ctx context.Context, agentId string, req *dto.CreateCh
 	)
 	if err != nil {
 		return nil, errors.New("failed to create channel routing: " + err.Error())
+	}
+
+	if err := tx.Commit(); err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to commit: %v", err)}
 	}
 
 	return &dto.CreateChannelRoutingResponse{

@@ -15,6 +15,7 @@ import (
 	"encore.app/server/shared/events"
 	"encore.app/server/shared/topics"
 	"encore.dev/beta/auth"
+	"encore.dev/beta/errs"
 	"encore.dev/cron"
 	"encore.dev/pubsub"
 	"encore.dev/rlog"
@@ -441,10 +442,7 @@ func NotificationStream(w http.ResponseWriter, r *http.Request) {
 
 //encore:api auth method=POST path=/notifications
 func CreateNotification(ctx context.Context, req *dto.CreateNotificationRequest) (*dto.CreateNotificationResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
+	userID, _ := auth.UserID()
 
 	if err := shared.ValidateStruct(req); err != nil {
 		return nil, errors.New("invalid request: " + err.Error())
@@ -452,7 +450,15 @@ func CreateNotification(ctx context.Context, req *dto.CreateNotificationRequest)
 
 	targetUserID := string(userID)
 
-	tx, err := databaseManager.Begin(ctx)
+	var (
+		tx  *sqldb.Tx
+		err error
+	)
+	if req.OrganizationId != "" {
+		tx, err = beginRLSTx(ctx, req.OrganizationId)
+	} else {
+		tx, err = databaseManager.Begin(ctx)
+	}
 	if err != nil {
 		return nil, errors.New("failed to begin transaction: " + err.Error())
 	}
@@ -460,17 +466,6 @@ func CreateNotification(ctx context.Context, req *dto.CreateNotificationRequest)
 
 	var orgID *string
 	if req.OrganizationId != "" {
-		var count int
-		err = tx.QueryRow(ctx, `
-			SELECT COUNT(*) FROM members
-			WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL`,
-			targetUserID, req.OrganizationId).Scan(&count)
-		if err != nil {
-			return nil, errors.New("failed to verify organization membership: " + err.Error())
-		}
-		if count == 0 {
-			return nil, errors.New("user is not a member of the organization")
-		}
 		orgID = &req.OrganizationId
 	}
 
@@ -508,8 +503,8 @@ func CreateNotification(ctx context.Context, req *dto.CreateNotificationRequest)
 		return nil, errors.New("failed to create notification: " + err.Error())
 	}
 
-	if err = tx.Commit(); err != nil {
-		return nil, errors.New("failed to commit transaction: " + err.Error())
+	if err := tx.Commit(); err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to commit: %v", err)}
 	}
 
 	if _, err := UserNotificationsCache.Delete(ctx, userID); err != nil && !errors.Is(err, cache.Miss) {
@@ -541,11 +536,12 @@ func CreateNotification(ctx context.Context, req *dto.CreateNotificationRequest)
 
 //encore:api auth method=GET path=/notifications
 func GetNotifications(ctx context.Context, req *dto.GetNotificationsRequest) (*dto.GetNotificationsResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
+	userID, _ := auth.UserID()
 	userIDStr := string(userID)
+
+	if err := shared.ValidateStruct(req); err != nil {
+		return nil, errors.New("invalid request: " + err.Error())
+	}
 
 	pageReq := shared.PageRequest{Page: req.Page, Limit: req.Limit}
 	pageReq.Normalize()
@@ -557,20 +553,13 @@ func GetNotifications(ctx context.Context, req *dto.GetNotificationsRequest) (*d
 	)
 
 	if req.OrganizationId != "" {
-		var exists bool
-		err = databaseManager.QueryRow(ctx, `
-			SELECT EXISTS(
-				SELECT 1 FROM members
-				WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL
-			)`, userIDStr, req.OrganizationId).Scan(&exists)
-		if err != nil {
-			return nil, errors.New("failed to verify organization membership: " + err.Error())
+		tx, txErr := beginRLSTx(ctx, req.OrganizationId)
+		if txErr != nil {
+			return nil, txErr
 		}
-		if !exists {
-			return nil, errors.New("access denied to this organization")
-		}
+		defer tx.Rollback()
 
-		err = databaseManager.QueryRow(ctx, `
+		err = tx.QueryRow(ctx, `
 			SELECT COUNT(*) FROM notifications
 			WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL`,
 			userIDStr, req.OrganizationId).Scan(&total)
@@ -578,7 +567,7 @@ func GetNotifications(ctx context.Context, req *dto.GetNotificationsRequest) (*d
 			return nil, errors.New("failed to count notifications: " + err.Error())
 		}
 
-		rows, qErr := databaseManager.Query(ctx, `
+		rows, qErr := tx.Query(ctx, `
 			SELECT id, user_id, organization_id, type, category, title, message,
 			       data, priority, read_at, sent_at, created_at, updated_at, deleted_at
 			FROM notifications
@@ -593,6 +582,10 @@ func GetNotifications(ctx context.Context, req *dto.GetNotificationsRequest) (*d
 		notifications, err = scanNotifications(rows)
 		if err != nil {
 			return nil, err
+		}
+
+		if err := tx.Commit(); err != nil {
+			return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to commit: %v", err)}
 		}
 
 	} else {
@@ -811,23 +804,15 @@ func MarkNotificationRead(ctx context.Context, notificationId string) (*dto.Mark
 
 //encore:api auth method=POST path=/notifications/templates
 func CreateTemplate(ctx context.Context, req *dto.CreateTemplateRequest) (*dto.CreateTemplateResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-
 	if err := shared.ValidateStruct(req); err != nil {
 		return nil, errors.New("invalid request: " + err.Error())
 	}
 
-	// Verify org membership
-	var exists bool
-	err := databaseManager.QueryRow(ctx, `
-		SELECT EXISTS(SELECT 1 FROM members WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL)`,
-		string(userID), req.OrganizationId).Scan(&exists)
-	if err != nil || !exists {
-		return nil, errors.New("access denied to this organization")
+	tx, err := beginRLSTx(ctx, req.OrganizationId)
+	if err != nil {
+		return nil, err
 	}
+	defer tx.Rollback()
 
 	id := uuid.New().String()
 	now := time.Now()
@@ -847,7 +832,7 @@ func CreateTemplate(ctx context.Context, req *dto.CreateTemplateRequest) (*dto.C
 	variablesJSON, _ := json.Marshal(req.Variables)
 	metadataJSON, _ := json.Marshal(req.Metadata)
 
-	_, err = databaseManager.Exec(ctx, `
+	_, err = tx.Exec(ctx, `
 		INSERT INTO communication_templates (id, organization_id, name, template_type, channel, subject, body_html, body_text, variables, locale, is_active, is_default, metadata, created_at, updated_at)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)`,
 		id, req.OrganizationId, req.Name, req.TemplateType, req.Channel,
@@ -855,6 +840,10 @@ func CreateTemplate(ctx context.Context, req *dto.CreateTemplateRequest) (*dto.C
 		isActive, isDefault, metadataJSON, now, now)
 	if err != nil {
 		return nil, errors.New("failed to create template: " + err.Error())
+	}
+
+	if err := tx.Commit(); err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to commit: %v", err)}
 	}
 
 	return &dto.CreateTemplateResponse{
@@ -882,25 +871,18 @@ func CreateTemplate(ctx context.Context, req *dto.CreateTemplateRequest) (*dto.C
 
 //encore:api auth method=GET path=/notifications/templates/:templateId
 func GetTemplate(ctx context.Context, templateId string, req *dto.GetTemplateRequest) (*dto.GetTemplateResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-
 	if err := shared.ValidateStruct(req); err != nil {
 		return nil, errors.New("invalid request: " + err.Error())
 	}
 
-	var exists bool
-	err := databaseManager.QueryRow(ctx, `
-		SELECT EXISTS(SELECT 1 FROM members WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL)`,
-		string(userID), req.OrganizationId).Scan(&exists)
-	if err != nil || !exists {
-		return nil, errors.New("access denied to this organization")
+	tx, err := beginRLSTx(ctx, req.OrganizationId)
+	if err != nil {
+		return nil, err
 	}
+	defer tx.Rollback()
 
 	var t entities.CommunicationTemplate
-	err = databaseManager.QueryRow(ctx, `
+	err = tx.QueryRow(ctx, `
 		SELECT id, organization_id, name, template_type, channel, subject, body_html, body_text,
 		       variables, locale, is_active, is_default, metadata, created_at, updated_at, deleted_at
 		FROM communication_templates
@@ -914,6 +896,10 @@ func GetTemplate(ctx context.Context, templateId string, req *dto.GetTemplateReq
 	}
 	if err != nil {
 		return nil, errors.New("failed to fetch template: " + err.Error())
+	}
+
+	if err := tx.Commit(); err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to commit: %v", err)}
 	}
 
 	return &dto.GetTemplateResponse{
@@ -941,22 +927,15 @@ func GetTemplate(ctx context.Context, templateId string, req *dto.GetTemplateReq
 
 //encore:api auth method=GET path=/notifications/templates
 func GetTemplates(ctx context.Context, req *dto.GetTemplatesRequest) (*dto.GetTemplatesResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-
 	if err := shared.ValidateStruct(req); err != nil {
 		return nil, errors.New("invalid request: " + err.Error())
 	}
 
-	var exists bool
-	err := databaseManager.QueryRow(ctx, `
-		SELECT EXISTS(SELECT 1 FROM members WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL)`,
-		string(userID), req.OrganizationId).Scan(&exists)
-	if err != nil || !exists {
-		return nil, errors.New("access denied to this organization")
+	tx, err := beginRLSTx(ctx, req.OrganizationId)
+	if err != nil {
+		return nil, err
 	}
+	defer tx.Rollback()
 
 	pageReq := shared.PageRequest{Page: req.Page, Limit: req.Limit}
 	pageReq.Normalize()
@@ -982,7 +961,7 @@ func GetTemplates(ctx context.Context, req *dto.GetTemplatesRequest) (*dto.GetTe
 	}
 
 	var total int
-	err = databaseManager.QueryRow(ctx, query, args...).Scan(&total)
+	err = tx.QueryRow(ctx, query, args...).Scan(&total)
 	if err != nil {
 		return nil, errors.New("failed to count templates: " + err.Error())
 	}
@@ -990,7 +969,7 @@ func GetTemplates(ctx context.Context, req *dto.GetTemplatesRequest) (*dto.GetTe
 	query += fmt.Sprintf(" ORDER BY created_at DESC LIMIT $%d OFFSET $%d", argCount, argCount+1)
 	args = append(args, pageReq.Limit, pageReq.Offset())
 
-	rows, err := databaseManager.Query(ctx, query, args...)
+	rows, err := tx.Query(ctx, query, args...)
 	if err != nil {
 		return nil, errors.New("failed to fetch templates: " + err.Error())
 	}
@@ -1025,6 +1004,10 @@ func GetTemplates(ctx context.Context, req *dto.GetTemplatesRequest) (*dto.GetTe
 
 	pagination := pageReq.BuildResponse(total)
 
+	if err := tx.Commit(); err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to commit: %v", err)}
+	}
+
 	return &dto.GetTemplatesResponse{
 		Code:       200,
 		Message:    "templates retrieved successfully",
@@ -1035,22 +1018,15 @@ func GetTemplates(ctx context.Context, req *dto.GetTemplatesRequest) (*dto.GetTe
 
 //encore:api auth method=PUT path=/notifications/templates/:templateId
 func UpdateTemplate(ctx context.Context, templateId string, req *dto.UpdateTemplateRequest) (*dto.UpdateTemplateResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-
 	if err := shared.ValidateStruct(req); err != nil {
 		return nil, errors.New("invalid request: " + err.Error())
 	}
 
-	var exists bool
-	err := databaseManager.QueryRow(ctx, `
-		SELECT EXISTS(SELECT 1 FROM members WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL)`,
-		string(userID), req.OrganizationId).Scan(&exists)
-	if err != nil || !exists {
-		return nil, errors.New("access denied to this organization")
+	tx, err := beginRLSTx(ctx, req.OrganizationId)
+	if err != nil {
+		return nil, err
 	}
+	defer tx.Rollback()
 
 	setClauses := []string{"updated_at = NOW()"}
 	args := []any{}
@@ -1118,12 +1094,16 @@ func UpdateTemplate(ctx context.Context, templateId string, req *dto.UpdateTempl
 	query := fmt.Sprintf(`UPDATE communication_templates SET %s WHERE id = $%d AND organization_id = $%d AND deleted_at IS NULL`,
 		strings.Join(setClauses, ", "), argCount+1, argCount+2)
 
-	result, err := databaseManager.Exec(ctx, query, args...)
+	result, err := tx.Exec(ctx, query, args...)
 	if err != nil {
 		return nil, errors.New("failed to update template: " + err.Error())
 	}
 	if result.RowsAffected() == 0 {
 		return nil, errors.New("template not found")
+	}
+
+	if err := tx.Commit(); err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to commit: %v", err)}
 	}
 
 	return &dto.UpdateTemplateResponse{
@@ -1134,24 +1114,17 @@ func UpdateTemplate(ctx context.Context, templateId string, req *dto.UpdateTempl
 
 //encore:api auth method=DELETE path=/notifications/templates/:templateId
 func DeleteTemplate(ctx context.Context, templateId string, req *dto.DeleteTemplateRequest) (*dto.DeleteTemplateResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-
 	if err := shared.ValidateStruct(req); err != nil {
 		return nil, errors.New("invalid request: " + err.Error())
 	}
 
-	var exists bool
-	err := databaseManager.QueryRow(ctx, `
-		SELECT EXISTS(SELECT 1 FROM members WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL)`,
-		string(userID), req.OrganizationId).Scan(&exists)
-	if err != nil || !exists {
-		return nil, errors.New("access denied to this organization")
+	tx, err := beginRLSTx(ctx, req.OrganizationId)
+	if err != nil {
+		return nil, err
 	}
+	defer tx.Rollback()
 
-	result, err := databaseManager.Exec(ctx, `
+	result, err := tx.Exec(ctx, `
 		UPDATE communication_templates SET deleted_at = NOW(), updated_at = NOW()
 		WHERE id = $1 AND organization_id = $2 AND deleted_at IS NULL`,
 		templateId, req.OrganizationId)
@@ -1160,6 +1133,10 @@ func DeleteTemplate(ctx context.Context, templateId string, req *dto.DeleteTempl
 	}
 	if result.RowsAffected() == 0 {
 		return nil, errors.New("template not found")
+	}
+
+	if err := tx.Commit(); err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to commit: %v", err)}
 	}
 
 	return &dto.DeleteTemplateResponse{
@@ -1172,22 +1149,15 @@ func DeleteTemplate(ctx context.Context, templateId string, req *dto.DeleteTempl
 
 //encore:api auth method=POST path=/notifications/preferences
 func CreatePreference(ctx context.Context, req *dto.CreatePreferenceRequest) (*dto.CreatePreferenceResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-
 	if err := shared.ValidateStruct(req); err != nil {
 		return nil, errors.New("invalid request: " + err.Error())
 	}
 
-	var exists bool
-	err := databaseManager.QueryRow(ctx, `
-		SELECT EXISTS(SELECT 1 FROM members WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL)`,
-		string(userID), req.OrganizationId).Scan(&exists)
-	if err != nil || !exists {
-		return nil, errors.New("access denied to this organization")
+	tx, err := beginRLSTx(ctx, req.OrganizationId)
+	if err != nil {
+		return nil, err
 	}
+	defer tx.Rollback()
 
 	id := uuid.New().String()
 	now := time.Now()
@@ -1196,7 +1166,7 @@ func CreatePreference(ctx context.Context, req *dto.CreatePreferenceRequest) (*d
 		isActive = *req.IsActive
 	}
 
-	_, err = databaseManager.Exec(ctx, `
+	_, err = tx.Exec(ctx, `
 		INSERT INTO notification_preferences (id, organization_id, entity_type, entity_id, event_type, channel, timing_type, timing_minutes, template_id, is_active, created_at, updated_at)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
 		id, req.OrganizationId, req.EntityType, req.EntityId, req.EventType,
@@ -1204,6 +1174,10 @@ func CreatePreference(ctx context.Context, req *dto.CreatePreferenceRequest) (*d
 		isActive, now, now)
 	if err != nil {
 		return nil, errors.New("failed to create preference: " + err.Error())
+	}
+
+	if err := tx.Commit(); err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to commit: %v", err)}
 	}
 
 	return &dto.CreatePreferenceResponse{
@@ -1228,25 +1202,18 @@ func CreatePreference(ctx context.Context, req *dto.CreatePreferenceRequest) (*d
 
 //encore:api auth method=GET path=/notifications/preferences/:preferenceId
 func GetPreference(ctx context.Context, preferenceId string, req *dto.GetPreferenceRequest) (*dto.GetPreferenceResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-
 	if err := shared.ValidateStruct(req); err != nil {
 		return nil, errors.New("invalid request: " + err.Error())
 	}
 
-	var exists bool
-	err := databaseManager.QueryRow(ctx, `
-		SELECT EXISTS(SELECT 1 FROM members WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL)`,
-		string(userID), req.OrganizationId).Scan(&exists)
-	if err != nil || !exists {
-		return nil, errors.New("access denied to this organization")
+	tx, err := beginRLSTx(ctx, req.OrganizationId)
+	if err != nil {
+		return nil, err
 	}
+	defer tx.Rollback()
 
 	var p entities.NotificationPreference
-	err = databaseManager.QueryRow(ctx, `
+	err = tx.QueryRow(ctx, `
 		SELECT id, organization_id, entity_type, entity_id, event_type, channel,
 		       timing_type, timing_minutes, template_id, is_active, created_at, updated_at
 		FROM notification_preferences
@@ -1259,6 +1226,10 @@ func GetPreference(ctx context.Context, preferenceId string, req *dto.GetPrefere
 	}
 	if err != nil {
 		return nil, errors.New("failed to fetch preference: " + err.Error())
+	}
+
+	if err := tx.Commit(); err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to commit: %v", err)}
 	}
 
 	return &dto.GetPreferenceResponse{
@@ -1283,22 +1254,15 @@ func GetPreference(ctx context.Context, preferenceId string, req *dto.GetPrefere
 
 //encore:api auth method=GET path=/notifications/preferences
 func GetPreferences(ctx context.Context, req *dto.GetPreferencesRequest) (*dto.GetPreferencesResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-
 	if err := shared.ValidateStruct(req); err != nil {
 		return nil, errors.New("invalid request: " + err.Error())
 	}
 
-	var exists bool
-	err := databaseManager.QueryRow(ctx, `
-		SELECT EXISTS(SELECT 1 FROM members WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL)`,
-		string(userID), req.OrganizationId).Scan(&exists)
-	if err != nil || !exists {
-		return nil, errors.New("access denied to this organization")
+	tx, err := beginRLSTx(ctx, req.OrganizationId)
+	if err != nil {
+		return nil, err
 	}
+	defer tx.Rollback()
 
 	pageReq := shared.PageRequest{Page: req.Page, Limit: req.Limit}
 	pageReq.Normalize()
@@ -1329,7 +1293,7 @@ func GetPreferences(ctx context.Context, req *dto.GetPreferencesRequest) (*dto.G
 	}
 
 	var total int
-	err = databaseManager.QueryRow(ctx, query, args...).Scan(&total)
+	err = tx.QueryRow(ctx, query, args...).Scan(&total)
 	if err != nil {
 		return nil, errors.New("failed to count preferences: " + err.Error())
 	}
@@ -1337,7 +1301,7 @@ func GetPreferences(ctx context.Context, req *dto.GetPreferencesRequest) (*dto.G
 	query += fmt.Sprintf(" ORDER BY created_at DESC LIMIT $%d OFFSET $%d", argCount, argCount+1)
 	args = append(args, pageReq.Limit, pageReq.Offset())
 
-	rows, err := databaseManager.Query(ctx, query, args...)
+	rows, err := tx.Query(ctx, query, args...)
 	if err != nil {
 		return nil, errors.New("failed to fetch preferences: " + err.Error())
 	}
@@ -1368,6 +1332,10 @@ func GetPreferences(ctx context.Context, req *dto.GetPreferencesRequest) (*dto.G
 
 	pagination := pageReq.BuildResponse(total)
 
+	if err := tx.Commit(); err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to commit: %v", err)}
+	}
+
 	return &dto.GetPreferencesResponse{
 		Code:        200,
 		Message:     "preferences retrieved successfully",
@@ -1378,22 +1346,15 @@ func GetPreferences(ctx context.Context, req *dto.GetPreferencesRequest) (*dto.G
 
 //encore:api auth method=PUT path=/notifications/preferences/:preferenceId
 func UpdatePreference(ctx context.Context, preferenceId string, req *dto.UpdatePreferenceRequest) (*dto.UpdatePreferenceResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-
 	if err := shared.ValidateStruct(req); err != nil {
 		return nil, errors.New("invalid request: " + err.Error())
 	}
 
-	var exists bool
-	err := databaseManager.QueryRow(ctx, `
-		SELECT EXISTS(SELECT 1 FROM members WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL)`,
-		string(userID), req.OrganizationId).Scan(&exists)
-	if err != nil || !exists {
-		return nil, errors.New("access denied to this organization")
+	tx, err := beginRLSTx(ctx, req.OrganizationId)
+	if err != nil {
+		return nil, err
 	}
+	defer tx.Rollback()
 
 	setClauses := []string{"updated_at = NOW()"}
 	args := []any{}
@@ -1434,12 +1395,16 @@ func UpdatePreference(ctx context.Context, preferenceId string, req *dto.UpdateP
 	query := fmt.Sprintf(`UPDATE notification_preferences SET %s WHERE id = $%d AND organization_id = $%d`,
 		strings.Join(setClauses, ", "), argCount+1, argCount+2)
 
-	result, err := databaseManager.Exec(ctx, query, args...)
+	result, err := tx.Exec(ctx, query, args...)
 	if err != nil {
 		return nil, errors.New("failed to update preference: " + err.Error())
 	}
 	if result.RowsAffected() == 0 {
 		return nil, errors.New("preference not found")
+	}
+
+	if err := tx.Commit(); err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to commit: %v", err)}
 	}
 
 	return &dto.UpdatePreferenceResponse{
@@ -1450,24 +1415,17 @@ func UpdatePreference(ctx context.Context, preferenceId string, req *dto.UpdateP
 
 //encore:api auth method=DELETE path=/notifications/preferences/:preferenceId
 func DeletePreference(ctx context.Context, preferenceId string, req *dto.DeletePreferenceRequest) (*dto.DeletePreferenceResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-
 	if err := shared.ValidateStruct(req); err != nil {
 		return nil, errors.New("invalid request: " + err.Error())
 	}
 
-	var exists bool
-	err := databaseManager.QueryRow(ctx, `
-		SELECT EXISTS(SELECT 1 FROM members WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL)`,
-		string(userID), req.OrganizationId).Scan(&exists)
-	if err != nil || !exists {
-		return nil, errors.New("access denied to this organization")
+	tx, err := beginRLSTx(ctx, req.OrganizationId)
+	if err != nil {
+		return nil, err
 	}
+	defer tx.Rollback()
 
-	result, err := databaseManager.Exec(ctx, `
+	result, err := tx.Exec(ctx, `
 		DELETE FROM notification_preferences WHERE id = $1 AND organization_id = $2`,
 		preferenceId, req.OrganizationId)
 	if err != nil {
@@ -1475,6 +1433,10 @@ func DeletePreference(ctx context.Context, preferenceId string, req *dto.DeleteP
 	}
 	if result.RowsAffected() == 0 {
 		return nil, errors.New("preference not found")
+	}
+
+	if err := tx.Commit(); err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to commit: %v", err)}
 	}
 
 	return &dto.DeletePreferenceResponse{
@@ -1487,10 +1449,7 @@ func DeletePreference(ctx context.Context, preferenceId string, req *dto.DeleteP
 
 //encore:api auth method=POST path=/notifications/push-tokens
 func RegisterPushToken(ctx context.Context, req *dto.RegisterPushTokenRequest) (*dto.RegisterPushTokenResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
+	userID, _ := auth.UserID()
 
 	if err := shared.ValidateStruct(req); err != nil {
 		return nil, errors.New("invalid request: " + err.Error())
@@ -1500,16 +1459,40 @@ func RegisterPushToken(ctx context.Context, req *dto.RegisterPushTokenRequest) (
 	now := time.Now()
 
 	// Upsert: if token already exists for this user+provider, update it
-	_, err := databaseManager.Exec(ctx, `
-		INSERT INTO push_device_tokens (id, user_id, organization_id, platform, provider, token, device_name, is_active, created_at, updated_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, true, $8, $9)
-		ON CONFLICT (user_id, provider, token) DO UPDATE
-		SET platform = EXCLUDED.platform, device_name = COALESCE(EXCLUDED.device_name, push_device_tokens.device_name),
-		    is_active = true, updated_at = NOW(), last_used_at = NOW()`,
-		id, string(userID), req.OrganizationId, req.Platform, req.Provider,
-		req.Token, req.DeviceName, now, now)
-	if err != nil {
-		return nil, errors.New("failed to register push token: " + err.Error())
+	if req.OrganizationId != "" {
+		tx, err := beginRLSTx(ctx, req.OrganizationId)
+		if err != nil {
+			return nil, err
+		}
+		defer tx.Rollback()
+
+		_, err = tx.Exec(ctx, `
+			INSERT INTO push_device_tokens (id, user_id, organization_id, platform, provider, token, device_name, is_active, created_at, updated_at)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, true, $8, $9)
+			ON CONFLICT (user_id, provider, token) DO UPDATE
+			SET platform = EXCLUDED.platform, device_name = COALESCE(EXCLUDED.device_name, push_device_tokens.device_name),
+			is_active = true, updated_at = NOW(), last_used_at = NOW()`,
+			id, string(userID), req.OrganizationId, req.Platform, req.Provider,
+			req.Token, req.DeviceName, now, now)
+		if err != nil {
+			return nil, errors.New("failed to register push token: " + err.Error())
+		}
+
+		if err := tx.Commit(); err != nil {
+			return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to commit: %v", err)}
+		}
+	} else {
+		_, err := databaseManager.Exec(ctx, `
+			INSERT INTO push_device_tokens (id, user_id, organization_id, platform, provider, token, device_name, is_active, created_at, updated_at)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, true, $8, $9)
+			ON CONFLICT (user_id, provider, token) DO UPDATE
+			SET platform = EXCLUDED.platform, device_name = COALESCE(EXCLUDED.device_name, push_device_tokens.device_name),
+			is_active = true, updated_at = NOW(), last_used_at = NOW()`,
+			id, string(userID), req.OrganizationId, req.Platform, req.Provider,
+			req.Token, req.DeviceName, now, now)
+		if err != nil {
+			return nil, errors.New("failed to register push token: " + err.Error())
+		}
 	}
 
 	return &dto.RegisterPushTokenResponse{
@@ -1669,22 +1652,15 @@ func DeletePushToken(ctx context.Context, pushTokenId string, req *dto.DeletePus
 
 //encore:api auth method=POST path=/notifications/schedules
 func CreateSchedule(ctx context.Context, req *dto.CreateScheduleRequest) (*dto.CreateScheduleResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-
 	if err := shared.ValidateStruct(req); err != nil {
 		return nil, errors.New("invalid request: " + err.Error())
 	}
 
-	var exists bool
-	err := databaseManager.QueryRow(ctx, `
-		SELECT EXISTS(SELECT 1 FROM members WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL)`,
-		string(userID), req.OrganizationId).Scan(&exists)
-	if err != nil || !exists {
-		return nil, errors.New("access denied to this organization")
+	tx, err := beginRLSTx(ctx, req.OrganizationId)
+	if err != nil {
+		return nil, err
 	}
+	defer tx.Rollback()
 
 	id := uuid.New().String()
 	now := time.Now()
@@ -1695,7 +1671,7 @@ func CreateSchedule(ctx context.Context, req *dto.CreateScheduleRequest) (*dto.C
 
 	templateVarsJSON, _ := json.Marshal(req.TemplateVars)
 
-	_, err = databaseManager.Exec(ctx, `
+	_, err = tx.Exec(ctx, `
 		INSERT INTO notification_schedules (id, organization_id, entity_type, entity_id, recipient_type, recipient_id, recipient_contact, channel, template_id, timing_minutes, subject, body, template_vars, scheduled_for, status, max_attempts, created_at, updated_at)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, 'pending', $15, $16, $17)`,
 		id, req.OrganizationId, req.EntityType, req.EntityId, req.RecipientType,
@@ -1704,6 +1680,10 @@ func CreateSchedule(ctx context.Context, req *dto.CreateScheduleRequest) (*dto.C
 		req.ScheduledFor, maxAttempts, now, now)
 	if err != nil {
 		return nil, errors.New("failed to create schedule: " + err.Error())
+	}
+
+	if err := tx.Commit(); err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to commit: %v", err)}
 	}
 
 	return &dto.CreateScheduleResponse{
@@ -1735,25 +1715,18 @@ func CreateSchedule(ctx context.Context, req *dto.CreateScheduleRequest) (*dto.C
 
 //encore:api auth method=GET path=/notifications/schedules/:scheduleId
 func GetSchedule(ctx context.Context, scheduleId string, req *dto.GetScheduleRequest) (*dto.GetScheduleResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-
 	if err := shared.ValidateStruct(req); err != nil {
 		return nil, errors.New("invalid request: " + err.Error())
 	}
 
-	var exists bool
-	err := databaseManager.QueryRow(ctx, `
-		SELECT EXISTS(SELECT 1 FROM members WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL)`,
-		string(userID), req.OrganizationId).Scan(&exists)
-	if err != nil || !exists {
-		return nil, errors.New("access denied to this organization")
+	tx, err := beginRLSTx(ctx, req.OrganizationId)
+	if err != nil {
+		return nil, err
 	}
+	defer tx.Rollback()
 
 	var s entities.NotificationSchedule
-	err = databaseManager.QueryRow(ctx, `
+	err = tx.QueryRow(ctx, `
 		SELECT id, organization_id, entity_type, entity_id, recipient_type, recipient_id,
 		       recipient_contact, channel, template_id, timing_minutes, subject, body,
 		       template_vars, scheduled_for, status, sent_at, error_message, attempts,
@@ -1770,6 +1743,10 @@ func GetSchedule(ctx context.Context, scheduleId string, req *dto.GetScheduleReq
 	}
 	if err != nil {
 		return nil, errors.New("failed to fetch schedule: " + err.Error())
+	}
+
+	if err := tx.Commit(); err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to commit: %v", err)}
 	}
 
 	return &dto.GetScheduleResponse{
@@ -1803,22 +1780,15 @@ func GetSchedule(ctx context.Context, scheduleId string, req *dto.GetScheduleReq
 
 //encore:api auth method=GET path=/notifications/schedules
 func GetSchedules(ctx context.Context, req *dto.GetSchedulesRequest) (*dto.GetSchedulesResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-
 	if err := shared.ValidateStruct(req); err != nil {
 		return nil, errors.New("invalid request: " + err.Error())
 	}
 
-	var exists bool
-	err := databaseManager.QueryRow(ctx, `
-		SELECT EXISTS(SELECT 1 FROM members WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL)`,
-		string(userID), req.OrganizationId).Scan(&exists)
-	if err != nil || !exists {
-		return nil, errors.New("access denied to this organization")
+	tx, err := beginRLSTx(ctx, req.OrganizationId)
+	if err != nil {
+		return nil, err
 	}
+	defer tx.Rollback()
 
 	pageReq := shared.PageRequest{Page: req.Page, Limit: req.Limit}
 	pageReq.Normalize()
@@ -1849,7 +1819,7 @@ func GetSchedules(ctx context.Context, req *dto.GetSchedulesRequest) (*dto.GetSc
 	}
 
 	var total int
-	err = databaseManager.QueryRow(ctx, query, args...).Scan(&total)
+	err = tx.QueryRow(ctx, query, args...).Scan(&total)
 	if err != nil {
 		return nil, errors.New("failed to count schedules: " + err.Error())
 	}
@@ -1857,7 +1827,7 @@ func GetSchedules(ctx context.Context, req *dto.GetSchedulesRequest) (*dto.GetSc
 	query += fmt.Sprintf(" ORDER BY scheduled_for DESC LIMIT $%d OFFSET $%d", argCount, argCount+1)
 	args = append(args, pageReq.Limit, pageReq.Offset())
 
-	rows, err := databaseManager.Query(ctx, query, args...)
+	rows, err := tx.Query(ctx, query, args...)
 	if err != nil {
 		return nil, errors.New("failed to fetch schedules: " + err.Error())
 	}
@@ -1899,6 +1869,10 @@ func GetSchedules(ctx context.Context, req *dto.GetSchedulesRequest) (*dto.GetSc
 
 	pagination := pageReq.BuildResponse(total)
 
+	if err := tx.Commit(); err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to commit: %v", err)}
+	}
+
 	return &dto.GetSchedulesResponse{
 		Code:       200,
 		Message:    "schedules retrieved successfully",
@@ -1909,22 +1883,15 @@ func GetSchedules(ctx context.Context, req *dto.GetSchedulesRequest) (*dto.GetSc
 
 //encore:api auth method=PUT path=/notifications/schedules/:scheduleId
 func UpdateSchedule(ctx context.Context, scheduleId string, req *dto.UpdateScheduleRequest) (*dto.UpdateScheduleResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-
 	if err := shared.ValidateStruct(req); err != nil {
 		return nil, errors.New("invalid request: " + err.Error())
 	}
 
-	var exists bool
-	err := databaseManager.QueryRow(ctx, `
-		SELECT EXISTS(SELECT 1 FROM members WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL)`,
-		string(userID), req.OrganizationId).Scan(&exists)
-	if err != nil || !exists {
-		return nil, errors.New("access denied to this organization")
+	tx, err := beginRLSTx(ctx, req.OrganizationId)
+	if err != nil {
+		return nil, err
 	}
+	defer tx.Rollback()
 
 	setClauses := []string{"updated_at = NOW()"}
 	args := []any{}
@@ -1966,12 +1933,16 @@ func UpdateSchedule(ctx context.Context, scheduleId string, req *dto.UpdateSched
 	query := fmt.Sprintf(`UPDATE notification_schedules SET %s WHERE id = $%d AND organization_id = $%d AND deleted_at IS NULL`,
 		strings.Join(setClauses, ", "), argCount+1, argCount+2)
 
-	result, err := databaseManager.Exec(ctx, query, args...)
+	result, err := tx.Exec(ctx, query, args...)
 	if err != nil {
 		return nil, errors.New("failed to update schedule: " + err.Error())
 	}
 	if result.RowsAffected() == 0 {
 		return nil, errors.New("schedule not found")
+	}
+
+	if err := tx.Commit(); err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to commit: %v", err)}
 	}
 
 	return &dto.UpdateScheduleResponse{
@@ -1982,24 +1953,17 @@ func UpdateSchedule(ctx context.Context, scheduleId string, req *dto.UpdateSched
 
 //encore:api auth method=PATCH path=/notifications/schedules/:scheduleId/cancel
 func CancelSchedule(ctx context.Context, scheduleId string, req *dto.CancelScheduleRequest) (*dto.CancelScheduleResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-
 	if err := shared.ValidateStruct(req); err != nil {
 		return nil, errors.New("invalid request: " + err.Error())
 	}
 
-	var exists bool
-	err := databaseManager.QueryRow(ctx, `
-		SELECT EXISTS(SELECT 1 FROM members WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL)`,
-		string(userID), req.OrganizationId).Scan(&exists)
-	if err != nil || !exists {
-		return nil, errors.New("access denied to this organization")
+	tx, err := beginRLSTx(ctx, req.OrganizationId)
+	if err != nil {
+		return nil, err
 	}
+	defer tx.Rollback()
 
-	result, err := databaseManager.Exec(ctx, `
+	result, err := tx.Exec(ctx, `
 		UPDATE notification_schedules SET status = 'cancelled', updated_at = NOW()
 		WHERE id = $1 AND organization_id = $2 AND status = 'pending' AND deleted_at IS NULL`,
 		scheduleId, req.OrganizationId)
@@ -2010,6 +1974,10 @@ func CancelSchedule(ctx context.Context, scheduleId string, req *dto.CancelSched
 		return nil, errors.New("schedule not found or already processed")
 	}
 
+	if err := tx.Commit(); err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to commit: %v", err)}
+	}
+
 	return &dto.CancelScheduleResponse{
 		Code:    200,
 		Message: "schedule cancelled successfully",
@@ -2018,24 +1986,17 @@ func CancelSchedule(ctx context.Context, scheduleId string, req *dto.CancelSched
 
 //encore:api auth method=DELETE path=/notifications/schedules/:scheduleId
 func DeleteSchedule(ctx context.Context, scheduleId string, req *dto.DeleteScheduleRequest) (*dto.DeleteScheduleResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-
 	if err := shared.ValidateStruct(req); err != nil {
 		return nil, errors.New("invalid request: " + err.Error())
 	}
 
-	var exists bool
-	err := databaseManager.QueryRow(ctx, `
-		SELECT EXISTS(SELECT 1 FROM members WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL)`,
-		string(userID), req.OrganizationId).Scan(&exists)
-	if err != nil || !exists {
-		return nil, errors.New("access denied to this organization")
+	tx, err := beginRLSTx(ctx, req.OrganizationId)
+	if err != nil {
+		return nil, err
 	}
+	defer tx.Rollback()
 
-	result, err := databaseManager.Exec(ctx, `
+	result, err := tx.Exec(ctx, `
 		UPDATE notification_schedules SET deleted_at = NOW(), updated_at = NOW()
 		WHERE id = $1 AND organization_id = $2 AND deleted_at IS NULL`,
 		scheduleId, req.OrganizationId)
@@ -2044,6 +2005,10 @@ func DeleteSchedule(ctx context.Context, scheduleId string, req *dto.DeleteSched
 	}
 	if result.RowsAffected() == 0 {
 		return nil, errors.New("schedule not found")
+	}
+
+	if err := tx.Commit(); err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to commit: %v", err)}
 	}
 
 	return &dto.DeleteScheduleResponse{
@@ -2056,24 +2021,17 @@ func DeleteSchedule(ctx context.Context, scheduleId string, req *dto.DeleteSched
 
 //encore:api auth method=GET path=/notifications/delivery-stats
 func GetDeliveryStats(ctx context.Context, req *dto.GetDeliveryStatsRequest) (*dto.GetDeliveryStatsResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-
 	if err := shared.ValidateStruct(req); err != nil {
 		return nil, errors.New("invalid request: " + err.Error())
 	}
 
-	var exists bool
-	err := databaseManager.QueryRow(ctx, `
-		SELECT EXISTS(SELECT 1 FROM members WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL)`,
-		string(userID), req.OrganizationId).Scan(&exists)
-	if err != nil || !exists {
-		return nil, errors.New("access denied to this organization")
+	tx, err := beginRLSTx(ctx, req.OrganizationId)
+	if err != nil {
+		return nil, err
 	}
+	defer tx.Rollback()
 
-	rows, err := databaseManager.Query(ctx, `
+	rows, err := tx.Query(ctx, `
 		SELECT channel,
 		       COUNT(*) AS total_sent,
 		       COUNT(*) FILTER (WHERE status = 'delivered') AS total_delivered,
@@ -2103,6 +2061,10 @@ func GetDeliveryStats(ctx context.Context, req *dto.GetDeliveryStatsRequest) (*d
 			TotalFailed:     totalFailed,
 			DeliveryRatePct: deliveryRate,
 		})
+	}
+
+	if err := tx.Commit(); err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to commit: %v", err)}
 	}
 
 	return &dto.GetDeliveryStatsResponse{

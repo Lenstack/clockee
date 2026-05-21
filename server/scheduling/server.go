@@ -419,15 +419,19 @@ func GetServices(ctx context.Context, req *dto.GetServicesRequest) (*dto.GetServ
 
 //encore:api auth method=POST path=/services
 func CreateService(ctx context.Context, req *dto.CreateServiceRequest) (*dto.CreateServiceResponse, error) {
-	_, _ = auth.UserID()
-
 	if err := shared.ValidateStruct(req); err != nil {
 		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
 	}
 
+	tx, err := beginRLSTx(ctx, req.OrganizationId)
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
+
 	id := uuid.New().String()
 
-	_, err := databaseManager.Exec(ctx, `
+	_, err = tx.Exec(ctx, `
 		INSERT INTO services (
 			id, organization_id, category_id, name, slug, description, duration,
 			buffer_before, buffer_after, price, currency, is_free, deposit_required,
@@ -443,6 +447,10 @@ func CreateService(ctx context.Context, req *dto.CreateServiceRequest) (*dto.Cre
 		req.MinBookingNoticeHours, req.LocationType, req.Color, req.ImageUrl, req.Tags, req.Metadata)
 	if err != nil {
 		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to create service: %v", err)}
+	}
+
+	if err := tx.Commit(); err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to commit: %v", err)}
 	}
 
 	return &dto.CreateServiceResponse{
@@ -533,13 +541,15 @@ func DeleteService(ctx context.Context, serviceId string) (*dto.DeleteServiceRes
 
 //encore:api auth method=POST path=/resources
 func CreateResource(ctx context.Context, req *dto.CreateResourceRequest) (*dto.CreateResourceResponse, error) {
-	_, ok := auth.UserID()
-	if !ok {
-		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
-	}
 	if err := shared.ValidateStruct(req); err != nil {
 		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
 	}
+
+	tx, err := beginRLSTx(ctx, req.OrganizationId)
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
 
 	id := uuid.New().String()
 	var metadata any
@@ -547,12 +557,16 @@ func CreateResource(ctx context.Context, req *dto.CreateResourceRequest) (*dto.C
 		_ = json.Unmarshal(req.Metadata, &metadata)
 	}
 
-	_, err := databaseManager.Exec(ctx, `
+	_, err = tx.Exec(ctx, `
 		INSERT INTO resources (id, organization_id, type, name, description, capacity, is_active, metadata, created_at, updated_at)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, NOW(), NOW())`,
 		id, req.OrganizationId, req.Type, req.Name, req.Description, req.Capacity, req.IsActive, metadata)
 	if err != nil {
 		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to create resource: %v", err)}
+	}
+
+	if err := tx.Commit(); err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to commit: %v", err)}
 	}
 
 	resource, err := getResourceByID(ctx, id)
@@ -774,9 +788,15 @@ func CreateStaff(ctx context.Context, req *dto.CreateStaffRequest) (*dto.CreateS
 		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
 	}
 
+	tx, err := beginRLSTx(ctx, req.OrganizationId)
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
+
 	id := uuid.New().String()
 
-	_, err := databaseManager.Exec(ctx, `
+	_, err = tx.Exec(ctx, `
 		INSERT INTO staff (
 			id, organization_id, user_id, primary_location_id, display_name, title, bio,
 			avatar_url, email, phone, color, is_active, is_bookable, booking_priority,
@@ -787,6 +807,10 @@ func CreateStaff(ctx context.Context, req *dto.CreateStaffRequest) (*dto.CreateS
 		req.BookingPriority, req.SortOrder, req.Metadata)
 	if err != nil {
 		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to create staff: %v", err)}
+	}
+
+	if err := tx.Commit(); err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to commit: %v", err)}
 	}
 
 	return &dto.CreateStaffResponse{
@@ -875,10 +899,6 @@ func DeleteStaff(ctx context.Context, staffId string) (*dto.DeleteStaffResponse,
 
 //encore:api auth method=POST path=/staff-pools
 func CreateStaffPool(ctx context.Context, req *dto.CreateStaffPoolRequest) (*dto.CreateStaffPoolResponse, error) {
-	_, ok := auth.UserID()
-	if !ok {
-		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
-	}
 	if err := shared.ValidateStruct(req); err != nil {
 		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
 	}
@@ -887,18 +907,28 @@ func CreateStaffPool(ctx context.Context, req *dto.CreateStaffPoolRequest) (*dto
 		return nil, &errs.Error{Code: errs.InvalidArgument, Message: "organization_id is required"}
 	}
 
+	tx, err := beginRLSTx(ctx, req.OrganizationId)
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
+
 	id := uuid.New().String()
 	algorithm := "round_robin"
 	if req.Algorithm != nil && *req.Algorithm != "" {
 		algorithm = *req.Algorithm
 	}
 
-	_, err := databaseManager.Exec(ctx, `
+	_, err = tx.Exec(ctx, `
 		INSERT INTO staff_pools (id, organization_id, name, assignment_strategy, created_at, updated_at)
 		VALUES ($1, $2, $3, $4, NOW(), NOW())`,
 		id, req.OrganizationId, req.Name, algorithm)
 	if err != nil {
 		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to create staff pool: %v", err)}
+	}
+
+	if err := tx.Commit(); err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to commit: %v", err)}
 	}
 
 	pool, err := getStaffPoolByID(ctx, id)
@@ -1128,21 +1158,27 @@ func CreateAvailability(ctx context.Context, req *dto.CreateAvailabilityRequest)
 
 //encore:api auth method=POST path=/booking-pages
 func CreateBookingPage(ctx context.Context, req *dto.CreateBookingPageRequest) (*dto.CreateBookingPageResponse, error) {
-	_, ok := auth.UserID()
-	if !ok {
-		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
-	}
 	if err := shared.ValidateStruct(req); err != nil {
 		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
 	}
 
+	tx, err := beginRLSTx(ctx, req.OrganizationId)
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
+
 	id := uuid.New().String()
-	_, err := databaseManager.Exec(ctx, `
+	_, err = tx.Exec(ctx, `
 		INSERT INTO booking_pages (id, organization_id, name, slug, description, is_active, metadata, created_at, updated_at)
 		VALUES ($1, $2, $3, $4, $5, $6, '{}'::JSONB, NOW(), NOW())`,
 		id, req.OrganizationId, req.Name, req.Slug, req.Description, req.IsActive)
 	if err != nil {
 		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to create booking page: %v", err)}
+	}
+
+	if err := tx.Commit(); err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to commit: %v", err)}
 	}
 
 	bp, err := getBookingPageByID(ctx, id)
@@ -1320,17 +1356,21 @@ func getBookingPageByID(ctx context.Context, id string) (*entities.BookingPage, 
 
 //encore:api auth method=POST path=/appointments
 func CreateAppointment(ctx context.Context, req *dto.CreateAppointmentRequest) (*dto.CreateAppointmentResponse, error) {
-	_, _ = auth.UserID()
-
 	if err := shared.ValidateStruct(req); err != nil {
 		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
 	}
+
+	tx, err := beginRLSTx(ctx, req.OrganizationId)
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
 
 	id := uuid.New().String()
 	now := time.Now()
 
 	// Insert appointment
-	_, err := databaseManager.Exec(ctx, `
+	_, err = tx.Exec(ctx, `
 		INSERT INTO appointments (
 			id, organization_id, booking_page_id, service_id, staff_id, location_id,
 			customer_id, start_time, end_time, timezone, duration_minutes,
@@ -1343,6 +1383,10 @@ func CreateAppointment(ctx context.Context, req *dto.CreateAppointmentRequest) (
 		req.Notes, req.CustomFields, req.Metadata, now, now)
 	if err != nil {
 		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to create appointment: %v", err)}
+	}
+
+	if err := tx.Commit(); err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to commit: %v", err)}
 	}
 
 	// Publish event
@@ -1497,12 +1541,18 @@ func UpdateAppointmentStatus(ctx context.Context, appointmentId string, req *dto
 		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
 	}
 
+	tx, err := beginRLSTx(ctx, req.OrganizationId)
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
+
 	// Get current appointment for publishing event
 	var oldStatus string
 	var customerId, serviceId string
 	var startTime, endTime time.Time
 	var staffId sql.NullString
-	err := databaseManager.QueryRow(ctx, `
+	err = tx.QueryRow(ctx, `
 		SELECT status, customer_id, service_id, staff_id, start_time, end_time
 		FROM appointments WHERE id = $1 AND deleted_at IS NULL`, appointmentId).Scan(
 		&oldStatus, &customerId, &serviceId, &staffId, &startTime, &endTime)
@@ -1526,9 +1576,13 @@ func UpdateAppointmentStatus(ctx context.Context, appointmentId string, req *dto
 		updateFields += ", no_show_at = NOW()"
 	}
 
-	_, err = databaseManager.Exec(ctx, fmt.Sprintf("UPDATE appointments SET %s WHERE id = $%d", updateFields, 3), appointmentId)
+	_, err = tx.Exec(ctx, fmt.Sprintf("UPDATE appointments SET %s WHERE id = $%d", updateFields, 3), appointmentId)
 	if err != nil {
 		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to update appointment status: %v", err)}
+	}
+
+	if err := tx.Commit(); err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to commit: %v", err)}
 	}
 
 	// Publish status change event
@@ -1594,13 +1648,19 @@ func UpdateAppointment(ctx context.Context, appointmentId string, req *dto.Updat
 		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
 	}
 
+	tx, err := beginRLSTx(ctx, req.OrganizationId)
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
+
 	// Get old times for reschedule event
 	var oldStart, oldEnd time.Time
 	var oldStaffId sql.NullString
-	databaseManager.QueryRow(ctx, `
+	tx.QueryRow(ctx, `
 		SELECT start_time, end_time, staff_id FROM appointments WHERE id = $1`, appointmentId).Scan(&oldStart, &oldEnd, &oldStaffId)
 
-	_, err := databaseManager.Exec(ctx, `
+	_, err = tx.Exec(ctx, `
 		UPDATE appointments SET
 			start_time = $1, end_time = $2, staff_id = $3, location_id = $4,
 			notes = $5, custom_fields = $6, metadata = $7, updated_at = NOW()
@@ -1612,6 +1672,10 @@ func UpdateAppointment(ctx context.Context, appointmentId string, req *dto.Updat
 
 	// Publish reschedule event if time changed
 	if req.StartTime != nil && req.EndTime != nil && (oldStart != *req.StartTime || oldEnd != *req.EndTime) {
+		if err := tx.Commit(); err != nil {
+			return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to commit: %v", err)}
+		}
+
 		correlationID := uuid.New().String()
 		var customerId, serviceId string
 		databaseManager.QueryRow(ctx, `SELECT customer_id, service_id FROM appointments WHERE id = $1`, appointmentId).Scan(&customerId, &serviceId)
@@ -1628,6 +1692,10 @@ func UpdateAppointment(ctx context.Context, appointmentId string, req *dto.Updat
 		})
 		_, _ = topics.SchedulingEventTopic.Publish(ctx, event)
 		rlog.Info("published AppointmentRescheduled event", "appointment_id", appointmentId)
+	} else {
+		if err := tx.Commit(); err != nil {
+			return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to commit: %v", err)}
+		}
 	}
 
 	return &dto.UpdateAppointmentResponse{
@@ -1834,10 +1902,16 @@ func AddToWaitlist(ctx context.Context, req *dto.AddToWaitlistRequest) (*dto.Add
 		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
 	}
 
+	tx, err := beginRLSTx(ctx, req.OrganizationId)
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
+
 	id := uuid.New().String()
 	expiresAt := time.Now().AddDate(0, 1, 0) // 1 month
 
-	_, err := databaseManager.Exec(ctx, `
+	_, err = tx.Exec(ctx, `
 		INSERT INTO waitlist_entries (
 			id, organization_id, customer_id, service_id, location_id, staff_id,
 			preferred_date, preferred_time_start, preferred_time_end, priority,
@@ -1847,6 +1921,10 @@ func AddToWaitlist(ctx context.Context, req *dto.AddToWaitlistRequest) (*dto.Add
 		req.PreferredDate, req.PreferredTimeStart, req.PreferredTimeEnd, req.Priority, true, expiresAt, req.Notes)
 	if err != nil {
 		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to add to waitlist: %v", err)}
+	}
+
+	if err := tx.Commit(); err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to commit: %v", err)}
 	}
 
 	return &dto.AddToWaitlistResponse{
@@ -2377,18 +2455,27 @@ func DeleteRecurringPattern(ctx context.Context, appointmentId string) (*dto.Del
 
 //encore:api auth method=POST path=/business-rules
 func CreateBusinessRule(ctx context.Context, req *dto.CreateBusinessRuleRequest) (*dto.CreateBusinessRuleResponse, error) {
-	_, ok := auth.UserID()
-	if !ok {
-		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
+	if err := shared.ValidateStruct(req); err != nil {
+		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
 	}
 
+	tx, err := beginRLSTx(ctx, req.OrganizationId)
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
+
 	id := uuid.New().String()
-	_, err := databaseManager.Exec(ctx, `
+	_, err = tx.Exec(ctx, `
 		INSERT INTO business_rules (id, organization_id, name, type, conditions, actions, is_active, priority)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
 		id, req.OrganizationId, req.Name, req.Type, req.Conditions, req.Actions, req.IsActive, req.Priority)
 	if err != nil {
 		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to create business rule: %v", err)}
+	}
+
+	if err := tx.Commit(); err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to commit: %v", err)}
 	}
 
 	return &dto.CreateBusinessRuleResponse{
@@ -2544,18 +2631,27 @@ func DeleteBusinessRule(ctx context.Context, ruleId string) (*dto.DeleteBusiness
 
 //encore:api auth method=POST path=/forms
 func CreateForm(ctx context.Context, req *dto.CreateFormRequest) (*dto.CreateFormResponse, error) {
-	_, ok := auth.UserID()
-	if !ok {
-		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
+	if err := shared.ValidateStruct(req); err != nil {
+		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
 	}
 
+	tx, err := beginRLSTx(ctx, req.OrganizationId)
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
+
 	id := uuid.New().String()
-	_, err := databaseManager.Exec(ctx, `
+	_, err = tx.Exec(ctx, `
 		INSERT INTO forms (id, organization_id, name, description, fields, is_active)
 		VALUES ($1, $2, $3, $4, $5, $6)`,
 		id, req.OrganizationId, req.Name, req.Description, req.Fields, req.IsActive)
 	if err != nil {
 		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to create form: %v", err)}
+	}
+
+	if err := tx.Commit(); err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to commit: %v", err)}
 	}
 
 	return &dto.CreateFormResponse{
@@ -2708,18 +2804,27 @@ func DeleteForm(ctx context.Context, formId string) (*dto.DeleteFormResponse, er
 
 //encore:api auth method=POST path=/forms/:formId/assign
 func AssignFormToService(ctx context.Context, formId string, req *dto.AssignFormRequest) (*dto.AssignFormResponse, error) {
-	_, ok := auth.UserID()
-	if !ok {
-		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
+	if err := shared.ValidateStruct(req); err != nil {
+		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
 	}
 
+	tx, err := beginRLSTx(ctx, req.OrganizationId)
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
+
 	id := uuid.New().String()
-	_, err := databaseManager.Exec(ctx, `
+	_, err = tx.Exec(ctx, `
 		INSERT INTO form_assignments (id, organization_id, form_id, service_id)
 		VALUES ($1, $2, $3, $4)`,
 		id, req.OrganizationId, formId, req.ServiceId)
 	if err != nil {
 		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to assign form: %v", err)}
+	}
+
+	if err := tx.Commit(); err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to commit: %v", err)}
 	}
 
 	return &dto.AssignFormResponse{
@@ -2771,18 +2876,27 @@ func DeleteFormAssignment(ctx context.Context, formId, assignmentId string) (*dt
 
 //encore:api auth method=POST path=/form-submissions
 func CreateFormSubmission(ctx context.Context, req *dto.CreateFormSubmissionRequest) (*dto.CreateFormSubmissionResponse, error) {
-	_, ok := auth.UserID()
-	if !ok {
-		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
+	if err := shared.ValidateStruct(req); err != nil {
+		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
 	}
 
+	tx, err := beginRLSTx(ctx, req.OrganizationId)
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
+
 	id := uuid.New().String()
-	_, err := databaseManager.Exec(ctx, `
+	_, err = tx.Exec(ctx, `
 		INSERT INTO form_submissions (id, organization_id, form_id, appointment_id, customer_id, responses)
 		VALUES ($1, $2, $3, $4, $5, $6)`,
 		id, req.OrganizationId, req.FormId, req.AppointmentId, req.CustomerId, req.Responses)
 	if err != nil {
 		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to create form submission: %v", err)}
+	}
+
+	if err := tx.Commit(); err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to commit: %v", err)}
 	}
 
 	return &dto.CreateFormSubmissionResponse{
@@ -2839,23 +2953,28 @@ func GetFormSubmissions(ctx context.Context, req *dto.GetFormSubmissionsRequest)
 
 //encore:api auth method=POST path=/queue
 func CreateQueueEntry(ctx context.Context, req *dto.CreateQueueEntryRequest) (*dto.CreateQueueEntryResponse, error) {
-	_, ok := auth.UserID()
-	if !ok {
-		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
+	if err := shared.ValidateStruct(req); err != nil {
+		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
 	}
+
+	tx, err := beginRLSTx(ctx, req.OrganizationId)
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
 
 	id := uuid.New().String()
 
 	// Auto-assign next position for this org
 	var maxPos int
-	err := databaseManager.QueryRow(ctx, `
+	err = tx.QueryRow(ctx, `
 		SELECT COALESCE(MAX(position), 0) FROM queue_entries
 		WHERE organization_id = $1 AND status = 'waiting'`, req.OrganizationId).Scan(&maxPos)
 	if err != nil {
 		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to determine queue position: %v", err)}
 	}
 
-	_, err = databaseManager.Exec(ctx, `
+	_, err = tx.Exec(ctx, `
 		INSERT INTO queue_entries (id, organization_id, location_id, service_id, staff_id,
 			customer_id, customer_name, customer_phone, status, position, notes)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'waiting', $9, $10)`,
@@ -2863,6 +2982,10 @@ func CreateQueueEntry(ctx context.Context, req *dto.CreateQueueEntryRequest) (*d
 		req.CustomerId, req.CustomerName, req.CustomerPhone, maxPos+1, req.Notes)
 	if err != nil {
 		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to create queue entry: %v", err)}
+	}
+
+	if err := tx.Commit(); err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to commit: %v", err)}
 	}
 
 	return &dto.CreateQueueEntryResponse{

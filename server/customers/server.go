@@ -31,11 +31,6 @@ var (
 
 //encore:api auth method=POST path=/customers
 func CreateCustomer(ctx context.Context, req *dto.CreateCustomerRequest) (*dto.CreateCustomerResponse, error) {
-	_, ok := auth.UserID()
-	if !ok {
-		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
-	}
-
 	if err := shared.ValidateStruct(req); err != nil {
 		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
 	}
@@ -43,6 +38,12 @@ func CreateCustomer(ctx context.Context, req *dto.CreateCustomerRequest) (*dto.C
 	if req.OrganizationId == "" {
 		return nil, &errs.Error{Code: errs.InvalidArgument, Message: "organization_id is required"}
 	}
+
+	tx, err := beginRLSTx(ctx, req.OrganizationId)
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
 
 	id := uuid.New().String()
 	now := time.Now()
@@ -80,7 +81,7 @@ func CreateCustomer(ctx context.Context, req *dto.CreateCustomerRequest) (*dto.C
 		address = json.RawMessage(*req.Address)
 	}
 
-	_, err := databaseManager.Exec(ctx, `
+	_, err = tx.Exec(ctx, `
 		INSERT INTO customers (
 			id, organization_id, user_id, name, email, phone, gender, date_of_birth,
 			avatar_url, segment, tags, preferred_locale, preferred_timezone,
@@ -98,6 +99,9 @@ func CreateCustomer(ctx context.Context, req *dto.CreateCustomerRequest) (*dto.C
 			return nil, &errs.Error{Code: errs.AlreadyExists, Message: "a customer with this email already exists in this organization"}
 		}
 		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to create customer: %v", err)}
+	}
+	if err := tx.Commit(); err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to commit: %v", err)}
 	}
 
 	customer, err := getCustomerByID(ctx, id)
@@ -440,11 +444,6 @@ func DeleteCustomer(ctx context.Context, customerId string) (*dto.DeleteCustomer
 
 //encore:api auth method=POST path=/customers/:customerId/memberships
 func CreateCustomerMembership(ctx context.Context, customerId string, req *dto.CreateCustomerMembershipRequest) (*dto.CreateCustomerMembershipResponse, error) {
-	_, ok := auth.UserID()
-	if !ok {
-		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
-	}
-
 	if err := shared.ValidateStruct(req); err != nil {
 		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
 	}
@@ -455,10 +454,16 @@ func CreateCustomerMembership(ctx context.Context, customerId string, req *dto.C
 		return nil, err
 	}
 
+	tx, err := beginRLSTx(ctx, customer.OrganizationId)
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
+
 	id := uuid.New().String()
 	now := time.Now()
 
-	_, err = databaseManager.Exec(ctx, `
+	_, err = tx.Exec(ctx, `
 		INSERT INTO customer_memberships (
 			id, organization_id, customer_id, membership_id, status, created_at, updated_at
 		) VALUES ($1, $2, $3, $4, 'pending', $5, $6)`,
@@ -468,6 +473,9 @@ func CreateCustomerMembership(ctx context.Context, customerId string, req *dto.C
 			return nil, &errs.Error{Code: errs.AlreadyExists, Message: "this membership is already assigned to this customer"}
 		}
 		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to create customer membership: %v", err)}
+	}
+	if err := tx.Commit(); err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to commit: %v", err)}
 	}
 
 	return &dto.CreateCustomerMembershipResponse{
@@ -706,11 +714,6 @@ func DeleteCustomerMembership(ctx context.Context, customerId string, membership
 
 //encore:api auth method=POST path=/customers/:customerId/packages
 func CreateCustomerPackage(ctx context.Context, customerId string, req *dto.CreateCustomerPackageRequest) (*dto.CreateCustomerPackageResponse, error) {
-	_, ok := auth.UserID()
-	if !ok {
-		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
-	}
-
 	if err := shared.ValidateStruct(req); err != nil {
 		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
 	}
@@ -720,6 +723,12 @@ func CreateCustomerPackage(ctx context.Context, customerId string, req *dto.Crea
 	if err != nil {
 		return nil, err
 	}
+
+	tx, err := beginRLSTx(ctx, customer.OrganizationId)
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
 
 	id := uuid.New().String()
 	now := time.Now()
@@ -738,7 +747,7 @@ func CreateCustomerPackage(ctx context.Context, customerId string, req *dto.Crea
 		sessionsTotal = *req.SessionsTotal
 	}
 
-	_, err = databaseManager.Exec(ctx, `
+	_, err = tx.Exec(ctx, `
 		INSERT INTO customer_packages (
 			id, organization_id, customer_id, package_id, payment_id, status,
 			sessions_total, sessions_used, purchased_at, expires_at, notes, created_at, updated_at
@@ -747,6 +756,9 @@ func CreateCustomerPackage(ctx context.Context, customerId string, req *dto.Crea
 		sessionsTotal, now, expiresAt, req.Notes, now, now)
 	if err != nil {
 		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to create customer package: %v", err)}
+	}
+	if err := tx.Commit(); err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to commit: %v", err)}
 	}
 
 	return &dto.CreateCustomerPackageResponse{

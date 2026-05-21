@@ -115,24 +115,28 @@ func GetPayment(ctx context.Context, paymentId string) (*dto.GetPaymentResponse,
 
 //encore:api auth method=POST path=/payments
 func CreatePayment(ctx context.Context, req *dto.CreatePaymentRequest) (*dto.CreatePaymentResponse, error) {
-	orgID, _ := auth.UserID()
-
 	if err := shared.ValidateStruct(req); err != nil {
 		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
 	}
+
+	tx, err := beginRLSTx(ctx, req.OrganizationId)
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
 
 	id := uuid.New().String()
 	now := time.Now()
 
 	// Insert payment record
-	_, err := databaseManager.Exec(ctx, `
+	_, err = tx.Exec(ctx, `
 		INSERT INTO payments (
 			id, organization_id, order_id, customer_id, payment_method_id,
 			entity_type, entity_id, provider, provider_payment_id,
 			type, payment_type, status, currency, amount, tip_amount,
 			metadata, created_at, updated_at
 		) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19)`,
-		id, orgID, req.OrderId, req.CustomerId, req.PaymentMethodId,
+		id, req.OrganizationId, req.OrderId, req.CustomerId, req.PaymentMethodId,
 		req.EntityType, req.EntityId, req.Provider, req.ProviderPaymentId,
 		req.Type, req.PaymentType, "pending", req.Currency, req.Amount, req.TipAmount,
 		req.Metadata, now, now)
@@ -146,7 +150,7 @@ func CreatePayment(ctx context.Context, req *dto.CreatePaymentRequest) (*dto.Cre
 	if req.ProviderPaymentId != nil {
 		providerPaymentId = *req.ProviderPaymentId
 	}
-	event := events.NewPaymentInitiated(string(orgID), correlationID, events.PaymentInitiatedPayload{
+	event := events.NewPaymentInitiated(req.OrganizationId, correlationID, events.PaymentInitiatedPayload{
 		PaymentID:             id,
 		AppointmentID:         req.EntityId, // if applicable
 		CustomerID:            req.CustomerId,
@@ -156,7 +160,11 @@ func CreatePayment(ctx context.Context, req *dto.CreatePaymentRequest) (*dto.Cre
 		PaymentType:           string(req.PaymentType),
 	})
 	_, _ = topics.PaymentEventTopic.Publish(ctx, event)
-	rlog.Info("published PaymentInitiated event", "payment_id", id, "org_id", orgID)
+	rlog.Info("published PaymentInitiated event", "payment_id", id, "org_id", req.OrganizationId)
+
+	if err := tx.Commit(); err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to commit: %v", err)}
+	}
 
 	return &dto.CreatePaymentResponse{
 		Code:      201,
@@ -167,20 +175,24 @@ func CreatePayment(ctx context.Context, req *dto.CreatePaymentRequest) (*dto.Cre
 
 //encore:api auth method=PUT path=/payments/:paymentId/status
 func UpdatePaymentStatus(ctx context.Context, paymentId string, req *dto.UpdatePaymentStatusRequest) (*dto.UpdatePaymentStatusResponse, error) {
-	orgID, _ := auth.UserID()
-
 	if err := shared.ValidateStruct(req); err != nil {
 		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
 	}
+
+	tx, err := beginRLSTx(ctx, req.OrganizationId)
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
 
 	// Get current payment for event publishing
 	var customerId, providerPaymentId string
 	var amount float64
 	var currency string
-	paymentErr := databaseManager.QueryRow(ctx, `
+	paymentErr := tx.QueryRow(ctx, `
 		SELECT customer_id, provider_payment_id, amount, currency
 		FROM payments WHERE id = $1 AND organization_id = $2`,
-		paymentId, orgID).Scan(&customerId, &providerPaymentId, &amount, &currency)
+		paymentId, req.OrganizationId).Scan(&customerId, &providerPaymentId, &amount, &currency)
 	if paymentErr == sqldb.ErrNoRows {
 		return nil, &errs.Error{Code: errs.NotFound, Message: "payment not found"}
 	}
@@ -208,11 +220,11 @@ func UpdatePaymentStatus(ctx context.Context, paymentId string, req *dto.UpdateP
 		if req.ErrorCode != nil {
 			errorCode = *req.ErrorCode
 		}
-		_, execErr = databaseManager.Exec(ctx,
+		_, execErr = tx.Exec(ctx,
 			fmt.Sprintf("UPDATE payments SET %s WHERE id = $5", updateFields),
 			req.Status, failureReason, errorCode, req.ErrorMessage, paymentId)
 	} else {
-		_, execErr = databaseManager.Exec(ctx,
+		_, execErr = tx.Exec(ctx,
 			fmt.Sprintf("UPDATE payments SET %s WHERE id = $2", updateFields),
 			req.Status, paymentId)
 	}
@@ -226,7 +238,7 @@ func UpdatePaymentStatus(ctx context.Context, paymentId string, req *dto.UpdateP
 
 	switch req.Status {
 	case "succeeded":
-		event := events.NewPaymentSucceeded(string(orgID), correlationID, nil, events.PaymentSucceededPayload{
+		event := events.NewPaymentSucceeded(req.OrganizationId, correlationID, nil, events.PaymentSucceededPayload{
 			PaymentID:             paymentId,
 			CustomerID:            customerId,
 			StripePaymentIntentID: providerPaymentId,
@@ -245,7 +257,7 @@ func UpdatePaymentStatus(ctx context.Context, paymentId string, req *dto.UpdateP
 		if req.ErrorCode != nil {
 			failureCode = *req.ErrorCode
 		}
-		event := events.NewPaymentFailed(string(orgID), correlationID, nil, events.PaymentFailedPayload{
+		event := events.NewPaymentFailed(req.OrganizationId, correlationID, nil, events.PaymentFailedPayload{
 			PaymentID:             paymentId,
 			CustomerID:            customerId,
 			StripePaymentIntentID: providerPaymentId,
@@ -257,6 +269,10 @@ func UpdatePaymentStatus(ctx context.Context, paymentId string, req *dto.UpdateP
 		})
 		_, _ = topics.PaymentEventTopic.Publish(ctx, event)
 		rlog.Info("published PaymentFailed event", "payment_id", paymentId)
+	}
+
+	if err := tx.Commit(); err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to commit: %v", err)}
 	}
 
 	return &dto.UpdatePaymentStatusResponse{
