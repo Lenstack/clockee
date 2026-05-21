@@ -79,11 +79,15 @@ func GetLocations(ctx context.Context, req *dto.GetLocationsRequest) (*dto.GetLo
 
 //encore:api auth method=POST path=/locations
 func CreateLocation(ctx context.Context, req *dto.CreateLocationRequest) (*dto.CreateLocationResponse, error) {
-	_, _ = auth.UserID()
-
 	if err := shared.ValidateStruct(req); err != nil {
 		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
 	}
+
+	tx, err := beginRLSTx(ctx, req.OrganizationId)
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
 
 	id := uuid.New().String()
 	now := time.Now()
@@ -93,7 +97,7 @@ func CreateLocation(ctx context.Context, req *dto.CreateLocationRequest) (*dto.C
 		addressJSON = req.Address
 	}
 
-	_, err := databaseManager.Exec(ctx, `
+	_, err = tx.Exec(ctx, `
 		INSERT INTO locations (
 			id, organization_id, name, slug, type, address, city, state, country,
 			postal_code, lat, lng, timezone, phone, email, is_active, is_primary,
@@ -104,6 +108,10 @@ func CreateLocation(ctx context.Context, req *dto.CreateLocationRequest) (*dto.C
 		req.MaxConcurrentBookings, req.Metadata, now, now)
 	if err != nil {
 		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to create location: %v", err)}
+	}
+
+	if err := tx.Commit(); err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to commit: %v", err)}
 	}
 
 	return &dto.CreateLocationResponse{
@@ -190,21 +198,27 @@ func DeleteLocation(ctx context.Context, locationId string) (*dto.DeleteLocation
 
 //encore:api auth method=POST path=/service-categories
 func CreateServiceCategory(ctx context.Context, req *dto.CreateServiceCategoryRequest) (*dto.CreateServiceCategoryResponse, error) {
-	_, ok := auth.UserID()
-	if !ok {
-		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
-	}
 	if err := shared.ValidateStruct(req); err != nil {
 		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
 	}
 
+	tx, err := beginRLSTx(ctx, req.OrganizationId)
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
+
 	id := uuid.New().String()
-	_, err := databaseManager.Exec(ctx, `
+	_, err = tx.Exec(ctx, `
 		INSERT INTO service_categories (id, organization_id, name, slug, description, color, icon, image_url, sort_order, is_active, created_at, updated_at)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, NOW(), NOW())`,
 		id, req.OrganizationId, req.Name, req.Slug, req.Description, req.Color, req.Icon, req.ImageUrl, req.SortOrder, req.IsActive)
 	if err != nil {
 		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to create service category: %v", err)}
+	}
+
+	if err := tx.Commit(); err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to commit: %v", err)}
 	}
 
 	return &dto.CreateServiceCategoryResponse{
