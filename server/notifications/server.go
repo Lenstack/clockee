@@ -455,7 +455,7 @@ func CreateNotification(ctx context.Context, req *dto.CreateNotificationRequest)
 		err error
 	)
 	if req.OrganizationId != "" {
-		tx, err = beginRLSTx(ctx, req.OrganizationId)
+		tx, err = shared.BeginTxForOrg(ctx, req.OrganizationId, databaseManager)
 	} else {
 		tx, err = databaseManager.Begin(ctx)
 	}
@@ -553,7 +553,7 @@ func GetNotifications(ctx context.Context, req *dto.GetNotificationsRequest) (*d
 	)
 
 	if req.OrganizationId != "" {
-		tx, txErr := beginRLSTx(ctx, req.OrganizationId)
+		tx, txErr := shared.BeginTxForOrg(ctx, req.OrganizationId, databaseManager)
 		if txErr != nil {
 			return nil, txErr
 		}
@@ -808,7 +808,7 @@ func CreateTemplate(ctx context.Context, req *dto.CreateTemplateRequest) (*dto.C
 		return nil, errors.New("invalid request: " + err.Error())
 	}
 
-	tx, err := beginRLSTx(ctx, req.OrganizationId)
+	tx, err := shared.BeginTxForOrg(ctx, req.OrganizationId, databaseManager)
 	if err != nil {
 		return nil, err
 	}
@@ -875,7 +875,7 @@ func GetTemplate(ctx context.Context, templateId string, req *dto.GetTemplateReq
 		return nil, errors.New("invalid request: " + err.Error())
 	}
 
-	tx, err := beginRLSTx(ctx, req.OrganizationId)
+	tx, err := shared.BeginTxForOrg(ctx, req.OrganizationId, databaseManager)
 	if err != nil {
 		return nil, err
 	}
@@ -931,7 +931,7 @@ func GetTemplates(ctx context.Context, req *dto.GetTemplatesRequest) (*dto.GetTe
 		return nil, errors.New("invalid request: " + err.Error())
 	}
 
-	tx, err := beginRLSTx(ctx, req.OrganizationId)
+	tx, err := shared.BeginTxForOrg(ctx, req.OrganizationId, databaseManager)
 	if err != nil {
 		return nil, err
 	}
@@ -1022,7 +1022,7 @@ func UpdateTemplate(ctx context.Context, templateId string, req *dto.UpdateTempl
 		return nil, errors.New("invalid request: " + err.Error())
 	}
 
-	tx, err := beginRLSTx(ctx, req.OrganizationId)
+	tx, err := shared.BeginTxForOrg(ctx, req.OrganizationId, databaseManager)
 	if err != nil {
 		return nil, err
 	}
@@ -1118,7 +1118,7 @@ func DeleteTemplate(ctx context.Context, templateId string, req *dto.DeleteTempl
 		return nil, errors.New("invalid request: " + err.Error())
 	}
 
-	tx, err := beginRLSTx(ctx, req.OrganizationId)
+	tx, err := shared.BeginTxForOrg(ctx, req.OrganizationId, databaseManager)
 	if err != nil {
 		return nil, err
 	}
@@ -1153,7 +1153,7 @@ func CreatePreference(ctx context.Context, req *dto.CreatePreferenceRequest) (*d
 		return nil, errors.New("invalid request: " + err.Error())
 	}
 
-	tx, err := beginRLSTx(ctx, req.OrganizationId)
+	tx, err := shared.BeginTxForOrg(ctx, req.OrganizationId, databaseManager)
 	if err != nil {
 		return nil, err
 	}
@@ -1206,7 +1206,7 @@ func GetPreference(ctx context.Context, preferenceId string, req *dto.GetPrefere
 		return nil, errors.New("invalid request: " + err.Error())
 	}
 
-	tx, err := beginRLSTx(ctx, req.OrganizationId)
+	tx, err := shared.BeginTxForOrg(ctx, req.OrganizationId, databaseManager)
 	if err != nil {
 		return nil, err
 	}
@@ -1258,7 +1258,7 @@ func GetPreferences(ctx context.Context, req *dto.GetPreferencesRequest) (*dto.G
 		return nil, errors.New("invalid request: " + err.Error())
 	}
 
-	tx, err := beginRLSTx(ctx, req.OrganizationId)
+	tx, err := shared.BeginTxForOrg(ctx, req.OrganizationId, databaseManager)
 	if err != nil {
 		return nil, err
 	}
@@ -1350,7 +1350,7 @@ func UpdatePreference(ctx context.Context, preferenceId string, req *dto.UpdateP
 		return nil, errors.New("invalid request: " + err.Error())
 	}
 
-	tx, err := beginRLSTx(ctx, req.OrganizationId)
+	tx, err := shared.BeginTxForOrg(ctx, req.OrganizationId, databaseManager)
 	if err != nil {
 		return nil, err
 	}
@@ -1419,7 +1419,7 @@ func DeletePreference(ctx context.Context, preferenceId string, req *dto.DeleteP
 		return nil, errors.New("invalid request: " + err.Error())
 	}
 
-	tx, err := beginRLSTx(ctx, req.OrganizationId)
+	tx, err := shared.BeginTxForOrg(ctx, req.OrganizationId, databaseManager)
 	if err != nil {
 		return nil, err
 	}
@@ -1460,7 +1460,7 @@ func RegisterPushToken(ctx context.Context, req *dto.RegisterPushTokenRequest) (
 
 	// Upsert: if token already exists for this user+provider, update it
 	if req.OrganizationId != "" {
-		tx, err := beginRLSTx(ctx, req.OrganizationId)
+		tx, err := shared.BeginTxForOrg(ctx, req.OrganizationId, databaseManager)
 		if err != nil {
 			return nil, err
 		}
@@ -1656,7 +1656,7 @@ func CreateSchedule(ctx context.Context, req *dto.CreateScheduleRequest) (*dto.C
 		return nil, errors.New("invalid request: " + err.Error())
 	}
 
-	tx, err := beginRLSTx(ctx, req.OrganizationId)
+	tx, err := shared.BeginTxForOrg(ctx, req.OrganizationId, databaseManager)
 	if err != nil {
 		return nil, err
 	}
@@ -1719,7 +1719,7 @@ func GetSchedule(ctx context.Context, scheduleId string, req *dto.GetScheduleReq
 		return nil, errors.New("invalid request: " + err.Error())
 	}
 
-	tx, err := beginRLSTx(ctx, req.OrganizationId)
+	tx, err := shared.BeginTxForOrg(ctx, req.OrganizationId, databaseManager)
 	if err != nil {
 		return nil, err
 	}
@@ -1784,7 +1784,7 @@ func GetSchedules(ctx context.Context, req *dto.GetSchedulesRequest) (*dto.GetSc
 		return nil, errors.New("invalid request: " + err.Error())
 	}
 
-	tx, err := beginRLSTx(ctx, req.OrganizationId)
+	tx, err := shared.BeginTxForOrg(ctx, req.OrganizationId, databaseManager)
 	if err != nil {
 		return nil, err
 	}
@@ -1887,7 +1887,7 @@ func UpdateSchedule(ctx context.Context, scheduleId string, req *dto.UpdateSched
 		return nil, errors.New("invalid request: " + err.Error())
 	}
 
-	tx, err := beginRLSTx(ctx, req.OrganizationId)
+	tx, err := shared.BeginTxForOrg(ctx, req.OrganizationId, databaseManager)
 	if err != nil {
 		return nil, err
 	}
@@ -1957,7 +1957,7 @@ func CancelSchedule(ctx context.Context, scheduleId string, req *dto.CancelSched
 		return nil, errors.New("invalid request: " + err.Error())
 	}
 
-	tx, err := beginRLSTx(ctx, req.OrganizationId)
+	tx, err := shared.BeginTxForOrg(ctx, req.OrganizationId, databaseManager)
 	if err != nil {
 		return nil, err
 	}
@@ -1990,7 +1990,7 @@ func DeleteSchedule(ctx context.Context, scheduleId string, req *dto.DeleteSched
 		return nil, errors.New("invalid request: " + err.Error())
 	}
 
-	tx, err := beginRLSTx(ctx, req.OrganizationId)
+	tx, err := shared.BeginTxForOrg(ctx, req.OrganizationId, databaseManager)
 	if err != nil {
 		return nil, err
 	}
@@ -2025,7 +2025,7 @@ func GetDeliveryStats(ctx context.Context, req *dto.GetDeliveryStatsRequest) (*d
 		return nil, errors.New("invalid request: " + err.Error())
 	}
 
-	tx, err := beginRLSTx(ctx, req.OrganizationId)
+	tx, err := shared.BeginTxForOrg(ctx, req.OrganizationId, databaseManager)
 	if err != nil {
 		return nil, err
 	}

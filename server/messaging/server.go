@@ -1462,7 +1462,7 @@ func CreateConversation(ctx context.Context, req *dto.CreateConversationRequest)
 		return nil, &errs.Error{Code: errs.InvalidArgument, Message: "organization_id is required"}
 	}
 
-	tx, err := beginRLSTx(ctx, req.OrganizationID)
+	tx, err := shared.BeginTxForOrg(ctx, req.OrganizationID, databaseManager)
 	if err != nil {
 		return nil, err
 	}
@@ -1626,7 +1626,7 @@ func SendMessage(ctx context.Context, conversationId string, req *dto.SendMessag
 		return nil, errors.New("failed to fetch conversation: " + err.Error())
 	}
 
-	tx, err := beginRLSTx(ctx, req.OrganizationID)
+	tx, err := shared.BeginTxForOrg(ctx, req.OrganizationID, databaseManager)
 	if err != nil {
 		return nil, err
 	}
@@ -1982,7 +1982,7 @@ func CreateFallbackRule(ctx context.Context, req *dto.MessagingCreateFallbackRul
 		return nil, &errs.Error{Code: errs.InvalidArgument, Message: "organization_id is required"}
 	}
 
-	tx, err := beginRLSTx(ctx, req.OrganizationID)
+	tx, err := shared.BeginTxForOrg(ctx, req.OrganizationID, databaseManager)
 	if err != nil {
 		return nil, err
 	}

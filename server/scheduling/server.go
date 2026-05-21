@@ -83,7 +83,7 @@ func CreateLocation(ctx context.Context, req *dto.CreateLocationRequest) (*dto.C
 		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
 	}
 
-	tx, err := beginRLSTx(ctx, req.OrganizationId)
+	tx, err := shared.BeginTxForOrg(ctx, req.OrganizationId, databaseManager)
 	if err != nil {
 		return nil, err
 	}
@@ -202,7 +202,7 @@ func CreateServiceCategory(ctx context.Context, req *dto.CreateServiceCategoryRe
 		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
 	}
 
-	tx, err := beginRLSTx(ctx, req.OrganizationId)
+	tx, err := shared.BeginTxForOrg(ctx, req.OrganizationId, databaseManager)
 	if err != nil {
 		return nil, err
 	}
@@ -423,7 +423,7 @@ func CreateService(ctx context.Context, req *dto.CreateServiceRequest) (*dto.Cre
 		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
 	}
 
-	tx, err := beginRLSTx(ctx, req.OrganizationId)
+	tx, err := shared.BeginTxForOrg(ctx, req.OrganizationId, databaseManager)
 	if err != nil {
 		return nil, err
 	}
@@ -545,7 +545,7 @@ func CreateResource(ctx context.Context, req *dto.CreateResourceRequest) (*dto.C
 		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
 	}
 
-	tx, err := beginRLSTx(ctx, req.OrganizationId)
+	tx, err := shared.BeginTxForOrg(ctx, req.OrganizationId, databaseManager)
 	if err != nil {
 		return nil, err
 	}
@@ -788,7 +788,7 @@ func CreateStaff(ctx context.Context, req *dto.CreateStaffRequest) (*dto.CreateS
 		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
 	}
 
-	tx, err := beginRLSTx(ctx, req.OrganizationId)
+	tx, err := shared.BeginTxForOrg(ctx, req.OrganizationId, databaseManager)
 	if err != nil {
 		return nil, err
 	}
@@ -907,7 +907,7 @@ func CreateStaffPool(ctx context.Context, req *dto.CreateStaffPoolRequest) (*dto
 		return nil, &errs.Error{Code: errs.InvalidArgument, Message: "organization_id is required"}
 	}
 
-	tx, err := beginRLSTx(ctx, req.OrganizationId)
+	tx, err := shared.BeginTxForOrg(ctx, req.OrganizationId, databaseManager)
 	if err != nil {
 		return nil, err
 	}
@@ -1162,7 +1162,7 @@ func CreateBookingPage(ctx context.Context, req *dto.CreateBookingPageRequest) (
 		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
 	}
 
-	tx, err := beginRLSTx(ctx, req.OrganizationId)
+	tx, err := shared.BeginTxForOrg(ctx, req.OrganizationId, databaseManager)
 	if err != nil {
 		return nil, err
 	}
@@ -1360,7 +1360,7 @@ func CreateAppointment(ctx context.Context, req *dto.CreateAppointmentRequest) (
 		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
 	}
 
-	tx, err := beginRLSTx(ctx, req.OrganizationId)
+	tx, err := shared.BeginTxForOrg(ctx, req.OrganizationId, databaseManager)
 	if err != nil {
 		return nil, err
 	}
@@ -1541,7 +1541,7 @@ func UpdateAppointmentStatus(ctx context.Context, appointmentId string, req *dto
 		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
 	}
 
-	tx, err := beginRLSTx(ctx, req.OrganizationId)
+	tx, err := shared.BeginTxForOrg(ctx, req.OrganizationId, databaseManager)
 	if err != nil {
 		return nil, err
 	}
@@ -1648,7 +1648,7 @@ func UpdateAppointment(ctx context.Context, appointmentId string, req *dto.Updat
 		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
 	}
 
-	tx, err := beginRLSTx(ctx, req.OrganizationId)
+	tx, err := shared.BeginTxForOrg(ctx, req.OrganizationId, databaseManager)
 	if err != nil {
 		return nil, err
 	}
@@ -1902,7 +1902,7 @@ func AddToWaitlist(ctx context.Context, req *dto.AddToWaitlistRequest) (*dto.Add
 		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
 	}
 
-	tx, err := beginRLSTx(ctx, req.OrganizationId)
+	tx, err := shared.BeginTxForOrg(ctx, req.OrganizationId, databaseManager)
 	if err != nil {
 		return nil, err
 	}
@@ -2459,7 +2459,7 @@ func CreateBusinessRule(ctx context.Context, req *dto.CreateBusinessRuleRequest)
 		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
 	}
 
-	tx, err := beginRLSTx(ctx, req.OrganizationId)
+	tx, err := shared.BeginTxForOrg(ctx, req.OrganizationId, databaseManager)
 	if err != nil {
 		return nil, err
 	}
@@ -2635,7 +2635,7 @@ func CreateForm(ctx context.Context, req *dto.CreateFormRequest) (*dto.CreateFor
 		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
 	}
 
-	tx, err := beginRLSTx(ctx, req.OrganizationId)
+	tx, err := shared.BeginTxForOrg(ctx, req.OrganizationId, databaseManager)
 	if err != nil {
 		return nil, err
 	}
@@ -2808,7 +2808,7 @@ func AssignFormToService(ctx context.Context, formId string, req *dto.AssignForm
 		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
 	}
 
-	tx, err := beginRLSTx(ctx, req.OrganizationId)
+	tx, err := shared.BeginTxForOrg(ctx, req.OrganizationId, databaseManager)
 	if err != nil {
 		return nil, err
 	}
@@ -2880,7 +2880,7 @@ func CreateFormSubmission(ctx context.Context, req *dto.CreateFormSubmissionRequ
 		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
 	}
 
-	tx, err := beginRLSTx(ctx, req.OrganizationId)
+	tx, err := shared.BeginTxForOrg(ctx, req.OrganizationId, databaseManager)
 	if err != nil {
 		return nil, err
 	}
@@ -2957,7 +2957,7 @@ func CreateQueueEntry(ctx context.Context, req *dto.CreateQueueEntryRequest) (*d
 		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
 	}
 
-	tx, err := beginRLSTx(ctx, req.OrganizationId)
+	tx, err := shared.BeginTxForOrg(ctx, req.OrganizationId, databaseManager)
 	if err != nil {
 		return nil, err
 	}

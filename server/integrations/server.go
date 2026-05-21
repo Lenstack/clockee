@@ -78,7 +78,7 @@ func CreateIntegration(ctx context.Context, req *dto.CreateIntegrationRequest) (
 		}
 	}
 
-	tx, err := beginRLSTx(ctx, req.OrganizationId)
+	tx, err := shared.BeginTxForOrg(ctx, req.OrganizationId, databaseManager)
 	if err != nil {
 		return nil, err
 	}
@@ -345,7 +345,7 @@ func UpdateIntegration(ctx context.Context, id string, req *dto.UpdateIntegratio
 		strings.Join(setClauses, ", "), argCount)
 	updateArgs = append(updateArgs, id)
 
-	tx, err := beginRLSTx(ctx, existing.OrganizationId)
+	tx, err := shared.BeginTxForOrg(ctx, existing.OrganizationId, databaseManager)
 	if err != nil {
 		return nil, err
 	}
@@ -384,7 +384,7 @@ func DeleteIntegration(ctx context.Context, id string) (*dto.DeleteIntegrationRe
 		return nil, err
 	}
 
-	tx, err := beginRLSTx(ctx, existing.OrganizationId)
+	tx, err := shared.BeginTxForOrg(ctx, existing.OrganizationId, databaseManager)
 	if err != nil {
 		return nil, err
 	}
@@ -431,7 +431,7 @@ func SyncIntegration(ctx context.Context, id string, req *dto.SyncIntegrationReq
 		return nil, &errs.Error{Code: errs.FailedPrecondition, Message: "integration is not active"}
 	}
 
-	tx, err := beginRLSTx(ctx, existing.OrganizationId)
+	tx, err := shared.BeginTxForOrg(ctx, existing.OrganizationId, databaseManager)
 	if err != nil {
 		return nil, err
 	}

@@ -35,7 +35,7 @@ func TrackAnalyticsEvent(ctx context.Context, req *dto.TrackAnalyticsEventReques
 		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
 	}
 
-	tx, err := beginRLSTx(ctx, req.OrganizationId)
+	tx, err := shared.BeginTxForOrg(ctx, req.OrganizationId, databaseManager)
 	if err != nil {
 		return nil, err
 	}
@@ -416,7 +416,7 @@ func UpsertDailyMetric(ctx context.Context, req *dto.UpsertDailyMetricRequest) (
 		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
 	}
 
-	tx, err := beginRLSTx(ctx, req.OrganizationId)
+	tx, err := shared.BeginTxForOrg(ctx, req.OrganizationId, databaseManager)
 	if err != nil {
 		return nil, err
 	}
@@ -629,7 +629,7 @@ func UpsertAiBookingAnalytics(ctx context.Context, req *dto.UpsertAiBookingAnaly
 		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
 	}
 
-	tx, err := beginRLSTx(ctx, req.OrganizationId)
+	tx, err := shared.BeginTxForOrg(ctx, req.OrganizationId, databaseManager)
 	if err != nil {
 		return nil, err
 	}
@@ -686,7 +686,7 @@ func CreateAuditLog(ctx context.Context, req *dto.CreateAuditLogRequest) (*dto.C
 		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
 	}
 
-	tx, err := beginRLSTx(ctx, req.OrganizationId)
+	tx, err := shared.BeginTxForOrg(ctx, req.OrganizationId, databaseManager)
 	if err != nil {
 		return nil, err
 	}
@@ -908,7 +908,7 @@ func TrackFeatureUsage(ctx context.Context, req *dto.TrackFeatureUsageRequest) (
 		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
 	}
 
-	tx, err := beginRLSTx(ctx, req.OrganizationId)
+	tx, err := shared.BeginTxForOrg(ctx, req.OrganizationId, databaseManager)
 	if err != nil {
 		return nil, err
 	}
@@ -1191,7 +1191,7 @@ func IncrementUsage(ctx context.Context, req *dto.IncrementUsageRequest) (*dto.I
 		return nil, &errs.Error{Code: errs.InvalidArgument, Message: "increment must be greater than 0"}
 	}
 
-	tx, err := beginRLSTx(ctx, req.OrganizationId)
+	tx, err := shared.BeginTxForOrg(ctx, req.OrganizationId, databaseManager)
 	if err != nil {
 		return nil, err
 	}

@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"strings"
 
+	"encore.dev/beta/auth"
+	"encore.dev/beta/errs"
 	"encore.dev/storage/sqldb"
 )
 
@@ -88,6 +90,31 @@ func BeginTxWithRLS(ctx context.Context, db *sqldb.Database, rls RLSContext) (*s
 	if err := SetRLSSession(ctx, tx, rls); err != nil {
 		tx.Rollback()
 		return nil, err
+	}
+
+	return tx, nil
+}
+
+// BeginTxForOrg is a convenience wrapper that starts a transaction with RLS
+// context for a regular authenticated user within a specific organization.
+// It extracts the user ID from auth context — use this in public/private auth
+// endpoints where auth.UserID() is guaranteed to be set.
+//
+// Example:
+//
+//	tx, err := shared.BeginTxForOrg(ctx, req.OrganizationId, databaseManager)
+//	if err != nil { ... }
+//	defer tx.Rollback()
+func BeginTxForOrg(ctx context.Context, orgID string, db *sqldb.Database) (*sqldb.Tx, error) {
+	userID, ok := auth.UserID()
+	if !ok || userID == "" {
+		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "not authenticated"}
+	}
+
+	rlsCtx := NewRLSContext(string(userID), "member", []string{orgID})
+	tx, err := BeginTxWithRLS(ctx, db, rlsCtx)
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to begin RLS transaction: %v", err)}
 	}
 
 	return tx, nil

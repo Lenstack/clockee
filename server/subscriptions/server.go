@@ -1112,7 +1112,7 @@ func PauseSubscription(ctx context.Context, organizationId string, req *dto.Paus
 		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
 	}
 
-	tx, err := beginRLSTx(ctx, req.OrganizationId)
+	tx, err := shared.BeginTxForOrg(ctx, req.OrganizationId, databaseManager)
 	if err != nil {
 		return nil, err
 	}
@@ -1165,7 +1165,7 @@ func ResumeSubscription(ctx context.Context, organizationId string, req *dto.Res
 		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
 	}
 
-	tx, err := beginRLSTx(ctx, req.OrganizationId)
+	tx, err := shared.BeginTxForOrg(ctx, req.OrganizationId, databaseManager)
 	if err != nil {
 		return nil, err
 	}
@@ -1439,7 +1439,7 @@ func IncrementUsage(ctx context.Context, organizationId string, req *dto.Increme
 		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
 	}
 
-	tx, err := beginRLSTx(ctx, req.OrganizationId)
+	tx, err := shared.BeginTxForOrg(ctx, req.OrganizationId, databaseManager)
 	if err != nil {
 		return nil, err
 	}
@@ -1531,7 +1531,7 @@ func CreatePackage(ctx context.Context, organizationId string, req *dto.CreatePa
 		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
 	}
 
-	tx, err := beginRLSTx(ctx, req.OrganizationId)
+	tx, err := shared.BeginTxForOrg(ctx, req.OrganizationId, databaseManager)
 	if err != nil {
 		return nil, err
 	}
@@ -1860,7 +1860,7 @@ func CreateCustomerPackage(ctx context.Context, organizationId string, req *dto.
 		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
 	}
 
-	tx, err := beginRLSTx(ctx, req.OrganizationId)
+	tx, err := shared.BeginTxForOrg(ctx, req.OrganizationId, databaseManager)
 	if err != nil {
 		return nil, err
 	}
@@ -2135,7 +2135,7 @@ func RedeemPackageSession(ctx context.Context, organizationId string, customerPa
 		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
 	}
 
-	tx, err := beginRLSTx(ctx, req.OrganizationId)
+	tx, err := shared.BeginTxForOrg(ctx, req.OrganizationId, databaseManager)
 	if err != nil {
 		return nil, err
 	}
@@ -2210,7 +2210,7 @@ func CreateMembership(ctx context.Context, organizationId string, req *dto.Creat
 		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
 	}
 
-	tx, err := beginRLSTx(ctx, req.OrganizationId)
+	tx, err := shared.BeginTxForOrg(ctx, req.OrganizationId, databaseManager)
 	if err != nil {
 		return nil, err
 	}
@@ -2713,7 +2713,7 @@ func CreateCustomerMembership(ctx context.Context, organizationId string, req *d
 		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
 	}
 
-	tx, err := beginRLSTx(ctx, req.OrganizationId)
+	tx, err := shared.BeginTxForOrg(ctx, req.OrganizationId, databaseManager)
 	if err != nil {
 		return nil, err
 	}

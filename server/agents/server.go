@@ -255,7 +255,7 @@ func CreateAgent(ctx context.Context, req *dto.CreateAgentRequest) (*dto.CreateA
 		return nil, err
 	}
 
-	tx, err := beginRLSTx(ctx, req.OrganizationID)
+	tx, err := shared.BeginTxForOrg(ctx, req.OrganizationID, databaseManager)
 	if err != nil {
 		return nil, err
 	}
@@ -628,7 +628,7 @@ func CreateKnowledgeSource(ctx context.Context, agentId string, req *dto.CreateK
 		return nil, err
 	}
 
-	tx, err := beginRLSTx(ctx, req.OrganizationID)
+	tx, err := shared.BeginTxForOrg(ctx, req.OrganizationID, databaseManager)
 	if err != nil {
 		return nil, err
 	}
@@ -1029,7 +1029,7 @@ func CreateConversationFlow(ctx context.Context, agentId string, req *dto.Create
 		return nil, err
 	}
 
-	tx, err := beginRLSTx(ctx, req.OrganizationID)
+	tx, err := shared.BeginTxForOrg(ctx, req.OrganizationID, databaseManager)
 	if err != nil {
 		return nil, err
 	}
@@ -1263,7 +1263,7 @@ func CreateFallbackRule(ctx context.Context, agentId string, req *dto.CreateFall
 		return nil, err
 	}
 
-	tx, err := beginRLSTx(ctx, req.OrganizationID)
+	tx, err := shared.BeginTxForOrg(ctx, req.OrganizationID, databaseManager)
 	if err != nil {
 		return nil, err
 	}
@@ -1474,7 +1474,7 @@ func CreateResponseTemplate(ctx context.Context, agentId string, req *dto.Create
 		return nil, err
 	}
 
-	tx, err := beginRLSTx(ctx, req.OrganizationID)
+	tx, err := shared.BeginTxForOrg(ctx, req.OrganizationID, databaseManager)
 	if err != nil {
 		return nil, err
 	}
@@ -1675,7 +1675,7 @@ func CreateChannelRouting(ctx context.Context, agentId string, req *dto.CreateCh
 		return nil, err
 	}
 
-	tx, err := beginRLSTx(ctx, req.OrganizationID)
+	tx, err := shared.BeginTxForOrg(ctx, req.OrganizationID, databaseManager)
 	if err != nil {
 		return nil, err
 	}
