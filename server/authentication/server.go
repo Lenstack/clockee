@@ -1551,6 +1551,11 @@ func MagicLinkVerify(ctx context.Context, req *dto.MagicLinkVerifyRequest) (*dto
 	}
 	defer tx.Rollback()
 
+	_, err = tx.Exec(ctx, "SET LOCAL app.current_user_role = 'service'; SET LOCAL app.current_user_id = '';")
+	if err != nil {
+		return nil, errors.New("failed to set secure transactional context: " + err.Error())
+	}
+
 	var verification entities.Verification
 	err = tx.QueryRow(ctx, `
 	SELECT id, identifier, value, expires_at
@@ -1815,6 +1820,11 @@ func SignInSocialCallback(ctx context.Context, provider string, req *dto.SignInS
 		return nil, errors.New("failed to begin transaction: " + err.Error())
 	}
 	defer tx.Rollback()
+
+	_, err = tx.Exec(ctx, "SET LOCAL app.current_user_role = 'service'; SET LOCAL app.current_user_id = '';")
+	if err != nil {
+		return nil, errors.New("failed to set secure transactional context: " + err.Error())
+	}
 
 	var user entities.User
 	err = tx.QueryRow(ctx, `
