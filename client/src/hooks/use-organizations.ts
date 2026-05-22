@@ -3,7 +3,9 @@ import {
   createOrganization,
   getOrganization,
   getOrganizations,
+  updateOrganization,
   switchOrganization,
+  updateOnboarding,
 } from "@/services/organizations.service";
 import { useMe } from "@/hooks/use-auth";
 import { toast } from "sonner";
@@ -102,6 +104,61 @@ export function useSwitchOrganization() {
       queryClient.invalidateQueries({ queryKey: ["me"] });
       queryClient.invalidateQueries({ queryKey: ["organization"] });
       queryClient.invalidateQueries({ queryKey: ["organizations"] });
+    },
+  });
+}
+
+export function useUpdateOrganization() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({
+      organizationId,
+      request,
+    }: {
+      organizationId: string;
+      request: dto.UpdateOrganizationRequest;
+    }) => updateOrganization(organizationId, request),
+
+    onSuccess: (_data, variables) => {
+      queryClient.invalidateQueries({
+        queryKey: ["organization", variables.organizationId],
+      });
+      toast.success("Organization updated", {
+        description: "Your organization settings have been saved.",
+      });
+    },
+
+    onError: (error) => {
+      toast.error("Update failed", {
+        description: error.message || "Unexpected error",
+      });
+    },
+  });
+}
+
+export function useUpdateOnboarding() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({
+      organizationId,
+      request,
+    }: {
+      organizationId: string;
+      request: dto.UpdateOnboardingRequest;
+    }) => updateOnboarding(organizationId, request),
+
+    onSuccess: (_data, variables) => {
+      queryClient.invalidateQueries({
+        queryKey: ["organization", variables.organizationId],
+      });
+    },
+
+    onError: (error) => {
+      toast.error("Onboarding update failed", {
+        description: error.message || "Unexpected error",
+      });
     },
   });
 }

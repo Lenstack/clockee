@@ -41,6 +41,14 @@ export async function deleteOrganization(id: string): Promise<void> {
   await api.organizations.DeleteOrganization(id);
 }
 
+export async function updateOnboarding(
+  organizationId: string,
+  request: dto.UpdateOnboardingRequest,
+): Promise<dto.UpdateOnboardingResponse> {
+  const api = await createServerApi();
+  return await api.organizations.UpdateOnboarding(organizationId, request);
+}
+
 export async function switchOrganization(id: string): Promise<void> {
   const api = await createServerApi();
   await api.organizations.SwitchOrganization(id);
