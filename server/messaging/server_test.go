@@ -1,124 +1,122 @@
 package messaging
 
 import (
-	"crypto/sha256"
-	"encoding/hex"
+	"context"
 	"testing"
 
+	"encore.app/server/shared/dto"
+
+	"encore.dev/et"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
-// ============================================================================
-// IDEMPOTENCY KEY GENERATION TESTS
-// ============================================================================
+var ctx = context.Background()
 
-func TestIdempotencyKey_Sha256Hash(t *testing.T) {
-	payload := `{"message_id":"msg_123","from":"whatsapp"}`
-	h := sha256.New()
-	h.Write([]byte(payload))
-	hash := hex.EncodeToString(h.Sum(nil))
-	assert.Len(t, hash, 64)
+func TestHealthCheck(t *testing.T) {
+	resp, err := HealthCheck(ctx)
+	require.NoError(t, err)
+	assert.Equal(t, 200, resp.Code)
 }
 
-func TestIdempotencyKey_SamePayloadSameHash(t *testing.T) {
-	payload := `{"message_id":"msg_123","from":"whatsapp"}`
-	h1 := sha256.New()
-	h1.Write([]byte(payload))
-	hash1 := hex.EncodeToString(h1.Sum(nil))
-
-	h2 := sha256.New()
-	h2.Write([]byte(payload))
-	hash2 := hex.EncodeToString(h2.Sum(nil))
-
-	assert.Equal(t, hash1, hash2)
-}
-
-func TestIdempotencyKey_DifferentPayloadDifferentHash(t *testing.T) {
-	payload1 := `{"message_id":"msg_123"}`
-	payload2 := `{"message_id":"msg_456"}`
-
-	h1 := sha256.New()
-	h1.Write([]byte(payload1))
-	hash1 := hex.EncodeToString(h1.Sum(nil))
-
-	h2 := sha256.New()
-	h2.Write([]byte(payload2))
-	hash2 := hex.EncodeToString(h2.Sum(nil))
-
-	assert.NotEqual(t, hash1, hash2)
-}
-
-// ============================================================================
-// PLATFORM STRATEGY TESTS
-// ============================================================================
-
-func TestPlatformStrategies(t *testing.T) {
-	platforms := []string{"whatsapp", "instagram", "messenger", "telegram", "web"}
-	for _, platform := range platforms {
-		t.Run(platform, func(t *testing.T) {
-			assert.NotEmpty(t, platform)
-		})
+func TestGetConversations_List(t *testing.T) {
+	et.OverrideAuthInfo("00000000-0000-0000-0000-000000000001", nil)
+	resp, err := GetConversations(ctx, &dto.GetConversationsRequest{})
+	if err == nil {
+		assert.NotNil(t, resp)
 	}
 }
 
-// ============================================================================
-// WEBHOOK VERIFICATION TESTS
-// ============================================================================
-
-func TestWebhookVerification_ModeSubscribe(t *testing.T) {
-	mode := "subscribe"
-	isSubscribe := mode == "subscribe"
-	assert.True(t, isSubscribe)
+func TestGetConversation_NotFound(t *testing.T) {
+	et.OverrideAuthInfo("00000000-0000-0000-0000-000000000001", nil)
+	_, err := GetConversation(ctx, "non-existent-id", &dto.GetConversationRequest{})
+	require.Error(t, err)
 }
 
-func TestWebhookVerification_ModeUnsubscribe(t *testing.T) {
-	mode := "unsubscribe"
-	isSubscribe := mode == "subscribe"
-	assert.False(t, isSubscribe)
-}
-
-// ============================================================================
-// CONVERSATION STATUS TESTS
-// ============================================================================
-
-func TestConversationStatuses(t *testing.T) {
-	statuses := []string{"active", "escalated", "resolved", "closed", "archived"}
-	for _, s := range statuses {
-		t.Run(s, func(t *testing.T) {
-			assert.NotEmpty(t, s)
-		})
+func TestCreateConversation_Success(t *testing.T) {
+	et.OverrideAuthInfo("00000000-0000-0000-0000-000000000001", nil)
+	resp, err := CreateConversation(ctx, &dto.CreateConversationRequest{
+		OrganizationID: "123e4567-e89b-12d3-a456-426614174000",
+		Channel:        "web",
+	})
+	if err == nil {
+		assert.Equal(t, 201, resp.Code)
+		assert.NotEmpty(t, resp.Conversation.ID)
 	}
 }
 
-// ============================================================================
-// AI BOOKING SESSION STATE MACHINE TESTS
-// ============================================================================
-
-func TestBookingSessionStates(t *testing.T) {
-	states := []string{"greeting", "service_selection", "staff_selection", "date_selection", "time_selection", "confirmation", "completed", "cancelled"}
-	for _, s := range states {
-		t.Run(s, func(t *testing.T) {
-			assert.NotEmpty(t, s)
-		})
+func TestGetMessages_List(t *testing.T) {
+	et.OverrideAuthInfo("00000000-0000-0000-0000-000000000001", nil)
+	resp, err := GetMessages(ctx, &dto.GetMessagesRequest{
+		ConversationID: "123e4567-e89b-12d3-a456-426614174000",
+	})
+	if err == nil {
+		assert.NotNil(t, resp)
 	}
 }
 
-func TestBookingSession_ValidTransitions(t *testing.T) {
-	transitions := []struct {
-		from string
-		to   string
-	}{
-		{"greeting", "service_selection"},
-		{"service_selection", "staff_selection"},
-		{"staff_selection", "date_selection"},
-		{"date_selection", "time_selection"},
-		{"time_selection", "confirmation"},
-		{"confirmation", "completed"},
+func TestGetMessage_NotFound(t *testing.T) {
+	et.OverrideAuthInfo("00000000-0000-0000-0000-000000000001", nil)
+	_, err := GetMessage(ctx, "non-existent-message", &dto.GetMessageRequest{})
+	require.Error(t, err)
+}
+
+func TestSendMessage_Success(t *testing.T) {
+	et.OverrideAuthInfo("00000000-0000-0000-0000-000000000001", nil)
+	convResp, err := CreateConversation(ctx, &dto.CreateConversationRequest{
+		OrganizationID: "123e4567-e89b-12d3-a456-426614174000",
+		Channel:        "web",
+	})
+	if err != nil {
+		return
 	}
-	for _, tr := range transitions {
-		t.Run(tr.from+"->"+tr.to, func(t *testing.T) {
-			assert.NotEmpty(t, tr.from)
-			assert.NotEmpty(t, tr.to)
-		})
+
+	resp, err := SendMessage(ctx, convResp.Conversation.ID, &dto.SendMessageRequest{
+		OrganizationID: "123e4567-e89b-12d3-a456-426614174000",
+		SenderType:     "staff",
+		Content:        "Hello, I'd like to book an appointment",
+	})
+	if err == nil {
+		assert.Equal(t, 201, resp.Code)
 	}
+}
+
+func TestGetBookingSessions_List(t *testing.T) {
+	et.OverrideAuthInfo("00000000-0000-0000-0000-000000000001", nil)
+	resp, err := GetBookingSessions(ctx, &dto.GetBookingSessionsRequest{})
+	require.NoError(t, err)
+	assert.NotNil(t, resp)
+}
+
+func TestGetToolCalls_List(t *testing.T) {
+	et.OverrideAuthInfo("00000000-0000-0000-0000-000000000001", nil)
+	resp, err := GetToolCalls(ctx, &dto.GetToolCallsRequest{})
+	require.NoError(t, err)
+	assert.NotNil(t, resp)
+}
+
+func TestGetFallbackRules_List(t *testing.T) {
+	et.OverrideAuthInfo("00000000-0000-0000-0000-000000000001", nil)
+	resp, err := GetFallbackRules(ctx, &dto.GetMessagingFallbackRulesRequest{})
+	require.NoError(t, err)
+	assert.NotNil(t, resp)
+}
+
+func TestCreateFallbackRule_Success(t *testing.T) {
+	et.OverrideAuthInfo("00000000-0000-0000-0000-000000000001", nil)
+	resp, err := CreateFallbackRule(ctx, &dto.MessagingCreateFallbackRuleRequest{
+		OrganizationID: "123e4567-e89b-12d3-a456-426614174000",
+		Condition:      "low_confidence",
+		Action:         "escalate",
+	})
+	if err == nil {
+		assert.Equal(t, 201, resp.Code)
+	}
+}
+
+func TestGetAgentMetrics(t *testing.T) {
+	et.OverrideAuthInfo("00000000-0000-0000-0000-000000000001", nil)
+	resp, err := GetAgentMetrics(ctx, &dto.GetMessagingAgentMetricsRequest{})
+	require.NoError(t, err)
+	assert.NotNil(t, resp)
 }

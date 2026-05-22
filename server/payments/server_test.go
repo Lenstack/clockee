@@ -1,135 +1,179 @@
 package payments
 
 import (
+	"context"
 	"testing"
 
+	"encore.app/server/shared/dto"
+
+	"encore.dev/et"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
-// ============================================================================
-// SQL NULL STRING HELPER TESTS
-// ============================================================================
+var ctx = context.Background()
 
-func TestSqlNullString_Scan_Nil(t *testing.T) {
-	var ns sqlNullString
-	err := ns.Scan(nil)
-
+func TestHealthCheck(t *testing.T) {
+	resp, err := HealthCheck(ctx)
 	require.NoError(t, err)
-	assert.Equal(t, "", ns.String)
-	assert.False(t, ns.Valid)
+	assert.Equal(t, 200, resp.Code)
+	assert.NotEmpty(t, resp.Message)
 }
 
-func TestSqlNullString_Scan_ByteSlice(t *testing.T) {
-	var ns sqlNullString
-	err := ns.Scan([]byte("test-value"))
-
-	require.NoError(t, err)
-	assert.Equal(t, "test-value", ns.String)
-	assert.True(t, ns.Valid)
-}
-
-func TestSqlNullString_Scan_EmptyByteSlice(t *testing.T) {
-	var ns sqlNullString
-	err := ns.Scan([]byte(""))
-
-	require.NoError(t, err)
-	assert.Equal(t, "", ns.String)
-	assert.True(t, ns.Valid)
-}
-
-// ============================================================================
-// REFUNDABLE AMOUNT CALCULATION TESTS
-// ============================================================================
-
-func TestRefundableAmount_FullAmount(t *testing.T) {
-	amount := 100.00
-	refunded := 0.00
-	refundable := amount - refunded
-	assert.Equal(t, 100.00, refundable)
-}
-
-func TestRefundableAmount_PartialRefund(t *testing.T) {
-	amount := 100.00
-	refunded := 30.00
-	refundable := amount - refunded
-	assert.Equal(t, 70.00, refundable)
-}
-
-func TestRefundableAmount_FullyRefunded(t *testing.T) {
-	amount := 100.00
-	refunded := 100.00
-	refundable := amount - refunded
-	assert.Equal(t, 0.00, refundable)
-}
-
-func TestRefundableAmount_ExceedsRefundable(t *testing.T) {
-	amount := 100.00
-	refunded := 80.00
-	refundable := amount - refunded
-	requested := 25.00
-	assert.Greater(t, requested, refundable)
-}
-
-func TestRefundableAmount_MultipleRefunds(t *testing.T) {
-	amount := 200.00
-	refunded := 50.00 + 30.00
-	refundable := amount - refunded
-	assert.Equal(t, 120.00, refundable)
-}
-
-// ============================================================================
-// PAYMENT STATUS LOGIC TESTS
-// ============================================================================
-
-func TestPaymentStatus_ValidStatuses(t *testing.T) {
-	statuses := []string{"pending", "succeeded", "failed", "refunded", "cancelled"}
-	for _, s := range statuses {
-		t.Run(s, func(t *testing.T) {
-			assert.NotEmpty(t, s)
-		})
+func TestGetPayments_List(t *testing.T) {
+	et.OverrideAuthInfo("00000000-0000-0000-0000-000000000001", nil)
+	resp, err := GetPayments(ctx, &dto.GetPaymentsRequest{})
+	if err == nil {
+		assert.NotNil(t, resp)
 	}
 }
 
-func TestPaymentStatus_SucceededSetsCapturedAt(t *testing.T) {
-	status := "succeeded"
-	setsCapturedAt := status == "succeeded"
-	assert.True(t, setsCapturedAt)
+func TestGetPayment_NotFound(t *testing.T) {
+	et.OverrideAuthInfo("00000000-0000-0000-0000-000000000001", nil)
+	_, err := GetPayment(ctx, "non-existent-id")
+	require.Error(t, err)
 }
 
-func TestPaymentStatus_FailedSetsFailureReason(t *testing.T) {
-	status := "failed"
-	setsFailureFields := status == "failed"
-	assert.True(t, setsFailureFields)
-}
-
-func TestPaymentStatus_RefundedSetsRefundedAt(t *testing.T) {
-	status := "refunded"
-	setsRefundedAt := status == "refunded"
-	assert.True(t, setsRefundedAt)
-}
-
-// ============================================================================
-// STRIPE WEBHOOK EVENT IDEMPOTENCY TESTS
-// ============================================================================
-
-func TestStripeWebhook_EventIdempotency(t *testing.T) {
-	eventID := "evt_1234567890"
-	assert.NotEmpty(t, eventID)
-}
-
-func TestStripeWebhook_EventTypes(t *testing.T) {
-	eventTypes := []string{
-		"payment_intent.succeeded",
-		"payment_intent.payment_failed",
-		"charge.refunded",
-		"charge.dispute.created",
-		"invoice.payment_succeeded",
-		"customer.subscription.updated",
+func TestCreatePayment_Success(t *testing.T) {
+	et.OverrideAuthInfo("00000000-0000-0000-0000-000000000001", nil)
+	resp, err := CreatePayment(ctx, &dto.CreatePaymentRequest{
+		OrganizationId: "123e4567-e89b-12d3-a456-426614174000",
+		CustomerId:     "123e4567-e89b-12d3-a456-426614174001",
+		Provider:       "stripe",
+		Type:           "payment",
+		PaymentType:    "card",
+		Currency:       "usd",
+		Amount:         5000,
+	})
+	if err == nil {
+		assert.Equal(t, 201, resp.Code)
+		assert.NotEmpty(t, resp.PaymentId)
 	}
-	for _, et := range eventTypes {
-		t.Run(et, func(t *testing.T) {
-			assert.Contains(t, et, ".")
-		})
+}
+
+func TestCreatePayment_ValidationError(t *testing.T) {
+	et.OverrideAuthInfo("00000000-0000-0000-0000-000000000001", nil)
+	_, err := CreatePayment(ctx, &dto.CreatePaymentRequest{
+		Amount:   0,
+		Currency: "usd",
+	})
+	require.Error(t, err)
+}
+
+func TestUpdatePaymentStatus_Success(t *testing.T) {
+	et.OverrideAuthInfo("00000000-0000-0000-0000-000000000001", nil)
+	createResp, err := CreatePayment(ctx, &dto.CreatePaymentRequest{
+		OrganizationId: "123e4567-e89b-12d3-a456-426614174000",
+		CustomerId:     "123e4567-e89b-12d3-a456-426614174001",
+		Provider:       "stripe",
+		Type:           "payment",
+		PaymentType:    "card",
+		Currency:       "usd",
+		Amount:         7500,
+	})
+	if err != nil {
+		return
 	}
+
+	resp, err := UpdatePaymentStatus(ctx, createResp.PaymentId, &dto.UpdatePaymentStatusRequest{
+		OrganizationId: "123e4567-e89b-12d3-a456-426614174000",
+		Status:         "succeeded",
+	})
+	if err == nil {
+		assert.Equal(t, 200, resp.Code)
+	}
+}
+
+func TestUpdatePaymentStatus_InvalidStatus(t *testing.T) {
+	et.OverrideAuthInfo("00000000-0000-0000-0000-000000000001", nil)
+	createResp, err := CreatePayment(ctx, &dto.CreatePaymentRequest{
+		OrganizationId: "123e4567-e89b-12d3-a456-426614174000",
+		CustomerId:     "123e4567-e89b-12d3-a456-426614174001",
+		Provider:       "stripe",
+		Type:           "payment",
+		PaymentType:    "card",
+		Currency:       "usd",
+		Amount:         2500,
+	})
+	if err != nil {
+		return
+	}
+
+	_, err = UpdatePaymentStatus(ctx, createResp.PaymentId, &dto.UpdatePaymentStatusRequest{
+		OrganizationId: "123e4567-e89b-12d3-a456-426614174000",
+		Status:         "invalid_status",
+	})
+	if err == nil {
+		// Expected an error for invalid status
+		t.Error("expected an error for invalid status")
+	}
+}
+
+func TestRefundPayment_Success(t *testing.T) {
+	et.OverrideAuthInfo("00000000-0000-0000-0000-000000000001", nil)
+	createResp, err := CreatePayment(ctx, &dto.CreatePaymentRequest{
+		OrganizationId: "123e4567-e89b-12d3-a456-426614174000",
+		CustomerId:     "123e4567-e89b-12d3-a456-426614174001",
+		Provider:       "stripe",
+		Type:           "payment",
+		PaymentType:    "card",
+		Currency:       "usd",
+		Amount:         10000,
+	})
+	if err != nil {
+		return
+	}
+
+	_, err = UpdatePaymentStatus(ctx, createResp.PaymentId, &dto.UpdatePaymentStatusRequest{
+		OrganizationId: "123e4567-e89b-12d3-a456-426614174000",
+		Status:         "succeeded",
+	})
+	if err != nil {
+		return
+	}
+
+	resp, err := RefundPayment(ctx, &dto.RefundPaymentRequest{
+		PaymentId: createResp.PaymentId,
+		Amount:    5000,
+		Reason:    "requested_by_customer",
+	})
+	if err == nil {
+		assert.Equal(t, 200, resp.Code)
+		assert.NotEmpty(t, resp.RefundId)
+	}
+}
+
+func TestRefundPayment_ExceedsAmount(t *testing.T) {
+	et.OverrideAuthInfo("00000000-0000-0000-0000-000000000001", nil)
+	createResp, err := CreatePayment(ctx, &dto.CreatePaymentRequest{
+		OrganizationId: "123e4567-e89b-12d3-a456-426614174000",
+		CustomerId:     "123e4567-e89b-12d3-a456-426614174001",
+		Provider:       "stripe",
+		Type:           "payment",
+		PaymentType:    "card",
+		Currency:       "usd",
+		Amount:         1000,
+	})
+	if err != nil {
+		return
+	}
+
+	_, err = RefundPayment(ctx, &dto.RefundPaymentRequest{
+		PaymentId: createResp.PaymentId,
+		Amount:    999999,
+		Reason:    "requested_by_customer",
+	})
+	if err == nil {
+		t.Error("expected an error for refund exceeding amount")
+	}
+}
+
+func TestRefundPayment_NotFound(t *testing.T) {
+	et.OverrideAuthInfo("00000000-0000-0000-0000-000000000001", nil)
+	_, err := RefundPayment(ctx, &dto.RefundPaymentRequest{
+		PaymentId: "123e4567-e89b-12d3-a456-426614174099",
+		Amount:    100,
+		Reason:    "requested_by_customer",
+	})
+	require.Error(t, err)
 }

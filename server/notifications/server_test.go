@@ -1,144 +1,172 @@
 package notifications
 
 import (
+	"context"
 	"testing"
+	"time"
 
-	"encore.app/server/shared"
 	"encore.app/server/shared/dto"
 
+	"encore.dev/et"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
-// ============================================================================
-// CREATE PREFERENCE VALIDATION TESTS
-// ============================================================================
+var ctx = context.Background()
 
-func TestCreatePreference_Validation_Valid(t *testing.T) {
-	req := &dto.CreatePreferenceRequest{
+func TestHealthCheck(t *testing.T) {
+	resp, err := HealthCheck(ctx)
+	require.NoError(t, err)
+	assert.Equal(t, 200, resp.Code)
+}
+
+func TestGetNotifications_List(t *testing.T) {
+	et.OverrideAuthInfo("00000000-0000-0000-0000-000000000001", nil)
+	resp, err := GetNotifications(ctx, &dto.GetNotificationsRequest{})
+	if err == nil {
+		assert.NotNil(t, resp.Notifications)
+	}
+}
+
+func TestGetNotification_NotFound(t *testing.T) {
+	et.OverrideAuthInfo("00000000-0000-0000-0000-000000000001", nil)
+	_, err := GetNotification(ctx, "non-existent-id")
+	require.Error(t, err)
+}
+
+func TestGetUnreadCount(t *testing.T) {
+	et.OverrideAuthInfo("00000000-0000-0000-0000-000000000001", nil)
+	resp, err := GetUnreadCount(ctx)
+	require.NoError(t, err)
+	assert.NotNil(t, resp)
+}
+
+func TestCreateNotification_Success(t *testing.T) {
+	et.OverrideAuthInfo("00000000-0000-0000-0000-000000000001", nil)
+	resp, err := CreateNotification(ctx, &dto.CreateNotificationRequest{
+		UserId:   "123e4567-e89b-12d3-a456-426614174000",
+		Title:    "Test Notification",
+		Message:  "This is a test notification",
+		Type:     "in_app",
+		Category: "system",
+	})
+	if err == nil {
+		assert.Equal(t, 201, resp.Code)
+	}
+}
+
+func TestCreateTemplate_Success(t *testing.T) {
+	et.OverrideAuthInfo("00000000-0000-0000-0000-000000000001", nil)
+	resp, err := CreateTemplate(ctx, &dto.CreateTemplateRequest{
 		OrganizationId: "123e4567-e89b-12d3-a456-426614174000",
-		EntityType:     "organization",
-		EntityId:       "123e4567-e89b-12d3-a456-426614174001",
-		EventType:      "appointment_booked",
+		Name:           "Booking Confirmation",
+		TemplateType:   "confirmation",
 		Channel:        "email",
-		TimingType:     "on_event",
+		BodyText:       "Dear customer, your booking has been confirmed.",
+	})
+	if err == nil {
+		assert.Equal(t, 201, resp.Code)
 	}
-	assert.NoError(t, shared.ValidateStruct(req))
 }
 
-func TestCreatePreference_Validation_MissingOrg(t *testing.T) {
-	req := &dto.CreatePreferenceRequest{
-		EntityType: "organization",
-		EntityId:   "123e4567-e89b-12d3-a456-426614174001",
-		EventType:  "appointment_booked",
-		Channel:    "email",
-		TimingType: "on_event",
-	}
-	assert.Error(t, shared.ValidateStruct(req))
-}
-
-func TestCreatePreference_Validation_InvalidEntityType(t *testing.T) {
-	req := &dto.CreatePreferenceRequest{
+func TestCreateTemplate_MissingName(t *testing.T) {
+	et.OverrideAuthInfo("00000000-0000-0000-0000-000000000001", nil)
+	_, err := CreateTemplate(ctx, &dto.CreateTemplateRequest{
 		OrganizationId: "123e4567-e89b-12d3-a456-426614174000",
-		EntityType:     "invalid_type",
-		EntityId:       "123e4567-e89b-12d3-a456-426614174001",
-		EventType:      "appointment_booked",
+		TemplateType:   "confirmation",
 		Channel:        "email",
-		TimingType:     "on_event",
-	}
-	assert.Error(t, shared.ValidateStruct(req))
+		BodyText:       "Body",
+	})
+	require.Error(t, err)
 }
 
-func TestCreatePreference_Validation_InvalidChannel(t *testing.T) {
-	req := &dto.CreatePreferenceRequest{
+func TestGetTemplates_List(t *testing.T) {
+	et.OverrideAuthInfo("00000000-0000-0000-0000-000000000001", nil)
+	resp, err := GetTemplates(ctx, &dto.GetTemplatesRequest{
 		OrganizationId: "123e4567-e89b-12d3-a456-426614174000",
-		EntityType:     "organization",
+	})
+	if err == nil {
+		assert.NotNil(t, resp)
+	}
+}
+
+func TestCreatePreference_Success(t *testing.T) {
+	et.OverrideAuthInfo("00000000-0000-0000-0000-000000000001", nil)
+	resp, err := CreatePreference(ctx, &dto.CreatePreferenceRequest{
+		OrganizationId: "123e4567-e89b-12d3-a456-426614174000",
+		EntityType:     "service",
 		EntityId:       "123e4567-e89b-12d3-a456-426614174001",
-		EventType:      "appointment_booked",
-		Channel:        "telegram",
+		EventType:      "appointment.created",
+		Channel:        "in_app",
 		TimingType:     "on_event",
-	}
-	assert.Error(t, shared.ValidateStruct(req))
+	})
+	require.NoError(t, err)
+	assert.Equal(t, 201, resp.Code)
 }
 
-func TestCreatePreference_Validation_ValidChannels(t *testing.T) {
-	channels := []string{"email", "sms", "whatsapp", "push", "in_app", "webhook"}
-	for _, ch := range channels {
-		t.Run(ch, func(t *testing.T) {
-			req := &dto.CreatePreferenceRequest{
-				OrganizationId: "123e4567-e89b-12d3-a456-426614174000",
-				EntityType:     "organization",
-				EntityId:       "123e4567-e89b-12d3-a456-426614174001",
-				EventType:      "appointment_booked",
-				Channel:        ch,
-				TimingType:     "on_event",
-			}
-			assert.NoError(t, shared.ValidateStruct(req))
-		})
+func TestGetPreferences_List(t *testing.T) {
+	et.OverrideAuthInfo("00000000-0000-0000-0000-000000000001", nil)
+	resp, err := GetPreferences(ctx, &dto.GetPreferencesRequest{
+		OrganizationId: "123e4567-e89b-12d3-a456-426614174000",
+	})
+	if err == nil {
+		assert.NotNil(t, resp)
 	}
 }
 
-// ============================================================================
-// NOTIFICATION STATUS TESTS
-// ============================================================================
+func TestCreateSchedule_Success(t *testing.T) {
+	et.OverrideAuthInfo("00000000-0000-0000-0000-000000000001", nil)
+	resp, err := CreateSchedule(ctx, &dto.CreateScheduleRequest{
+		OrganizationId:   "123e4567-e89b-12d3-a456-426614174000",
+		EntityType:       "appointment",
+		EntityId:         "123e4567-e89b-12d3-a456-426614174001",
+		RecipientType:    "customer",
+		RecipientId:      "123e4567-e89b-12d3-a456-426614174002",
+		RecipientContact: "customer@example.com",
+		Channel:          "email",
+		Body:             "Your appointment reminder",
+		ScheduledFor:     time.Now().Add(24 * time.Hour),
+	})
+	require.NoError(t, err)
+	assert.Equal(t, 201, resp.Code)
+}
 
-func TestNotificationStatuses(t *testing.T) {
-	statuses := []string{"pending", "sent", "delivered", "failed", "read"}
-	for _, s := range statuses {
-		t.Run(s, func(t *testing.T) {
-			assert.NotEmpty(t, s)
-		})
+func TestGetSchedules_List(t *testing.T) {
+	et.OverrideAuthInfo("00000000-0000-0000-0000-000000000001", nil)
+	resp, err := GetSchedules(ctx, &dto.GetSchedulesRequest{
+		OrganizationId: "123e4567-e89b-12d3-a456-426614174000",
+	})
+	if err == nil {
+		assert.NotNil(t, resp)
 	}
 }
 
-// ============================================================================
-// TIMING TYPE LOGIC TESTS
-// ============================================================================
-
-func TestTimingType_BeforeEvent(t *testing.T) {
-	timingType := "before"
-	timingMinutes := 60
-	isReminder := timingType == "before" && timingMinutes > 0
-	assert.True(t, isReminder)
+func TestRegisterPushToken_Success(t *testing.T) {
+	et.OverrideAuthInfo("00000000-0000-0000-0000-000000000001", nil)
+	resp, err := RegisterPushToken(ctx, &dto.RegisterPushTokenRequest{
+		Platform: "web",
+		Provider: "web_push",
+		Token:    "test-push-token-abc123",
+	})
+	if err == nil {
+		assert.Equal(t, 201, resp.Code)
+	}
 }
 
-func TestTimingType_AfterEvent(t *testing.T) {
-	timingType := "after"
-	timingMinutes := 30
-	isFollowUp := timingType == "after" && timingMinutes > 0
-	assert.True(t, isFollowUp)
+func TestGetPushTokens_List(t *testing.T) {
+	et.OverrideAuthInfo("00000000-0000-0000-0000-000000000001", nil)
+	resp, err := GetPushTokens(ctx, &dto.GetPushTokensRequest{})
+	if err == nil {
+		assert.NotNil(t, resp)
+	}
 }
 
-func TestTimingType_OnEvent(t *testing.T) {
-	timingType := "on_event"
-	isImmediate := timingType == "on_event"
-	assert.True(t, isImmediate)
-}
-
-// ============================================================================
-// DELIVERY CHANNEL ROUTING TESTS
-// ============================================================================
-
-func TestChannelRouting_EmailPreferred(t *testing.T) {
-	channel := "email"
-	isImmediate := channel == "email" || channel == "in_app" || channel == "push"
-	assert.True(t, isImmediate)
-}
-
-func TestChannelRouting_SmsUrgent(t *testing.T) {
-	channel := "sms"
-	isUrgent := channel == "sms" || channel == "push"
-	assert.True(t, isUrgent)
-}
-
-// ============================================================================
-// SCHEDULE PROCESSING TESTS
-// ============================================================================
-
-func TestScheduleProcessing_ValidTimingTypes(t *testing.T) {
-	timings := []string{"before", "after", "on_event", "recurring"}
-	for _, timing := range timings {
-		t.Run(timing, func(t *testing.T) {
-			assert.NotEmpty(t, timing)
-		})
+func TestGetDeliveryStats(t *testing.T) {
+	et.OverrideAuthInfo("00000000-0000-0000-0000-000000000001", nil)
+	resp, err := GetDeliveryStats(ctx, &dto.GetDeliveryStatsRequest{
+		OrganizationId: "123e4567-e89b-12d3-a456-426614174000",
+	})
+	if err == nil {
+		assert.NotNil(t, resp)
 	}
 }

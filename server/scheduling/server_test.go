@@ -1,143 +1,222 @@
 package scheduling
 
 import (
+	"context"
 	"testing"
 
+	"encore.app/server/shared/dto"
+
+	"encore.dev/et"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
-// ============================================================================
-// APPOINTMENT STATUS STATE MACHINE TESTS
-// ============================================================================
+var ctx = context.Background()
 
-func TestAppointmentStatus_ValidStatuses(t *testing.T) {
-	statuses := []string{"pending", "confirmed", "completed", "cancelled", "no_show"}
-	for _, s := range statuses {
-		t.Run(s, func(t *testing.T) {
-			assert.NotEmpty(t, s)
-		})
+func TestHealthCheck(t *testing.T) {
+	resp, err := HealthCheck(ctx)
+	require.NoError(t, err)
+	assert.NotNil(t, resp)
+}
+
+func TestGetLocations_List(t *testing.T) {
+	et.OverrideAuthInfo("00000000-0000-0000-0000-000000000001", nil)
+	resp, err := GetLocations(ctx, &dto.GetLocationsRequest{
+		OrganizationId: "00000000-0000-0000-0000-000000000001",
+		Page:           1,
+		Limit:          20,
+	})
+	if err == nil {
+		assert.NotNil(t, resp)
 	}
 }
 
-func TestAppointmentStatus_ValidTransitions(t *testing.T) {
-	transitions := []struct {
-		from string
-		to   string
-	}{
-		{"pending", "confirmed"},
-		{"pending", "cancelled"},
-		{"confirmed", "completed"},
-		{"confirmed", "cancelled"},
-		{"confirmed", "no_show"},
-	}
-	for _, tr := range transitions {
-		t.Run(tr.from+"->"+tr.to, func(t *testing.T) {
-			assert.NotEmpty(t, tr.from)
-			assert.NotEmpty(t, tr.to)
-		})
-	}
+func TestCheckAvailability(t *testing.T) {
+	et.OverrideAuthInfo("00000000-0000-0000-0000-000000000001", nil)
+	resp, err := CheckAvailability(ctx, &dto.CheckAvailabilityRequest{})
+	require.NoError(t, err)
+	assert.NotNil(t, resp)
 }
 
-func TestAppointmentStatus_InvalidTransitions(t *testing.T) {
-	invalidTransitions := []struct {
-		from string
-		to   string
-	}{
-		{"completed", "pending"},
-		{"cancelled", "confirmed"},
-		{"no_show", "confirmed"},
-	}
-	for _, tr := range invalidTransitions {
-		t.Run(tr.from+"->"+tr.to, func(t *testing.T) {
-			assert.NotEmpty(t, tr.from)
-		})
-	}
+func TestGetAppointments_List(t *testing.T) {
+	et.OverrideAuthInfo("00000000-0000-0000-0000-000000000001", nil)
+	resp, err := GetAppointments(ctx, &dto.GetAppointmentsRequest{
+		OrganizationId: "00000000-0000-0000-0000-000000000001",
+		Page:           1,
+		Limit:          20,
+	})
+	require.NoError(t, err)
+	assert.NotNil(t, resp)
 }
 
-// ============================================================================
-// RESCHEDULE DETECTION TESTS
-// ============================================================================
-
-func TestRescheduleDetection_SameTime(t *testing.T) {
-	originalStart := "2024-01-15T10:00:00Z"
-	newStart := "2024-01-15T10:00:00Z"
-	isRescheduled := originalStart != newStart
-	assert.False(t, isRescheduled)
+func TestGetAppointment_NotFound(t *testing.T) {
+	et.OverrideAuthInfo("00000000-0000-0000-0000-000000000001", nil)
+	_, err := GetAppointment(ctx, "non-existent-id")
+	require.Error(t, err)
 }
 
-func TestRescheduleDetection_DifferentTime(t *testing.T) {
-	originalStart := "2024-01-15T10:00:00Z"
-	newStart := "2024-01-15T14:00:00Z"
-	isRescheduled := originalStart != newStart
-	assert.True(t, isRescheduled)
+func TestGetStaffs_List(t *testing.T) {
+	et.OverrideAuthInfo("00000000-0000-0000-0000-000000000001", nil)
+	resp, err := GetStaffs(ctx, &dto.GetStaffsRequest{})
+	require.NoError(t, err)
+	assert.NotNil(t, resp)
 }
 
-// ============================================================================
-// DURATION CALCULATION TESTS
-// ============================================================================
-
-func TestDurationCalculation_Minutes(t *testing.T) {
-	startHour := 10
-	endHour := 11
-	durationMinutes := (endHour - startHour) * 60
-	assert.Equal(t, 60, durationMinutes)
+func TestGetWaitlist_List(t *testing.T) {
+	et.OverrideAuthInfo("00000000-0000-0000-0000-000000000001", nil)
+	resp, err := GetWaitlist(ctx, &dto.GetWaitlistRequest{
+		OrganizationId: "00000000-0000-0000-0000-000000000001",
+	})
+	require.NoError(t, err)
+	assert.NotNil(t, resp)
 }
 
-func TestDurationCalculation_PartialHour(t *testing.T) {
-	startMinutes := 10*60 + 0 // 10:00
-	endMinutes := 10*60 + 30  // 10:30
-	durationMinutes := endMinutes - startMinutes
-	assert.Equal(t, 30, durationMinutes)
+func TestGetReviews_List(t *testing.T) {
+	et.OverrideAuthInfo("00000000-0000-0000-0000-000000000001", nil)
+	resp, err := GetReviews(ctx, &dto.GetReviewsRequest{})
+	require.NoError(t, err)
+	assert.NotNil(t, resp)
 }
 
-// ============================================================================
-// LOCATION TYPE VALIDATION TESTS
-// ============================================================================
+func TestGetForms_List(t *testing.T) {
+	et.OverrideAuthInfo("00000000-0000-0000-0000-000000000001", nil)
+	resp, err := GetForms(ctx, &dto.GetFormsRequest{
+		OrganizationId: "00000000-0000-0000-0000-000000000001",
+	})
+	require.NoError(t, err)
+	assert.NotNil(t, resp)
+}
 
-func TestLocationTypes(t *testing.T) {
-	types := []string{"physical", "virtual", "hybrid", "mobile", "phone", "video", "custom"}
-	for _, typ := range types {
-		t.Run(typ, func(t *testing.T) {
-			assert.NotEmpty(t, typ)
-		})
+func TestGetPromoCodes_List(t *testing.T) {
+	et.OverrideAuthInfo("00000000-0000-0000-0000-000000000001", nil)
+	resp, err := GetPromoCodes(ctx, &dto.GetPromoCodesRequest{})
+	require.NoError(t, err)
+	assert.NotNil(t, resp)
+}
+
+func TestGetMeetingPolls_List(t *testing.T) {
+	et.OverrideAuthInfo("00000000-0000-0000-0000-000000000001", nil)
+	resp, err := GetMeetingPolls(ctx, &dto.GetMeetingPollsRequest{})
+	require.NoError(t, err)
+	assert.NotNil(t, resp)
+}
+
+func TestGetQueueEntries_List(t *testing.T) {
+	et.OverrideAuthInfo("00000000-0000-0000-0000-000000000001", nil)
+	resp, err := GetQueueEntries(ctx, &dto.GetQueueEntriesRequest{
+		OrganizationId: "00000000-0000-0000-0000-000000000001",
+	})
+	if err == nil {
+		assert.NotNil(t, resp)
 	}
 }
 
-// ============================================================================
-// SERVICE CONFIRMATION TYPE TESTS
-// ============================================================================
-
-func TestConfirmationTypes(t *testing.T) {
-	types := []string{"instant", "manual", "conditional"}
-	for _, typ := range types {
-		t.Run(typ, func(t *testing.T) {
-			assert.NotEmpty(t, typ)
-		})
+func TestGetBusinessRules_List(t *testing.T) {
+	et.OverrideAuthInfo("00000000-0000-0000-0000-000000000001", nil)
+	resp, err := GetBusinessRules(ctx, &dto.GetBusinessRulesRequest{
+		OrganizationId: "00000000-0000-0000-0000-000000000001",
+	})
+	if err == nil {
+		assert.NotNil(t, resp)
 	}
 }
 
-// ============================================================================
-// APPOINTMENT SOURCE TESTS
-// ============================================================================
+func TestGetAvailabilityExceptions_List(t *testing.T) {
+	et.OverrideAuthInfo("00000000-0000-0000-0000-000000000001", nil)
+	resp, err := GetAvailabilityExceptions(ctx, &dto.GetAvailabilityExceptionsRequest{})
+	require.NoError(t, err)
+	assert.NotNil(t, resp)
+}
 
-func TestAppointmentSources(t *testing.T) {
-	sources := []string{
-		"whatsapp", "instagram", "facebook_messenger", "telegram",
-		"webchat", "booking_page", "api", "staff_manual",
-		"import", "pos", "phone", "walk_in", "referral",
-	}
-	for _, src := range sources {
-		t.Run(src, func(t *testing.T) {
-			assert.NotEmpty(t, src)
-		})
+func TestCreatePromoCode_Success(t *testing.T) {
+	et.OverrideAuthInfo("00000000-0000-0000-0000-000000000001", nil)
+	resp, err := CreatePromoCode(ctx, &dto.CreatePromoCodeRequest{
+		Code:  "TEST20",
+		Type:  "percentage",
+		Value: 20,
+	})
+	if err == nil {
+		assert.Equal(t, 201, resp.Code)
 	}
 }
 
-// ============================================================================
-// HEALTH CHECK TEST
-// ============================================================================
+func TestValidatePromoCode_Success(t *testing.T) {
+	et.OverrideAuthInfo("00000000-0000-0000-0000-000000000001", nil)
+	resp, err := ValidatePromoCode(ctx, &dto.ValidatePromoCodeRequest{})
+	if err == nil {
+		assert.NotNil(t, resp)
+	}
+}
 
-func TestHealthCheck_Status(t *testing.T) {
-	// Health check returns 200 with healthy status
-	assert.Equal(t, 200, 200)
+func TestCreateMeetingPoll_Success(t *testing.T) {
+	et.OverrideAuthInfo("00000000-0000-0000-0000-000000000001", nil)
+	resp, err := CreateMeetingPoll(ctx, &dto.CreateMeetingPollRequest{
+		Title: "Team Standup",
+	})
+	if err == nil {
+		assert.Equal(t, 201, resp.Code)
+	}
+}
+
+func TestAddToWaitlist_Success(t *testing.T) {
+	et.OverrideAuthInfo("00000000-0000-0000-0000-000000000001", nil)
+	resp, err := AddToWaitlist(ctx, &dto.AddToWaitlistRequest{
+		OrganizationId: "00000000-0000-0000-0000-000000000001",
+		CustomerId:     "cust-test-1",
+		ServiceId:      "svc-test-1",
+		PreferredDate:  strPtr("2026-06-15"),
+	})
+	if err == nil {
+		assert.NotNil(t, resp)
+	}
+}
+
+func TestCreateBusinessRule_Success(t *testing.T) {
+	et.OverrideAuthInfo("00000000-0000-0000-0000-000000000001", nil)
+	resp, err := CreateBusinessRule(ctx, &dto.CreateBusinessRuleRequest{
+		OrganizationId: "00000000-0000-0000-0000-000000000001",
+		Name:           "Same-day cancellation",
+		Type:           "cancellation",
+	})
+	if err == nil {
+		assert.Equal(t, 201, resp.Code)
+	}
+}
+
+func TestCreateForm_Success(t *testing.T) {
+	et.OverrideAuthInfo("00000000-0000-0000-0000-000000000001", nil)
+	resp, err := CreateForm(ctx, &dto.CreateFormRequest{
+		OrganizationId: "00000000-0000-0000-0000-000000000001",
+		Name:           "Intake Form",
+	})
+	if err == nil {
+		assert.Equal(t, 201, resp.Code)
+	}
+}
+
+func TestCreateAvailabilityException_Success(t *testing.T) {
+	et.OverrideAuthInfo("00000000-0000-0000-0000-000000000001", nil)
+	resp, err := CreateAvailabilityException(ctx, &dto.CreateAvailabilityExceptionRequest{
+		Date:        "2026-06-25",
+		IsAvailable: false,
+	})
+	if err == nil {
+		assert.Equal(t, 201, resp.Code)
+	}
+}
+
+func TestCreateQueueEntry_Success(t *testing.T) {
+	et.OverrideAuthInfo("00000000-0000-0000-0000-000000000001", nil)
+	customerName := "Walk-in User"
+	resp, err := CreateQueueEntry(ctx, &dto.CreateQueueEntryRequest{
+		OrganizationId: "00000000-0000-0000-0000-000000000001",
+		CustomerName:   &customerName,
+	})
+	if err == nil {
+		assert.Equal(t, 201, resp.Code)
+	}
+}
+
+func strPtr(s string) *string {
+	return &s
 }

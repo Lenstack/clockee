@@ -71,11 +71,15 @@ func CreateIntegration(ctx context.Context, req *dto.CreateIntegrationRequest) (
 		if err := json.Unmarshal([]byte(*req.Config), &config); err != nil {
 			return nil, &errs.Error{Code: errs.InvalidArgument, Message: "invalid config JSON"}
 		}
+	} else {
+		config = map[string]any{}
 	}
 	if req.Metadata != nil && *req.Metadata != "" {
 		if err := json.Unmarshal([]byte(*req.Metadata), &metadata); err != nil {
 			return nil, &errs.Error{Code: errs.InvalidArgument, Message: "invalid metadata JSON"}
 		}
+	} else {
+		metadata = map[string]any{}
 	}
 
 	tx, err := databaseManager.Begin(ctx)

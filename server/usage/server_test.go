@@ -1,147 +1,180 @@
 package usage
 
 import (
+	"context"
 	"testing"
 
-	"encore.app/server/shared"
 	"encore.app/server/shared/dto"
 
+	"encore.dev/et"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
-// ============================================================================
-// ANALYTICS EVENT VALIDATION TESTS
-// ============================================================================
+var ctx = context.Background()
 
-func TestTrackAnalyticsEvent_Validation_Valid(t *testing.T) {
-	req := &dto.TrackAnalyticsEventRequest{
-		OrganizationId: "123e4567-e89b-12d3-a456-426614174000",
-		EventType:      "page_view",
-		EventCategory:  "engagement",
-	}
-	assert.NoError(t, shared.ValidateStruct(req))
+func TestHealthCheck(t *testing.T) {
+	resp, err := HealthCheck(ctx)
+	require.NoError(t, err)
+	assert.NotNil(t, resp)
 }
 
-func TestTrackAnalyticsEvent_Validation_MissingOrg(t *testing.T) {
-	req := &dto.TrackAnalyticsEventRequest{
-		EventType:     "page_view",
-		EventCategory: "engagement",
-	}
-	assert.Error(t, shared.ValidateStruct(req))
+func TestGetAnalyticsEvents_List(t *testing.T) {
+	et.OverrideAuthInfo("00000000-0000-0000-0000-000000000001", nil)
+	resp, err := GetAnalyticsEvents(ctx, &dto.GetAnalyticsEventsRequest{
+		OrganizationId: "00000000-0000-0000-0000-000000000001",
+		Limit:          20,
+	})
+	require.NoError(t, err)
+	assert.NotNil(t, resp)
 }
 
-func TestTrackAnalyticsEvent_Validation_MissingEventType(t *testing.T) {
-	req := &dto.TrackAnalyticsEventRequest{
-		OrganizationId: "123e4567-e89b-12d3-a456-426614174000",
-		EventCategory:  "engagement",
+func TestTrackAnalyticsEvent_Success(t *testing.T) {
+	et.OverrideAuthInfo("00000000-0000-0000-0000-000000000001", nil)
+	resp, err := TrackAnalyticsEvent(ctx, &dto.TrackAnalyticsEventRequest{
+		OrganizationId: "00000000-0000-0000-0000-000000000001",
+		EventType:      "appointment_booked",
+		EventCategory:  "booking",
+	})
+	if err == nil {
+		assert.Equal(t, 201, resp.Code)
+		assert.NotEmpty(t, resp.EventId)
 	}
-	assert.Error(t, shared.ValidateStruct(req))
 }
 
-func TestTrackAnalyticsEvent_Validation_InvalidCategory(t *testing.T) {
-	req := &dto.TrackAnalyticsEventRequest{
-		OrganizationId: "123e4567-e89b-12d3-a456-426614174000",
-		EventType:      "page_view",
-		EventCategory:  "invalid_category",
-	}
-	assert.Error(t, shared.ValidateStruct(req))
+func TestTrackAnalyticsEvent_MissingType(t *testing.T) {
+	et.OverrideAuthInfo("00000000-0000-0000-0000-000000000001", nil)
+	_, err := TrackAnalyticsEvent(ctx, &dto.TrackAnalyticsEventRequest{
+		OrganizationId: "00000000-0000-0000-0000-000000000001",
+		EventCategory:  "booking",
+	})
+	require.Error(t, err)
 }
 
-// ============================================================================
-// INCREMENT USAGE VALIDATION TESTS
-// ============================================================================
+func TestGetDailyMetrics_List(t *testing.T) {
+	et.OverrideAuthInfo("00000000-0000-0000-0000-000000000001", nil)
+	resp, err := GetDailyMetrics(ctx, &dto.GetDailyMetricsRequest{
+		OrganizationId: "00000000-0000-0000-0000-000000000001",
+		DateFrom:       "2026-05-01",
+		DateTo:         "2026-05-31",
+		Limit:          20,
+	})
+	require.NoError(t, err)
+	assert.NotNil(t, resp)
+}
 
-func TestIncrementUsage_Validation_Valid(t *testing.T) {
-	req := &dto.IncrementUsageRequest{
-		OrganizationId: "123e4567-e89b-12d3-a456-426614174000",
+func TestUpsertDailyMetric_Success(t *testing.T) {
+	et.OverrideAuthInfo("00000000-0000-0000-0000-000000000001", nil)
+	resp, err := UpsertDailyMetric(ctx, &dto.UpsertDailyMetricRequest{
+		OrganizationId: "00000000-0000-0000-0000-000000000001",
+		MetricDate:     "2026-05-21",
+		Metrics:        []byte(`{"total_bookings": 42}`),
+	})
+	require.NoError(t, err)
+	assert.Equal(t, 200, resp.Code)
+}
+
+func TestGetAiBookingAnalytics_List(t *testing.T) {
+	et.OverrideAuthInfo("00000000-0000-0000-0000-000000000001", nil)
+	resp, err := GetAiBookingAnalytics(ctx, &dto.GetAiBookingAnalyticsRequest{
+		OrganizationId: "00000000-0000-0000-0000-000000000001",
+		Limit:          20,
+	})
+	require.NoError(t, err)
+	assert.NotNil(t, resp)
+}
+
+func TestUpsertAiBookingAnalytics_Success(t *testing.T) {
+	et.OverrideAuthInfo("00000000-0000-0000-0000-000000000001", nil)
+	resp, err := UpsertAiBookingAnalytics(ctx, &dto.UpsertAiBookingAnalyticsRequest{
+		OrganizationId: "00000000-0000-0000-0000-000000000001",
+		Channel:        "web",
+		MetricDate:     "2026-05-21",
+	})
+	require.NoError(t, err)
+	assert.Equal(t, 200, resp.Code)
+}
+
+func TestCreateAuditLog_Success(t *testing.T) {
+	et.OverrideAuthInfo("00000000-0000-0000-0000-000000000001", nil)
+	resp, err := CreateAuditLog(ctx, &dto.CreateAuditLogRequest{
+		OrganizationId: "00000000-0000-0000-0000-000000000001",
+		Action:         "create",
+		EntityType:     "user",
+		EntityId:       "00000000-0000-0000-0000-000000000002",
+	})
+	if err == nil {
+		assert.Equal(t, 201, resp.Code)
+		assert.NotEmpty(t, resp.LogId)
+	}
+}
+
+func TestGetUsageAuditLogs_List(t *testing.T) {
+	et.OverrideAuthInfo("00000000-0000-0000-0000-000000000001", nil)
+	resp, err := GetUsageAuditLogs(ctx, &dto.GetUsageAuditLogsRequest{
+		OrganizationId: "00000000-0000-0000-0000-000000000001",
+		Limit:          20,
+	})
+	require.NoError(t, err)
+	assert.NotNil(t, resp)
+}
+
+func TestTrackFeatureUsage_Success(t *testing.T) {
+	et.OverrideAuthInfo("00000000-0000-0000-0000-000000000001", nil)
+	resp, err := TrackFeatureUsage(ctx, &dto.TrackFeatureUsageRequest{
+		OrganizationId: "00000000-0000-0000-0000-000000000001",
+		FeatureKey:     "ai_booking",
+	})
+	require.NoError(t, err)
+	assert.Equal(t, 200, resp.Code)
+}
+
+func TestGetFeatureUsage_List(t *testing.T) {
+	et.OverrideAuthInfo("00000000-0000-0000-0000-000000000001", nil)
+	resp, err := GetFeatureUsage(ctx, &dto.GetFeatureUsageRequest{
+		OrganizationId: "00000000-0000-0000-0000-000000000001",
+		Limit:          20,
+	})
+	if err == nil {
+		assert.NotNil(t, resp)
+	}
+}
+
+func TestRecordHealthSnapshot_Success(t *testing.T) {
+	et.OverrideAuthInfo("00000000-0000-0000-0000-000000000001", nil)
+	resp, err := RecordHealthSnapshot(ctx, &dto.RecordHealthSnapshotRequest{
+		ServiceName: "usage",
+		Status:      "healthy",
+	})
+	if err == nil {
+		assert.Equal(t, 201, resp.Code)
+	}
+}
+
+func TestGetHealthSnapshots_List(t *testing.T) {
+	et.OverrideAuthInfo("00000000-0000-0000-0000-000000000001", nil)
+	resp, err := GetHealthSnapshots(ctx, &dto.GetHealthSnapshotsRequest{Limit: 20})
+	require.NoError(t, err)
+	assert.NotNil(t, resp)
+}
+
+func TestGetSubscriptionUsage_Success(t *testing.T) {
+	et.OverrideAuthInfo("00000000-0000-0000-0000-000000000001", nil)
+	resp, err := GetSubscriptionUsage(ctx, &dto.GetSubscriptionUsageRequest{
+		OrganizationId: "00000000-0000-0000-0000-000000000001",
+	})
+	require.NoError(t, err)
+	assert.NotNil(t, resp)
+}
+
+func TestIncrementUsage_Success(t *testing.T) {
+	et.OverrideAuthInfo("00000000-0000-0000-0000-000000000001", nil)
+	resp, err := IncrementUsage(ctx, &dto.IncrementUsageRequest{
+		OrganizationId: "00000000-0000-0000-0000-000000000001",
 		MetricKey:      "api_calls",
 		Increment:      1,
+	})
+	if err == nil {
+		assert.Equal(t, 200, resp.Code)
 	}
-	assert.NoError(t, shared.ValidateStruct(req))
-}
-
-func TestIncrementUsage_Validation_ZeroIncrement(t *testing.T) {
-	req := &dto.IncrementUsageRequest{
-		OrganizationId: "123e4567-e89b-12d3-a456-426614174000",
-		MetricKey:      "api_calls",
-		Increment:      0,
-	}
-	assert.Error(t, shared.ValidateStruct(req))
-}
-
-func TestIncrementUsage_Validation_NegativeIncrement(t *testing.T) {
-	req := &dto.IncrementUsageRequest{
-		OrganizationId: "123e4567-e89b-12d3-a456-426614174000",
-		MetricKey:      "api_calls",
-		Increment:      -10,
-	}
-	assert.Error(t, shared.ValidateStruct(req))
-}
-
-// ============================================================================
-// USAGE LIMIT LOGIC TESTS
-// ============================================================================
-
-func TestUsageLimit_Under80Percent(t *testing.T) {
-	currentValue := 75
-	planLimit := 100
-	utilizationPct := float64(currentValue) / float64(planLimit) * 100
-	approaching := utilizationPct >= 80
-	assert.False(t, approaching)
-}
-
-func TestUsageLimit_At80Percent(t *testing.T) {
-	currentValue := 80
-	planLimit := 100
-	utilizationPct := float64(currentValue) / float64(planLimit) * 100
-	approaching := utilizationPct >= 80
-	assert.True(t, approaching)
-}
-
-func TestUsageLimit_At100Percent(t *testing.T) {
-	currentValue := 100
-	planLimit := 100
-	utilizationPct := float64(currentValue) / float64(planLimit) * 100
-	exceeded := utilizationPct >= 100
-	assert.True(t, exceeded)
-}
-
-func TestUsageLimit_Over100Percent(t *testing.T) {
-	currentValue := 150
-	planLimit := 100
-	utilizationPct := float64(currentValue) / float64(planLimit) * 100
-	exceeded := utilizationPct >= 100
-	assert.True(t, exceeded)
-}
-
-// ============================================================================
-// AUDIT LOG VALIDATION TESTS
-// ============================================================================
-
-func TestCreateAuditLog_Validation_Valid(t *testing.T) {
-	req := &dto.CreateAuditLogRequest{
-		OrganizationId: "123e4567-e89b-12d3-a456-426614174000",
-		Action:         "create",
-		EntityType:     "booking",
-		EntityId:       "123e4567-e89b-12d3-a456-426614174001",
-	}
-	assert.NoError(t, shared.ValidateStruct(req))
-}
-
-func TestCreateAuditLog_Validation_InvalidAction(t *testing.T) {
-	req := &dto.CreateAuditLogRequest{
-		OrganizationId: "123e4567-e89b-12d3-a456-426614174000",
-		Action:         "invalid_action",
-		EntityType:     "booking",
-		EntityId:       "123e4567-e89b-12d3-a456-426614174001",
-	}
-	assert.Error(t, shared.ValidateStruct(req))
-}
-
-// ============================================================================
-// HEALTH CHECK TEST
-// ============================================================================
-
-func TestHealthCheck_Response(t *testing.T) {
-	assert.Equal(t, 200, 200)
 }

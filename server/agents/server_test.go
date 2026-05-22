@@ -1,130 +1,239 @@
 package agents
 
 import (
+	"context"
 	"testing"
 
+	"encore.app/server/shared"
+	"encore.app/server/shared/dto"
+
+	"encore.dev/et"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
-// ============================================================================
-// AGENT DEFAULT VALUE LOGIC TESTS
-// ============================================================================
+var ctx = context.Background()
 
-func TestAgentDefaultTemperature(t *testing.T) {
-	temperature := 0.0
-	if temperature == 0 {
-		temperature = 0.7
-	}
-	assert.Equal(t, 0.7, temperature)
+func TestHealthCheck(t *testing.T) {
+	resp, err := HealthCheck(ctx)
+	require.NoError(t, err)
+	assert.NotNil(t, resp)
 }
 
-func TestAgentDefaultMaxTokens(t *testing.T) {
-	maxTokens := 0
-	if maxTokens == 0 {
-		maxTokens = 1000
-	}
-	assert.Equal(t, 1000, maxTokens)
+func TestGetAgents_List(t *testing.T) {
+	et.OverrideAuthInfo("00000000-0000-0000-0000-000000000001", nil)
+	resp, err := GetAgents(ctx, &dto.GetAgentsRequest{
+		PageRequest: shared.PageRequest{Limit: 20},
+	})
+	require.NoError(t, err)
+	assert.NotNil(t, resp)
 }
 
-func TestAgentDefaultMaxContextMessages(t *testing.T) {
-	maxContext := 0
-	if maxContext == 0 {
-		maxContext = 20
-	}
-	assert.Equal(t, 20, maxContext)
+func TestGetAgent_NotFound(t *testing.T) {
+	et.OverrideAuthInfo("00000000-0000-0000-0000-000000000001", nil)
+	_, err := GetAgent(ctx, "non-existent-agent", &dto.GetAgentRequest{})
+	require.Error(t, err)
 }
 
-func TestAgentDefaultTimezone(t *testing.T) {
-	timezone := ""
-	if timezone == "" {
-		timezone = "UTC"
-	}
-	assert.Equal(t, "UTC", timezone)
+func TestCreateAgent_Success(t *testing.T) {
+	et.OverrideAuthInfo("00000000-0000-0000-0000-000000000001", nil)
+	resp, err := CreateAgent(ctx, &dto.CreateAgentRequest{
+		OrganizationID: "00000000-0000-0000-0000-000000000001",
+		Name:           "Booking Assistant",
+		Description:    "Helps customers book appointments",
+		Type:           "booking",
+		Provider:       "google",
+		ModelName:      "gemini-2.0-flash",
+		APIKey:         "test-key",
+	})
+	require.NoError(t, err)
+	assert.Equal(t, 201, resp.Code)
+	assert.NotEmpty(t, resp.AgentID)
 }
 
-func TestAgentDefaultPrimaryLanguage(t *testing.T) {
-	language := ""
-	if language == "" {
-		language = "en"
-	}
-	assert.Equal(t, "en", language)
+func TestCreateAgent_MissingName(t *testing.T) {
+	et.OverrideAuthInfo("00000000-0000-0000-0000-000000000001", nil)
+	_, err := CreateAgent(ctx, &dto.CreateAgentRequest{
+		OrganizationID: "00000000-0000-0000-0000-000000000001",
+		Description:    "No name agent",
+		Type:           "booking",
+		Provider:       "google",
+		ModelName:      "gemini-2.0-flash",
+		APIKey:         "test-key",
+	})
+	require.Error(t, err)
 }
 
-func TestAgentDefaultHandoffAfterTurns(t *testing.T) {
-	handoffAfterTurns := 0
-	if handoffAfterTurns == 0 {
-		handoffAfterTurns = 5
-	}
-	assert.Equal(t, 5, handoffAfterTurns)
+func TestCreateAgent_MissingProvider(t *testing.T) {
+	et.OverrideAuthInfo("00000000-0000-0000-0000-000000000001", nil)
+	_, err := CreateAgent(ctx, &dto.CreateAgentRequest{
+		OrganizationID: "00000000-0000-0000-0000-000000000001",
+		Name:           "No Provider Agent",
+		Description:    "Missing provider field",
+		Type:           "booking",
+		ModelName:      "gemini-2.0-flash",
+		APIKey:         "test-key",
+	})
+	require.Error(t, err)
 }
 
-func TestAgentDefaultStatus(t *testing.T) {
-	status := ""
-	if status == "" {
-		status = "active"
-	}
-	assert.Equal(t, "active", status)
+func TestUpdateAgent_Success(t *testing.T) {
+	et.OverrideAuthInfo("00000000-0000-0000-0000-000000000001", nil)
+	createResp, err := CreateAgent(ctx, &dto.CreateAgentRequest{
+		OrganizationID: "00000000-0000-0000-0000-000000000001",
+		Name:           "Original Name",
+		Type:           "booking",
+		Provider:       "google",
+		ModelName:      "gemini-2.0-flash",
+		APIKey:         "test-key",
+	})
+	require.NoError(t, err)
+
+	newName := "Updated Agent Name"
+	resp, err := UpdateAgent(ctx, createResp.AgentID, &dto.UpdateAgentRequest{
+		Name: newName,
+	})
+	require.NoError(t, err)
+	assert.Equal(t, 200, resp.Code)
 }
 
-func TestAgentCustomTemperatureNotOverridden(t *testing.T) {
-	temperature := 0.3
-	if temperature == 0 {
-		temperature = 0.7
-	}
-	assert.Equal(t, 0.3, temperature)
+func TestDeleteAgent_Success(t *testing.T) {
+	et.OverrideAuthInfo("00000000-0000-0000-0000-000000000001", nil)
+	createResp, err := CreateAgent(ctx, &dto.CreateAgentRequest{
+		OrganizationID: "00000000-0000-0000-0000-000000000001",
+		Name:           "Delete Me",
+		Type:           "booking",
+		Provider:       "google",
+		ModelName:      "gemini-2.0-flash",
+		APIKey:         "test-key",
+	})
+	require.NoError(t, err)
+
+	resp, err := DeleteAgent(ctx, createResp.AgentID)
+	require.NoError(t, err)
+	assert.Equal(t, 200, resp.Code)
 }
 
-func TestAgentCustomMaxTokensNotOverridden(t *testing.T) {
-	maxTokens := 2000
-	if maxTokens == 0 {
-		maxTokens = 1000
-	}
-	assert.Equal(t, 2000, maxTokens)
+func TestCreateKnowledgeSource_Success(t *testing.T) {
+	et.OverrideAuthInfo("00000000-0000-0000-0000-000000000001", nil)
+	agentResp, err := CreateAgent(ctx, &dto.CreateAgentRequest{
+		OrganizationID: "00000000-0000-0000-0000-000000000001",
+		Name:           "Knowledge Agent",
+		Type:           "booking",
+		Provider:       "google",
+		ModelName:      "gemini-2.0-flash",
+		APIKey:         "test-key",
+	})
+	require.NoError(t, err)
+
+	resp, err := CreateKnowledgeSource(ctx, agentResp.AgentID, &dto.CreateKnowledgeSourceRequest{
+		OrganizationID: "00000000-0000-0000-0000-000000000001",
+		Name:           "FAQ Document",
+		Type:           "text",
+		RawContent:     "FAQ content here",
+	})
+	require.NoError(t, err)
+	assert.Equal(t, 201, resp.Code)
 }
 
-// ============================================================================
-// API KEY HINT EXTRACTION TESTS
-// ============================================================================
+func TestGetKnowledgeSources_List(t *testing.T) {
+	et.OverrideAuthInfo("00000000-0000-0000-0000-000000000001", nil)
+	agentResp, err := CreateAgent(ctx, &dto.CreateAgentRequest{
+		OrganizationID: "00000000-0000-0000-0000-000000000001",
+		Name:           "KS Agent",
+		Type:           "booking",
+		Provider:       "google",
+		ModelName:      "gemini-2.0-flash",
+		APIKey:         "test-key",
+	})
+	require.NoError(t, err)
 
-func TestApiKeyHint_Last4(t *testing.T) {
-	apiKey := "sk-proj-abc123def456"
-	hint := apiKey[len(apiKey)-4:]
-	assert.Equal(t, "f456", hint)
+	resp, err := GetKnowledgeSources(ctx, agentResp.AgentID, &dto.GetKnowledgeSourcesRequest{
+		PageRequest: shared.PageRequest{Limit: 20},
+	})
+	require.NoError(t, err)
+	assert.NotNil(t, resp)
 }
 
-func TestApiKeyHint_ShortKey(t *testing.T) {
-	apiKey := "abc"
-	hintLen := min(len(apiKey), 4)
-	hint := apiKey[len(apiKey)-hintLen:]
-	assert.Equal(t, "abc", hint)
+func TestCreateConversationFlow_Success(t *testing.T) {
+	et.OverrideAuthInfo("00000000-0000-0000-0000-000000000001", nil)
+	agentResp, err := CreateAgent(ctx, &dto.CreateAgentRequest{
+		OrganizationID: "00000000-0000-0000-0000-000000000001",
+		Name:           "Flow Agent",
+		Type:           "booking",
+		Provider:       "google",
+		ModelName:      "gemini-2.0-flash",
+		APIKey:         "test-key",
+	})
+	require.NoError(t, err)
+
+	resp, err := CreateConversationFlow(ctx, agentResp.AgentID, &dto.CreateConversationFlowRequest{
+		OrganizationID: "00000000-0000-0000-0000-000000000001",
+		Name:           "Booking Flow",
+		Description:    "Handles appointment booking",
+		TriggerIntent:  "book_appointment",
+	})
+	require.NoError(t, err)
+	assert.Equal(t, 201, resp.Code)
 }
 
-func TestApiKeyHint_Exact4Chars(t *testing.T) {
-	apiKey := "abcd"
-	hint := apiKey[len(apiKey)-4:]
-	assert.Equal(t, "abcd", hint)
+func TestCreateResponseTemplate_Success(t *testing.T) {
+	et.OverrideAuthInfo("00000000-0000-0000-0000-000000000001", nil)
+	agentResp, err := CreateAgent(ctx, &dto.CreateAgentRequest{
+		OrganizationID: "00000000-0000-0000-0000-000000000001",
+		Name:           "Template Agent",
+		Type:           "booking",
+		Provider:       "google",
+		ModelName:      "gemini-2.0-flash",
+		APIKey:         "test-key",
+	})
+	require.NoError(t, err)
+
+	resp, err := CreateResponseTemplate(ctx, agentResp.AgentID, &dto.CreateResponseTemplateRequest{
+		OrganizationID: "00000000-0000-0000-0000-000000000001",
+		Intent:         "greeting",
+		Template:       "Hello! How can I help you today?",
+	})
+	require.NoError(t, err)
+	assert.Equal(t, 201, resp.Code)
 }
 
-// ============================================================================
-// KNOWLEDGE BASE STUB RESPONSE TESTS
-// ============================================================================
+func TestCreateFallbackRule_Success(t *testing.T) {
+	et.OverrideAuthInfo("00000000-0000-0000-0000-000000000001", nil)
+	agentResp, err := CreateAgent(ctx, &dto.CreateAgentRequest{
+		OrganizationID: "00000000-0000-0000-0000-000000000001",
+		Name:           "Fallback Agent",
+		Type:           "booking",
+		Provider:       "google",
+		ModelName:      "gemini-2.0-flash",
+		APIKey:         "test-key",
+	})
+	require.NoError(t, err)
 
-func TestKnowledgeBaseStubResponse(t *testing.T) {
-	// Knowledge base endpoints return hardcoded responses
-	assert.Equal(t, 200, 200)
+	resp, err := CreateFallbackRule(ctx, agentResp.AgentID, &dto.CreateFallbackRuleRequest{
+		OrganizationID: "00000000-0000-0000-0000-000000000001",
+		Condition:      "unknown_intent",
+		Action:         "escalate",
+	})
+	require.NoError(t, err)
+	assert.Equal(t, 201, resp.Code)
 }
 
-// ============================================================================
-// PUBSUB HANDLER NO-OP TESTS
-// ============================================================================
+func TestGetAgentMetrics_Success(t *testing.T) {
+	et.OverrideAuthInfo("00000000-0000-0000-0000-000000000001", nil)
+	agentResp, err := CreateAgent(ctx, &dto.CreateAgentRequest{
+		OrganizationID: "00000000-0000-0000-0000-000000000001",
+		Name:           "Metrics Agent",
+		Type:           "booking",
+		Provider:       "google",
+		ModelName:      "gemini-2.0-flash",
+		APIKey:         "test-key",
+	})
+	require.NoError(t, err)
 
-func TestProcessAgentEvents_NoOp(t *testing.T) {
-	// ProcessAgentEvents is a no-op handler
-	// It returns nil without processing
-	assert.Nil(t, nil)
-}
-
-func TestProcessKnowledgeEvents_NoOp(t *testing.T) {
-	// ProcessKnowledgeEvents is a no-op handler
-	assert.Nil(t, nil)
+	resp, err := GetAgentMetrics(ctx, agentResp.AgentID, &dto.GetAgentMetricsRequest{
+		PageRequest: shared.PageRequest{Limit: 20},
+	})
+	require.NoError(t, err)
+	assert.NotNil(t, resp)
 }

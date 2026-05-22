@@ -15,7 +15,7 @@ type CreateAgentRequest struct {
 	Name                string          `json:"name" validate:"required"`
 	Description         string          `json:"description"`
 	Type                string          `json:"type" validate:"required,oneof=booking support followup reminder upsell review_request onboarding custom"`
-	Status              string          `json:"status" validate:"oneof=active paused training error archived"`
+	Status              string          `json:"status" validate:"omitempty,oneof=active paused training error archived"`
 	Platform            string          `json:"platform"`
 	Provider            string          `json:"provider" validate:"required,oneof=openai anthropic google mistral cohere custom"`
 	ModelName           string          `json:"model_name"`

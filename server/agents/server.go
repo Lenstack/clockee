@@ -2,6 +2,7 @@ package agents
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"time"
@@ -288,6 +289,24 @@ func CreateAgent(ctx context.Context, req *dto.CreateAgentRequest) (*dto.CreateA
 	if req.Status == "" {
 		req.Status = "active"
 	}
+	if req.AllowedToolNames == nil {
+		req.AllowedToolNames = []string{}
+	}
+	if req.AdditionalLanguages == nil {
+		req.AdditionalLanguages = []string{}
+	}
+	if req.AllowedServiceIDs == nil {
+		req.AllowedServiceIDs = []string{}
+	}
+	if req.AllowedLocationIDs == nil {
+		req.AllowedLocationIDs = []string{}
+	}
+	if req.HandoffOnKeywords == nil {
+		req.HandoffOnKeywords = []string{}
+	}
+	if req.Metadata == nil {
+		req.Metadata = json.RawMessage("{}")
+	}
 
 	_, err = tx.Exec(ctx, `
 		INSERT INTO agents (id, organization_id, name, description, type, status, platform,
@@ -296,15 +315,15 @@ func CreateAgent(ctx context.Context, req *dto.CreateAgentRequest) (*dto.CreateA
 			allowed_tool_names, primary_language, additional_languages, auto_detect_language,
 			allowed_service_ids, allowed_location_ids, timezone,
 			handoff_enabled, handoff_after_turns, handoff_on_keywords,
-			is_active, is_default, is_configured, metadata, created_at, updated_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30, $31, $32, $33, $34, $35, $36)`,
+			is_active, is_default, is_configured, version, metadata, created_at, updated_at)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30, $31, $32, $33, $34, $35)`,
 		agentID, req.OrganizationID, req.Name, req.Description, req.Type, req.Status, req.Platform,
 		req.Provider, req.ModelName, req.APIKey, req.APIKey[len(req.APIKey)-4:], req.Temperature, req.MaxTokens, req.MaxContextMessages,
 		req.SystemPrompt, req.GreetingMessage, req.FallbackMessage, req.OutOfScopeMessage,
 		req.AllowedToolNames, req.PrimaryLanguage, req.AdditionalLanguages, req.AutoDetectLanguage,
 		req.AllowedServiceIDs, req.AllowedLocationIDs, req.Timezone,
 		req.HandoffEnabled, req.HandoffAfterTurns, req.HandoffOnKeywords,
-		req.IsActive, req.IsDefault, req.IsConfigured, req.Metadata, now, now,
+		req.IsActive, req.IsDefault, req.IsConfigured, 1, req.Metadata, now, now,
 	)
 	if err != nil {
 		return nil, errors.New("failed to create agent: " + err.Error())
@@ -565,16 +584,19 @@ func GetKnowledgeSources(ctx context.Context, agentId string, req *dto.GetKnowle
 	for rows.Next() {
 		var source dto.KnowledgeSourceResponse
 		var metadata []byte
+		var createdAt, updatedAt time.Time
 		if err := rows.Scan(
 			&source.ID, &source.OrganizationID, &source.Name, &source.Description, &source.Type, &source.Language,
 			&source.RawContent, &source.SourceURL, &source.StoragePath, &source.FileMimeType, &source.FileSizeBytes,
 			&source.ProcessedAt, &source.Summary, &source.KeyDetails, &source.TokenEstimate, &source.EmbeddingModel, &source.VectorIndexID,
 			&source.Status, &source.IsActive, &source.RefreshIntervalHours, &source.LastRefreshAt,
-			&metadata, &source.CreatedAt, &source.UpdatedAt,
+			&metadata, &createdAt, &updatedAt,
 		); err != nil {
 			return nil, errors.New("failed to scan knowledge source: " + err.Error())
 		}
 		source.Metadata = metadata
+		source.CreatedAt = createdAt.Format(time.RFC3339Nano)
+		source.UpdatedAt = updatedAt.Format(time.RFC3339Nano)
 		sources = append(sources, &source)
 	}
 
@@ -595,6 +617,7 @@ func GetKnowledgeSource(ctx context.Context, agentId string, sourceId string) (*
 
 	var source dto.KnowledgeSourceResponse
 	var metadata []byte
+	var createdAt, updatedAt time.Time
 
 	err := databaseManager.QueryRow(ctx, `
 		SELECT id, organization_id, name, description, type, language,
@@ -610,12 +633,14 @@ func GetKnowledgeSource(ctx context.Context, agentId string, sourceId string) (*
 		&source.RawContent, &source.SourceURL, &source.StoragePath, &source.FileMimeType, &source.FileSizeBytes,
 		&source.ProcessedAt, &source.Summary, &source.KeyDetails, &source.TokenEstimate, &source.EmbeddingModel, &source.VectorIndexID,
 		&source.Status, &source.IsActive, &source.RefreshIntervalHours, &source.LastRefreshAt,
-		&metadata, &source.CreatedAt, &source.UpdatedAt,
+		&metadata, &createdAt, &updatedAt,
 	)
 	if err != nil {
 		return nil, errors.New("failed to fetch knowledge source: " + err.Error())
 	}
 	source.Metadata = metadata
+	source.CreatedAt = createdAt.Format(time.RFC3339Nano)
+	source.UpdatedAt = updatedAt.Format(time.RFC3339Nano)
 
 	return &dto.GetKnowledgeSourceResponse{
 		Code:    200,
@@ -639,14 +664,19 @@ func CreateKnowledgeSource(ctx context.Context, agentId string, req *dto.CreateK
 	sourceID := uuid.New().String()
 	now := time.Now()
 
+	if req.Metadata == nil {
+		req.Metadata = json.RawMessage("{}")
+	}
+
 	_, err = tx.Exec(ctx, `
 		INSERT INTO knowledge_sources (id, organization_id, name, description, type, language,
 			raw_content, source_url, storage_path, file_mime_type, file_size_bytes,
+			processed_at, summary, key_details, token_estimate, embedding_model, vector_index_id,
 			status, is_active, refresh_interval_hours, metadata, created_at, updated_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)`,
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23)`,
 		sourceID, req.OrganizationID, req.Name, req.Description, req.Type, req.Language,
 		req.RawContent, req.SourceURL, req.StoragePath, req.FileMimeType, req.FileSizeBytes,
-		"uploaded", true, req.RefreshIntervalHours, req.Metadata, now, now,
+		nil, "", "[]", 0, "", "", "uploaded", true, req.RefreshIntervalHours, req.Metadata, now, now,
 	)
 	if err != nil {
 		return nil, errors.New("failed to create knowledge source: " + err.Error())
@@ -1039,6 +1069,16 @@ func CreateConversationFlow(ctx context.Context, agentId string, req *dto.Create
 
 	flowID := uuid.New().String()
 	now := time.Now()
+
+	if req.TriggerKeywords == nil {
+		req.TriggerKeywords = []string{}
+	}
+	if req.TriggerChannels == nil {
+		req.TriggerChannels = []string{}
+	}
+	if req.Steps == nil {
+		req.Steps = json.RawMessage("[]")
+	}
 
 	_, err = tx.Exec(ctx, `
 		INSERT INTO conversation_flows (id, organization_id, agent_id, name, description,
@@ -1484,6 +1524,10 @@ func CreateResponseTemplate(ctx context.Context, agentId string, req *dto.Create
 
 	templateID := uuid.New().String()
 	now := time.Now()
+
+	if req.Variables == nil {
+		req.Variables = json.RawMessage("[]")
+	}
 
 	_, err = tx.Exec(ctx, `
 		INSERT INTO agent_response_templates (id, organization_id, agent_id, intent, language, template,
