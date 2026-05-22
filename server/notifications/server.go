@@ -2389,7 +2389,6 @@ func sendPushToUser(ctx context.Context, userID, orgID, title, body string) erro
 			continue
 		}
 		if resp.Error != "" {
-			lastErr = fmt.Errorf(resp.Error)
 			rlog.Error("push send error", "user_id", userID, "platform", platform, "error", resp.Error)
 			continue
 		}
