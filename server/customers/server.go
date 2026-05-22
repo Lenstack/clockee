@@ -39,7 +39,7 @@ func CreateCustomer(ctx context.Context, req *dto.CreateCustomerRequest) (*dto.C
 		return nil, &errs.Error{Code: errs.InvalidArgument, Message: "organization_id is required"}
 	}
 
-	tx, err := shared.BeginTxForOrg(ctx, req.OrganizationId, databaseManager)
+	tx, err := databaseManager.Begin(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -454,7 +454,7 @@ func CreateCustomerMembership(ctx context.Context, customerId string, req *dto.C
 		return nil, err
 	}
 
-	tx, err := shared.BeginTxForOrg(ctx, customer.OrganizationId, databaseManager)
+	tx, err := databaseManager.Begin(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -724,7 +724,7 @@ func CreateCustomerPackage(ctx context.Context, customerId string, req *dto.Crea
 		return nil, err
 	}
 
-	tx, err := shared.BeginTxForOrg(ctx, customer.OrganizationId, databaseManager)
+	tx, err := databaseManager.Begin(ctx)
 	if err != nil {
 		return nil, err
 	}

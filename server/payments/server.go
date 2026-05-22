@@ -119,7 +119,7 @@ func CreatePayment(ctx context.Context, req *dto.CreatePaymentRequest) (*dto.Cre
 		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
 	}
 
-	tx, err := shared.BeginTxForOrg(ctx, req.OrganizationId, databaseManager)
+	tx, err := databaseManager.Begin(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -179,7 +179,7 @@ func UpdatePaymentStatus(ctx context.Context, paymentId string, req *dto.UpdateP
 		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
 	}
 
-	tx, err := shared.BeginTxForOrg(ctx, req.OrganizationId, databaseManager)
+	tx, err := databaseManager.Begin(ctx)
 	if err != nil {
 		return nil, err
 	}

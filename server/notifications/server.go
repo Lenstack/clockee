@@ -450,15 +450,7 @@ func CreateNotification(ctx context.Context, req *dto.CreateNotificationRequest)
 
 	targetUserID := string(userID)
 
-	var (
-		tx  *sqldb.Tx
-		err error
-	)
-	if req.OrganizationId != "" {
-		tx, err = shared.BeginTxForOrg(ctx, req.OrganizationId, databaseManager)
-	} else {
-		tx, err = databaseManager.Begin(ctx)
-	}
+	tx, err := databaseManager.Begin(ctx)
 	if err != nil {
 		return nil, errors.New("failed to begin transaction: " + err.Error())
 	}
@@ -553,13 +545,7 @@ func GetNotifications(ctx context.Context, req *dto.GetNotificationsRequest) (*d
 	)
 
 	if req.OrganizationId != "" {
-		tx, txErr := shared.BeginTxForOrg(ctx, req.OrganizationId, databaseManager)
-		if txErr != nil {
-			return nil, txErr
-		}
-		defer tx.Rollback()
-
-		err = tx.QueryRow(ctx, `
+		err = databaseManager.QueryRow(ctx, `
 			SELECT COUNT(*) FROM notifications
 			WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL`,
 			userIDStr, req.OrganizationId).Scan(&total)
@@ -567,7 +553,7 @@ func GetNotifications(ctx context.Context, req *dto.GetNotificationsRequest) (*d
 			return nil, errors.New("failed to count notifications: " + err.Error())
 		}
 
-		rows, qErr := tx.Query(ctx, `
+		rows, qErr := databaseManager.Query(ctx, `
 			SELECT id, user_id, organization_id, type, category, title, message,
 			       data, priority, read_at, sent_at, created_at, updated_at, deleted_at
 			FROM notifications
@@ -582,10 +568,6 @@ func GetNotifications(ctx context.Context, req *dto.GetNotificationsRequest) (*d
 		notifications, err = scanNotifications(rows)
 		if err != nil {
 			return nil, err
-		}
-
-		if err := tx.Commit(); err != nil {
-			return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to commit: %v", err)}
 		}
 
 	} else {
@@ -808,7 +790,7 @@ func CreateTemplate(ctx context.Context, req *dto.CreateTemplateRequest) (*dto.C
 		return nil, errors.New("invalid request: " + err.Error())
 	}
 
-	tx, err := shared.BeginTxForOrg(ctx, req.OrganizationId, databaseManager)
+	tx, err := databaseManager.Begin(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -875,7 +857,7 @@ func GetTemplate(ctx context.Context, templateId string, req *dto.GetTemplateReq
 		return nil, errors.New("invalid request: " + err.Error())
 	}
 
-	tx, err := shared.BeginTxForOrg(ctx, req.OrganizationId, databaseManager)
+	tx, err := databaseManager.Begin(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -931,7 +913,7 @@ func GetTemplates(ctx context.Context, req *dto.GetTemplatesRequest) (*dto.GetTe
 		return nil, errors.New("invalid request: " + err.Error())
 	}
 
-	tx, err := shared.BeginTxForOrg(ctx, req.OrganizationId, databaseManager)
+	tx, err := databaseManager.Begin(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -1022,7 +1004,7 @@ func UpdateTemplate(ctx context.Context, templateId string, req *dto.UpdateTempl
 		return nil, errors.New("invalid request: " + err.Error())
 	}
 
-	tx, err := shared.BeginTxForOrg(ctx, req.OrganizationId, databaseManager)
+	tx, err := databaseManager.Begin(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -1118,7 +1100,7 @@ func DeleteTemplate(ctx context.Context, templateId string, req *dto.DeleteTempl
 		return nil, errors.New("invalid request: " + err.Error())
 	}
 
-	tx, err := shared.BeginTxForOrg(ctx, req.OrganizationId, databaseManager)
+	tx, err := databaseManager.Begin(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -1153,7 +1135,7 @@ func CreatePreference(ctx context.Context, req *dto.CreatePreferenceRequest) (*d
 		return nil, errors.New("invalid request: " + err.Error())
 	}
 
-	tx, err := shared.BeginTxForOrg(ctx, req.OrganizationId, databaseManager)
+	tx, err := databaseManager.Begin(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -1206,7 +1188,7 @@ func GetPreference(ctx context.Context, preferenceId string, req *dto.GetPrefere
 		return nil, errors.New("invalid request: " + err.Error())
 	}
 
-	tx, err := shared.BeginTxForOrg(ctx, req.OrganizationId, databaseManager)
+	tx, err := databaseManager.Begin(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -1258,7 +1240,7 @@ func GetPreferences(ctx context.Context, req *dto.GetPreferencesRequest) (*dto.G
 		return nil, errors.New("invalid request: " + err.Error())
 	}
 
-	tx, err := shared.BeginTxForOrg(ctx, req.OrganizationId, databaseManager)
+	tx, err := databaseManager.Begin(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -1350,7 +1332,7 @@ func UpdatePreference(ctx context.Context, preferenceId string, req *dto.UpdateP
 		return nil, errors.New("invalid request: " + err.Error())
 	}
 
-	tx, err := shared.BeginTxForOrg(ctx, req.OrganizationId, databaseManager)
+	tx, err := databaseManager.Begin(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -1419,7 +1401,7 @@ func DeletePreference(ctx context.Context, preferenceId string, req *dto.DeleteP
 		return nil, errors.New("invalid request: " + err.Error())
 	}
 
-	tx, err := shared.BeginTxForOrg(ctx, req.OrganizationId, databaseManager)
+	tx, err := databaseManager.Begin(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -1459,40 +1441,16 @@ func RegisterPushToken(ctx context.Context, req *dto.RegisterPushTokenRequest) (
 	now := time.Now()
 
 	// Upsert: if token already exists for this user+provider, update it
-	if req.OrganizationId != "" {
-		tx, err := shared.BeginTxForOrg(ctx, req.OrganizationId, databaseManager)
-		if err != nil {
-			return nil, err
-		}
-		defer tx.Rollback()
-
-		_, err = tx.Exec(ctx, `
-			INSERT INTO push_device_tokens (id, user_id, organization_id, platform, provider, token, device_name, is_active, created_at, updated_at)
-			VALUES ($1, $2, $3, $4, $5, $6, $7, true, $8, $9)
-			ON CONFLICT (user_id, provider, token) DO UPDATE
-			SET platform = EXCLUDED.platform, device_name = COALESCE(EXCLUDED.device_name, push_device_tokens.device_name),
-			is_active = true, updated_at = NOW(), last_used_at = NOW()`,
-			id, string(userID), req.OrganizationId, req.Platform, req.Provider,
-			req.Token, req.DeviceName, now, now)
-		if err != nil {
-			return nil, errors.New("failed to register push token: " + err.Error())
-		}
-
-		if err := tx.Commit(); err != nil {
-			return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to commit: %v", err)}
-		}
-	} else {
-		_, err := databaseManager.Exec(ctx, `
-			INSERT INTO push_device_tokens (id, user_id, organization_id, platform, provider, token, device_name, is_active, created_at, updated_at)
-			VALUES ($1, $2, $3, $4, $5, $6, $7, true, $8, $9)
-			ON CONFLICT (user_id, provider, token) DO UPDATE
-			SET platform = EXCLUDED.platform, device_name = COALESCE(EXCLUDED.device_name, push_device_tokens.device_name),
-			is_active = true, updated_at = NOW(), last_used_at = NOW()`,
-			id, string(userID), req.OrganizationId, req.Platform, req.Provider,
-			req.Token, req.DeviceName, now, now)
-		if err != nil {
-			return nil, errors.New("failed to register push token: " + err.Error())
-		}
+	_, err := databaseManager.Exec(ctx, `
+		INSERT INTO push_device_tokens (id, user_id, organization_id, platform, provider, token, device_name, is_active, created_at, updated_at)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, true, $8, $9)
+		ON CONFLICT (user_id, provider, token) DO UPDATE
+		SET platform = EXCLUDED.platform, device_name = COALESCE(EXCLUDED.device_name, push_device_tokens.device_name),
+		is_active = true, updated_at = NOW(), last_used_at = NOW()`,
+		id, string(userID), req.OrganizationId, req.Platform, req.Provider,
+		req.Token, req.DeviceName, now, now)
+	if err != nil {
+		return nil, errors.New("failed to register push token: " + err.Error())
 	}
 
 	return &dto.RegisterPushTokenResponse{
@@ -1656,7 +1614,7 @@ func CreateSchedule(ctx context.Context, req *dto.CreateScheduleRequest) (*dto.C
 		return nil, errors.New("invalid request: " + err.Error())
 	}
 
-	tx, err := shared.BeginTxForOrg(ctx, req.OrganizationId, databaseManager)
+	tx, err := databaseManager.Begin(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -1719,7 +1677,7 @@ func GetSchedule(ctx context.Context, scheduleId string, req *dto.GetScheduleReq
 		return nil, errors.New("invalid request: " + err.Error())
 	}
 
-	tx, err := shared.BeginTxForOrg(ctx, req.OrganizationId, databaseManager)
+	tx, err := databaseManager.Begin(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -1784,7 +1742,7 @@ func GetSchedules(ctx context.Context, req *dto.GetSchedulesRequest) (*dto.GetSc
 		return nil, errors.New("invalid request: " + err.Error())
 	}
 
-	tx, err := shared.BeginTxForOrg(ctx, req.OrganizationId, databaseManager)
+	tx, err := databaseManager.Begin(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -1887,7 +1845,7 @@ func UpdateSchedule(ctx context.Context, scheduleId string, req *dto.UpdateSched
 		return nil, errors.New("invalid request: " + err.Error())
 	}
 
-	tx, err := shared.BeginTxForOrg(ctx, req.OrganizationId, databaseManager)
+	tx, err := databaseManager.Begin(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -1957,7 +1915,7 @@ func CancelSchedule(ctx context.Context, scheduleId string, req *dto.CancelSched
 		return nil, errors.New("invalid request: " + err.Error())
 	}
 
-	tx, err := shared.BeginTxForOrg(ctx, req.OrganizationId, databaseManager)
+	tx, err := databaseManager.Begin(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -1990,7 +1948,7 @@ func DeleteSchedule(ctx context.Context, scheduleId string, req *dto.DeleteSched
 		return nil, errors.New("invalid request: " + err.Error())
 	}
 
-	tx, err := shared.BeginTxForOrg(ctx, req.OrganizationId, databaseManager)
+	tx, err := databaseManager.Begin(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -2025,7 +1983,7 @@ func GetDeliveryStats(ctx context.Context, req *dto.GetDeliveryStatsRequest) (*d
 		return nil, errors.New("invalid request: " + err.Error())
 	}
 
-	tx, err := shared.BeginTxForOrg(ctx, req.OrganizationId, databaseManager)
+	tx, err := databaseManager.Begin(ctx)
 	if err != nil {
 		return nil, err
 	}
