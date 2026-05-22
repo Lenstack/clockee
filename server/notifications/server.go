@@ -2102,8 +2102,14 @@ func processSchedule(ctx context.Context, s *entities.NotificationSchedule) erro
 		rlog.Info("Sending scheduled WhatsApp", "schedule_id", s.Id, "recipient", s.RecipientContact)
 		// TODO: integrate WhatsApp Business API
 	case "push":
-		rlog.Info("Sending scheduled push", "schedule_id", s.Id, "recipient", s.RecipientContact)
-		// TODO: integrate FCM/APNs
+		rlog.Info("Sending scheduled push", "schedule_id", s.Id, "recipient", s.RecipientId)
+		title := ""
+		if s.Subject != nil {
+			title = *s.Subject
+		}
+		if err := sendPushToUser(ctx, s.RecipientId, s.OrganizationId, title, s.Body); err != nil {
+			return fmt.Errorf("push notification: %w", err)
+		}
 	case "in_app":
 		// Create in-app notification
 		_, err := databaseManager.Exec(ctx, `
@@ -2151,7 +2157,12 @@ func SendNotification(ctx context.Context, event *events.NotificationEvent) erro
 			// TODO: integrate SMS provider
 		case events.ChannelPush:
 			rlog.Info("Sending push notification", "notification_id", payload.NotificationID)
-			// TODO: integrate push provider
+			if payload.UserID != nil {
+				if err := sendPushToUser(ctx, *payload.UserID, event.OrganizationID,
+					payload.TemplateKey, string(payload.TemplateData)); err != nil {
+					rlog.Error("push notification failed", "notification_id", payload.NotificationID, "error", err)
+				}
+			}
 		case events.ChannelInApp:
 			rlog.Info("Sending in-app notification", "notification_id", payload.NotificationID)
 			// Create in-app notification for the user
@@ -2344,6 +2355,57 @@ func handleMemberRemoved(ctx context.Context, orgID, userID string) error {
 	}
 
 	rlog.Info("Notification member cleanup completed", "org_id", orgID, "user_id", userID)
+	return nil
+}
+
+func sendPushToUser(ctx context.Context, userID, orgID, title, body string) error {
+	rows, err := databaseManager.Query(ctx, `
+		SELECT token, platform FROM push_device_tokens
+		WHERE user_id = $1 AND is_active = true`,
+		userID,
+	)
+	if err != nil {
+		return fmt.Errorf("query push tokens: %w", err)
+	}
+	defer rows.Close()
+
+	var sent int
+	var lastErr error
+	for rows.Next() {
+		var token, platform string
+		if err := rows.Scan(&token, &platform); err != nil {
+			rlog.Error("scan push token", "error", err)
+			continue
+		}
+
+		resp, err := shared.SendPushNotification(ctx, &shared.PushNotificationRequest{
+			Title: title,
+			Body:  body,
+			Token: token,
+		})
+		if err != nil {
+			lastErr = err
+			rlog.Error("push send failed", "user_id", userID, "platform", platform, "error", err)
+			continue
+		}
+		if resp.Error != "" {
+			lastErr = fmt.Errorf(resp.Error)
+			rlog.Error("push send error", "user_id", userID, "platform", platform, "error", resp.Error)
+			continue
+		}
+		sent++
+
+		databaseManager.Exec(ctx, `
+			UPDATE push_device_tokens SET last_used_at = NOW() WHERE user_id = $1 AND token = $2`,
+			userID, token)
+	}
+
+	if sent == 0 && lastErr != nil {
+		return fmt.Errorf("all push attempts failed: %w", lastErr)
+	}
+	if sent > 0 {
+		rlog.Info("push sent", "user_id", userID, "tokens_sent", sent)
+	}
 	return nil
 }
 

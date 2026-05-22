@@ -150,6 +150,27 @@ func NewConversationEscalated(orgID, correlationID string, causedBy *string, p C
 	}
 }
 
+func NewOutboundMessageSent(orgID, correlationID string, causedBy *string, p OutboundMessageSentPayload) *MessagingEvent {
+	return &MessagingEvent{
+		BaseEvent:          NewBase(EventOutboundMessageSent, orgID, correlationID, causedBy),
+		OutboundMessageSent: &p,
+	}
+}
+
+func NewMessageDeliveryFailed(orgID, correlationID string, causedBy *string, p MessageDeliveryFailedPayload) *MessagingEvent {
+	return &MessagingEvent{
+		BaseEvent:             NewBase(EventMessageDeliveryFailed, orgID, correlationID, causedBy),
+		MessageDeliveryFailed: &p,
+	}
+}
+
+func NewConversationResolved(orgID, correlationID string, causedBy *string, p ConversationResolvedPayload) *MessagingEvent {
+	return &MessagingEvent{
+		BaseEvent:            NewBase(EventConversationResolved, orgID, correlationID, causedBy),
+		ConversationResolved: &p,
+	}
+}
+
 // ── Invoice constructors ─────────────────────────────────────────────────────
 
 func NewInvoiceRequested(orgID, correlationID string, causedBy *string, p InvoiceRequestedPayload) *InvoiceEvent {
@@ -188,6 +209,13 @@ func NewAgentResponseGenerated(orgID, correlationID string, causedBy *string, p 
 	return &AgentEvent{
 		BaseEvent:         NewBase(EventAgentResponseGenerated, orgID, correlationID, causedBy),
 		ResponseGenerated: &p,
+	}
+}
+
+func NewAgentBookingCreated(orgID, correlationID string, causedBy *string, p AgentBookingCreatedPayload) *AgentEvent {
+	return &AgentEvent{
+		BaseEvent:      NewBase(EventAgentBookingCreated, orgID, correlationID, causedBy),
+		BookingCreated: &p,
 	}
 }
 

@@ -854,6 +854,47 @@ func SendOutgoingMessagingEvent(ctx context.Context, event *events.MessagingEven
 }
 
 // ============================================================================
+// CreateAndSendOutgoingMessage — atomic create + send for AI agent replies
+// Called by the agents service when the LLM generates a response.
+// ============================================================================
+
+func CreateAndSendOutgoingMessage(ctx context.Context, conversationID, orgID, content, senderType, channel string) error {
+	msgID := uuid.New().String()
+	now := time.Now()
+
+	var recipientID string
+	err := databaseManager.QueryRow(ctx, `
+		SELECT external_user_id FROM conversations
+		WHERE id = $1 AND organization_id = $2 AND deleted_at IS NULL`,
+		conversationID, orgID,
+	).Scan(&recipientID)
+	if err != nil {
+		return fmt.Errorf("conversation lookup: %w", err)
+	}
+
+	_, err = databaseManager.Exec(ctx, `
+		INSERT INTO messages
+			(id, conversation_id, organization_id, role, sender_type, content,
+			 message_type, status, created_at, updated_at)
+		VALUES ($1, $2, $3, 'assistant', $4, $5, 'text', 'pending', $6, $6)`,
+		msgID, conversationID, orgID, senderType, content, now,
+	)
+	if err != nil {
+		return fmt.Errorf("insert outgoing message: %w", err)
+	}
+
+	return SendOutgoingMessagingEvent(ctx, &events.MessagingEvent{
+		BaseEvent: events.NewBase(events.EventOutboundMessageSent, orgID, msgID, nil),
+		OutboundMessageSent: &events.OutboundMessageSentPayload{
+			MessageID:      msgID,
+			ConversationID: conversationID,
+			SenderType:     senderType,
+			Channel:        channel,
+		},
+	})
+}
+
+// ============================================================================
 // Platform payload extractors
 // Each platform SDK returns its own struct type — these thin helpers
 // pull out the 4 fields we need: senderID, externalID, content, messageType.

@@ -22,11 +22,18 @@ type AgentResponseGeneratedPayload struct {
 }
 
 type AgentBookingCreatedPayload struct {
-	ConversationID string `json:"conversation_id"`
-	AppointmentID  string `json:"appointment_id"`
-	CustomerID     string `json:"customer_id"`
-	ServiceID      string `json:"service_id"`
-	Channel        string `json:"channel"`
+	ConversationID  string  `json:"conversation_id"`
+	AppointmentID   string  `json:"appointment_id"`
+	CustomerID      string  `json:"customer_id"`
+	ServiceID       string  `json:"service_id"`
+	Channel         string  `json:"channel"`
+
+	// Optional creation fields — used when the agent creates the appointment inline.
+	// If StartTime is set, handleBookingCreated will attempt DB creation.
+	StartTime       *string `json:"start_time,omitempty"`       // ISO 8601
+	EndTime         *string `json:"end_time,omitempty"`
+	Timezone        *string `json:"timezone,omitempty"`
+	DurationMinutes *int    `json:"duration_minutes,omitempty"`
 }
 
 type AgentFeedbackReceivedPayload struct {

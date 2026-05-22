@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"time"
 
+	"encore.app/server/messaging"
+	"encore.app/server/scheduling"
 	"encore.app/server/shared"
 	"encore.app/server/shared/dto"
 	"encore.app/server/shared/events"
@@ -1905,6 +1907,11 @@ func ProcessAgentEvents(ctx context.Context, event *events.AgentEvent) error {
 	orgID := event.BaseEvent.OrganizationID
 
 	switch event.EventType {
+	case events.EventAgentInboundMessage:
+		if event.InboundMessage != nil {
+			rlog.Info("AI agent received inbound message", "org_id", orgID, "conversation_id", event.InboundMessage.ConversationID)
+			return handleInboundMessage(ctx, orgID, event.InboundMessage)
+		}
 	case events.EventAgentBookingCreated:
 		if event.BookingCreated != nil {
 			rlog.Info("AI agent created booking — notifying staff", "org_id", orgID, "conversation_id", event.BookingCreated.ConversationID)
@@ -1924,7 +1931,100 @@ func ProcessAgentEvents(ctx context.Context, event *events.AgentEvent) error {
 	return nil
 }
 
+func handleInboundMessage(ctx context.Context, orgID string, payload *events.InboundMessageForAgentPayload) error {
+	start := time.Now()
+	channel := payload.Channel
+
+	llmClient := shared.NewLLMClient(
+		shared.WithModel(secrets.AIModel),
+		shared.WithAPIKey(secrets.AIAPIKey),
+		shared.WithTemperature(0.7),
+	)
+
+	response, err := llmClient.Generate(payload.Content)
+	if err != nil {
+		rlog.Error("AI agent LLM generation failed", "error", err, "org_id", orgID, "conversation_id", payload.ConversationID)
+
+		topics.AgentEventTopic.Publish(ctx, events.NewAgentResponseGenerated(
+			orgID, payload.MessageID, &payload.MessageID,
+			events.AgentResponseGeneratedPayload{
+				MessageID:      payload.MessageID,
+				ConversationID: payload.ConversationID,
+				AgentID:        "",
+				Intent:         "error",
+				Confidence:     0,
+				ResponseLength: 0,
+				LatencyMs:      time.Since(start).Milliseconds(),
+			},
+		))
+		return fmt.Errorf("LLM generate: %w", err)
+	}
+
+	err = messaging.CreateAndSendOutgoingMessage(ctx,
+		payload.ConversationID,
+		orgID,
+		response,
+		"ai_agent",
+		channel,
+	)
+	if err != nil {
+		rlog.Error("failed to send AI agent response", "error", err, "org_id", orgID, "conversation_id", payload.ConversationID)
+		return fmt.Errorf("send outgoing message: %w", err)
+	}
+
+	latency := time.Since(start).Milliseconds()
+	topics.AgentEventTopic.Publish(ctx, events.NewAgentResponseGenerated(
+		orgID, payload.MessageID, &payload.MessageID,
+		events.AgentResponseGeneratedPayload{
+			MessageID:      payload.MessageID,
+			ConversationID: payload.ConversationID,
+			AgentID:        "",
+			Intent:         "general_response",
+			Confidence:     1.0,
+			ResponseLength: len([]rune(response)),
+			LatencyMs:      latency,
+		},
+	))
+
+	rlog.Info("AI agent response sent",
+		"org_id", orgID,
+		"conversation_id", payload.ConversationID,
+		"channel", channel,
+		"latency_ms", latency,
+	)
+	return nil
+}
+
 func handleBookingCreated(ctx context.Context, orgID string, payload *events.AgentBookingCreatedPayload) error {
+	// If the payload includes scheduling details, create the appointment in the scheduling service
+	if payload.StartTime != nil && payload.EndTime != nil && payload.Timezone != nil && payload.DurationMinutes != nil {
+		startTime, err := time.Parse(time.RFC3339, *payload.StartTime)
+		if err != nil {
+			return fmt.Errorf("failed to parse start_time: %w", err)
+		}
+		endTime, err := time.Parse(time.RFC3339, *payload.EndTime)
+		if err != nil {
+			return fmt.Errorf("failed to parse end_time: %w", err)
+		}
+
+		appointmentID, err := scheduling.CreateAgentAppointment(ctx, &dto.CreateAppointmentRequest{
+			OrganizationId:  orgID,
+			ServiceId:       payload.ServiceID,
+			CustomerId:      payload.CustomerID,
+			StartTime:       startTime,
+			EndTime:         endTime,
+			Timezone:        *payload.Timezone,
+			DurationMinutes: *payload.DurationMinutes,
+			Source:          payload.Channel,
+			Currency:        "USD",
+		})
+		if err != nil {
+			return fmt.Errorf("agent booking creation failed: %w", err)
+		}
+		payload.AppointmentID = appointmentID
+		rlog.Info("AI agent created appointment", "appointment_id", appointmentID, "org_id", orgID)
+	}
+
 	// Publish notification event for staff notification
 	var causedBy *string
 	_, err := topics.NotificationEventTopic.Publish(ctx, events.NewNotificationRequested(
