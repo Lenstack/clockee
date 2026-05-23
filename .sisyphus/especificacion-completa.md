@@ -726,6 +726,28 @@ Clockee es una **plataforma integral de gestión de negocios de servicios con Re
 
 ## 4. Diseño de la Nueva Implementación
 
+### 4.0 Principio Arquitectónico Fundamental: Shared-First
+
+**Todo componente reusable debe vivir en `server/shared/`.** No se duplica lógica entre servicios. Esto aplica a:
+
+| Componente | Ubicación | Ejemplos |
+|-----------|-----------|---------|
+| **Agent Framework** | `server/shared/agent.go` | `NewDynamicAgent()`, `IAgentClient`, tool interfaces |
+| **LLM Client** | `server/shared/llm.go` | `NewLLMClient()`, `GenerateWithRAG()`, vector store |
+| **Agent Tools** | `server/shared/agent_tools/` | `checkAvailability`, `createAppointment`, `sendMessage` |
+| **Agent Memory** | `server/shared/memory/` | Session context, conversation history |
+| **Agent Fallback** | `server/shared/fallback/` | HITL escalation, confidence threshold logic |
+| **Agent Templates** | `server/shared/prompts/` | System prompts por tipo de agente |
+| **Event Types** | `server/shared/events/` | Ya existe — expandir con nuevos eventos de agentes |
+| **Shared DTOs** | `server/shared/dto/` | Ya existe (294 files) — añadir DTOs de agentes aquí |
+| **Shared Entities** | `server/shared/entities/` | Ya existe (48 files) — entidades compartidas entre servicios |
+| **Pricing Engine** | `server/shared/pricing/` | Cálculos de precios, descuentos, promociones |
+| **HITL Manager** | `server/shared/hitl/` | Escalamiento de agent a humano, cola de atención |
+| **AB Testing** | `server/shared/abtesting/` | Framework de A/B testing para configs de agentes |
+| **Rate Limiter** | `server/shared/ratelimit/` | Ya existe por servicio — centralizar si es idéntico |
+
+**Regla**: Si dos o más servicios necesitan la misma lógica, esa lógica va en `shared/`. Si solo un servicio la necesita, va en ese servicio. Los AI agents son transversales a todos los servicios — sus tools, memoria y lógica de fallback deben estar en `shared/`.
+
 ### 4.1 Arquitectura General
 
 ```
