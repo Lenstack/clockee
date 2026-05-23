@@ -1825,17 +1825,16 @@ func UpdateQueueEntry(ctx context.Context, entryId string, req *dto.UpdateQueueE
 		args = append(args, *req.Status)
 		argIdx++
 
-		switch *req.Status {
-		case "called":
-			setClause += fmt.Sprintf(", called_at = NOW()")
-		case "serving":
-			setClause += fmt.Sprintf(", serving_started_at = NOW()")
-		case "completed":
-			setClause += fmt.Sprintf(", completed_at = NOW()")
-		case "cancelled":
-			setClause += fmt.Sprintf(", cancelled_at = NOW()")
-		case "no_show":
-			setClause += fmt.Sprintf(", completed_at = NOW()")
+		statusTimestamps := map[string]string{
+			"called":    "called_at",
+			"serving":   "serving_started_at",
+			"completed": "completed_at",
+			"cancelled": "cancelled_at",
+			"no_show":   "no_show_at",
+		}
+
+		if column, ok := statusTimestamps[*req.Status]; ok {
+			setClause += ", " + column + " = NOW()"
 		}
 	}
 	if req.StaffId != nil {
@@ -1936,9 +1935,9 @@ func GetReviews(ctx context.Context, req *dto.GetReviewsRequest) (*dto.GetReview
 	}
 
 	return &dto.GetReviewsResponse{
-		Code:        200,
-		Message:     "reviews retrieved successfully",
-		Reviews:     reviews,
+		Code:         200,
+		Message:      "reviews retrieved successfully",
+		Reviews:      reviews,
 		PageResponse: pageReq.BuildResponse(total),
 	}, nil
 }
@@ -2072,19 +2071,31 @@ func GetStaffs(ctx context.Context, req *dto.GetStaffsRequest) (*dto.GetStaffsRe
 		); err != nil {
 			return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to scan staff: %v", err)}
 		}
-		if email.Valid { s.Email = &email.String }
-		if phone.Valid { s.Phone = &phone.String }
-		if avatar.Valid { s.Avatar = &avatar.String }
-		if bio.Valid { s.Bio = &bio.String }
-		if title.Valid { s.Title = &title.String }
-		if metadata.Valid { s.Metadata = &metadata.String }
+		if email.Valid {
+			s.Email = &email.String
+		}
+		if phone.Valid {
+			s.Phone = &phone.String
+		}
+		if avatar.Valid {
+			s.Avatar = &avatar.String
+		}
+		if bio.Valid {
+			s.Bio = &bio.String
+		}
+		if title.Valid {
+			s.Title = &title.String
+		}
+		if metadata.Valid {
+			s.Metadata = &metadata.String
+		}
 		staffList = append(staffList, &s)
 	}
 
 	return &dto.GetStaffsResponse{
-		Code:        200,
-		Message:     "staffs retrieved successfully",
-		Staffs:      staffList,
+		Code:         200,
+		Message:      "staffs retrieved successfully",
+		Staffs:       staffList,
 		PageResponse: pageReq.BuildResponse(total),
 	}, nil
 }
@@ -2213,9 +2224,9 @@ func GetPromoCodes(ctx context.Context, req *dto.GetPromoCodesRequest) (*dto.Get
 	}
 
 	return &dto.GetPromoCodesResponse{
-		Code:        200,
-		Message:     "promo codes retrieved successfully",
-		PromoCodes:  promoCodes,
+		Code:         200,
+		Message:      "promo codes retrieved successfully",
+		PromoCodes:   promoCodes,
 		PageResponse: pageReq.BuildResponse(total),
 	}, nil
 }
@@ -2343,17 +2354,17 @@ func CreateMeetingPoll(ctx context.Context, req *dto.CreateMeetingPollRequest) (
 		Code:    201,
 		Message: "meeting poll created successfully",
 		MeetingPoll: &entities.MeetingPoll{
-			Id:             pollID,
-			Title:          req.Title,
-			Description:    req.Description,
-			Status:         "open",
-			CreatedBy:      string(userID),
-			Deadline:       deadline,
+			Id:              pollID,
+			Title:           req.Title,
+			Description:     req.Description,
+			Status:          "open",
+			CreatedBy:       string(userID),
+			Deadline:        deadline,
 			DurationMinutes: req.DurationMinutes,
-			Location:       req.Location,
-			MeetingLink:    req.MeetingLink,
-			CreatedAt:     &now,
-			UpdatedAt:     &now,
+			Location:        req.Location,
+			MeetingLink:     req.MeetingLink,
+			CreatedAt:       &now,
+			UpdatedAt:       &now,
 		},
 	}, nil
 }
@@ -2580,9 +2591,9 @@ func GetMeetingPollOptions(ctx context.Context, pollId string, req *dto.GetMeeti
 	}
 
 	return &dto.GetMeetingPollOptionsResponse{
-		Code:        200,
-		Message:     "meeting poll options retrieved successfully",
-		PollOptions: options,
+		Code:         200,
+		Message:      "meeting poll options retrieved successfully",
+		PollOptions:  options,
 		PageResponse: req.BuildResponse(len(options)),
 	}, nil
 }
