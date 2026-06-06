@@ -120,10 +120,11 @@ export const AppSidebar = ({
                   </Avatar>
                   <div className="grid flex-1 text-left text-sm leading-tight">
                     <span className="truncate font-medium">
-                      {organization?.name ?? "Select Organization"}
+                      {organization?.name.toUpperCase() ??
+                        "Select Organization"}
                     </span>
                     <span className="truncate text-xs">
-                      {organization?.plan}
+                      {organization?.plan.toUpperCase()}
                     </span>
                   </div>
                 </SidebarMenuButton>
