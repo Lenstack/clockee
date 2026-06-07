@@ -50,3 +50,5 @@ export { AccountNotificationsPageError } from "@/skeletons/account/notifications
 export { AccountNotificationsPageSkeleton } from "@/skeletons/account/notifications";
 export { AccountPreferencesPageError } from "@/skeletons/account/preferences-error";
 export { AccountPreferencesPageSkeleton } from "@/skeletons/account/preferences";
+export { OnboardingPageSkeleton } from "@/skeletons/onboarding/onboarding";
+export { OnboardingPageError } from "@/skeletons/onboarding/onboarding";

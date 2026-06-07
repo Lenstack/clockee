@@ -172,7 +172,14 @@ export function useActiveOrganization() {
 
   return {
     organization: org
-      ? { id: org.id, name: org.name, plan: org.plan, logoUrl: org.logo_url }
+      ? {
+          id: org.id,
+          name: org.name,
+          plan: org.plan,
+          logoUrl: org.logo_url,
+          onboarding_step: org.onboarding_step,
+          onboarding_completed: org.onboarding_completed,
+        }
       : undefined,
     organizations: (orgsData?.organizations ?? []).map((o) => ({
       id: o.id,
