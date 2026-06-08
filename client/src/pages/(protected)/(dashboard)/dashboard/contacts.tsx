@@ -1,8 +1,9 @@
 import { ContactsPageSkeleton, ContactsPageError } from "@/skeletons";
+import { useContacts } from "@/hooks/use-contacts";
+import { ContactsContainer } from "@/containers/dashboard/contacts/contacts_container";
 
 export const ContactsPage = () => {
-  const isLoading = true;
-  const isError = false;
+  const { data, isLoading, isError } = useContacts();
 
   if (isLoading) {
     return <ContactsPageSkeleton />;
@@ -12,9 +13,5 @@ export const ContactsPage = () => {
     return <ContactsPageError />;
   }
 
-  return (
-    <div className="p-4 space-y-4">
-      {/* Contacts content will be implemented */}
-    </div>
-  );
+  return <ContactsContainer contacts={data.customers} />;
 };
