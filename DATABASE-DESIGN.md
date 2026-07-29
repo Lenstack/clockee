@@ -1,7 +1,7 @@
 # Clockee — Database Design Document
 
-> **Generated from all migration files across 9 microservices.**
-> Fecha: 2026-07-28 | Total de tablas: ~107 | Total de migraciones: 17
+> **Generated from all migration files across 14 microservices.**
+> Fecha: 2026-07-28 | Última actualización: 2026-07-29 | Total de tablas: ~107 | Total de migraciones: 22
 
 ---
 
@@ -20,6 +20,11 @@
 11. [Microservice: usage](#11-usage)
 12. [Cross-service Relationships](#12-cross-service-relationships)
 13. [Architecture Patterns](#13-architecture-patterns)
+14. [Microservice: clinical](#14-clinical)
+15. [Microservice: compliance](#15-compliance)
+16. [Microservice: fiscal](#16-fiscal)
+17. [Microservice: imaging](#17-imaging)
+18. [Microservice: inventory](#18-inventory)
 
 ---
 
@@ -3528,3 +3533,43 @@ Monthly partition management is handled by SECURITY DEFINER functions intended t
 | `conversation_flows` | `trigger_keywords` | Keyword-triggered flows |
 | `conversations` | `context` | Conversation context search |
 | `integrations` | `config` | Integration config lookups |
+
+---
+
+## 14. Clinical
+
+**Service**: `server/clinical/` | **Migration**: `1_clinical.up.sql` (v001 — scaffold only)
+
+> ⚠️ **Migration vacía**. El archivo existe pero no contiene tablas, enums, funciones ni vistas. Pendiente de implementación.
+
+---
+
+## 15. Compliance
+
+**Service**: `server/compliance/` | **Migration**: `1_compliance.up.sql` (v001 — scaffold only)
+
+> ⚠️ **Migration vacía**. El archivo existe pero no contiene tablas, enums, funciones ni vistas. Pendiente de implementación.
+
+---
+
+## 16. Fiscal
+
+**Service**: `server/fiscal/` | **Migration**: `1_fiscal.up.sql` (v001 — scaffold only)
+
+> ⚠️ **Migration vacía**. El archivo existe pero no contiene tablas, enums, funciones ni vistas. Pendiente de implementación.
+
+---
+
+## 17. Imaging
+
+**Service**: `server/imaging/` | **Migration**: `1_imaging.up.sql` (v001 — scaffold only)
+
+> ⚠️ **Migration vacía**. El archivo existe pero no contiene tablas, enums, funciones ni vistas. Pendiente de implementación.
+
+---
+
+## 18. Inventory
+
+**Service**: `server/inventory/` | **Migration**: `1_inventory.up.sql` (v001 — scaffold only)
+
+> ⚠️ **Migration vacía**. El archivo existe pero no contiene tablas, enums, funciones ni vistas. Pendiente de implementación.
