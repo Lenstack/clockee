@@ -23,8 +23,10 @@ import (
 	"github.com/google/uuid"
 )
 
-var databaseManager = sqldb.NewDatabase("scheduling", sqldb.DatabaseConfig{Migrations: "./migrations"})
-var cacheManager = cache.NewCluster("cache-scheduling", cache.ClusterConfig{EvictionPolicy: cache.AllKeysLRU})
+var (
+	databaseManager = sqldb.NewDatabase("scheduling", sqldb.DatabaseConfig{Migrations: "./migrations"})
+	cacheManager    = cache.NewCluster("cache-scheduling", cache.ClusterConfig{EvictionPolicy: cache.AllKeysLRU})
+)
 
 // ============================================================================
 // LOCATIONS

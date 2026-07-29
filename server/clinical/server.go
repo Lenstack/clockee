@@ -4,11 +4,13 @@ import (
 	"context"
 
 	"encore.app/server/shared/dto"
+	"encore.dev/storage/cache"
 	"encore.dev/storage/sqldb"
 )
 
 var (
 	databaseManager = sqldb.NewDatabase("clinical", sqldb.DatabaseConfig{Migrations: "./migrations"})
+	cacheManager    = cache.NewCluster("cache-clinical", cache.ClusterConfig{EvictionPolicy: cache.AllKeysLRU})
 )
 
 //encore:api public method=GET path=/clinical/health/check

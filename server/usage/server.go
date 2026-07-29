@@ -17,12 +17,14 @@ import (
 	"encore.dev/beta/errs"
 	"encore.dev/pubsub"
 	"encore.dev/rlog"
+	"encore.dev/storage/cache"
 	"encore.dev/storage/sqldb"
 	"github.com/google/uuid"
 )
 
 var (
 	databaseManager = sqldb.NewDatabase("usage", sqldb.DatabaseConfig{Migrations: "./migrations"})
+	cacheManager    = cache.NewCluster("cache-usage", cache.ClusterConfig{EvictionPolicy: cache.AllKeysLRU})
 )
 
 // ============================================================================

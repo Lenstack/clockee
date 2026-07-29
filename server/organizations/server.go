@@ -26,8 +26,8 @@ import (
 // =============================================================================
 
 var (
-	db              = sqldb.NewDatabase("organizations", sqldb.DatabaseConfig{Migrations: "./migrations"})
-	orgCacheManager = cache.NewCluster("cache-organizations", cache.ClusterConfig{EvictionPolicy: cache.AllKeysLRU})
+	db           = sqldb.NewDatabase("organizations", sqldb.DatabaseConfig{Migrations: "./migrations"})
+	cacheManager = cache.NewCluster("cache-organizations", cache.ClusterConfig{EvictionPolicy: cache.AllKeysLRU})
 )
 
 // =============================================================================
@@ -51,7 +51,6 @@ func CreateOrganization(ctx context.Context, req *dto.CreateOrganizationRequest)
 		return nil, errors.New("failed to begin transaction: " + err.Error())
 	}
 	defer tx.Rollback()
-
 
 	// Check slug uniqueness
 	slug := strings.ToLower(req.Slug)
@@ -175,7 +174,7 @@ func GetOrganizations(ctx context.Context, req *dto.GetOrganizationsRequest) (*d
 		Code:          200,
 		Message:       "organizations retrieved successfully",
 		Organizations: organizations,
-		Pagination: pagination,
+		Pagination:    pagination,
 	}, nil
 }
 

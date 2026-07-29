@@ -9,11 +9,7 @@ import (
 	"encore.dev/storage/cache"
 )
 
-var rateLimitCluster = cache.NewCluster("usage-rate-limit", cache.ClusterConfig{
-	EvictionPolicy: cache.AllKeysLRU,
-})
-
-var requestsPerUser = cache.NewIntKeyspace[auth.UID](rateLimitCluster, cache.KeyspaceConfig{
+var requestsPerUser = cache.NewIntKeyspace[auth.UID](cacheManager, cache.KeyspaceConfig{
 	KeyPattern:    "usage-requests/:key",
 	DefaultExpiry: cache.ExpireIn(60 * time.Second),
 })
