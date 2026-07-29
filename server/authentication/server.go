@@ -56,7 +56,7 @@ var (
 
 var (
 	databaseManager  = sqldb.NewDatabase("authentication", sqldb.DatabaseConfig{Migrations: "./migrations"})
-	cacheManager     = cache.NewCluster("cache-sessions", cache.ClusterConfig{EvictionPolicy: cache.AllKeysLRU})
+	cacheManager     = cache.NewCluster("cache-authentication", cache.ClusterConfig{EvictionPolicy: cache.AllKeysLRU})
 	oauthManager     = shared.NewOAuthClient(shared.OAuthWithProviders(*googleOAuthProvider, *discordOAuthProvider))
 	jwtManager       = shared.NewJWTClient(shared.JWTWithSigningPrivateKeyPEM(secrets.SigningPrivPEM), shared.JWTWithIssuer(secrets.Issuer), shared.JWTWithAudience(secrets.Audience), shared.JWTWithSigningKid(secrets.SigningKid))
 	cookieManager, _ = shared.NewCookieManager(shared.WithHashKey(secrets.CookieHashKey), shared.WithBlockKey(secrets.CookieBlockKey))
@@ -177,7 +177,6 @@ func SignUp(ctx context.Context, req *dto.SignUpRequest) (*dto.SignUpResponse, e
 		return nil, errors.New("failed to begin transaction: " + err.Error())
 	}
 	defer tx.Rollback()
-
 
 	var count int
 	err = tx.QueryRow(ctx, "SELECT COUNT(*) FROM users WHERE email = $1", req.Email).Scan(&count)
@@ -466,7 +465,6 @@ func SignOut(ctx context.Context) (*dto.SignOutResponse, error) {
 		return nil, errors.New("failed to begin transaction: " + err.Error())
 	}
 	defer tx.Rollback()
-
 
 	// Extract request from context
 	request := encore.CurrentRequest()
@@ -1558,7 +1556,6 @@ func MagicLinkVerify(ctx context.Context, req *dto.MagicLinkVerifyRequest) (*dto
 	}
 	defer tx.Rollback()
 
-
 	var verification entities.Verification
 	err = tx.QueryRow(ctx, `
 	SELECT id, identifier, value, expires_at
@@ -1823,7 +1820,6 @@ func SignInSocialCallback(ctx context.Context, provider string, req *dto.SignInS
 		return nil, errors.New("failed to begin transaction: " + err.Error())
 	}
 	defer tx.Rollback()
-
 
 	var user entities.User
 	err = tx.QueryRow(ctx, `
