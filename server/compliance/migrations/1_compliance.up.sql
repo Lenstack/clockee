@@ -1,0 +1,7 @@
+-- ============================================================================
+-- MICROSERVICE: compliance
+-- Version:      001
+-- Description:
+-- PostgreSQL:   14+
+-- Dependencies: organizations service (organization_id referenced)
+-- ============================================================================
