@@ -18,7 +18,6 @@ import (
 	"encore.dev/pubsub"
 	"encore.dev/rlog"
 	"encore.dev/storage/cache"
-	"encore.dev/storage/objects"
 	"encore.dev/storage/sqldb"
 	"github.com/google/uuid"
 )
@@ -92,9 +91,8 @@ var (
 )
 
 var (
-	databaseManager  = sqldb.NewDatabase("agents", sqldb.DatabaseConfig{Migrations: "./migrations"})
-	storageKnowledge = objects.NewBucket("storage-knowledge", objects.BucketConfig{Versioned: false, Public: false})
-	cacheManager     = cache.NewCluster("cache-knowledge", cache.ClusterConfig{EvictionPolicy: cache.AllKeysLRU})
+	databaseManager = sqldb.NewDatabase("agents", sqldb.DatabaseConfig{Migrations: "./migrations"})
+	cacheManager    = cache.NewCluster("cache-agents", cache.ClusterConfig{EvictionPolicy: cache.AllKeysLRU})
 )
 
 var _ = pubsub.NewSubscription(topics.AgentEventTopic, "agent-events", pubsub.SubscriptionConfig[*events.AgentEvent]{
