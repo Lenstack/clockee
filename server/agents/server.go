@@ -86,7 +86,7 @@ var (
 			- If the user asks a **general question** → delegate to "Questions".
 			- For trivial greetings or status checks → answer directly in ≤ 1 sentence.
 			- Never perform the sub-task yourself; always delegate.`),
-		shared.AgentWithSubAgents(questionsAgent.Agent, appointmentAgent.Agent),
+		shared.AgentWithSubAgents(questionsAgent.Agent, appointmentAgent.Agent, summarizerAgent.Agent),
 	)
 )
 
