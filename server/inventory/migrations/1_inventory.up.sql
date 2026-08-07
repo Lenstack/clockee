@@ -12,7 +12,7 @@
 --                 - idempotency: UNIQUE (organization_id, idempotency_key)
 --                 - movements reference index (organization_id,
 --                   reference_type, reference_id)
---                 - partial index idx_lots_expiry over active lots only
+--                 - partial index idx_inventory_lots_expiry over active lots
 -- PostgreSQL:   14+
 -- Dependencies: organizations service (organization_id referenced)
 -- ============================================================================
@@ -21,24 +21,24 @@
 -- ENUMS
 -- ============================================================================
 
-CREATE TYPE item_category AS ENUM ('consumable','instrument','medication','biosafety');
+CREATE TYPE inventory_item_category AS ENUM ('consumable','instrument','medication','biosafety');
 
-CREATE TYPE lot_status AS ENUM ('active','expired','recalled','depleted');
+CREATE TYPE inventory_lot_status AS ENUM ('active','expired','recalled','depleted');
 
-CREATE TYPE movement_type AS ENUM ('receipt','consumption','adjustment','transfer','discard');
+CREATE TYPE inventory_movement_type AS ENUM ('receipt','consumption','adjustment','transfer','discard');
 
-CREATE TYPE purchase_order_status AS ENUM ('draft','approved','ordered','received','cancelled');
+CREATE TYPE inventory_purchase_order_status AS ENUM ('draft','approved','ordered','received','cancelled');
 
 -- ============================================================================
--- ITEMS
+-- INVENTORY ITEMS
 -- ============================================================================
 
-CREATE TABLE items (
+CREATE TABLE inventory_items (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   organization_id UUID NOT NULL,
   sku TEXT NOT NULL,
   name TEXT NOT NULL,
-  category item_category NOT NULL,
+  category inventory_item_category NOT NULL,
   reorder_point NUMERIC(12,2) NOT NULL DEFAULT 0,
   requires_lot BOOLEAN NOT NULL DEFAULT false,
   requires_expiry BOOLEAN NOT NULL DEFAULT false,
@@ -50,51 +50,51 @@ CREATE TABLE items (
   UNIQUE (organization_id, sku)
 );
 
-CREATE INDEX idx_items_org ON items (organization_id) WHERE deleted_at IS NULL;
+CREATE INDEX idx_inventory_items_org ON inventory_items (organization_id) WHERE deleted_at IS NULL;
 
 -- ============================================================================
--- LOTS
+-- INVENTORY LOTS
 -- ============================================================================
 
-CREATE TABLE lots (
+CREATE TABLE inventory_lots (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   organization_id UUID NOT NULL,
-  item_id UUID NOT NULL REFERENCES items(id),
+  item_id UUID NOT NULL REFERENCES inventory_items(id),
   lot_number TEXT NOT NULL,
   expires_at DATE,
-  status lot_status NOT NULL DEFAULT 'active',
+  status inventory_lot_status NOT NULL DEFAULT 'active',
   received_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   UNIQUE (organization_id, item_id, lot_number)
 );
 
-CREATE INDEX idx_lots_expiry ON lots (organization_id, expires_at) WHERE status = 'active';
+CREATE INDEX idx_inventory_lots_expiry ON inventory_lots (organization_id, expires_at) WHERE status = 'active';
 
 -- ============================================================================
--- STOCK LEVELS
+-- INVENTORY STOCK LEVELS
 -- ============================================================================
 
-CREATE TABLE stock_levels (
+CREATE TABLE inventory_stock_levels (
   organization_id UUID NOT NULL,
   location_id UUID NOT NULL,
-  item_id UUID NOT NULL REFERENCES items(id),
+  item_id UUID NOT NULL REFERENCES inventory_items(id),
   quantity_on_hand NUMERIC(12,2) NOT NULL DEFAULT 0 CHECK (quantity_on_hand >= 0),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   PRIMARY KEY (organization_id, location_id, item_id)
 );
 
 -- ============================================================================
--- STOCK MOVEMENTS
+-- INVENTORY STOCK MOVEMENTS
 -- ============================================================================
 
-CREATE TABLE stock_movements (
+CREATE TABLE inventory_stock_movements (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   organization_id UUID NOT NULL,
   location_id UUID NOT NULL,
-  item_id UUID NOT NULL REFERENCES items(id),
-  lot_id UUID REFERENCES lots(id),
-  movement_type movement_type NOT NULL,
+  item_id UUID NOT NULL REFERENCES inventory_items(id),
+  lot_id UUID REFERENCES inventory_lots(id),
+  movement_type inventory_movement_type NOT NULL,
   quantity NUMERIC(12,2) NOT NULL,
   reference_type TEXT,
   reference_id UUID,
@@ -105,18 +105,18 @@ CREATE TABLE stock_movements (
   UNIQUE (organization_id, idempotency_key)
 );
 
-CREATE INDEX idx_movements_item ON stock_movements (organization_id, item_id, occurred_at DESC);
-CREATE INDEX idx_movements_reference ON stock_movements (organization_id, reference_type, reference_id);
+CREATE INDEX idx_inventory_movements_item ON inventory_stock_movements (organization_id, item_id, occurred_at DESC);
+CREATE INDEX idx_inventory_movements_reference ON inventory_stock_movements (organization_id, reference_type, reference_id);
 
 -- ============================================================================
--- PURCHASE ORDERS
+-- INVENTORY PURCHASE ORDERS
 -- ============================================================================
 
-CREATE TABLE purchase_orders (
+CREATE TABLE inventory_purchase_orders (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   organization_id UUID NOT NULL,
   supplier_id UUID,
-  status purchase_order_status NOT NULL DEFAULT 'draft',
+  status inventory_purchase_order_status NOT NULL DEFAULT 'draft',
   total_cents BIGINT NOT NULL DEFAULT 0,
   created_by UUID,
   approved_by UUID,
@@ -124,11 +124,11 @@ CREATE TABLE purchase_orders (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
-CREATE TABLE purchase_order_items (
+CREATE TABLE inventory_purchase_order_items (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   organization_id UUID NOT NULL,
-  purchase_order_id UUID NOT NULL REFERENCES purchase_orders(id),
-  item_id UUID NOT NULL REFERENCES items(id),
+  purchase_order_id UUID NOT NULL REFERENCES inventory_purchase_orders(id),
+  item_id UUID NOT NULL REFERENCES inventory_items(id),
   quantity NUMERIC(12,2) NOT NULL CHECK (quantity > 0),
   quantity_received NUMERIC(12,2) NOT NULL DEFAULT 0 CHECK (quantity_received >= 0 AND quantity_received <= quantity),
   unit_cost_cents BIGINT NOT NULL DEFAULT 0,
@@ -136,4 +136,4 @@ CREATE TABLE purchase_order_items (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
-CREATE INDEX idx_po_items_po ON purchase_order_items (organization_id, purchase_order_id);
+CREATE INDEX idx_inventory_po_items_po ON inventory_purchase_order_items (organization_id, purchase_order_id);
