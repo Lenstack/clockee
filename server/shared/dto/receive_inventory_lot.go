@@ -1,12 +1,12 @@
 package dto
 
-// ReceiveLotRequest receives stock for an item into a location. The item is
+// ReceiveInventoryLotRequest receives stock for an item into a location. The item is
 // addressed by the URL path (/inventory/items/:itemId/lots); the lot is
 // optional and only created when LotNumber is provided.
 //
 // IdempotencyKey must be unique per (organization, key): replaying the same
 // key returns the original movement without mutating stock again.
-type ReceiveLotRequest struct {
+type ReceiveInventoryLotRequest struct {
 	OrganizationId  string  `json:"organization_id" validate:"required,uuid"`
 	LocationId      string  `json:"location_id" validate:"required,uuid"`
 	Quantity        float64 `json:"quantity" validate:"required,gt=0"`
@@ -16,7 +16,7 @@ type ReceiveLotRequest struct {
 	PurchaseOrderId *string `json:"purchase_order_id,omitempty" validate:"omitempty,uuid"`
 }
 
-type ReceiveLotResponse struct {
+type ReceiveInventoryLotResponse struct {
 	Code       int     `json:"code"`
 	Message    string  `json:"message"`
 	MovementId string  `json:"movement_id"`

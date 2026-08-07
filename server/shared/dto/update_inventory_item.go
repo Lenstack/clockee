@@ -1,8 +1,8 @@
 package dto
 
-// UpdateItemRequest updates an inventory item for the organization.
-// All fields follow the same validation rules as CreateItemRequest.
-type UpdateItemRequest struct {
+// UpdateInventoryItemRequest updates an inventory item for the organization.
+// All fields follow the same validation rules as CreateInventoryItemRequest.
+type UpdateInventoryItemRequest struct {
 	OrganizationId    string   `json:"organization_id" validate:"required,uuid"`
 	Sku               string   `json:"sku" validate:"required,max=100"`
 	Name              string   `json:"name" validate:"required,max=255"`
@@ -14,8 +14,8 @@ type UpdateItemRequest struct {
 	InvimaRecord      *string  `json:"invima_record,omitempty"`
 }
 
-type UpdateItemResponse struct {
-	Code    int           `json:"code"`
-	Message string        `json:"message"`
-	Item    *ItemResponse `json:"item"`
+type UpdateInventoryItemResponse struct {
+	Code    int                    `json:"code"`
+	Message string                 `json:"message"`
+	Item    *InventoryItemResponse `json:"item"`
 }

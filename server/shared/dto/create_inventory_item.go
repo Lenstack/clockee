@@ -11,8 +11,8 @@ const (
 	ItemCategoryBiosafety  = "biosafety"
 )
 
-// CreateItemRequest creates an inventory item for the organization.
-type CreateItemRequest struct {
+// CreateInventoryItemRequest creates an inventory item for the organization.
+type CreateInventoryItemRequest struct {
 	OrganizationId    string   `json:"organization_id" validate:"required,uuid"`
 	Sku               string   `json:"sku" validate:"required,max=100"`
 	Name              string   `json:"name" validate:"required,max=255"`
@@ -24,8 +24,8 @@ type CreateItemRequest struct {
 	InvimaRecord      *string  `json:"invima_record,omitempty"`
 }
 
-// ItemResponse is the canonical item representation returned by all item endpoints.
-type ItemResponse struct {
+// InventoryItemResponse is the canonical item representation returned by all item endpoints.
+type InventoryItemResponse struct {
 	ID                string    `json:"id"`
 	OrganizationId    string    `json:"organization_id"`
 	Sku               string    `json:"sku"`
@@ -40,8 +40,8 @@ type ItemResponse struct {
 	UpdatedAt         time.Time `json:"updated_at"`
 }
 
-type CreateItemResponse struct {
-	Code    int           `json:"code"`
-	Message string        `json:"message"`
-	Item    *ItemResponse `json:"item"`
+type CreateInventoryItemResponse struct {
+	Code    int                    `json:"code"`
+	Message string                 `json:"message"`
+	Item    *InventoryItemResponse `json:"item"`
 }
