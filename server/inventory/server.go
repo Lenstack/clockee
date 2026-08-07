@@ -55,7 +55,7 @@ func CreateInventoryItem(ctx context.Context, req *dto.CreateInventoryItemReques
 	defer tx.Rollback()
 
 	_, err = tx.Exec(ctx, `
-		INSERT INTO inventory_items (id, organization_id, sku, name, category, reorder_point,
+		INSERT INTO items (id, organization_id, sku, name, category, reorder_point,
 			requires_lot, requires_expiry, storage_conditions, invima_record, created_at, updated_at)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
 		id, req.OrganizationId, req.Sku, req.Name, req.Category, reorderPoint,
@@ -101,7 +101,7 @@ func GetInventoryItem(ctx context.Context, itemId string, req *dto.GetInventoryI
 	var storageConditions, invimaRecord *string
 	err := databaseManager.QueryRow(ctx, `
 		SELECT id, organization_id, sku, name, category, reorder_point, requires_lot, requires_expiry, storage_conditions, invima_record, created_at, updated_at
-		FROM inventory_items
+		FROM items
 		WHERE id = $1 AND organization_id = $2 AND deleted_at IS NULL`,
 		itemId, req.OrganizationId).Scan(
 		&item.ID, &item.OrganizationId, &item.Sku, &item.Name, &item.Category,
@@ -146,14 +146,14 @@ func GetInventoryItems(ctx context.Context, req *dto.GetInventoryItemsRequest) (
 	}
 
 	var total int
-	if err := databaseManager.QueryRow(ctx, `SELECT COUNT(*) FROM inventory_items WHERE `+where, args...).Scan(&total); err != nil {
+	if err := databaseManager.QueryRow(ctx, `SELECT COUNT(*) FROM items WHERE `+where, args...).Scan(&total); err != nil {
 		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to count items: %v", err)}
 	}
 
 	args = append(args, pageReq.Limit, pageReq.Offset())
 	rows, err := databaseManager.Query(ctx, `
 		SELECT id, organization_id, sku, name, category, reorder_point, requires_lot, requires_expiry, storage_conditions, invima_record, created_at, updated_at
-		FROM inventory_items WHERE `+where+`
+		FROM items WHERE `+where+`
 		ORDER BY name ASC LIMIT $`+fmt.Sprintf("%d", len(args)-1)+` OFFSET $`+fmt.Sprintf("%d", len(args)), args...)
 	if err != nil {
 		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to query items: %v", err)}
@@ -215,7 +215,7 @@ func UpdateInventoryItem(ctx context.Context, itemId string, req *dto.UpdateInve
 	defer tx.Rollback()
 
 	result, err := tx.Exec(ctx, `
-		UPDATE inventory_items SET sku = $1, name = $2, category = $3, reorder_point = $4,
+		UPDATE items SET sku = $1, name = $2, category = $3, reorder_point = $4,
 			requires_lot = $5, requires_expiry = $6, storage_conditions = $7,
 			invima_record = $8, updated_at = $9
 		WHERE id = $10 AND organization_id = $11 AND deleted_at IS NULL`,
@@ -235,7 +235,7 @@ func UpdateInventoryItem(ctx context.Context, itemId string, req *dto.UpdateInve
 	var storageConditions, invimaRecord *string
 	err = tx.QueryRow(ctx, `
 		SELECT id, organization_id, sku, name, category, reorder_point, requires_lot, requires_expiry, storage_conditions, invima_record, created_at, updated_at
-		FROM inventory_items
+		FROM items
 		WHERE id = $1 AND organization_id = $2 AND deleted_at IS NULL`,
 		itemId, req.OrganizationId).Scan(
 		&item.ID, &item.OrganizationId, &item.Sku, &item.Name, &item.Category,
@@ -272,7 +272,7 @@ func DeleteInventoryItem(ctx context.Context, itemId string, req *dto.DeleteInve
 	defer tx.Rollback()
 
 	result, err := tx.Exec(ctx, `
-		UPDATE inventory_items SET deleted_at = now(), updated_at = now()
+		UPDATE items SET deleted_at = now(), updated_at = now()
 		WHERE id = $1 AND organization_id = $2 AND deleted_at IS NULL`,
 		itemId, req.OrganizationId)
 	if err != nil {
