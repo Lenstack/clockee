@@ -1,7 +1,7 @@
 # Clockee — Database Design Document
 
-> **Generated from all migration files across 14 microservices.**
-> Fecha: 2026-07-28 | Última actualización: 2026-07-29 | Total de tablas: ~107 | Total de migraciones: 22
+> **Generated from all migration files across 16 microservices.**
+> Fecha: 2026-07-28 | Última actualización: 2026-08-06 | Total de tablas: ~136 (124 únicas) | Total de migraciones: 22
 
 ---
 

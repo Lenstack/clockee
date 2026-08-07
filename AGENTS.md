@@ -4,7 +4,7 @@
 
 | Layer | Stack |
 |-------|-------|
-| **Backend** | Encore.go (Go 1.25.0) · monorepo with 12 services |
+| **Backend** | Encore.go (Go 1.25.0) · monorepo with 16 services |
 | **Frontend** | React 19 + TypeScript (v6) + Vite 6 (vite-plus plugin) + React Router 7 |
 | **Database** | PostgreSQL per service (via Encore storage) |
 | **Package Manager** | bun@1.3.12 |
@@ -13,7 +13,7 @@
 ### Structure
 ```
 clockee/
-├── server/                          # Encore backend (12 services)
+├── server/                          # Encore backend (16 services)
 │   ├── authentication/              # OAuth, JWT, sessions, magic links, 2FA + migrations
 │   ├── organizations/               # Org CRUD, onboarding, member mgmt + migrations
 │   ├── scheduling/                  # Appointments, time slots + migrations

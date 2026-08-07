@@ -4,7 +4,7 @@
 **Documento:** Especificación de producción para plataforma SaaS odontológica multi-tenant  
 **Versión:** 3.0 (incorporando DDL real + correcciones P0/P1/P2)  
 **Estado:** Ready for implementation  
-**Stack:** Encore.go · Google ADK Go · PostgreSQL 16 · Event-driven architecture · Object Storage cifrado  
+**Stack:** Encore.go · Google ADK Go · PostgreSQL 14+ · Event-driven architecture · Object Storage cifrado (pendiente de implementación)  
 **Owner:** Platform Engineering  
 **Reviewers:** Security · Compliance · Clinical Ops · Billing Ops · Data/AI Governance · DPO  
 **Última actualización:** 2026-08-07  
@@ -23,9 +23,9 @@ Clockee es una plataforma SaaS multi-tenant para clínicas odontológicas en Col
 - Trazabilidad completa de lotes, insumos y esterilización
 - Data residency en Colombia (AWS `sa-east-1` fallback) con DPA para LLM providers
 
-**Estado actual:** 107 tablas implementadas en 11 servicios; 5 servicios pendientes de DDL; infraestructura base lista; agentes IA en shadow mode.
+**Estado actual:** 136 tablas implementadas en 11 servicios (124 nombres únicos); 5 servicios pendientes de DDL; infraestructura base lista; agentes IA en shadow mode; Object storage pendiente de implementación.
 
-**Próximos hitos:** Implementar servicios pendientes (S09-S14) → Agregar outbox pattern (gap P0) → Agregar agent proposals/kill switches (gap P0) → Auditoría con hash chain (gap P0) → Go-live piloto (5 clínicas) en Q1 2027.
+**Próximos hitos:** Implementar servicios pendientes (S09-S14) → Implementar Object Storage cifrado → Agregar outbox pattern (gap P0) → Agregar agent proposals/kill switches (gap P0) → Auditoría con hash chain (gap P0) → Go-live piloto (5 clínicas) en Q1 2027.
 
 ---
 
@@ -75,8 +75,8 @@ Clockee es una plataforma SaaS multi-tenant para clínicas odontológicas en Col
 - **Arquitectura orientada a eventos** con outbox transaccional e idempotencia end-to-end
 - **Microservicios aislados por base de datos lógica** (schema-per-service)
 - **Google ADK Go** para orquestación de agentes de IA con herramientas (tools) auditadas
-- **PostgreSQL 16 gestionado** (una instancia lógica por servicio, particionado donde aplique)
-- **Object storage cifrado** (S3-compatible) para documentos, imágenes y evidencias
+- **PostgreSQL 14+ gestionado** (una instancia lógica por servicio, particionado donde aplique)
+- **Object storage cifrado** (S3-compatible) para documentos, imágenes y evidencias *(pendiente de implementación)*
 - **Observabilidad, auditoría append-only con hash chain, y cumplimiento legal colombiano** (Ley 1581/2012, Resolución 3100/2019, normativa DIAN de facturación electrónica, RIPS cuando aplique, INVIMA para dispositivos médicos si aplica)
 
 El sistema cubre 16 dominios: `authentication`, `organizations`, `customers`, `scheduling`, `payments`, `subscriptions`, `agents`, `messaging`, `notifications`, `integrations`, `usage`, `clinical`, `compliance`, `fiscal`, `imaging`, `inventory`.
@@ -177,7 +177,7 @@ graph TB
 
     subgraph Infra["Infraestructura"]
         BUS[(Event Bus<br/>Encore Pub/Sub)]
-        DB[(PostgreSQL 16<br/>schema-per-service)]
+        DB[(PostgreSQL 14+<br/>schema-per-service)]
         CACHE[(Encore Cache/Redis)]
         STORE[(Object Storage<br/>cifrado)]
         LLM[LLM Provider<br/>Google ADK Go]

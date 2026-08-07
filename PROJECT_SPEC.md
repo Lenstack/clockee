@@ -76,7 +76,12 @@ Clockee is a multi-tenant appointment scheduling and business management SaaS pl
 | 9 | `agents/` | AI agents (Gemini), knowledge bases, tool calls | `agents` |
 | 10 | `integrations/` | Third-party integrations, OAuth flows, sync | `integrations` |
 | 11 | `usage/` | Analytics events, usage metrics, feature usage tracking | `usage` |
-| 12 | `shared/` | Shared code (DTOs, entities, crypto, JWT, OAuth, events, pagination, validation) | — |
+| 12 | `clinical/` | Historia clínica, encuentros, odontograma, tratamientos, recetas (DDL pendiente) | `clinical` |
+| 13 | `compliance/` | Consentimientos, auditoría append-only, ARCO, PQRS (DDL pendiente) | `compliance` |
+| 14 | `fiscal/` | Facturación electrónica DIAN, contingencia (DDL pendiente) | `fiscal` |
+| 15 | `imaging/` | Imágenes odontológicas, integración PACS (DDL pendiente) | `imaging` |
+| 16 | `inventory/` | Insumos, lotes, trazabilidad (DDL pendiente) | `inventory` |
+| 17 | `shared/` | Shared code (DTOs, entities, crypto, JWT, OAuth, events, pagination, validation) | — |
 
 ### 3.2 Each Service Follows a Uniform Structure
 
