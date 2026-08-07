@@ -23,30 +23,11 @@ var (
 )
 
 // ============================================================================
-// HEALTH CHECK
-// ============================================================================
-
-//encore:api public method=GET path=/inventory/health/check
-func HealthCheck(ctx context.Context) (*dto.HealthCheckResponse, error) {
-	return &dto.HealthCheckResponse{
-		Code:    200,
-		Message: "inventory service is healthy",
-		Checks: []dto.HealthCheckItem{
-			{CheckName: "database", Status: "healthy", Details: "connected"},
-		},
-	}, nil
-}
-
-// ============================================================================
 // ITEMS ENDPOINTS
 // ============================================================================
 
-// itemColumns lists the columns shared by all item read queries.
-const itemColumns = `id, organization_id, sku, name, category, reorder_point,
-	requires_lot, requires_expiry, storage_conditions, invima_record, created_at, updated_at`
-
 //encore:api auth method=POST path=/inventory/items
-func CreateItem(ctx context.Context, req *dto.CreateInventoryItemRequest) (*dto.CreateInventoryItemResponse, error) {
+func CreateInventoryItem(ctx context.Context, req *dto.CreateInventoryItemRequest) (*dto.CreateInventoryItemResponse, error) {
 	if err := shared.ValidateStruct(req); err != nil {
 		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
 	}
@@ -66,7 +47,14 @@ func CreateItem(ctx context.Context, req *dto.CreateInventoryItemRequest) (*dto.
 
 	now := time.Now()
 	id := uuid.NewString()
-	_, err := databaseManager.Exec(ctx, `
+
+	tx, err := databaseManager.Begin(ctx)
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to begin transaction: %v", err)}
+	}
+	defer tx.Rollback()
+
+	_, err = tx.Exec(ctx, `
 		INSERT INTO items (id, organization_id, sku, name, category, reorder_point,
 			requires_lot, requires_expiry, storage_conditions, invima_record, created_at, updated_at)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
@@ -77,6 +65,10 @@ func CreateItem(ctx context.Context, req *dto.CreateInventoryItemRequest) (*dto.
 			return nil, &errs.Error{Code: errs.AlreadyExists, Message: "an item with this sku already exists"}
 		}
 		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to create item: %v", err)}
+	}
+
+	if err := tx.Commit(); err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to commit transaction: %v", err)}
 	}
 
 	return &dto.CreateInventoryItemResponse{
@@ -100,7 +92,7 @@ func CreateItem(ctx context.Context, req *dto.CreateInventoryItemRequest) (*dto.
 }
 
 //encore:api auth method=GET path=/inventory/items/:itemId
-func GetItem(ctx context.Context, itemId string, req *dto.GetInventoryItemRequest) (*dto.GetInventoryItemResponse, error) {
+func GetInventoryItem(ctx context.Context, itemId string, req *dto.GetInventoryItemRequest) (*dto.GetInventoryItemResponse, error) {
 	if err := shared.ValidateStruct(req); err != nil {
 		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
 	}
@@ -108,7 +100,7 @@ func GetItem(ctx context.Context, itemId string, req *dto.GetInventoryItemReques
 	var item dto.InventoryItemResponse
 	var storageConditions, invimaRecord *string
 	err := databaseManager.QueryRow(ctx, `
-		SELECT `+itemColumns+`
+		SELECT id, organization_id, sku, name, category, reorder_point, requires_lot, requires_expiry, storage_conditions, invima_record, created_at, updated_at
 		FROM items
 		WHERE id = $1 AND organization_id = $2 AND deleted_at IS NULL`,
 		itemId, req.OrganizationId).Scan(
@@ -133,7 +125,7 @@ func GetItem(ctx context.Context, itemId string, req *dto.GetInventoryItemReques
 }
 
 //encore:api auth method=GET path=/inventory/items
-func ListItems(ctx context.Context, req *dto.ListInventoryItemsRequest) (*dto.ListInventoryItemsResponse, error) {
+func GetInventoryItems(ctx context.Context, req *dto.GetInventoryItemsRequest) (*dto.GetInventoryItemsResponse, error) {
 	if err := shared.ValidateStruct(req); err != nil {
 		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
 	}
@@ -160,7 +152,7 @@ func ListItems(ctx context.Context, req *dto.ListInventoryItemsRequest) (*dto.Li
 
 	args = append(args, pageReq.Limit, pageReq.Offset())
 	rows, err := databaseManager.Query(ctx, `
-		SELECT `+itemColumns+`
+		SELECT id, organization_id, sku, name, category, reorder_point, requires_lot, requires_expiry, storage_conditions, invima_record, created_at, updated_at
 		FROM items WHERE `+where+`
 		ORDER BY name ASC LIMIT $`+fmt.Sprintf("%d", len(args)-1)+` OFFSET $`+fmt.Sprintf("%d", len(args)), args...)
 	if err != nil {
@@ -187,7 +179,7 @@ func ListItems(ctx context.Context, req *dto.ListInventoryItemsRequest) (*dto.Li
 		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to iterate items: %v", err)}
 	}
 
-	return &dto.ListInventoryItemsResponse{
+	return &dto.GetInventoryItemsResponse{
 		Code:       200,
 		Message:    "items retrieved successfully",
 		Items:      items,
@@ -196,7 +188,7 @@ func ListItems(ctx context.Context, req *dto.ListInventoryItemsRequest) (*dto.Li
 }
 
 //encore:api auth method=PUT path=/inventory/items/:itemId
-func UpdateItem(ctx context.Context, itemId string, req *dto.UpdateInventoryItemRequest) (*dto.UpdateInventoryItemResponse, error) {
+func UpdateInventoryItem(ctx context.Context, itemId string, req *dto.UpdateInventoryItemRequest) (*dto.UpdateInventoryItemResponse, error) {
 	if err := shared.ValidateStruct(req); err != nil {
 		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
 	}
@@ -215,7 +207,14 @@ func UpdateItem(ctx context.Context, itemId string, req *dto.UpdateInventoryItem
 	}
 
 	now := time.Now()
-	result, err := databaseManager.Exec(ctx, `
+
+	tx, err := databaseManager.Begin(ctx)
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to begin transaction: %v", err)}
+	}
+	defer tx.Rollback()
+
+	result, err := tx.Exec(ctx, `
 		UPDATE items SET sku = $1, name = $2, category = $3, reorder_point = $4,
 			requires_lot = $5, requires_expiry = $6, storage_conditions = $7,
 			invima_record = $8, updated_at = $9
@@ -234,8 +233,8 @@ func UpdateItem(ctx context.Context, itemId string, req *dto.UpdateInventoryItem
 
 	var item dto.InventoryItemResponse
 	var storageConditions, invimaRecord *string
-	err = databaseManager.QueryRow(ctx, `
-		SELECT `+itemColumns+`
+	err = tx.QueryRow(ctx, `
+		SELECT id, organization_id, sku, name, category, reorder_point, requires_lot, requires_expiry, storage_conditions, invima_record, created_at, updated_at
 		FROM items
 		WHERE id = $1 AND organization_id = $2 AND deleted_at IS NULL`,
 		itemId, req.OrganizationId).Scan(
@@ -249,6 +248,10 @@ func UpdateItem(ctx context.Context, itemId string, req *dto.UpdateInventoryItem
 	item.StorageConditions = storageConditions
 	item.InvimaRecord = invimaRecord
 
+	if err := tx.Commit(); err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to commit transaction: %v", err)}
+	}
+
 	return &dto.UpdateInventoryItemResponse{
 		Code:    200,
 		Message: "item updated successfully",
@@ -257,12 +260,18 @@ func UpdateItem(ctx context.Context, itemId string, req *dto.UpdateInventoryItem
 }
 
 //encore:api auth method=DELETE path=/inventory/items/:itemId
-func DeleteItem(ctx context.Context, itemId string, req *dto.DeleteInventoryItemRequest) (*dto.DeleteInventoryItemResponse, error) {
+func DeleteInventoryItem(ctx context.Context, itemId string, req *dto.DeleteInventoryItemRequest) (*dto.DeleteInventoryItemResponse, error) {
 	if err := shared.ValidateStruct(req); err != nil {
 		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
 	}
 
-	result, err := databaseManager.Exec(ctx, `
+	tx, err := databaseManager.Begin(ctx)
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to begin transaction: %v", err)}
+	}
+	defer tx.Rollback()
+
+	result, err := tx.Exec(ctx, `
 		UPDATE items SET deleted_at = now(), updated_at = now()
 		WHERE id = $1 AND organization_id = $2 AND deleted_at IS NULL`,
 		itemId, req.OrganizationId)
@@ -273,8 +282,27 @@ func DeleteItem(ctx context.Context, itemId string, req *dto.DeleteInventoryItem
 		return nil, &errs.Error{Code: errs.NotFound, Message: "item not found"}
 	}
 
+	if err := tx.Commit(); err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to commit transaction: %v", err)}
+	}
+
 	return &dto.DeleteInventoryItemResponse{
 		Code:    200,
 		Message: "item deleted successfully",
+	}, nil
+}
+
+// ============================================================================
+// HEALTH CHECK
+// ============================================================================
+
+//encore:api public method=GET path=/inventory/health/check
+func HealthCheck(ctx context.Context) (*dto.HealthCheckResponse, error) {
+	return &dto.HealthCheckResponse{
+		Code:    200,
+		Message: "inventory service is healthy",
+		Checks: []dto.HealthCheckItem{
+			{CheckName: "database", Status: "healthy", Details: "connected"},
+		},
 	}, nil
 }

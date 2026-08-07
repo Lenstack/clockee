@@ -30,10 +30,10 @@ func TestHealthCheck(t *testing.T) {
 // ITEMS
 // ============================================================================
 
-func TestCreateItem_Success(t *testing.T) {
+func TestCreateInventoryItem_Success(t *testing.T) {
 	et.OverrideAuthInfo(testOrgA, nil)
 
-	resp, err := CreateItem(ctx, &dto.CreateInventoryItemRequest{
+	resp, err := CreateInventoryItem(ctx, &dto.CreateInventoryItemRequest{
 		OrganizationId: testOrgA,
 		Sku:            "SKU-CREATE-001",
 		Name:           "Alcohol 70%",
@@ -49,11 +49,11 @@ func TestCreateItem_Success(t *testing.T) {
 	assert.Equal(t, 0.0, resp.Item.ReorderPoint)
 }
 
-func TestCreateItem_Validation(t *testing.T) {
+func TestCreateInventoryItem_Validation(t *testing.T) {
 	et.OverrideAuthInfo(testOrgA, nil)
 
 	// Missing name
-	_, err := CreateItem(ctx, &dto.CreateInventoryItemRequest{
+	_, err := CreateInventoryItem(ctx, &dto.CreateInventoryItemRequest{
 		OrganizationId: testOrgA,
 		Sku:            "SKU-CREATE-INVALID",
 		Category:       dto.ItemCategoryConsumable,
@@ -62,7 +62,7 @@ func TestCreateItem_Validation(t *testing.T) {
 	assert.Equal(t, errs.InvalidArgument, errs.Code(err))
 
 	// Bad category
-	_, err = CreateItem(ctx, &dto.CreateInventoryItemRequest{
+	_, err = CreateInventoryItem(ctx, &dto.CreateInventoryItemRequest{
 		OrganizationId: testOrgA,
 		Sku:            "SKU-CREATE-INVALID-2",
 		Name:           "Bad category",
@@ -72,7 +72,7 @@ func TestCreateItem_Validation(t *testing.T) {
 	assert.Equal(t, errs.InvalidArgument, errs.Code(err))
 }
 
-func TestCreateItem_DuplicateSku(t *testing.T) {
+func TestCreateInventoryItem_DuplicateSku(t *testing.T) {
 	et.OverrideAuthInfo(testOrgA, nil)
 
 	req := &dto.CreateInventoryItemRequest{
@@ -81,28 +81,28 @@ func TestCreateItem_DuplicateSku(t *testing.T) {
 		Name:           "Dup sku item",
 		Category:       dto.ItemCategoryInstrument,
 	}
-	_, err := CreateItem(ctx, req)
+	_, err := CreateInventoryItem(ctx, req)
 	require.NoError(t, err)
 
-	_, err = CreateItem(ctx, req)
+	_, err = CreateInventoryItem(ctx, req)
 	require.Error(t, err)
 	assert.Equal(t, errs.AlreadyExists, errs.Code(err))
 }
 
-func TestGetItem_NotFound(t *testing.T) {
+func TestGetInventoryItem_NotFound(t *testing.T) {
 	et.OverrideAuthInfo(testOrgA, nil)
 
-	_, err := GetItem(ctx, "ffffffff-ffff-ffff-ffff-ffffffffffff", &dto.GetInventoryItemRequest{
+	_, err := GetInventoryItem(ctx, "ffffffff-ffff-ffff-ffff-ffffffffffff", &dto.GetInventoryItemRequest{
 		OrganizationId: testOrgA,
 	})
 	require.Error(t, err)
 	assert.Equal(t, errs.NotFound, errs.Code(err))
 }
 
-func TestGetItem_OrgIsolation(t *testing.T) {
+func TestGetInventoryItem_OrgIsolation(t *testing.T) {
 	et.OverrideAuthInfo(testOrgA, nil)
 
-	created, err := CreateItem(ctx, &dto.CreateInventoryItemRequest{
+	created, err := CreateInventoryItem(ctx, &dto.CreateInventoryItemRequest{
 		OrganizationId: testOrgA,
 		Sku:            "SKU-ISOLATION-001",
 		Name:           "Org isolation item",
@@ -112,21 +112,21 @@ func TestGetItem_OrgIsolation(t *testing.T) {
 
 	// Same org: found.
 	et.OverrideAuthInfo(testOrgA, nil)
-	got, err := GetItem(ctx, created.Item.ID, &dto.GetInventoryItemRequest{OrganizationId: testOrgA})
+	got, err := GetInventoryItem(ctx, created.Item.ID, &dto.GetInventoryItemRequest{OrganizationId: testOrgA})
 	require.NoError(t, err)
 	assert.Equal(t, created.Item.ID, got.Item.ID)
 
 	// Cross-org: NotFound (REQ-INV-012).
 	et.OverrideAuthInfo(testOrgB, nil)
-	_, err = GetItem(ctx, created.Item.ID, &dto.GetInventoryItemRequest{OrganizationId: testOrgB})
+	_, err = GetInventoryItem(ctx, created.Item.ID, &dto.GetInventoryItemRequest{OrganizationId: testOrgB})
 	require.Error(t, err)
 	assert.Equal(t, errs.NotFound, errs.Code(err))
 }
 
-func TestUpdateItem_Success(t *testing.T) {
+func TestUpdateInventoryItem_Success(t *testing.T) {
 	et.OverrideAuthInfo(testOrgA, nil)
 
-	created, err := CreateItem(ctx, &dto.CreateInventoryItemRequest{
+	created, err := CreateInventoryItem(ctx, &dto.CreateInventoryItemRequest{
 		OrganizationId: testOrgA,
 		Sku:            "SKU-UPDATE-001",
 		Name:           "Before update",
@@ -134,7 +134,7 @@ func TestUpdateItem_Success(t *testing.T) {
 	})
 	require.NoError(t, err)
 
-	resp, err := UpdateItem(ctx, created.Item.ID, &dto.UpdateInventoryItemRequest{
+	resp, err := UpdateInventoryItem(ctx, created.Item.ID, &dto.UpdateInventoryItemRequest{
 		OrganizationId: testOrgA,
 		Sku:            "SKU-UPDATE-001",
 		Name:           "After update",
@@ -145,10 +145,10 @@ func TestUpdateItem_Success(t *testing.T) {
 	assert.Equal(t, "After update", resp.Item.Name)
 }
 
-func TestUpdateItem_NotFound(t *testing.T) {
+func TestUpdateInventoryItem_NotFound(t *testing.T) {
 	et.OverrideAuthInfo(testOrgA, nil)
 
-	_, err := UpdateItem(ctx, "ffffffff-ffff-ffff-ffff-ffffffffffff", &dto.UpdateInventoryItemRequest{
+	_, err := UpdateInventoryItem(ctx, "ffffffff-ffff-ffff-ffff-ffffffffffff", &dto.UpdateInventoryItemRequest{
 		OrganizationId: testOrgA,
 		Sku:            "SKU-UPDATE-MISSING",
 		Name:           "Missing",
@@ -158,10 +158,10 @@ func TestUpdateItem_NotFound(t *testing.T) {
 	assert.Equal(t, errs.NotFound, errs.Code(err))
 }
 
-func TestDeleteItem_SoftDelete(t *testing.T) {
+func TestDeleteInventoryItem_SoftDelete(t *testing.T) {
 	et.OverrideAuthInfo(testOrgA, nil)
 
-	created, err := CreateItem(ctx, &dto.CreateInventoryItemRequest{
+	created, err := CreateInventoryItem(ctx, &dto.CreateInventoryItemRequest{
 		OrganizationId: testOrgA,
 		Sku:            "SKU-DELETE-001",
 		Name:           "To be deleted",
@@ -169,27 +169,27 @@ func TestDeleteItem_SoftDelete(t *testing.T) {
 	})
 	require.NoError(t, err)
 
-	del, err := DeleteItem(ctx, created.Item.ID, &dto.DeleteInventoryItemRequest{OrganizationId: testOrgA})
+	del, err := DeleteInventoryItem(ctx, created.Item.ID, &dto.DeleteInventoryItemRequest{OrganizationId: testOrgA})
 	require.NoError(t, err)
 	assert.Equal(t, 200, del.Code)
 
 	// Soft-deleted items are hidden from reads.
-	_, err = GetItem(ctx, created.Item.ID, &dto.GetInventoryItemRequest{OrganizationId: testOrgA})
+	_, err = GetInventoryItem(ctx, created.Item.ID, &dto.GetInventoryItemRequest{OrganizationId: testOrgA})
 	require.Error(t, err)
 	assert.Equal(t, errs.NotFound, errs.Code(err))
 
 	// And hidden from the list.
-	list, err := ListItems(ctx, &dto.ListInventoryItemsRequest{OrganizationId: testOrgA, Search: "To be deleted"})
+	list, err := GetInventoryItems(ctx, &dto.GetInventoryItemsRequest{OrganizationId: testOrgA, Search: "To be deleted"})
 	require.NoError(t, err)
 	for _, item := range list.Items {
 		assert.NotEqual(t, created.Item.ID, item.ID)
 	}
 }
 
-func TestListItems_SearchFilter(t *testing.T) {
+func TestGetInventoryItems_SearchFilter(t *testing.T) {
 	et.OverrideAuthInfo(testOrgA, nil)
 
-	_, err := CreateItem(ctx, &dto.CreateInventoryItemRequest{
+	_, err := CreateInventoryItem(ctx, &dto.CreateInventoryItemRequest{
 		OrganizationId: testOrgA,
 		Sku:            "SKU-LIST-001",
 		Name:           "UniqueSearchTerm Gazes",
@@ -197,7 +197,7 @@ func TestListItems_SearchFilter(t *testing.T) {
 	})
 	require.NoError(t, err)
 
-	list, err := ListItems(ctx, &dto.ListInventoryItemsRequest{
+	list, err := GetInventoryItems(ctx, &dto.GetInventoryItemsRequest{
 		OrganizationId: testOrgA,
 		Search:         "uniquesearchterm",
 	})
