@@ -115,3 +115,11 @@ const (
 	EventIntegrationEnabled  = "integration.enabled"
 	EventIntegrationDisabled = "integration.disabled"
 )
+
+// ── Inventory ─────────────────────────────────────────────────────────────────
+const (
+	EventLotReceived   = "inventory.lot.received"
+	EventLotExpired    = "inventory.lot.expired"
+	EventStockConsumed = "inventory.stock.consumed"
+	EventStockLow      = "inventory.stock.low"
+)

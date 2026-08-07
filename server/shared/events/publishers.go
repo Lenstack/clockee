@@ -152,7 +152,7 @@ func NewConversationEscalated(orgID, correlationID string, causedBy *string, p C
 
 func NewOutboundMessageSent(orgID, correlationID string, causedBy *string, p OutboundMessageSentPayload) *MessagingEvent {
 	return &MessagingEvent{
-		BaseEvent:          NewBase(EventOutboundMessageSent, orgID, correlationID, causedBy),
+		BaseEvent:           NewBase(EventOutboundMessageSent, orgID, correlationID, causedBy),
 		OutboundMessageSent: &p,
 	}
 }
@@ -283,5 +283,35 @@ func NewSubscriptionRenewed(orgID, correlationID string, p SubscriptionRenewedPa
 	return &SubscriptionEvent{
 		BaseEvent:           NewBase(EventSubscriptionRenewed, orgID, correlationID, nil),
 		SubscriptionRenewed: &p,
+	}
+}
+
+// ── Inventory constructors ────────────────────────────────────────────────────
+
+func NewLotReceived(orgID, correlationID string, p LotReceivedPayload) *InventoryEvent {
+	return &InventoryEvent{
+		BaseEvent:   NewBase(EventLotReceived, orgID, correlationID, nil),
+		LotReceived: &p,
+	}
+}
+
+func NewLotExpired(orgID, correlationID string, p LotExpiredPayload) *InventoryEvent {
+	return &InventoryEvent{
+		BaseEvent:  NewBase(EventLotExpired, orgID, correlationID, nil),
+		LotExpired: &p,
+	}
+}
+
+func NewStockConsumed(orgID, correlationID string, p StockConsumedPayload) *InventoryEvent {
+	return &InventoryEvent{
+		BaseEvent:     NewBase(EventStockConsumed, orgID, correlationID, nil),
+		StockConsumed: &p,
+	}
+}
+
+func NewStockLow(orgID, correlationID string, p StockLowPayload) *InventoryEvent {
+	return &InventoryEvent{
+		BaseEvent: NewBase(EventStockLow, orgID, correlationID, nil),
+		StockLow:  &p,
 	}
 }

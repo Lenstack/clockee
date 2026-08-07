@@ -69,3 +69,8 @@ var IntegrationEventTopic = pubsub.NewTopic[*events.IntegrationEvent](
 	"integration-events",
 	pubsub.TopicConfig{DeliveryGuarantee: pubsub.AtLeastOnce},
 )
+
+var InventoryEventTopic = pubsub.NewTopic[*events.InventoryEvent](
+	"inventory-events",
+	pubsub.TopicConfig{DeliveryGuarantee: pubsub.AtLeastOnce},
+)
