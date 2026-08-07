@@ -225,14 +225,14 @@ func (client *LLMClient) GetHistory() ([]string, error) {
 
 	var res []string
 	for _, msg := range client.history {
-		content := ""
+		var content strings.Builder
 		for _, part := range msg.Parts {
 			if text, ok := part.(llms.TextContent); ok {
-				content += text.Text
+				content.WriteString(text.Text)
 			}
 		}
-		if content != "" {
-			res = append(res, content)
+		if content.String() != "" {
+			res = append(res, content.String())
 		}
 	}
 	return res, nil

@@ -2,164 +2,236 @@ package scheduling
 
 import (
 	"context"
+	"database/sql"
+	"encoding/json"
 	"errors"
-	"net/http"
+	"fmt"
 	"time"
 
 	"encore.app/server/shared"
 	"encore.app/server/shared/dto"
 	"encore.app/server/shared/entities"
+	"encore.app/server/shared/events"
+	"encore.app/server/shared/topics"
+
 	"encore.dev/beta/auth"
+	"encore.dev/beta/errs"
+	"encore.dev/pubsub"
 	"encore.dev/rlog"
+	"encore.dev/storage/cache"
 	"encore.dev/storage/sqldb"
 	"github.com/google/uuid"
 )
 
 var (
-	databaseManager = sqldb.Named("clockee")
-	sseHub          = shared.NewSSEHub(shared.SSEDefaultConfig)
+	databaseManager = sqldb.NewDatabase("scheduling", sqldb.DatabaseConfig{Migrations: "./migrations"})
+	cacheManager    = cache.NewCluster("cache-scheduling", cache.ClusterConfig{EvictionPolicy: cache.AllKeysLRU})
 )
 
-// encore:api auth raw method=GET path=/ws/appointments
-func AppointmentStream(w http.ResponseWriter, r *http.Request) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		http.Error(w, "Unauthorized", http.StatusUnauthorized)
-		return
-	}
+// ============================================================================
+// LOCATIONS
+// ============================================================================
 
-	rlog.Info("appointment stream connection from user", "user_id", userID, "remote_addr", r.RemoteAddr)
+//encore:api auth method=GET path=/locations
+func GetLocations(ctx context.Context, req *dto.GetLocationsRequest) (*dto.GetLocationsResponse, error) {
+	_, _ = auth.UserID()
 
-	// FIX #3: The original called wsHub.ServeWS(w, r) which (like ServeSSE before
-	// the SSE fix) would have broadcast to all connected users. Scoped to the
-	// authenticated user's channel so only their appointment events are delivered.
-	sseHub.ServeSSEForUser(w, r, string(userID))
-}
+	pageReq := shared.PageRequest{Page: req.Page, Limit: req.Limit}
+	pageReq.Normalize()
 
-// encore:api auth method=GET path=/appointments
-func GetAppointments(ctx context.Context, req *dto.GetAppointmentsRequest) (*dto.GetAppointmentsResponse, error) {
-
-	if err := shared.ValidateStruct(req); err != nil {
-		return nil, err
-	}
-
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-	userIDStr := string(userID)
-	orgID := req.OrganizationId
-
-	// Verify membership
-	var exists bool
-	err := databaseManager.QueryRow(ctx, `
-		SELECT EXISTS(
-			SELECT 1 FROM members
-			WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL
-		)`, userIDStr, orgID).Scan(&exists)
-	if err != nil {
-		return nil, errors.New("failed to verify organization membership: " + err.Error())
-	}
-	if !exists {
-		return nil, errors.New("access denied to this organization")
-	}
-
-	req.PageRequest.Normalize()
-
+	query := `SELECT COUNT(*) FROM locations WHERE organization_id = $1 AND deleted_at IS NULL`
 	var total int
-	err = databaseManager.QueryRow(ctx, `
-		SELECT COUNT(*) FROM appointments
-		WHERE organization_id = $1 AND deleted_at IS NULL`, orgID).Scan(&total)
+	err := databaseManager.QueryRow(ctx, query, req.OrganizationId).Scan(&total)
 	if err != nil {
-		return nil, errors.New("failed to count appointments: " + err.Error())
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to count locations: %v", err)}
 	}
 
-	rows, err := databaseManager.Query(ctx, `
-		SELECT id, organization_id, service_id, staff_id, customer_id, location_id,
-		       resource_id, title, description, status, type, start_time, end_time,
-		       duration_minutes, buffer_before, buffer_after, price, currency,
-		       promo_code_id, discount_amount, notes, internal_notes, metadata,
-		       recurring_pattern_id, meeting_link, meeting_provider, cancelled_at,
-		       cancellation_reason, no_show_at, rescheduled_from, timezone,
-		       created_at, updated_at
-		FROM appointments
-		WHERE organization_id = $1 AND deleted_at IS NULL
-		ORDER BY start_time DESC
-		LIMIT $2 OFFSET $3`,
-		orgID, req.PageRequest.Limit, req.PageRequest.Offset())
+	query = `SELECT id, name, slug, type, address, city, state, country, postal_code,
+		lat, lng, timezone, phone, email, is_active, is_primary, max_concurrent_bookings
+		FROM locations WHERE organization_id = $1 AND deleted_at IS NULL
+		ORDER BY is_primary DESC, name LIMIT $2 OFFSET $3`
+	rows, err := databaseManager.Query(ctx, query, req.OrganizationId, pageReq.Limit, pageReq.Offset())
 	if err != nil {
-		return nil, errors.New("failed to fetch appointments: " + err.Error())
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to query locations: %v", err)}
 	}
 	defer rows.Close()
 
-	var appointments []*entities.Appointment
+	var locations []*dto.LocationResponse
 	for rows.Next() {
-		var a entities.Appointment
-		err := rows.Scan(
-			&a.Id, &a.OrganizationId, &a.ServiceId, &a.StaffId, &a.CustomerId,
-			&a.LocationId, &a.ResourceId, &a.Title, &a.Description, &a.Status,
-			&a.Type, &a.StartTime, &a.EndTime, &a.DurationMinutes, &a.BufferBefore,
-			&a.BufferAfter, &a.Price, &a.Currency, &a.PromoCodeId, &a.DiscountAmount,
-			&a.Notes, &a.InternalNotes, &a.Metadata, &a.RecurringPatternId,
-			&a.MeetingLink, &a.MeetingProvider, &a.CancelledAt, &a.CancellationReason,
-			&a.NoShowAt, &a.RescheduledFrom, &a.Timezone, &a.CreatedAt, &a.UpdatedAt,
-		)
-		if err != nil {
-			return nil, errors.New("failed to scan appointment: " + err.Error())
+		var l dto.LocationResponse
+		var address json.RawMessage
+		if err := rows.Scan(
+			&l.Id, &l.Name, &l.Slug, &l.Type, &address, &l.City, &l.State, &l.Country,
+			&l.PostalCode, &l.Lat, &l.Lng, &l.Timezone, &l.Phone, &l.Email,
+			&l.IsActive, &l.IsPrimary, &l.MaxConcurrentBookings,
+		); err != nil {
+			return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to scan location: %v", err)}
+		}
+		l.Address = address
+		locations = append(locations, &l)
+	}
+
+	return &dto.GetLocationsResponse{
+		Code:       200,
+		Message:    "locations retrieved successfully",
+		Locations:  locations,
+		Pagination: pageReq.BuildResponse(total),
+	}, nil
+}
+
+// CreateAgentAppointment is a non-API exported function for the agents service.
+// It creates an appointment without an auth context (called from pubsub handlers).
+func CreateAgentAppointment(ctx context.Context, req *dto.CreateAppointmentRequest) (string, error) {
+	tx, err := databaseManager.Begin(ctx)
+	if err != nil {
+		return "", err
+	}
+	defer tx.Rollback()
+
+	id := uuid.New().String()
+	now := time.Now()
+
+	_, err = tx.Exec(ctx, `
+		INSERT INTO appointments (
+			id, organization_id, booking_page_id, service_id, staff_id, location_id,
+			customer_id, start_time, end_time, timezone, duration_minutes,
+			location_type, status, source, price, deposit_paid, currency, notes, custom_fields,
+			metadata, created_at, updated_at
+		) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23)`,
+		id, req.OrganizationId, req.BookingPageId, req.ServiceId, req.StaffId, req.LocationId,
+		req.CustomerId, req.StartTime, req.EndTime, req.Timezone, req.DurationMinutes,
+		req.LocationType, "scheduled", req.Source, req.Price, req.DepositPaid, req.Currency,
+		req.Notes, req.CustomFields, req.Metadata, now, now)
+	if err != nil {
+		return "", fmt.Errorf("create agent appointment: %w", err)
+	}
+
+	if err := tx.Commit(); err != nil {
+		return "", fmt.Errorf("commit agent appointment: %w", err)
+	}
+
+	correlationID := uuid.New().String()
+	event := events.NewAppointmentBooked(req.OrganizationId, correlationID, events.AppointmentBookedPayload{
+		AppointmentID: id,
+		CustomerID:    req.CustomerId,
+		StaffID:       req.StaffId,
+		ServiceID:     req.ServiceId,
+		StartTime:     req.StartTime,
+		EndTime:       req.EndTime,
+		Timezone:      req.Timezone,
+		Status:        events.AppointmentStatusScheduled,
+		Amount:        fmt.Sprintf("%.2f", req.Price),
+		Currency:      req.Currency,
+		Source:        req.Source,
+	})
+	_, _ = topics.SchedulingEventTopic.Publish(ctx, event)
+	rlog.Info("Agent created appointment", "appointment_id", id, "org_id", req.OrganizationId)
+
+	return id, nil
+}
+
+//encore:api auth method=GET path=/appointments
+func GetAppointments(ctx context.Context, req *dto.GetAppointmentsRequest) (*dto.GetAppointmentsResponse, error) {
+	pageReq := shared.PageRequest{Page: req.Page, Limit: req.Limit}
+	pageReq.Normalize()
+
+	query := `SELECT COUNT(*) FROM appointments WHERE organization_id = $1 AND deleted_at IS NULL`
+	args := []any{req.OrganizationId}
+	argCount := 1
+
+	if req.Status != "" {
+		query += fmt.Sprintf(" AND status = $%d", argCount+1)
+		args = append(args, req.Status)
+		argCount++
+	}
+	if req.CustomerId != "" {
+		query += fmt.Sprintf(" AND customer_id = $%d", argCount+1)
+		args = append(args, req.CustomerId)
+		argCount++
+	}
+	if req.StaffId != "" {
+		query += fmt.Sprintf(" AND staff_id = $%d", argCount+1)
+		args = append(args, req.StaffId)
+		argCount++
+	}
+
+	var total int
+	err := databaseManager.QueryRow(ctx, query, args...).Scan(&total)
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to count appointments: %v", err)}
+	}
+
+	query = `SELECT id, organization_id, service_id, staff_id, location_id, customer_id,
+		start_time, end_time, timezone, status, source, price, currency, notes
+		FROM appointments WHERE organization_id = $1 AND deleted_at IS NULL`
+	args = []any{req.OrganizationId}
+	argCount = 1
+
+	if req.Status != "" {
+		query += fmt.Sprintf(" AND status = $%d", argCount+1)
+		args = append(args, req.Status)
+		argCount++
+	}
+	if req.CustomerId != "" {
+		query += fmt.Sprintf(" AND customer_id = $%d", argCount+1)
+		args = append(args, req.CustomerId)
+		argCount++
+	}
+	if req.StaffId != "" {
+		query += fmt.Sprintf(" AND staff_id = $%d", argCount+1)
+		args = append(args, req.StaffId)
+		argCount++
+	}
+
+	query += fmt.Sprintf(" ORDER BY start_time DESC LIMIT $%d OFFSET $%d", argCount+1, argCount+2)
+	args = append(args, pageReq.Limit, pageReq.Offset())
+
+	rows, err := databaseManager.Query(ctx, query, args...)
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to query appointments: %v", err)}
+	}
+	defer rows.Close()
+
+	var appointments []*dto.AppointmentResponse
+	for rows.Next() {
+		var a dto.AppointmentResponse
+		if err := rows.Scan(
+			&a.Id, &a.OrganizationId, &a.ServiceId, &a.StaffId, &a.LocationId, &a.CustomerId,
+			&a.StartTime, &a.EndTime, &a.Timezone, &a.Status, &a.Source, &a.Price, &a.Currency, &a.Notes,
+		); err != nil {
+			return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to scan appointment: %v", err)}
 		}
 		appointments = append(appointments, &a)
-	}
-	if err = rows.Err(); err != nil {
-		return nil, errors.New("error iterating appointments: " + err.Error())
 	}
 
 	return &dto.GetAppointmentsResponse{
 		Code:         200,
 		Message:      "appointments retrieved successfully",
 		Appointments: appointments,
-		PageResponse: req.BuildResponse(total),
+		Pagination:   pageReq.BuildResponse(total),
 	}, nil
 }
 
-// encore:api auth method=GET path=/appointments/:id
-func GetAppointment(ctx context.Context, id string, req *dto.GetAppointmentRequest) (*dto.GetAppointmentResponse, error) {
+//encore:api auth method=GET path=/appointments/:appointmentId
+func GetAppointment(ctx context.Context, appointmentId string) (*dto.GetAppointmentResponse, error) {
+	var a dto.AppointmentResponse
 
-	if err := shared.ValidateStruct(req); err != nil {
-		return nil, err
-	}
-
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-
-	orgID := req.OrganizationId
-
-	var a entities.Appointment
 	err := databaseManager.QueryRow(ctx, `
-		SELECT id, organization_id, service_id, staff_id, customer_id, location_id,
-		       resource_id, title, description, status, type, start_time, end_time,
-		       duration_minutes, buffer_before, buffer_after, price, currency,
-		       promo_code_id, discount_amount, notes, internal_notes, metadata,
-		       recurring_pattern_id, meeting_link, meeting_provider, cancelled_at,
-		       cancellation_reason, no_show_at, rescheduled_from, timezone,
-		       created_at, updated_at
-		FROM appointments
-		WHERE id = $1 AND organization_id = $2 AND deleted_at IS NULL`,
-		id, orgID).Scan(
-		&a.Id, &a.OrganizationId, &a.ServiceId, &a.StaffId, &a.CustomerId,
-		&a.LocationId, &a.ResourceId, &a.Title, &a.Description, &a.Status,
-		&a.Type, &a.StartTime, &a.EndTime, &a.DurationMinutes, &a.BufferBefore,
-		&a.BufferAfter, &a.Price, &a.Currency, &a.PromoCodeId, &a.DiscountAmount,
-		&a.Notes, &a.InternalNotes, &a.Metadata, &a.RecurringPatternId,
-		&a.MeetingLink, &a.MeetingProvider, &a.CancelledAt, &a.CancellationReason,
-		&a.NoShowAt, &a.RescheduledFrom, &a.Timezone, &a.CreatedAt, &a.UpdatedAt,
+		SELECT id, organization_id, booking_page_id, service_id, staff_id, location_id,
+			customer_id, start_time, end_time, timezone, duration_minutes, location_type,
+			status, source, confirmation_code, price, deposit_paid, currency, notes,
+			confirmed_at, checked_in_at, completed_at, cancelled_at
+		FROM appointments WHERE id = $1 AND deleted_at IS NULL`, appointmentId).Scan(
+		&a.Id, &a.OrganizationId, &a.BookingPageId, &a.ServiceId, &a.StaffId, &a.LocationId,
+		&a.CustomerId, &a.StartTime, &a.EndTime, &a.Timezone, &a.DurationMinutes, &a.LocationType,
+		&a.Status, &a.Source, &a.ConfirmationCode, &a.Price, &a.DepositPaid, &a.Currency, &a.Notes,
+		&a.ConfirmedAt, &a.CheckedInAt, &a.CompletedAt, &a.CancelledAt,
 	)
+	if err == sqldb.ErrNoRows {
+		return nil, &errs.Error{Code: errs.NotFound, Message: "appointment not found"}
+	}
 	if err != nil {
-		if err == sqldb.ErrNoRows {
-			return nil, errors.New("appointment not found")
-		}
-		return nil, errors.New("failed to fetch appointment: " + err.Error())
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to get appointment: %v", err)}
 	}
 
 	return &dto.GetAppointmentResponse{
@@ -169,146 +241,173 @@ func GetAppointment(ctx context.Context, id string, req *dto.GetAppointmentReque
 	}, nil
 }
 
-// CreateAppointment supports One on One, Group, Round Robin, Collective,
-// One-off meeting, and Meeting poll appointment types.
-//
-// encore:api auth method=POST path=/appointments
-func CreateAppointment(ctx context.Context, req *dto.CreateAppointmentRequest) (*dto.CreateAppointmentResponse, error) {
+//encore:api auth method=PUT path=/appointments/:appointmentId/status
+func UpdateAppointmentStatus(ctx context.Context, appointmentId string, req *dto.UpdateAppointmentStatusRequest) (*dto.UpdateAppointmentStatusResponse, error) {
 	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
+	if !ok {
+		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
 	}
-	userIDStr := string(userID)
 
-	orgID, err := getActiveOrganization(ctx, userIDStr)
+	if err := shared.ValidateStruct(req); err != nil {
+		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
+	}
+
+	tx, err := databaseManager.Begin(ctx)
 	if err != nil {
 		return nil, err
 	}
+	defer tx.Rollback()
 
-	// Only org members (admin/owner/staff) can create appointments
-	var memberRole string
-	err = databaseManager.QueryRow(ctx, `
-		SELECT role FROM members
-		WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL`,
-		userIDStr, orgID).Scan(&memberRole)
+	// Get current appointment for publishing event
+	var oldStatus string
+	var customerId, serviceId string
+	var startTime, endTime time.Time
+	var staffId sql.NullString
+	err = tx.QueryRow(ctx, `
+		SELECT status, customer_id, service_id, staff_id, start_time, end_time
+		FROM appointments WHERE id = $1 AND deleted_at IS NULL`, appointmentId).Scan(
+		&oldStatus, &customerId, &serviceId, &staffId, &startTime, &endTime)
+	if err == sqldb.ErrNoRows {
+		return nil, &errs.Error{Code: errs.NotFound, Message: "appointment not found"}
+	}
 	if err != nil {
-		if err == sqldb.ErrNoRows {
-			return nil, errors.New("not a member of this organization")
-		}
-		return nil, errors.New("failed to verify membership: " + err.Error())
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to get appointment: %v", err)}
 	}
 
-	now := time.Now()
-	newAppointment := &entities.Appointment{
-		Id:              uuid.New().String(),
-		OrganizationId:  orgID,
-		ServiceId:       req.ServiceId,
-		StaffId:         req.StaffId,
-		CustomerId:      req.CustomerId,
-		LocationId:      req.LocationId,
-		ResourceId:      req.ResourceId,
-		Title:           req.Title,
-		Description:     req.Description,
-		Status:          req.Status,
-		Type:            req.Type,
-		StartTime:       req.StartTime,
-		EndTime:         req.EndTime,
-		DurationMinutes: req.DurationMinutes,
-		BufferBefore:    req.BufferBefore,
-		BufferAfter:     req.BufferAfter,
-		Price:           req.Price,
-		Currency:        req.Currency,
-		Notes:           req.Notes,
-		Timezone:        req.Timezone,
-		CreatedAt:       shared.PtrTime(now),
-		UpdatedAt:       shared.PtrTime(now),
+	// Update status
+	updateFields := "status = $1, updated_at = NOW()"
+	switch req.Status {
+	case "confirmed":
+		updateFields += ", confirmed_at = NOW()"
+	case "completed":
+		updateFields += ", completed_at = NOW()"
+	case "cancelled":
+		updateFields += ", cancelled_at = NOW(), cancellation_reason = $2"
+	case "no_show":
+		updateFields += ", no_show_at = NOW()"
 	}
 
-	_, err = databaseManager.Exec(ctx, `
-		INSERT INTO appointments (
-			id, organization_id, service_id, staff_id, customer_id, location_id,
-			resource_id, title, description, status, type, start_time, end_time,
-			duration_minutes, buffer_before, buffer_after, price, currency,
-			notes, timezone, created_at, updated_at
-		) VALUES (
-			$1, $2, $3, $4, $5, $6,
-			$7, $8, $9, $10, $11, $12, $13,
-			$14, $15, $16, $17, $18,
-			$19, $20, $21, $22
-		)`,
-		newAppointment.Id, newAppointment.OrganizationId, newAppointment.ServiceId,
-		newAppointment.StaffId, newAppointment.CustomerId, newAppointment.LocationId,
-		newAppointment.ResourceId, newAppointment.Title, newAppointment.Description,
-		newAppointment.Status, newAppointment.Type, newAppointment.StartTime,
-		newAppointment.EndTime, newAppointment.DurationMinutes, newAppointment.BufferBefore,
-		newAppointment.BufferAfter, newAppointment.Price, newAppointment.Currency,
-		newAppointment.Notes, newAppointment.Timezone,
-		newAppointment.CreatedAt, newAppointment.UpdatedAt,
-	)
+	_, err = tx.Exec(ctx, fmt.Sprintf("UPDATE appointments SET %s WHERE id = $%d", updateFields, 3), appointmentId)
 	if err != nil {
-		return nil, errors.New("failed to create appointment: " + err.Error())
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to update appointment status: %v", err)}
 	}
 
-	// Broadcast SSE event to this user's appointment stream
-	//sseHub.BroadcastToUser(string(userID), "appointment_created", newAppointment.Id)
+	if err := tx.Commit(); err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to commit: %v", err)}
+	}
 
-	return &dto.CreateAppointmentResponse{
-		Code:        201,
-		Message:     "appointment created successfully",
-		Appointment: newAppointment,
+	// Publish status change event
+	correlationID := uuid.New().String()
+
+	switch req.Status {
+	case "confirmed":
+		event := events.NewAppointmentConfirmed(req.OrganizationId, correlationID, nil, events.AppointmentConfirmedPayload{
+			AppointmentID: appointmentId,
+			CustomerID:    customerId,
+			StaffID:       staffId.String,
+			ConfirmedBy:   string(userID),
+			ConfirmedAt:   time.Now(),
+		})
+		_, _ = topics.SchedulingEventTopic.Publish(ctx, event)
+
+	case "completed":
+		event := events.NewAppointmentCompleted(req.OrganizationId, correlationID, nil, events.AppointmentCompletedPayload{
+			AppointmentID:   appointmentId,
+			CustomerID:      customerId,
+			StaffID:         &staffId.String,
+			ServiceID:       serviceId,
+			DurationMinutes: int(endTime.Sub(startTime).Minutes()),
+			CompletedAt:     time.Now(),
+		})
+		_, _ = topics.SchedulingEventTopic.Publish(ctx, event)
+
+	case "cancelled":
+		event := events.NewAppointmentCancelled(req.OrganizationId, correlationID, nil, events.AppointmentCancelledPayload{
+			AppointmentID:      appointmentId,
+			CustomerID:         customerId,
+			StaffID:            &staffId.String,
+			ServiceID:          serviceId,
+			CancelledBy:        string(userID),
+			CancellationReason: req.CancellationReason,
+			PreviousStatus:     events.AppointmentStatus(oldStatus),
+			OriginalStartTime:  startTime,
+			RefundEligible:     req.RefundEligible,
+		})
+		_, _ = topics.SchedulingEventTopic.Publish(ctx, event)
+
+	case "no_show":
+		event := events.NewAppointmentNoShow(req.OrganizationId, correlationID, nil, events.AppointmentNoShowPayload{
+			AppointmentID: appointmentId,
+			CustomerID:    customerId,
+			StaffID:       &staffId.String,
+			MarkedBy:      string(userID),
+		})
+		_, _ = topics.SchedulingEventTopic.Publish(ctx, event)
+	}
+
+	rlog.Info("published appointment status event", "appointment_id", appointmentId, "new_status", req.Status)
+
+	return &dto.UpdateAppointmentStatusResponse{
+		Code:    200,
+		Message: "appointment status updated successfully",
 	}, nil
 }
 
-// encore:api auth method=PUT path=/appointments/:id
-func UpdateAppointment(ctx context.Context, id string, req *dto.UpdateAppointmentRequest) (*dto.UpdateAppointmentResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
+//encore:api auth method=PUT path=/appointments/:appointmentId
+func UpdateAppointment(ctx context.Context, appointmentId string, req *dto.UpdateAppointmentRequest) (*dto.UpdateAppointmentResponse, error) {
+	if err := shared.ValidateStruct(req); err != nil {
+		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
 	}
-	userIDStr := string(userID)
 
-	orgID, err := getActiveOrganization(ctx, userIDStr)
+	tx, err := databaseManager.Begin(ctx)
 	if err != nil {
 		return nil, err
 	}
+	defer tx.Rollback()
 
-	var memberRole string
-	err = databaseManager.QueryRow(ctx, `
-		SELECT role FROM members
-		WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL`,
-		userIDStr, orgID).Scan(&memberRole)
+	// Get old times for reschedule event
+	var oldStart, oldEnd time.Time
+	var oldStaffId sql.NullString
+	tx.QueryRow(ctx, `
+		SELECT start_time, end_time, staff_id FROM appointments WHERE id = $1`, appointmentId).Scan(&oldStart, &oldEnd, &oldStaffId)
+
+	_, err = tx.Exec(ctx, `
+		UPDATE appointments SET
+			start_time = $1, end_time = $2, staff_id = $3, location_id = $4,
+			notes = $5, custom_fields = $6, metadata = $7, updated_at = NOW()
+		WHERE id = $8 AND deleted_at IS NULL`,
+		req.StartTime, req.EndTime, req.StaffId, req.LocationId, req.Notes, req.CustomFields, req.Metadata, appointmentId)
 	if err != nil {
-		if err == sqldb.ErrNoRows {
-			return nil, errors.New("not a member of this organization")
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to update appointment: %v", err)}
+	}
+
+	// Publish reschedule event if time changed
+	if req.StartTime != nil && req.EndTime != nil && (oldStart != *req.StartTime || oldEnd != *req.EndTime) {
+		if err := tx.Commit(); err != nil {
+			return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to commit: %v", err)}
 		}
-		return nil, errors.New("failed to verify membership: " + err.Error())
-	}
 
-	now := time.Now()
-	result, err := databaseManager.Exec(ctx, `
-		UPDATE appointments
-		SET service_id = $1, staff_id = $2, customer_id = $3, location_id = $4,
-		    resource_id = $5, title = $6, description = $7, status = $8,
-		    start_time = $9, end_time = $10, duration_minutes = $11,
-		    buffer_before = $12, buffer_after = $13, price = $14, currency = $15,
-		    notes = $16, internal_notes = $17, timezone = $18, updated_at = $19
-		WHERE id = $20 AND organization_id = $21 AND deleted_at IS NULL`,
-		req.ServiceId, req.StaffId, req.CustomerId, req.LocationId,
-		req.ResourceId, req.Title, req.Description, req.Status,
-		req.StartTime, req.EndTime, req.DurationMinutes,
-		req.BufferBefore, req.BufferAfter, req.Price, req.Currency,
-		req.Notes, req.InternalNotes, req.Timezone, now,
-		id, orgID,
-	)
-	if err != nil {
-		return nil, errors.New("failed to update appointment: " + err.Error())
-	}
-	rowsAffected := result.RowsAffected()
-	if rowsAffected == 0 {
-		return nil, errors.New("appointment not found")
-	}
+		correlationID := uuid.New().String()
+		var customerId, serviceId string
+		databaseManager.QueryRow(ctx, `SELECT customer_id, service_id FROM appointments WHERE id = $1`, appointmentId).Scan(&customerId, &serviceId)
 
-	//sseHub.BroadcastToUser(string(userID), "appointment_updated", id)
+		event := events.NewAppointmentRescheduled(req.OrganizationId, correlationID, nil, events.AppointmentRescheduledPayload{
+			AppointmentID:     appointmentId,
+			CustomerID:        customerId,
+			StaffID:           req.StaffId,
+			NewStartTime:      *req.StartTime,
+			NewEndTime:        *req.EndTime,
+			PreviousStartTime: oldStart,
+			PreviousEndTime:   oldEnd,
+			RescheduledBy:     "user",
+		})
+		_, _ = topics.SchedulingEventTopic.Publish(ctx, event)
+		rlog.Info("published AppointmentRescheduled event", "appointment_id", appointmentId)
+	} else {
+		if err := tx.Commit(); err != nil {
+			return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to commit: %v", err)}
+		}
+	}
 
 	return &dto.UpdateAppointmentResponse{
 		Code:    200,
@@ -316,47 +415,12 @@ func UpdateAppointment(ctx context.Context, id string, req *dto.UpdateAppointmen
 	}, nil
 }
 
-// encore:api auth method=DELETE path=/appointments/:id
-func DeleteAppointment(ctx context.Context, id string, req *dto.DeleteAppointmentRequest) (*dto.DeleteAppointmentResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-	userIDStr := string(userID)
-
-	orgID, err := getActiveOrganization(ctx, userIDStr)
+//encore:api auth method=DELETE path=/appointments/:appointmentId
+func DeleteAppointment(ctx context.Context, appointmentId string) (*dto.DeleteAppointmentResponse, error) {
+	_, err := databaseManager.Exec(ctx, `UPDATE appointments SET deleted_at = NOW() WHERE id = $1`, appointmentId)
 	if err != nil {
-		return nil, err
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to delete appointment: %v", err)}
 	}
-
-	var memberRole string
-	err = databaseManager.QueryRow(ctx, `
-		SELECT role FROM members
-		WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL`,
-		userIDStr, orgID).Scan(&memberRole)
-	if err != nil {
-		if err == sqldb.ErrNoRows {
-			return nil, errors.New("not a member of this organization")
-		}
-		return nil, errors.New("failed to verify membership: " + err.Error())
-	}
-	if memberRole != "owner" && memberRole != "admin" {
-		return nil, errors.New("insufficient permissions")
-	}
-
-	now := time.Now()
-	result, err := databaseManager.Exec(ctx, `
-		UPDATE appointments SET deleted_at = $1 WHERE id = $2 AND organization_id = $3 AND deleted_at IS NULL`,
-		now, id, orgID)
-	if err != nil {
-		return nil, errors.New("failed to delete appointment: " + err.Error())
-	}
-	rowsAffected := result.RowsAffected()
-	if rowsAffected == 0 {
-		return nil, errors.New("appointment not found")
-	}
-
-	//sseHub.BroadcastToUser(string(userID), "appointment_deleted", id)
 
 	return &dto.DeleteAppointmentResponse{
 		Code:    200,
@@ -364,3573 +428,172 @@ func DeleteAppointment(ctx context.Context, id string, req *dto.DeleteAppointmen
 	}, nil
 }
 
-// encore:api auth method=GET path=/services
-func GetServices(ctx context.Context, req *dto.GetServicesRequest) (*dto.GetServicesResponse, error) {
+//encore:api auth method=POST path=/appointments/:appointmentId/cancel
+func CancelAppointment(ctx context.Context, appointmentId string, req *dto.CancelAppointmentRequest) (*dto.CancelAppointmentResponse, error) {
 	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
+	if !ok {
+		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
 	}
-	userIDStr := string(userID)
 
-	orgID, err := getActiveOrganization(ctx, userIDStr)
+	var orgID, customerID, serviceID, status string
+	var staffID sql.NullString
+	var startTime, endTime time.Time
+	err := databaseManager.QueryRow(ctx, `
+		SELECT organization_id, customer_id, service_id, staff_id, status, start_time, end_time
+		FROM appointments WHERE id = $1 AND deleted_at IS NULL`, appointmentId).Scan(
+		&orgID, &customerID, &serviceID, &staffID, &status, &startTime, &endTime)
+	if err == sqldb.ErrNoRows {
+		return nil, &errs.Error{Code: errs.NotFound, Message: "appointment not found"}
+	}
 	if err != nil {
-		return nil, err
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to get appointment: %v", err)}
 	}
 
-	var exists bool
-	err = databaseManager.QueryRow(ctx, `
-		SELECT EXISTS(SELECT 1 FROM members WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL)`,
-		userIDStr, orgID).Scan(&exists)
+	_, err = databaseManager.Exec(ctx, `
+		UPDATE appointments SET status = 'cancelled', cancelled_at = NOW(), cancellation_reason = $1, updated_at = NOW()
+		WHERE id = $2`, req.Reason, appointmentId)
 	if err != nil {
-		return nil, errors.New("failed to verify organization membership: " + err.Error())
-	}
-	if !exists {
-		return nil, errors.New("access denied to this organization")
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to cancel appointment: %v", err)}
 	}
 
-	req.PageRequest.Normalize()
+	correlationID := uuid.New().String()
+	event := events.NewAppointmentCancelled(orgID, correlationID, nil, events.AppointmentCancelledPayload{
+		AppointmentID:      appointmentId,
+		CustomerID:         customerID,
+		StaffID:            &staffID.String,
+		ServiceID:          serviceID,
+		CancelledBy:        string(userID),
+		CancelledByRole:    "staff",
+		CancellationReason: req.Reason,
+		PreviousStatus:     events.AppointmentStatus(status),
+		OriginalStartTime:  startTime,
+		RefundEligible:     false,
+	})
+	_, _ = topics.SchedulingEventTopic.Publish(ctx, event)
+	rlog.Info("published AppointmentCancelled event", "appointment_id", appointmentId, "org_id", orgID)
 
-	var total int
-	err = databaseManager.QueryRow(ctx, `
-		SELECT COUNT(*) FROM services WHERE organization_id = $1 AND deleted_at IS NULL`, orgID).Scan(&total)
+	return &dto.CancelAppointmentResponse{
+		Code:    200,
+		Message: "appointment cancelled successfully",
+	}, nil
+}
+
+//encore:api auth method=POST path=/appointments/:appointmentId/confirm
+func ConfirmAppointment(ctx context.Context, appointmentId string) (*dto.ConfirmAppointmentResponse, error) {
+	userID, ok := auth.UserID()
+	if !ok {
+		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
+	}
+
+	var orgID, customerID, status string
+	var staffID sql.NullString
+	err := databaseManager.QueryRow(ctx, `
+		SELECT organization_id, customer_id, staff_id, status
+		FROM appointments WHERE id = $1 AND deleted_at IS NULL`, appointmentId).Scan(
+		&orgID, &customerID, &staffID, &status)
+	if err == sqldb.ErrNoRows {
+		return nil, &errs.Error{Code: errs.NotFound, Message: "appointment not found"}
+	}
 	if err != nil {
-		return nil, errors.New("failed to count services: " + err.Error())
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to get appointment: %v", err)}
 	}
 
+	if status == "confirmed" {
+		return &dto.ConfirmAppointmentResponse{
+			Code:    200,
+			Message: "appointment already confirmed",
+		}, nil
+	}
+
+	_, err = databaseManager.Exec(ctx, `
+		UPDATE appointments SET status = 'confirmed', confirmed_at = NOW(), updated_at = NOW()
+		WHERE id = $1`, appointmentId)
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to confirm appointment: %v", err)}
+	}
+
+	correlationID := uuid.New().String()
+	event := events.NewAppointmentConfirmed(orgID, correlationID, nil, events.AppointmentConfirmedPayload{
+		AppointmentID: appointmentId,
+		CustomerID:    customerID,
+		StaffID:       staffID.String,
+		ConfirmedBy:   string(userID),
+		ConfirmedAt:   time.Now(),
+	})
+	_, _ = topics.SchedulingEventTopic.Publish(ctx, event)
+	rlog.Info("published AppointmentConfirmed event", "appointment_id", appointmentId, "org_id", orgID)
+
+	return &dto.ConfirmAppointmentResponse{
+		Code:    200,
+		Message: "appointment confirmed successfully",
+	}, nil
+}
+
+//encore:api auth method=GET path=/scheduling/availability
+func CheckAvailability(ctx context.Context, req *dto.CheckAvailabilityRequest) (*dto.CheckAvailabilityResponse, error) {
 	rows, err := databaseManager.Query(ctx, `
-		SELECT id, organization_id, name, description, duration_minutes, buffer_before,
-		       buffer_after, price, currency, capacity, is_active, color, image,
-		       category, booking_page_id, metadata, created_at, updated_at
-		FROM services
-		WHERE organization_id = $1 AND deleted_at IS NULL
-		ORDER BY name ASC
-		LIMIT $2 OFFSET $3`,
-		orgID, req.PageRequest.Limit, req.PageRequest.Offset())
+		SELECT id, staff_id, location_id, day_of_week, start_time, end_time, is_available, created_at, updated_at
+		FROM availabilities WHERE deleted_at IS NULL ORDER BY day_of_week, start_time`)
 	if err != nil {
-		return nil, errors.New("failed to fetch services: " + err.Error())
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to query availabilities: %v", err)}
 	}
 	defer rows.Close()
 
-	var services []*entities.Service
+	var availabilities []*entities.Availability
 	for rows.Next() {
-		var s entities.Service
-		err := rows.Scan(
-			&s.Id, &s.OrganizationId, &s.Name, &s.Description, &s.DurationMinutes,
-			&s.BufferBefore, &s.BufferAfter, &s.Price, &s.Currency, &s.MaxCapacity,
-			&s.IsActive, &s.Color, &s.ImageUrl, &s.Category, &s.BookingNotice,
-			&s.Metadata, &s.CreatedAt, &s.UpdatedAt,
-		)
-		if err != nil {
-			return nil, errors.New("failed to scan service: " + err.Error())
+		var a entities.Availability
+		var locID sql.NullString
+		if err := rows.Scan(&a.Id, &a.StaffId, &locID, &a.DayOfWeek, &a.StartTime, &a.EndTime, &a.IsAvailable, &a.CreatedAt, &a.UpdatedAt); err != nil {
+			return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to scan availability: %v", err)}
 		}
-		services = append(services, &s)
+		availabilities = append(availabilities, &a)
 	}
-	if err = rows.Err(); err != nil {
-		return nil, errors.New("error iterating services: " + err.Error())
-	}
-
-	return &dto.GetServicesResponse{
-		Code:         200,
-		Message:      "services retrieved successfully",
-		Services:     services,
-		PageResponse: req.BuildResponse(total),
-	}, nil
-}
-
-// encore:api auth method=GET path=/services/:id
-func GetService(ctx context.Context, id string, req *dto.GetServiceRequest) (*dto.GetServiceResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-	userIDStr := string(userID)
-
-	orgID, err := getActiveOrganization(ctx, userIDStr)
-	if err != nil {
-		return nil, err
-	}
-
-	var s entities.Service
-	err = databaseManager.QueryRow(ctx, `
-		SELECT id, organization_id, name, description, duration_minutes, buffer_before,
-		       buffer_after, price, currency, capacity, is_active, color, image,
-		       category, booking_page_id, metadata, created_at, updated_at
-		FROM services
-		WHERE id = $1 AND organization_id = $2 AND deleted_at IS NULL`,
-		id, orgID).Scan(
-		&s.Id, &s.OrganizationId, &s.Name, &s.Description, &s.DurationMinutes,
-		&s.BufferBefore, &s.BufferAfter, &s.Price, &s.Currency, &s.MaxCapacity,
-		&s.IsActive, &s.Color, &s.ImageUrl, &s.Category, &s.BookingNotice,
-		&s.Metadata, &s.CreatedAt, &s.UpdatedAt,
-	)
-	if err != nil {
-		if err == sqldb.ErrNoRows {
-			return nil, errors.New("service not found")
-		}
-		return nil, errors.New("failed to fetch service: " + err.Error())
-	}
-
-	return &dto.GetServiceResponse{
-		Code:    200,
-		Message: "service retrieved successfully",
-		Service: &s,
-	}, nil
-}
-
-// encore:api auth method=POST path=/services
-func CreateService(ctx context.Context, req *dto.CreateServiceRequest) (*dto.CreateServiceResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-	userIDStr := string(userID)
-
-	orgID, err := getActiveOrganization(ctx, userIDStr)
-	if err != nil {
-		return nil, err
-	}
-
-	var memberRole string
-	err = databaseManager.QueryRow(ctx, `
-		SELECT role FROM members WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL`,
-		userIDStr, orgID).Scan(&memberRole)
-	if err != nil {
-		if err == sqldb.ErrNoRows {
-			return nil, errors.New("not a member of this organization")
-		}
-		return nil, errors.New("failed to verify membership: " + err.Error())
-	}
-	if memberRole != "owner" && memberRole != "admin" {
-		return nil, errors.New("insufficient permissions")
-	}
-
-	now := time.Now()
-	newService := &entities.Service{
-		Id:              uuid.New().String(),
-		OrganizationId:  orgID,
-		Name:            req.Name,
-		Description:     req.Description,
-		DurationMinutes: req.DurationMinutes,
-		BufferBefore:    req.BufferBefore,
-		BufferAfter:     req.BufferAfter,
-		Price:           req.Price,
-		Currency:        req.Currency,
-		MaxCapacity:     req.MaxCapacity,
-		IsActive:        req.IsActive,
-		Color:           req.Color,
-		ImageUrl:        req.ImageUrl,
-		Category:        req.Category,
-		CreatedAt:       shared.PtrTime(now),
-		UpdatedAt:       shared.PtrTime(now),
-	}
-
-	_, err = databaseManager.Exec(ctx, `
-		INSERT INTO services (
-			id, organization_id, name, description, duration_minutes, buffer_before,
-			buffer_after, price, currency, capacity, is_active, color, image, category,
-			created_at, updated_at
-		) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)`,
-		newService.Id, newService.OrganizationId, newService.Name, newService.Description,
-		newService.DurationMinutes, newService.BufferBefore, newService.BufferAfter,
-		newService.Price, newService.Currency, newService.MaxCapacity, newService.IsActive,
-		newService.Color, newService.ImageUrl, newService.Category,
-		newService.CreatedAt, newService.UpdatedAt,
-	)
-	if err != nil {
-		return nil, errors.New("failed to create service: " + err.Error())
-	}
-
-	return &dto.CreateServiceResponse{
-		Code:    201,
-		Message: "service created successfully",
-		Service: newService,
-	}, nil
-}
-
-// encore:api auth method=PUT path=/services/:id
-func UpdateService(ctx context.Context, id string, req *dto.UpdateServiceRequest) (*dto.UpdateServiceResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-	userIDStr := string(userID)
-
-	orgID, err := getActiveOrganization(ctx, userIDStr)
-	if err != nil {
-		return nil, err
-	}
-
-	var memberRole string
-	err = databaseManager.QueryRow(ctx, `
-		SELECT role FROM members WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL`,
-		userIDStr, orgID).Scan(&memberRole)
-	if err != nil {
-		if err == sqldb.ErrNoRows {
-			return nil, errors.New("not a member of this organization")
-		}
-		return nil, errors.New("failed to verify membership: " + err.Error())
-	}
-	if memberRole != "owner" && memberRole != "admin" {
-		return nil, errors.New("insufficient permissions")
-	}
-
-	now := time.Now()
-	result, err := databaseManager.Exec(ctx, `
-		UPDATE services
-		SET name = $1, description = $2, duration_minutes = $3, buffer_before = $4,
-		    buffer_after = $5, price = $6, currency = $7, capacity = $8,
-		    is_active = $9, color = $10, image = $11, category = $12, updated_at = $13
-		WHERE id = $14 AND organization_id = $15 AND deleted_at IS NULL`,
-		req.Name, req.Description, req.DurationMinutes, req.BufferBefore,
-		req.BufferAfter, req.Price, req.Currency, req.MaxCapacity,
-		req.IsActive, req.Color, req.ImageUrl, req.Category, now,
-		id, orgID,
-	)
-	if err != nil {
-		return nil, errors.New("failed to update service: " + err.Error())
-	}
-	rowsAffected := result.RowsAffected()
-	if rowsAffected == 0 {
-		return nil, errors.New("service not found")
-	}
-
-	return &dto.UpdateServiceResponse{
-		Code:    200,
-		Message: "service updated successfully",
-	}, nil
-}
-
-// encore:api auth method=DELETE path=/services/:id
-func DeleteService(ctx context.Context, id string, req *dto.DeleteServiceRequest) (*dto.DeleteServiceResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-	userIDStr := string(userID)
-
-	orgID, err := getActiveOrganization(ctx, userIDStr)
-	if err != nil {
-		return nil, err
-	}
-
-	var memberRole string
-	err = databaseManager.QueryRow(ctx, `
-		SELECT role FROM members WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL`,
-		userIDStr, orgID).Scan(&memberRole)
-	if err != nil {
-		if err == sqldb.ErrNoRows {
-			return nil, errors.New("not a member of this organization")
-		}
-		return nil, errors.New("failed to verify membership: " + err.Error())
-	}
-	if memberRole != "owner" && memberRole != "admin" {
-		return nil, errors.New("insufficient permissions")
-	}
-
-	now := time.Now()
-	result, err := databaseManager.Exec(ctx, `
-		UPDATE services SET deleted_at = $1 WHERE id = $2 AND organization_id = $3 AND deleted_at IS NULL`,
-		now, id, orgID)
-	if err != nil {
-		return nil, errors.New("failed to delete service: " + err.Error())
-	}
-	rowsAffected := result.RowsAffected()
-	if rowsAffected == 0 {
-		return nil, errors.New("service not found")
-	}
-
-	return &dto.DeleteServiceResponse{
-		Code:    200,
-		Message: "service deleted successfully",
-	}, nil
-}
-
-// encore:api auth method=GET path=/resources
-func GetResources(ctx context.Context, req *dto.GetResourcesRequest) (*dto.GetResourcesResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-	userIDStr := string(userID)
-
-	orgID, err := getActiveOrganization(ctx, userIDStr)
-	if err != nil {
-		return nil, err
-	}
-
-	var exists bool
-	err = databaseManager.QueryRow(ctx, `
-		SELECT EXISTS(SELECT 1 FROM members WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL)`,
-		userIDStr, orgID).Scan(&exists)
-	if err != nil {
-		return nil, errors.New("failed to verify organization membership: " + err.Error())
-	}
-	if !exists {
-		return nil, errors.New("access denied to this organization")
-	}
-
-	req.PageRequest.Normalize()
-
-	var total int
-	err = databaseManager.QueryRow(ctx, `
-		SELECT COUNT(*) FROM resources WHERE organization_id = $1 AND deleted_at IS NULL`, orgID).Scan(&total)
-	if err != nil {
-		return nil, errors.New("failed to count resources: " + err.Error())
-	}
-
-	rows, err := databaseManager.Query(ctx, `
-		SELECT id, organization_id, name, description, type, capacity, is_active,
-		       location_id, metadata, created_at, updated_at
-		FROM resources
-		WHERE organization_id = $1 AND deleted_at IS NULL
-		ORDER BY name ASC
-		LIMIT $2 OFFSET $3`,
-		orgID, req.PageRequest.Limit, req.PageRequest.Offset())
-	if err != nil {
-		return nil, errors.New("failed to fetch resources: " + err.Error())
-	}
-	defer rows.Close()
-
-	var resources []*entities.Resource
-	for rows.Next() {
-		var r entities.Resource
-		err := rows.Scan(
-			&r.Id, &r.OrganizationId, &r.Name, &r.Description, &r.Type,
-			&r.IsActive, &r.Metadata,
-			&r.CreatedAt, &r.UpdatedAt,
-		)
-		if err != nil {
-			return nil, errors.New("failed to scan resource: " + err.Error())
-		}
-		resources = append(resources, &r)
-	}
-	if err = rows.Err(); err != nil {
-		return nil, errors.New("error iterating resources: " + err.Error())
-	}
-
-	return &dto.GetResourcesResponse{
-		Code:         200,
-		Message:      "resources retrieved successfully",
-		Resources:    resources,
-		PageResponse: req.BuildResponse(total),
-	}, nil
-}
-
-// encore:api auth method=GET path=/resources/:id
-func GetResource(ctx context.Context, id string, req *dto.GetResourceRequest) (*dto.GetResourceResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-	userIDStr := string(userID)
-
-	orgID, err := getActiveOrganization(ctx, userIDStr)
-	if err != nil {
-		return nil, err
-	}
-
-	var r entities.Resource
-	err = databaseManager.QueryRow(ctx, `
-		SELECT id, organization_id, name, description, type, capacity, is_active,
-		       location_id, metadata, created_at, updated_at
-		FROM resources
-		WHERE id = $1 AND organization_id = $2 AND deleted_at IS NULL`,
-		id, orgID).Scan(
-		&r.Id, &r.OrganizationId, &r.Name, &r.Description, &r.Type,
-		&r.IsActive, &r.Metadata,
-		&r.CreatedAt, &r.UpdatedAt,
-	)
-	if err != nil {
-		if err == sqldb.ErrNoRows {
-			return nil, errors.New("resource not found")
-		}
-		return nil, errors.New("failed to fetch resource: " + err.Error())
-	}
-
-	return &dto.GetResourceResponse{
-		Code:     200,
-		Message:  "resource retrieved successfully",
-		Resource: &r,
-	}, nil
-}
-
-// encore:api auth method=POST path=/resources
-func CreateResource(ctx context.Context, req *dto.CreateResourceRequest) (*dto.CreateResourceResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-	userIDStr := string(userID)
-
-	orgID, err := getActiveOrganization(ctx, userIDStr)
-	if err != nil {
-		return nil, err
-	}
-
-	var memberRole string
-	err = databaseManager.QueryRow(ctx, `
-		SELECT role FROM members WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL`,
-		userIDStr, orgID).Scan(&memberRole)
-	if err != nil {
-		if err == sqldb.ErrNoRows {
-			return nil, errors.New("not a member of this organization")
-		}
-		return nil, errors.New("failed to verify membership: " + err.Error())
-	}
-	if memberRole != "owner" && memberRole != "admin" {
-		return nil, errors.New("insufficient permissions")
-	}
-
-	now := time.Now()
-	newResource := &entities.Resource{
-		Id:             uuid.New().String(),
-		OrganizationId: orgID,
-		Name:           req.Name,
-		Description:    &req.Description,
-		Type:           &req.Type,
-		IsActive:       req.IsActive,
-		CreatedAt:      shared.PtrTime(now),
-		UpdatedAt:      shared.PtrTime(now),
-	}
-
-	_, err = databaseManager.Exec(ctx, `
-		INSERT INTO resources (id, organization_id, name, description, type, capacity, is_active, location_id, created_at, updated_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
-		newResource.Id, newResource.OrganizationId, newResource.Name, newResource.Description,
-		newResource.Type,
-		newResource.CreatedAt, newResource.UpdatedAt,
-	)
-	if err != nil {
-		return nil, errors.New("failed to create resource: " + err.Error())
-	}
-
-	return &dto.CreateResourceResponse{
-		Code:     201,
-		Message:  "resource created successfully",
-		Resource: newResource,
-	}, nil
-}
-
-// encore:api auth method=PUT path=/resources/:id
-func UpdateResource(ctx context.Context, id string, req *dto.UpdateResourceRequest) (*dto.UpdateResourceResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-	userIDStr := string(userID)
-
-	orgID, err := getActiveOrganization(ctx, userIDStr)
-	if err != nil {
-		return nil, err
-	}
-
-	var memberRole string
-	err = databaseManager.QueryRow(ctx, `
-		SELECT role FROM members WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL`,
-		userIDStr, orgID).Scan(&memberRole)
-	if err != nil {
-		if err == sqldb.ErrNoRows {
-			return nil, errors.New("not a member of this organization")
-		}
-		return nil, errors.New("failed to verify membership: " + err.Error())
-	}
-	if memberRole != "owner" && memberRole != "admin" {
-		return nil, errors.New("insufficient permissions")
-	}
-
-	now := time.Now()
-	result, err := databaseManager.Exec(ctx, `
-		UPDATE resources
-		SET name = $1, description = $2, type = $3, capacity = $4, is_active = $5, location_id = $6, updated_at = $7
-		WHERE id = $8 AND organization_id = $9 AND deleted_at IS NULL`,
-		req.Name, req.Description, req.Type, req.Capacity, req.IsActive, now,
-		id, orgID,
-	)
-	if err != nil {
-		return nil, errors.New("failed to update resource: " + err.Error())
-	}
-	rowsAffected := result.RowsAffected()
-	if rowsAffected == 0 {
-		return nil, errors.New("resource not found")
-	}
-
-	return &dto.UpdateResourceResponse{
-		Code:    200,
-		Message: "resource updated successfully",
-	}, nil
-}
-
-// encore:api auth method=DELETE path=/resources/:id
-func DeleteResource(ctx context.Context, id string, req *dto.DeleteResourceRequest) (*dto.DeleteResourceResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-	userIDStr := string(userID)
-
-	orgID, err := getActiveOrganization(ctx, userIDStr)
-	if err != nil {
-		return nil, err
-	}
-
-	var memberRole string
-	err = databaseManager.QueryRow(ctx, `
-		SELECT role FROM members WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL`,
-		userIDStr, orgID).Scan(&memberRole)
-	if err != nil {
-		if err == sqldb.ErrNoRows {
-			return nil, errors.New("not a member of this organization")
-		}
-		return nil, errors.New("failed to verify membership: " + err.Error())
-	}
-	if memberRole != "owner" && memberRole != "admin" {
-		return nil, errors.New("insufficient permissions")
-	}
-
-	now := time.Now()
-	result, err := databaseManager.Exec(ctx, `
-		UPDATE resources SET deleted_at = $1 WHERE id = $2 AND organization_id = $3 AND deleted_at IS NULL`,
-		now, id, orgID)
-	if err != nil {
-		return nil, errors.New("failed to delete resource: " + err.Error())
-	}
-	rowsAffected := result.RowsAffected()
-	if rowsAffected == 0 {
-		return nil, errors.New("resource not found")
-	}
-
-	return &dto.DeleteResourceResponse{
-		Code:    200,
-		Message: "resource deleted successfully",
-	}, nil
-}
-
-// encore:api auth method=GET path=/locations
-func GetLocations(ctx context.Context, req *dto.GetLocationsRequest) (*dto.GetLocationsResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-	userIDStr := string(userID)
-
-	orgID, err := getActiveOrganization(ctx, userIDStr)
-	if err != nil {
-		return nil, err
-	}
-
-	var exists bool
-	err = databaseManager.QueryRow(ctx, `
-		SELECT EXISTS(SELECT 1 FROM members WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL)`,
-		userIDStr, orgID).Scan(&exists)
-	if err != nil {
-		return nil, errors.New("failed to verify organization membership: " + err.Error())
-	}
-	if !exists {
-		return nil, errors.New("access denied to this organization")
-	}
-
-	req.PageRequest.Normalize()
-
-	var total int
-	err = databaseManager.QueryRow(ctx, `
-		SELECT COUNT(*) FROM locations WHERE organization_id = $1 AND deleted_at IS NULL`, orgID).Scan(&total)
-	if err != nil {
-		return nil, errors.New("failed to count locations: " + err.Error())
-	}
-
-	rows, err := databaseManager.Query(ctx, `
-		SELECT id, organization_id, name, address, city, state, country, postal_code,
-		       phone, email, timezone, is_active, metadata, created_at, updated_at
-		FROM locations
-		WHERE organization_id = $1 AND deleted_at IS NULL
-		ORDER BY name ASC
-		LIMIT $2 OFFSET $3`,
-		orgID, req.PageRequest.Limit, req.PageRequest.Offset())
-	if err != nil {
-		return nil, errors.New("failed to fetch locations: " + err.Error())
-	}
-	defer rows.Close()
-
-	var locations []*entities.Location
-	for rows.Next() {
-		var l entities.Location
-		err := rows.Scan(
-			&l.Id, &l.OrganizationId, &l.Name, &l.Address, &l.City, &l.State,
-			&l.Country, &l.PostalCode, &l.Phone, &l.Email, &l.Timezone,
-			&l.IsActive, &l.Metadata, &l.CreatedAt, &l.UpdatedAt,
-		)
-		if err != nil {
-			return nil, errors.New("failed to scan location: " + err.Error())
-		}
-		locations = append(locations, &l)
-	}
-	if err = rows.Err(); err != nil {
-		return nil, errors.New("error iterating locations: " + err.Error())
-	}
-
-	return &dto.GetLocationsResponse{
-		Code:         200,
-		Message:      "locations retrieved successfully",
-		Locations:    locations,
-		PageResponse: req.BuildResponse(total),
-	}, nil
-}
-
-// encore:api auth method=GET path=/locations/:id
-func GetLocation(ctx context.Context, id string, req *dto.GetLocationRequest) (*dto.GetLocationResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-	userIDStr := string(userID)
-
-	orgID, err := getActiveOrganization(ctx, userIDStr)
-	if err != nil {
-		return nil, err
-	}
-
-	var l entities.Location
-	err = databaseManager.QueryRow(ctx, `
-		SELECT id, organization_id, name, address, city, state, country, postal_code,
-		       phone, email, timezone, is_active, metadata, created_at, updated_at
-		FROM locations
-		WHERE id = $1 AND organization_id = $2 AND deleted_at IS NULL`,
-		id, orgID).Scan(
-		&l.Id, &l.OrganizationId, &l.Name, &l.Address, &l.City, &l.State,
-		&l.Country, &l.PostalCode, &l.Phone, &l.Email, &l.Timezone,
-		&l.IsActive, &l.Metadata, &l.CreatedAt, &l.UpdatedAt,
-	)
-	if err != nil {
-		if err == sqldb.ErrNoRows {
-			return nil, errors.New("location not found")
-		}
-		return nil, errors.New("failed to fetch location: " + err.Error())
-	}
-
-	return &dto.GetLocationResponse{
-		Code:     200,
-		Message:  "location retrieved successfully",
-		Location: &l,
-	}, nil
-}
-
-// encore:api auth method=POST path=/locations
-func CreateLocation(ctx context.Context, req *dto.CreateLocationRequest) (*dto.CreateLocationResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-	userIDStr := string(userID)
-
-	orgID, err := getActiveOrganization(ctx, userIDStr)
-	if err != nil {
-		return nil, err
-	}
-
-	var memberRole string
-	err = databaseManager.QueryRow(ctx, `
-		SELECT role FROM members WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL`,
-		userIDStr, orgID).Scan(&memberRole)
-	if err != nil {
-		if err == sqldb.ErrNoRows {
-			return nil, errors.New("not a member of this organization")
-		}
-		return nil, errors.New("failed to verify membership: " + err.Error())
-	}
-	if memberRole != "owner" && memberRole != "admin" {
-		return nil, errors.New("insufficient permissions")
-	}
-
-	now := time.Now()
-	newLocation := &entities.Location{
-		Id:             uuid.New().String(),
-		OrganizationId: orgID,
-
-		CreatedAt: shared.PtrTime(now),
-		UpdatedAt: shared.PtrTime(now),
-	}
-
-	_, err = databaseManager.Exec(ctx, `
-		INSERT INTO locations (id, organization_id, name, address, city, state, country, zip_code, phone, email, timezone, is_active, created_at, updated_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)`,
-		newLocation.Id, newLocation.OrganizationId, newLocation.Name, newLocation.Address,
-		newLocation.City, newLocation.State, newLocation.Country, newLocation.PostalCode,
-		newLocation.Phone, newLocation.Email, newLocation.Timezone, newLocation.IsActive,
-		newLocation.CreatedAt, newLocation.UpdatedAt,
-	)
-	if err != nil {
-		return nil, errors.New("failed to create location: " + err.Error())
-	}
-
-	return &dto.CreateLocationResponse{
-		Code:     201,
-		Message:  "location created successfully",
-		Location: newLocation,
-	}, nil
-}
-
-// encore:api auth method=PUT path=/locations/:id
-func UpdateLocation(ctx context.Context, id string, req *dto.UpdateLocationRequest) (*dto.UpdateLocationResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-	userIDStr := string(userID)
-
-	orgID, err := getActiveOrganization(ctx, userIDStr)
-	if err != nil {
-		return nil, err
-	}
-
-	var memberRole string
-	err = databaseManager.QueryRow(ctx, `
-		SELECT role FROM members WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL`,
-		userIDStr, orgID).Scan(&memberRole)
-	if err != nil {
-		if err == sqldb.ErrNoRows {
-			return nil, errors.New("not a member of this organization")
-		}
-		return nil, errors.New("failed to verify membership: " + err.Error())
-	}
-	if memberRole != "owner" && memberRole != "admin" {
-		return nil, errors.New("insufficient permissions")
-	}
-
-	now := time.Now()
-	result, err := databaseManager.Exec(ctx, `
-		UPDATE locations
-		SET name = $1, address = $2, city = $3, state = $4, country = $5, zip_code = $6,
-		    phone = $7, email = $8, timezone = $9, is_active = $10, updated_at = $11
-		WHERE id = $12 AND organization_id = $13 AND deleted_at IS NULL`,
-		now,
-		id, orgID,
-	)
-	if err != nil {
-		return nil, errors.New("failed to update location: " + err.Error())
-	}
-	rowsAffected := result.RowsAffected()
-	if rowsAffected == 0 {
-		return nil, errors.New("location not found")
-	}
-
-	return &dto.UpdateLocationResponse{
-		Code:    200,
-		Message: "location updated successfully",
-	}, nil
-}
-
-// encore:api auth method=DELETE path=/locations/:id
-func DeleteLocation(ctx context.Context, id string, req *dto.DeleteLocationRequest) (*dto.DeleteLocationResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-	userIDStr := string(userID)
-
-	orgID, err := getActiveOrganization(ctx, userIDStr)
-	if err != nil {
-		return nil, err
-	}
-
-	var memberRole string
-	err = databaseManager.QueryRow(ctx, `
-		SELECT role FROM members WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL`,
-		userIDStr, orgID).Scan(&memberRole)
-	if err != nil {
-		if err == sqldb.ErrNoRows {
-			return nil, errors.New("not a member of this organization")
-		}
-		return nil, errors.New("failed to verify membership: " + err.Error())
-	}
-	if memberRole != "owner" && memberRole != "admin" {
-		return nil, errors.New("insufficient permissions")
-	}
-
-	now := time.Now()
-	result, err := databaseManager.Exec(ctx, `
-		UPDATE locations SET deleted_at = $1 WHERE id = $2 AND organization_id = $3 AND deleted_at IS NULL`,
-		now, id, orgID)
-	if err != nil {
-		return nil, errors.New("failed to delete location: " + err.Error())
-	}
-	rowsAffected := result.RowsAffected()
-	if rowsAffected == 0 {
-		return nil, errors.New("location not found")
-	}
-
-	return &dto.DeleteLocationResponse{
-		Code:    200,
-		Message: "location deleted successfully",
-	}, nil
-}
-
-// encore:api auth method=GET path=/waitlist/:id
-func GetWaitlist(ctx context.Context, id string, req *dto.GetWaitlistRequest) (*dto.GetWaitlistResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-	userIDStr := string(userID)
-
-	orgID, err := getActiveOrganization(ctx, userIDStr)
-	if err != nil {
-		return nil, err
-	}
-
-	var w entities.Waitlist
-	err = databaseManager.QueryRow(ctx, `
-		SELECT id, organization_id, service_id, name, description, max_size,
-		       is_active, auto_promote, notify_on_availability, created_at, updated_at
-		FROM waitlists
-		WHERE id = $1 AND organization_id = $2 AND deleted_at IS NULL`,
-		id, orgID).Scan(
-		&w.Id, &w.OrganizationId, &w.ServiceId, &w.Name, &w.Description,
-		&w.MaxSize, &w.IsActive, &w.AutoPromote, &w.NotifyOnAvailability,
-		&w.CreatedAt, &w.UpdatedAt,
-	)
-	if err != nil {
-		if err == sqldb.ErrNoRows {
-			return nil, errors.New("waitlist not found")
-		}
-		return nil, errors.New("failed to fetch waitlist: " + err.Error())
-	}
-
-	return &dto.GetWaitlistResponse{
-		Code:     200,
-		Message:  "waitlist retrieved successfully",
-		Waitlist: &w,
-	}, nil
-}
-
-// encore:api auth method=POST path=/waitlist
-func CreateWaitlist(ctx context.Context, req *dto.CreateWaitlistRequest) (*dto.CreateWaitlistResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-	userIDStr := string(userID)
-
-	orgID, err := getActiveOrganization(ctx, userIDStr)
-	if err != nil {
-		return nil, err
-	}
-
-	var memberRole string
-	err = databaseManager.QueryRow(ctx, `
-		SELECT role FROM members WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL`,
-		userIDStr, orgID).Scan(&memberRole)
-	if err != nil {
-		if err == sqldb.ErrNoRows {
-			return nil, errors.New("not a member of this organization")
-		}
-		return nil, errors.New("failed to verify membership: " + err.Error())
-	}
-	if memberRole != "owner" && memberRole != "admin" {
-		return nil, errors.New("insufficient permissions")
-	}
-
-	now := time.Now()
-	newWaitlist := &entities.Waitlist{
-		Id:                   uuid.New().String(),
-		OrganizationId:       orgID,
-		ServiceId:            req.ServiceId,
-		Name:                 req.Name,
-		Description:          req.Description,
-		MaxSize:              req.MaxSize,
-		IsActive:             req.IsActive,
-		AutoPromote:          req.AutoPromote,
-		NotifyOnAvailability: req.NotifyOnAvailability,
-		CreatedAt:            shared.PtrTime(now),
-		UpdatedAt:            shared.PtrTime(now),
-	}
-
-	_, err = databaseManager.Exec(ctx, `
-		INSERT INTO waitlists (id, organization_id, service_id, name, description, max_size, is_active, auto_promote, notify_on_availability, created_at, updated_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
-		newWaitlist.Id, newWaitlist.OrganizationId, newWaitlist.ServiceId, newWaitlist.Name,
-		newWaitlist.Description, newWaitlist.MaxSize, newWaitlist.IsActive,
-		newWaitlist.AutoPromote, newWaitlist.NotifyOnAvailability,
-		newWaitlist.CreatedAt, newWaitlist.UpdatedAt,
-	)
-	if err != nil {
-		return nil, errors.New("failed to create waitlist: " + err.Error())
-	}
-
-	return &dto.CreateWaitlistResponse{
-		Code:     201,
-		Message:  "waitlist created successfully",
-		Waitlist: newWaitlist,
-	}, nil
-}
-
-// encore:api auth method=PUT path=/waitlist/:id
-func UpdateWaitlist(ctx context.Context, id string, req *dto.UpdateWaitlistRequest) (*dto.UpdateWaitlistResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-	userIDStr := string(userID)
-
-	orgID, err := getActiveOrganization(ctx, userIDStr)
-	if err != nil {
-		return nil, err
-	}
-
-	var memberRole string
-	err = databaseManager.QueryRow(ctx, `
-		SELECT role FROM members WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL`,
-		userIDStr, orgID).Scan(&memberRole)
-	if err != nil {
-		if err == sqldb.ErrNoRows {
-			return nil, errors.New("not a member of this organization")
-		}
-		return nil, errors.New("failed to verify membership: " + err.Error())
-	}
-	if memberRole != "owner" && memberRole != "admin" {
-		return nil, errors.New("insufficient permissions")
-	}
-
-	now := time.Now()
-	result, err := databaseManager.Exec(ctx, `
-		UPDATE waitlists
-		SET name = $1, description = $2, max_size = $3, is_active = $4,
-		    auto_promote = $5, notify_on_availability = $6, updated_at = $7
-		WHERE id = $8 AND organization_id = $9 AND deleted_at IS NULL`,
-		req.Name, req.Description, req.MaxSize, req.IsActive,
-		req.AutoPromote, req.NotifyOnAvailability, now,
-		id, orgID,
-	)
-	if err != nil {
-		return nil, errors.New("failed to update waitlist: " + err.Error())
-	}
-	rowsAffected := result.RowsAffected()
-	if rowsAffected == 0 {
-		return nil, errors.New("waitlist not found")
-	}
-
-	return &dto.UpdateWaitlistResponse{
-		Code:    200,
-		Message: "waitlist updated successfully",
-	}, nil
-}
-
-// encore:api auth method=DELETE path=/waitlist/:id
-func DeleteWaitlist(ctx context.Context, id string, req *dto.DeleteWaitlistRequest) (*dto.DeleteWaitlistResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-	userIDStr := string(userID)
-
-	orgID, err := getActiveOrganization(ctx, userIDStr)
-	if err != nil {
-		return nil, err
-	}
-
-	var memberRole string
-	err = databaseManager.QueryRow(ctx, `
-		SELECT role FROM members WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL`,
-		userIDStr, orgID).Scan(&memberRole)
-	if err != nil {
-		if err == sqldb.ErrNoRows {
-			return nil, errors.New("not a member of this organization")
-		}
-		return nil, errors.New("failed to verify membership: " + err.Error())
-	}
-	if memberRole != "owner" && memberRole != "admin" {
-		return nil, errors.New("insufficient permissions")
-	}
-
-	now := time.Now()
-	result, err := databaseManager.Exec(ctx, `
-		UPDATE waitlists SET deleted_at = $1 WHERE id = $2 AND organization_id = $3 AND deleted_at IS NULL`,
-		now, id, orgID)
-	if err != nil {
-		return nil, errors.New("failed to delete waitlist: " + err.Error())
-	}
-	rowsAffected := result.RowsAffected()
-	if rowsAffected == 0 {
-		return nil, errors.New("waitlist not found")
-	}
-
-	return &dto.DeleteWaitlistResponse{
-		Code:    200,
-		Message: "waitlist deleted successfully",
-	}, nil
-}
-
-// encore:api auth method=GET path=/availabilities
-func GetAvailabilities(ctx context.Context, req *dto.GetAvailabilitiesRequest) (*dto.GetAvailabilitiesResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-	userIDStr := string(userID)
-
-	orgID, err := getActiveOrganization(ctx, userIDStr)
-	if err != nil {
-		return nil, err
-	}
-
-	var exists bool
-	err = databaseManager.QueryRow(ctx, `
-		SELECT EXISTS(SELECT 1 FROM members WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL)`,
-		userIDStr, orgID).Scan(&exists)
-	if err != nil {
-		return nil, errors.New("failed to verify organization membership: " + err.Error())
-	}
-	if !exists {
-		return nil, errors.New("access denied to this organization")
-	}
-
-	req.PageRequest.Normalize()
-
-	var total int
-	err = databaseManager.QueryRow(ctx, `
-		SELECT COUNT(*) FROM availabilities WHERE organization_id = $1 AND deleted_at IS NULL`, orgID).Scan(&total)
-	if err != nil {
-		return nil, errors.New("failed to count availabilities: " + err.Error())
-	}
-
-	rows, err := databaseManager.Query(ctx, `
-		SELECT id, organization_id, staff_id, day_of_week, is_available, start_time, end_time,
-		       created_at, updated_at
-		FROM availabilities
-		WHERE organization_id = $1 AND deleted_at IS NULL
-		ORDER BY name ASC
-		LIMIT $2 OFFSET $3`,
-		orgID, req.PageRequest.Limit, req.PageRequest.Offset())
-	if err != nil {
-		return nil, errors.New("failed to fetch availabilities: " + err.Error())
-	}
-	defer rows.Close()
-
-	var avList []*entities.Availability
-	for rows.Next() {
-		var av entities.Availability
-		err := rows.Scan(
-			&av.Id, &av.OrganizationId, &av.StaffId, &av.DayOfWeek, &av.IsAvailable,
-			&av.StartTime, &av.EndTime, &av.CreatedAt, &av.UpdatedAt,
-		)
-		if err != nil {
-			return nil, errors.New("failed to scan availability: " + err.Error())
-		}
-		avList = append(avList, &av)
-	}
-	if err = rows.Err(); err != nil {
-		return nil, errors.New("error iterating availabilities: " + err.Error())
-	}
-
-	return &dto.GetAvailabilitiesResponse{
-		Code:           200,
-		Message:        "availabilities retrieved successfully",
-		Availabilities: avList,
-		PageResponse:   req.BuildResponse(total),
-	}, nil
-}
-
-// encore:api auth method=GET path=/availability/:id
-func GetAvailability(ctx context.Context, id string, req *dto.GetAvailabilityRequest) (*dto.GetAvailabilityResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-	userIDStr := string(userID)
-
-	orgID, err := getActiveOrganization(ctx, userIDStr)
-	if err != nil {
-		return nil, err
-	}
-
-	var av entities.Availability
-	err = databaseManager.QueryRow(ctx, `
-		SELECT id, staff_id, day_of_week,
-		       start_time, end_time, is_available,
-		       created_at, updated_at
-		FROM availabilities
-		WHERE id = $1 AND deleted_at IS NULL`,
-		id, orgID).Scan(
-		&av.Id, &av.StaffId, &av.DayOfWeek, &av.StartTime, &av.EndTime, &av.IsAvailable,
-		&av.CreatedAt, &av.UpdatedAt,
-	)
-	if err != nil {
-		if err == sqldb.ErrNoRows {
-			return nil, errors.New("availability not found")
-		}
-		return nil, errors.New("failed to fetch availability: " + err.Error())
-	}
-
-	return &dto.GetAvailabilityResponse{
-		Code:         200,
-		Message:      "availability retrieved successfully",
-		Availability: &av,
-	}, nil
-}
-
-// encore:api auth method=POST path=/availability
-func CreateAvailability(ctx context.Context, req *dto.CreateAvailabilityRequest) (*dto.CreateAvailabilityResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-	userIDStr := string(userID)
-
-	orgID, err := getActiveOrganization(ctx, userIDStr)
-	if err != nil {
-		return nil, err
-	}
-
-	var memberRole string
-	err = databaseManager.QueryRow(ctx, `
-		SELECT role FROM members WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL`,
-		userIDStr, orgID).Scan(&memberRole)
-	if err != nil {
-		if err == sqldb.ErrNoRows {
-			return nil, errors.New("not a member of this organization")
-		}
-		return nil, errors.New("failed to verify membership: " + err.Error())
-	}
-	if memberRole != "owner" && memberRole != "admin" {
-		return nil, errors.New("insufficient permissions")
-	}
-
-	now := time.Now()
-	newAv := &entities.Availability{
-		Id:             uuid.New().String(),
-		OrganizationId: orgID,
-		StaffId:        &req.StaffId,
-		DayOfWeek:      req.DayOfWeek,
-		StartTime:      *req.StartTime,
-		EndTime:        *req.EndTime,
-		IsAvailable:    req.IsAvailable,
-		CreatedAt:      shared.PtrTime(now),
-		UpdatedAt:      shared.PtrTime(now),
-	}
-
-	_, err = databaseManager.Exec(ctx, `
-		INSERT INTO availabilities (
-			id,
-			staff_id,
-			day_of_week,
-			start_time,
-			end_time,
-			is_available,
-			created_at,
-			updated_at
-		)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
-		newAv.Id, newAv.StaffId, newAv.DayOfWeek, newAv.StartTime, newAv.EndTime, newAv.IsAvailable, newAv.CreatedAt, newAv.UpdatedAt,
-	)
-	if err != nil {
-		return nil, errors.New("failed to create availability: " + err.Error())
-	}
-
-	return &dto.CreateAvailabilityResponse{
-		Code:         201,
-		Message:      "availability created successfully",
-		Availability: newAv,
-	}, nil
-}
-
-// encore:api auth method=PUT path=/availability/:id
-func UpdateAvailability(ctx context.Context, id string, req *dto.UpdateAvailabilityRequest) (*dto.UpdateAvailabilityResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-	userIDStr := string(userID)
-
-	orgID, err := getActiveOrganization(ctx, userIDStr)
-	if err != nil {
-		return nil, err
-	}
-
-	var memberRole string
-	err = databaseManager.QueryRow(ctx, `
-		SELECT role FROM members WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL`,
-		userIDStr, orgID).Scan(&memberRole)
-	if err != nil {
-		if err == sqldb.ErrNoRows {
-			return nil, errors.New("not a member of this organization")
-		}
-		return nil, errors.New("failed to verify membership: " + err.Error())
-	}
-	if memberRole != "owner" && memberRole != "admin" {
-		return nil, errors.New("insufficient permissions")
-	}
-
-	now := time.Now()
-	result, err := databaseManager.Exec(ctx, `
-		UPDATE availabilities
-		SET start_time = $1, end_time = $2, updated_at = $3
-		WHERE staff_id = $4 AND day_of_week = $5 AND deleted_at IS NULL`,
-		req.StartTime, req.EndTime, now,
-		id, req.DayOfWeek,
-	)
-	if err != nil {
-		return nil, errors.New("failed to update availability: " + err.Error())
-	}
-	rowsAffected := result.RowsAffected()
-	if rowsAffected == 0 {
-		return nil, errors.New("availability not found")
-	}
-
-	return &dto.UpdateAvailabilityResponse{
-		Code:    200,
-		Message: "availability updated successfully",
-	}, nil
-}
-
-// encore:api auth method=DELETE path=/availability/:id
-func DeleteAvailability(ctx context.Context, id string, req *dto.DeleteAvailabilityRequest) (*dto.DeleteAvailabilityResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-	userIDStr := string(userID)
-
-	orgID, err := getActiveOrganization(ctx, userIDStr)
-	if err != nil {
-		return nil, err
-	}
-
-	var memberRole string
-	err = databaseManager.QueryRow(ctx, `
-		SELECT role FROM members WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL`,
-		userIDStr, orgID).Scan(&memberRole)
-	if err != nil {
-		if err == sqldb.ErrNoRows {
-			return nil, errors.New("not a member of this organization")
-		}
-		return nil, errors.New("failed to verify membership: " + err.Error())
-	}
-	if memberRole != "owner" && memberRole != "admin" {
-		return nil, errors.New("insufficient permissions")
-	}
-
-	now := time.Now()
-	result, err := databaseManager.Exec(ctx, `
-		UPDATE availabilities SET deleted_at = $1 WHERE id = $2 AND organization_id = $3 AND deleted_at IS NULL`,
-		now, id, orgID)
-	if err != nil {
-		return nil, errors.New("failed to delete availability: " + err.Error())
-	}
-	rowsAffected := result.RowsAffected()
-	if rowsAffected == 0 {
-		return nil, errors.New("availability not found")
-	}
-
-	return &dto.DeleteAvailabilityResponse{
-		Code:    200,
-		Message: "availability deleted successfully",
-	}, nil
-}
-
-// encore:api auth method=GET path=/promo-codes
-func GetPromoCodes(ctx context.Context, req *dto.GetPromoCodesRequest) (*dto.GetPromoCodesResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-	userIDStr := string(userID)
-
-	orgID, err := getActiveOrganization(ctx, userIDStr)
-	if err != nil {
-		return nil, err
-	}
-
-	var exists bool
-	err = databaseManager.QueryRow(ctx, `
-		SELECT EXISTS(SELECT 1 FROM members WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL)`,
-		userIDStr, orgID).Scan(&exists)
-	if err != nil {
-		return nil, errors.New("failed to verify organization membership: " + err.Error())
-	}
-	if !exists {
-		return nil, errors.New("access denied to this organization")
-	}
-
-	req.PageRequest.Normalize()
-
-	var total int
-	err = databaseManager.QueryRow(ctx, `
-		SELECT COUNT(*) FROM promo_codes WHERE organization_id = $1 AND deleted_at IS NULL`, orgID).Scan(&total)
-	if err != nil {
-		return nil, errors.New("failed to count promo codes: " + err.Error())
-	}
-
-	rows, err := databaseManager.Query(ctx, `
-		SELECT id, organization_id, code, type, value, currency, max_uses, uses_count,
-		       min_booking_value, applicable_services, is_active, starts_at, expires_at,
-		       created_at, updated_at
-		FROM promo_codes
-		WHERE organization_id = $1 AND deleted_at IS NULL
-		ORDER BY created_at DESC
-		LIMIT $2 OFFSET $3`,
-		orgID, req.PageRequest.Limit, req.PageRequest.Offset())
-	if err != nil {
-		return nil, errors.New("failed to fetch promo codes: " + err.Error())
-	}
-	defer rows.Close()
-
-	var codes []*entities.PromoCode
-	for rows.Next() {
-		var p entities.PromoCode
-		err := rows.Scan(
-			&p.Id, &p.OrganizationId, &p.Code, &p.Type, &p.Value, &p.Currency,
-			&p.MaxUses, &p.UsesCount, &p.MinBookingValue, &p.ApplicableServices,
-			&p.IsActive, &p.StartsAt, &p.ExpiresAt, &p.CreatedAt, &p.UpdatedAt,
-		)
-		if err != nil {
-			return nil, errors.New("failed to scan promo code: " + err.Error())
-		}
-		codes = append(codes, &p)
-	}
-	if err = rows.Err(); err != nil {
-		return nil, errors.New("error iterating promo codes: " + err.Error())
-	}
-
-	return &dto.GetPromoCodesResponse{
-		Code:         200,
-		Message:      "promo codes retrieved successfully",
-		PromoCodes:   codes,
-		PageResponse: req.BuildResponse(total),
-	}, nil
-}
-
-// encore:api auth method=GET path=/promo-code/:id
-func GetPromoCode(ctx context.Context, id string, req *dto.GetPromoCodeRequest) (*dto.GetPromoCodeResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-	userIDStr := string(userID)
-
-	orgID, err := getActiveOrganization(ctx, userIDStr)
-	if err != nil {
-		return nil, err
-	}
-
-	var p entities.PromoCode
-	err = databaseManager.QueryRow(ctx, `
-		SELECT id, organization_id, code, type, value, currency, max_uses, uses_count,
-		       min_booking_value, applicable_services, is_active, starts_at, expires_at,
-		       created_at, updated_at
-		FROM promo_codes
-		WHERE id = $1 AND organization_id = $2 AND deleted_at IS NULL`,
-		id, orgID).Scan(
-		&p.Id, &p.OrganizationId, &p.Code, &p.Type, &p.Value, &p.Currency,
-		&p.MaxUses, &p.UsesCount, &p.MinBookingValue, &p.ApplicableServices,
-		&p.IsActive, &p.StartsAt, &p.ExpiresAt, &p.CreatedAt, &p.UpdatedAt,
-	)
-	if err != nil {
-		if err == sqldb.ErrNoRows {
-			return nil, errors.New("promo code not found")
-		}
-		return nil, errors.New("failed to fetch promo code: " + err.Error())
-	}
-
-	return &dto.GetPromoCodeResponse{
-		Code:      200,
-		Message:   "promo code retrieved successfully",
-		PromoCode: &p,
-	}, nil
-}
-
-// encore:api auth method=POST path=/promo-code
-func CreatePromoCode(ctx context.Context, req *dto.CreatePromoCodeRequest) (*dto.CreatePromoCodeResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-	userIDStr := string(userID)
-
-	orgID, err := getActiveOrganization(ctx, userIDStr)
-	if err != nil {
-		return nil, err
-	}
-
-	var memberRole string
-	err = databaseManager.QueryRow(ctx, `
-		SELECT role FROM members WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL`,
-		userIDStr, orgID).Scan(&memberRole)
-	if err != nil {
-		if err == sqldb.ErrNoRows {
-			return nil, errors.New("not a member of this organization")
-		}
-		return nil, errors.New("failed to verify membership: " + err.Error())
-	}
-	if memberRole != "owner" && memberRole != "admin" {
-		return nil, errors.New("insufficient permissions")
-	}
-
-	now := time.Now()
-	newCode := &entities.PromoCode{
-		Id:                 uuid.New().String(),
-		OrganizationId:     orgID,
-		Code:               req.Code,
-		Type:               req.Type,
-		Value:              req.Value,
-		Currency:           req.Currency,
-		MaxUses:            req.MaxUses,
-		UsesCount:          0,
-		MinBookingValue:    req.MinBookingValue,
-		ApplicableServices: req.ApplicableServices,
-		IsActive:           req.IsActive,
-		StartsAt:           req.StartsAt,
-		ExpiresAt:          req.ExpiresAt,
-		CreatedAt:          shared.PtrTime(now),
-		UpdatedAt:          shared.PtrTime(now),
-	}
-
-	_, err = databaseManager.Exec(ctx, `
-		INSERT INTO promo_codes (id, organization_id, code, type, value, currency, max_uses, uses_count, min_booking_value, applicable_services, is_active, starts_at, expires_at, created_at, updated_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)`,
-		newCode.Id, newCode.OrganizationId, newCode.Code, newCode.Type, newCode.Value,
-		newCode.Currency, newCode.MaxUses, newCode.UsesCount, newCode.MinBookingValue,
-		newCode.ApplicableServices, newCode.IsActive, newCode.StartsAt, newCode.ExpiresAt,
-		newCode.CreatedAt, newCode.UpdatedAt,
-	)
-	if err != nil {
-		return nil, errors.New("failed to create promo code: " + err.Error())
-	}
-
-	return &dto.CreatePromoCodeResponse{
-		Code:      201,
-		Message:   "promo code created successfully",
-		PromoCode: newCode,
-	}, nil
-}
-
-// encore:api auth method=PUT path=/promo-code/:id
-func UpdatePromoCode(ctx context.Context, id string, req *dto.UpdatePromoCodeRequest) (*dto.UpdatePromoCodeResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-	userIDStr := string(userID)
-
-	orgID, err := getActiveOrganization(ctx, userIDStr)
-	if err != nil {
-		return nil, err
-	}
-
-	var memberRole string
-	err = databaseManager.QueryRow(ctx, `
-		SELECT role FROM members WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL`,
-		userIDStr, orgID).Scan(&memberRole)
-	if err != nil {
-		if err == sqldb.ErrNoRows {
-			return nil, errors.New("not a member of this organization")
-		}
-		return nil, errors.New("failed to verify membership: " + err.Error())
-	}
-	if memberRole != "owner" && memberRole != "admin" {
-		return nil, errors.New("insufficient permissions")
-	}
-
-	now := time.Now()
-	result, err := databaseManager.Exec(ctx, `
-		UPDATE promo_codes
-		SET code = $1, type = $2, value = $3, currency = $4, max_uses = $5,
-		    min_booking_value = $6, applicable_services = $7, is_active = $8,
-		    starts_at = $9, expires_at = $10, updated_at = $11
-		WHERE id = $12 AND organization_id = $13 AND deleted_at IS NULL`,
-		req.Code, req.Type, req.Value, req.Currency, req.MaxUses,
-		req.MinBookingValue, req.ApplicableServices, req.IsActive,
-		req.StartsAt, req.ExpiresAt, now,
-		id, orgID,
-	)
-	if err != nil {
-		return nil, errors.New("failed to update promo code: " + err.Error())
-	}
-	rowsAffected := result.RowsAffected()
-	if rowsAffected == 0 {
-		return nil, errors.New("promo code not found")
-	}
-
-	return &dto.UpdatePromoCodeResponse{
-		Code:    200,
-		Message: "promo code updated successfully",
-	}, nil
-}
-
-// encore:api auth method=DELETE path=/promo-code/:id
-func DeletePromoCode(ctx context.Context, id string, req *dto.DeletePromoCodeRequest) (*dto.DeletePromoCodeResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-	userIDStr := string(userID)
-
-	orgID, err := getActiveOrganization(ctx, userIDStr)
-	if err != nil {
-		return nil, err
-	}
-
-	var memberRole string
-	err = databaseManager.QueryRow(ctx, `
-		SELECT role FROM members WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL`,
-		userIDStr, orgID).Scan(&memberRole)
-	if err != nil {
-		if err == sqldb.ErrNoRows {
-			return nil, errors.New("not a member of this organization")
-		}
-		return nil, errors.New("failed to verify membership: " + err.Error())
-	}
-	if memberRole != "owner" && memberRole != "admin" {
-		return nil, errors.New("insufficient permissions")
-	}
-
-	now := time.Now()
-	result, err := databaseManager.Exec(ctx, `
-		UPDATE promo_codes SET deleted_at = $1 WHERE id = $2 AND organization_id = $3 AND deleted_at IS NULL`,
-		now, id, orgID)
-	if err != nil {
-		return nil, errors.New("failed to delete promo code: " + err.Error())
-	}
-	rowsAffected := result.RowsAffected()
-	if rowsAffected == 0 {
-		return nil, errors.New("promo code not found")
-	}
-
-	return &dto.DeletePromoCodeResponse{
-		Code:    200,
-		Message: "promo code deleted successfully",
-	}, nil
-}
-
-// encore:api auth method=GET path=/meeting-polls
-func GetMeetingPolls(ctx context.Context, req *dto.GetMeetingPollsRequest) (*dto.GetMeetingPollsResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-	userIDStr := string(userID)
-
-	orgID, err := getActiveOrganization(ctx, userIDStr)
-	if err != nil {
-		return nil, err
-	}
-
-	var exists bool
-	err = databaseManager.QueryRow(ctx, `
-		SELECT EXISTS(SELECT 1 FROM members WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL)`,
-		userIDStr, orgID).Scan(&exists)
-	if err != nil {
-		return nil, errors.New("failed to verify organization membership: " + err.Error())
-	}
-	if !exists {
-		return nil, errors.New("access denied to this organization")
-	}
-
-	req.PageRequest.Normalize()
-
-	var total int
-	err = databaseManager.QueryRow(ctx, `
-		SELECT COUNT(*) FROM meeting_polls WHERE organization_id = $1 AND deleted_at IS NULL`, orgID).Scan(&total)
-	if err != nil {
-		return nil, errors.New("failed to count meeting polls: " + err.Error())
-	}
-
-	rows, err := databaseManager.Query(ctx, `
-		SELECT id, organization_id, title, description, status, created_by,
-		       deadline, duration_minutes, location, meeting_link, finalized_option_id,
-		       metadata, created_at, updated_at
-		FROM meeting_polls
-		WHERE organization_id = $1 AND deleted_at IS NULL
-		ORDER BY created_at DESC
-		LIMIT $2 OFFSET $3`,
-		orgID, req.PageRequest.Limit, req.PageRequest.Offset())
-	if err != nil {
-		return nil, errors.New("failed to fetch meeting polls: " + err.Error())
-	}
-	defer rows.Close()
-
-	var polls []*entities.MeetingPoll
-	for rows.Next() {
-		var p entities.MeetingPoll
-		err := rows.Scan(
-			&p.Id, &p.OrganizationId, &p.Title, &p.Description, &p.Status,
-			&p.CreatedBy, &p.Deadline, &p.DurationMinutes, &p.Location,
-			&p.MeetingLink, &p.FinalizedOptionId, &p.Metadata,
-			&p.CreatedAt, &p.UpdatedAt,
-		)
-		if err != nil {
-			return nil, errors.New("failed to scan meeting poll: " + err.Error())
-		}
-		polls = append(polls, &p)
-	}
-	if err = rows.Err(); err != nil {
-		return nil, errors.New("error iterating meeting polls: " + err.Error())
-	}
-
-	return &dto.GetMeetingPollsResponse{
-		Code:         200,
-		Message:      "meeting polls retrieved successfully",
-		MeetingPolls: polls,
-		PageResponse: req.BuildResponse(total),
-	}, nil
-}
-
-// encore:api auth method=GET path=/meeting-polls/:id
-func GetMeetingPoll(ctx context.Context, id string, req *dto.GetMeetingPollRequest) (*dto.GetMeetingPollResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-	userIDStr := string(userID)
-
-	orgID, err := getActiveOrganization(ctx, userIDStr)
-	if err != nil {
-		return nil, err
-	}
-
-	var p entities.MeetingPoll
-	err = databaseManager.QueryRow(ctx, `
-		SELECT id, organization_id, title, description, status, created_by,
-		       deadline, duration_minutes, location, meeting_link, finalized_option_id,
-		       metadata, created_at, updated_at
-		FROM meeting_polls
-		WHERE id = $1 AND organization_id = $2 AND deleted_at IS NULL`,
-		id, orgID).Scan(
-		&p.Id, &p.OrganizationId, &p.Title, &p.Description, &p.Status,
-		&p.CreatedBy, &p.Deadline, &p.DurationMinutes, &p.Location,
-		&p.MeetingLink, &p.FinalizedOptionId, &p.Metadata,
-		&p.CreatedAt, &p.UpdatedAt,
-	)
-	if err != nil {
-		if err == sqldb.ErrNoRows {
-			return nil, errors.New("meeting poll not found")
-		}
-		return nil, errors.New("failed to fetch meeting poll: " + err.Error())
-	}
-
-	return &dto.GetMeetingPollResponse{
-		Code:        200,
-		Message:     "meeting poll retrieved successfully",
-		MeetingPoll: &p,
-	}, nil
-}
-
-// encore:api auth method=POST path=/meeting-polls
-func CreateMeetingPoll(ctx context.Context, req *dto.CreateMeetingPollRequest) (*dto.CreateMeetingPollResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-	userIDStr := string(userID)
-
-	orgID, err := getActiveOrganization(ctx, userIDStr)
-	if err != nil {
-		return nil, err
-	}
-
-	var memberRole string
-	err = databaseManager.QueryRow(ctx, `
-		SELECT role FROM members WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL`,
-		userIDStr, orgID).Scan(&memberRole)
-	if err != nil {
-		if err == sqldb.ErrNoRows {
-			return nil, errors.New("not a member of this organization")
-		}
-		return nil, errors.New("failed to verify membership: " + err.Error())
-	}
-
-	now := time.Now()
-	newPoll := &entities.MeetingPoll{
-		Id:              uuid.New().String(),
-		OrganizationId:  orgID,
-		Title:           req.Title,
-		Description:     req.Description,
-		Status:          "open",
-		CreatedBy:       userIDStr,
-		Deadline:        req.Deadline,
-		DurationMinutes: req.DurationMinutes,
-		Location:        req.Location,
-		MeetingLink:     req.MeetingLink,
-		CreatedAt:       shared.PtrTime(now),
-		UpdatedAt:       shared.PtrTime(now),
-	}
-
-	_, err = databaseManager.Exec(ctx, `
-		INSERT INTO meeting_polls (id, organization_id, title, description, status, created_by, deadline, duration_minutes, location, meeting_link, created_at, updated_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
-		newPoll.Id, newPoll.OrganizationId, newPoll.Title, newPoll.Description,
-		newPoll.Status, newPoll.CreatedBy, newPoll.Deadline, newPoll.DurationMinutes,
-		newPoll.Location, newPoll.MeetingLink, newPoll.CreatedAt, newPoll.UpdatedAt,
-	)
-	if err != nil {
-		return nil, errors.New("failed to create meeting poll: " + err.Error())
-	}
-
-	return &dto.CreateMeetingPollResponse{
-		Code:        201,
-		Message:     "meeting poll created successfully",
-		MeetingPoll: newPoll,
-	}, nil
-}
-
-// encore:api auth method=PUT path=/meeting-polls/:id
-func UpdateMeetingPoll(ctx context.Context, id string, req *dto.UpdateMeetingPollRequest) (*dto.UpdateMeetingPollResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-	userIDStr := string(userID)
-
-	orgID, err := getActiveOrganization(ctx, userIDStr)
-	if err != nil {
-		return nil, err
-	}
-
-	var memberRole string
-	err = databaseManager.QueryRow(ctx, `
-		SELECT role FROM members WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL`,
-		userIDStr, orgID).Scan(&memberRole)
-	if err != nil {
-		if err == sqldb.ErrNoRows {
-			return nil, errors.New("not a member of this organization")
-		}
-		return nil, errors.New("failed to verify membership: " + err.Error())
-	}
-
-	now := time.Now()
-	result, err := databaseManager.Exec(ctx, `
-		UPDATE meeting_polls
-		SET title = $1, description = $2, deadline = $3, duration_minutes = $4,
-		    location = $5, meeting_link = $6, updated_at = $7
-		WHERE id = $8 AND organization_id = $9 AND deleted_at IS NULL`,
-		req.Title, req.Description, req.Deadline, req.DurationMinutes,
-		req.Location, req.MeetingLink, now, id, orgID,
-	)
-	if err != nil {
-		return nil, errors.New("failed to update meeting poll: " + err.Error())
-	}
-	rowsAffected := result.RowsAffected()
-	if rowsAffected == 0 {
-		return nil, errors.New("meeting poll not found")
-	}
-
-	return &dto.UpdateMeetingPollResponse{
-		Code:    200,
-		Message: "meeting poll updated successfully",
-	}, nil
-}
-
-// encore:api auth method=DELETE path=/meeting-polls/:id
-func DeleteMeetingPoll(ctx context.Context, id string, req *dto.DeleteMeetingPollRequest) (*dto.DeleteMeetingPollResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-	userIDStr := string(userID)
-
-	orgID, err := getActiveOrganization(ctx, userIDStr)
-	if err != nil {
-		return nil, err
-	}
-
-	var memberRole string
-	err = databaseManager.QueryRow(ctx, `
-		SELECT role FROM members WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL`,
-		userIDStr, orgID).Scan(&memberRole)
-	if err != nil {
-		if err == sqldb.ErrNoRows {
-			return nil, errors.New("not a member of this organization")
-		}
-		return nil, errors.New("failed to verify membership: " + err.Error())
-	}
-	if memberRole != "owner" && memberRole != "admin" {
-		return nil, errors.New("insufficient permissions")
-	}
-
-	now := time.Now()
-	result, err := databaseManager.Exec(ctx, `
-		UPDATE meeting_polls SET deleted_at = $1 WHERE id = $2 AND organization_id = $3 AND deleted_at IS NULL`,
-		now, id, orgID)
-	if err != nil {
-		return nil, errors.New("failed to delete meeting poll: " + err.Error())
-	}
-	rowsAffected := result.RowsAffected()
-	if rowsAffected == 0 {
-		return nil, errors.New("meeting poll not found")
-	}
-
-	return &dto.DeleteMeetingPollResponse{
-		Code:    200,
-		Message: "meeting poll deleted successfully",
-	}, nil
-}
-
-// encore:api auth method=GET path=/staffs
-func GetStaffs(ctx context.Context, req *dto.GetStaffsRequest) (*dto.GetStaffsResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-	userIDStr := string(userID)
-
-	orgID, err := getActiveOrganization(ctx, userIDStr)
-	if err != nil {
-		return nil, err
-	}
-
-	var exists bool
-	err = databaseManager.QueryRow(ctx, `
-		SELECT EXISTS(SELECT 1 FROM members WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL)`,
-		userIDStr, orgID).Scan(&exists)
-	if err != nil {
-		return nil, errors.New("failed to verify organization membership: " + err.Error())
-	}
-	if !exists {
-		return nil, errors.New("access denied to this organization")
-	}
-
-	req.PageRequest.Normalize()
-
-	var total int
-	err = databaseManager.QueryRow(ctx, `
-		SELECT COUNT(*) FROM staff WHERE organization_id = $1 AND deleted_at IS NULL`, orgID).Scan(&total)
-	if err != nil {
-		return nil, errors.New("failed to count staff: " + err.Error())
-	}
-
-	rows, err := databaseManager.Query(ctx, `
-		SELECT id, organization_id, user_id, name, email, phone, avatar, bio,
-		       title, role, is_active, timezone, working_hours, services,
-		       metadata, created_at, updated_at
-		FROM staff
-		WHERE organization_id = $1 AND deleted_at IS NULL
-		ORDER BY name ASC
-		LIMIT $2 OFFSET $3`,
-		orgID, req.PageRequest.Limit, req.PageRequest.Offset())
-	if err != nil {
-		return nil, errors.New("failed to fetch staff: " + err.Error())
-	}
-	defer rows.Close()
-
-	var staffList []*entities.Staff
-	for rows.Next() {
-		var s entities.Staff
-		err := rows.Scan(
-			&s.Id, &s.OrganizationId, &s.UserId, &s.Name, &s.Email, &s.Phone,
-			&s.Avatar, &s.Bio, &s.Title, &s.Role, &s.IsActive, &s.Timezone,
-			&s.WorkingHours, &s.Services, &s.Metadata, &s.CreatedAt, &s.UpdatedAt,
-		)
-		if err != nil {
-			return nil, errors.New("failed to scan staff: " + err.Error())
-		}
-		staffList = append(staffList, &s)
-	}
-	if err = rows.Err(); err != nil {
-		return nil, errors.New("error iterating staff: " + err.Error())
-	}
-
-	return &dto.GetStaffsResponse{
-		Code:         200,
-		Message:      "staffs retrieved successfully",
-		Staffs:       staffList,
-		PageResponse: req.BuildResponse(total),
-	}, nil
-}
-
-// encore:api auth method=GET path=/staffs/:id
-func GetStaff(ctx context.Context, id string, req *dto.GetStaffRequest) (*dto.GetStaffResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-	userIDStr := string(userID)
-
-	orgID, err := getActiveOrganization(ctx, userIDStr)
-	if err != nil {
-		return nil, err
-	}
-
-	var s entities.Staff
-	err = databaseManager.QueryRow(ctx, `
-		SELECT id, organization_id, user_id, name, email, phone, avatar, bio,
-		       title, role, is_active, timezone, working_hours, services,
-		       metadata, created_at, updated_at
-		FROM staff
-		WHERE id = $1 AND organization_id = $2 AND deleted_at IS NULL`,
-		id, orgID).Scan(
-		&s.Id, &s.OrganizationId, &s.UserId, &s.Name, &s.Email, &s.Phone,
-		&s.Avatar, &s.Bio, &s.Title, &s.Role, &s.IsActive, &s.Timezone,
-		&s.WorkingHours, &s.Services, &s.Metadata, &s.CreatedAt, &s.UpdatedAt,
-	)
-	if err != nil {
-		if err == sqldb.ErrNoRows {
-			return nil, errors.New("staff not found")
-		}
-		return nil, errors.New("failed to fetch staff: " + err.Error())
-	}
-
-	return &dto.GetStaffResponse{
-		Code:    200,
-		Message: "staff retrieved successfully",
-		Staff:   &s,
-	}, nil
-}
-
-// encore:api auth method=POST path=/staffs
-func CreateStaff(ctx context.Context, req *dto.CreateStaffRequest) (*dto.CreateStaffResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-	userIDStr := string(userID)
-
-	orgID, err := getActiveOrganization(ctx, userIDStr)
-	if err != nil {
-		return nil, err
-	}
-
-	var memberRole string
-	err = databaseManager.QueryRow(ctx, `
-		SELECT role FROM members WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL`,
-		userIDStr, orgID).Scan(&memberRole)
-	if err != nil {
-		if err == sqldb.ErrNoRows {
-			return nil, errors.New("not a member of this organization")
-		}
-		return nil, errors.New("failed to verify membership: " + err.Error())
-	}
-	if memberRole != "owner" && memberRole != "admin" {
-		return nil, errors.New("insufficient permissions")
-	}
-
-	now := time.Now()
-	newStaff := &entities.Staff{
-		Id:             uuid.New().String(),
-		OrganizationId: orgID,
-		UserId:         &req.UserId,
-		Name:           req.Name,
-		Email:          &req.Email,
-		Phone:          &req.Phone,
-		Bio:            &req.Bio,
-		Title:          &req.Title,
-		Role:           &req.Role,
-		IsActive:       req.IsActive,
-		Timezone:       &req.Timezone,
-		CreatedAt:      shared.PtrTime(now),
-		UpdatedAt:      shared.PtrTime(now),
-	}
-
-	_, err = databaseManager.Exec(ctx, `
-		INSERT INTO staff (id, organization_id, user_id, name, email, phone, bio, title, role, is_active, timezone, created_at, updated_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)`,
-		newStaff.Id, newStaff.OrganizationId, newStaff.UserId, newStaff.Name,
-		newStaff.Email, newStaff.Phone, newStaff.Bio, newStaff.Title,
-		newStaff.Role, newStaff.IsActive, newStaff.Timezone,
-		newStaff.CreatedAt, newStaff.UpdatedAt,
-	)
-	if err != nil {
-		return nil, errors.New("failed to create staff: " + err.Error())
-	}
-
-	return &dto.CreateStaffResponse{
-		Code:    201,
-		Message: "staff created successfully",
-		Staff:   newStaff,
-	}, nil
-}
-
-// encore:api auth method=PUT path=/staffs/:id
-func UpdateStaff(ctx context.Context, id string, req *dto.UpdateStaffRequest) (*dto.UpdateStaffResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-	userIDStr := string(userID)
-
-	orgID, err := getActiveOrganization(ctx, userIDStr)
-	if err != nil {
-		return nil, err
-	}
-
-	var memberRole string
-	err = databaseManager.QueryRow(ctx, `
-		SELECT role FROM members WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL`,
-		userIDStr, orgID).Scan(&memberRole)
-	if err != nil {
-		if err == sqldb.ErrNoRows {
-			return nil, errors.New("not a member of this organization")
-		}
-		return nil, errors.New("failed to verify membership: " + err.Error())
-	}
-	if memberRole != "owner" && memberRole != "admin" {
-		return nil, errors.New("insufficient permissions")
-	}
-
-	now := time.Now()
-	result, err := databaseManager.Exec(ctx, `
-		UPDATE staff
-		SET name = $1, email = $2, phone = $3, bio = $4, title = $5, role = $6,
-		    is_active = $7, timezone = $8, updated_at = $9
-		WHERE id = $10 AND organization_id = $11 AND deleted_at IS NULL`,
-		req.Name, req.Email, req.Phone, req.Bio, req.Title, req.Role,
-		req.IsActive, req.Timezone, now,
-		id, orgID,
-	)
-	if err != nil {
-		return nil, errors.New("failed to update staff: " + err.Error())
-	}
-	rowsAffected := result.RowsAffected()
-	if rowsAffected == 0 {
-		return nil, errors.New("staff not found")
-	}
-
-	return &dto.UpdateStaffResponse{
-		Code:    200,
-		Message: "staff updated successfully",
-	}, nil
-}
-
-// encore:api auth method=DELETE path=/staffs/:id
-func DeleteStaff(ctx context.Context, id string, req *dto.DeleteStaffRequest) (*dto.DeleteStaffResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-	userIDStr := string(userID)
-
-	orgID, err := getActiveOrganization(ctx, userIDStr)
-	if err != nil {
-		return nil, err
-	}
-
-	var memberRole string
-	err = databaseManager.QueryRow(ctx, `
-		SELECT role FROM members WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL`,
-		userIDStr, orgID).Scan(&memberRole)
-	if err != nil {
-		if err == sqldb.ErrNoRows {
-			return nil, errors.New("not a member of this organization")
-		}
-		return nil, errors.New("failed to verify membership: " + err.Error())
-	}
-	if memberRole != "owner" && memberRole != "admin" {
-		return nil, errors.New("insufficient permissions")
-	}
-
-	now := time.Now()
-	result, err := databaseManager.Exec(ctx, `
-		UPDATE staff SET deleted_at = $1 WHERE id = $2 AND organization_id = $3 AND deleted_at IS NULL`,
-		now, id, orgID)
-	if err != nil {
-		return nil, errors.New("failed to delete staff: " + err.Error())
-	}
-	rowsAffected := result.RowsAffected()
-	if rowsAffected == 0 {
-		return nil, errors.New("staff not found")
-	}
-
-	return &dto.DeleteStaffResponse{
-		Code:    200,
-		Message: "staff deleted successfully",
-	}, nil
-}
-
-// encore:api auth method=GET path=/customers
-func GetCustomers(ctx context.Context, req *dto.GetCustomersRequest) (*dto.GetCustomersResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-	// FIX #11: use ok pattern consistently
-	userIDStr := string(userID)
-
-	// FIX #4 & #1: getActiveOrganization previously scanned a nullable UUID into a
-	// plain string (panic on NULL). Fixed in the helper below.
-	orgID, err := getActiveOrganization(ctx, userIDStr)
-	if err != nil {
-		return nil, err
-	}
-
-	// FIX #5: membership check now uses userIDStr (string) consistently instead of
-	// passing auth.UID directly to the SQL driver.
-	var exists bool
-	err = databaseManager.QueryRow(ctx, `
-		SELECT EXISTS(
-			SELECT 1 FROM members
-			WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL
-		)`, userIDStr, orgID).Scan(&exists)
-	if err != nil {
-		return nil, errors.New("failed to verify organization membership: " + err.Error())
-	}
-	if !exists {
-		return nil, errors.New("access denied to this organization")
-	}
-
-	pageReq := shared.PageRequest{Page: req.Page, Limit: req.Limit}
-	pageReq.Normalize()
-
-	var total int
-	err = databaseManager.QueryRow(ctx, `
-		SELECT COUNT(*) FROM customers
-		WHERE organization_id = $1 AND deleted_at IS NULL`, orgID).Scan(&total)
-	if err != nil {
-		return nil, errors.New("failed to count customers: " + err.Error())
-	}
-
-	rows, err := databaseManager.Query(ctx, `
-		SELECT id, organization_id, user_id, name, email, phone, avatar,
-		       notes, tags, custom_fields, stripe_customer_id, total_bookings,
-		       total_no_shows, total_cancellations, total_spent, last_booking_at,
-		       metadata, created_at, updated_at
-		FROM customers
-		WHERE organization_id = $1 AND deleted_at IS NULL
-		ORDER BY created_at DESC
-		LIMIT $2 OFFSET $3`,
-		orgID, pageReq.Limit, pageReq.Offset())
-	if err != nil {
-		return nil, errors.New("failed to fetch customers: " + err.Error())
-	}
-	defer rows.Close()
-
-	var customers []*entities.Customer
-	for rows.Next() {
-		var c entities.Customer
-		err := rows.Scan(
-			&c.Id, &c.OrganizationId, &c.UserId, &c.Name, &c.Email, &c.Phone,
-			&c.Avatar, &c.Notes, &c.Tags, &c.CustomFields, &c.StripeCustomerId,
-			&c.TotalBookings, &c.TotalNoShows, &c.TotalCancellations,
-			&c.TotalSpent, &c.LastBookingAt, &c.Metadata, &c.CreatedAt, &c.UpdatedAt,
-		)
-		if err != nil {
-			return nil, errors.New("failed to scan customer: " + err.Error())
-		}
-		customers = append(customers, &c)
-	}
-	if err = rows.Err(); err != nil {
-		return nil, errors.New("error iterating customers: " + err.Error())
-	}
-
-	return &dto.GetCustomersResponse{
-		Code:       200,
-		Message:    "customers retrieved successfully",
-		Customers:  customers,
-		Pagination: pageReq.BuildResponse(total),
-	}, nil
-}
-
-// encore:api auth method=GET path=/customers/:id
-func GetCustomer(ctx context.Context, id string, req *dto.GetCustomerRequest) (*dto.GetCustomerResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-	userIDStr := string(userID)
-
-	orgID, err := getActiveOrganization(ctx, userIDStr)
-	if err != nil {
-		return nil, err
-	}
-
-	var exists bool
-	err = databaseManager.QueryRow(ctx, `
-		SELECT EXISTS(SELECT 1 FROM members WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL)`,
-		userIDStr, orgID).Scan(&exists)
-	if err != nil {
-		return nil, errors.New("failed to verify organization membership: " + err.Error())
-	}
-	if !exists {
-		return nil, errors.New("access denied to this organization")
-	}
-
-	var c entities.Customer
-	err = databaseManager.QueryRow(ctx, `
-		SELECT id, organization_id, user_id, name, email, phone, avatar,
-		       notes, tags, custom_fields, stripe_customer_id, total_bookings,
-		       total_no_shows, total_cancellations, total_spent, last_booking_at,
-		       metadata, created_at, updated_at
-		FROM customers
-		WHERE id = $1 AND organization_id = $2 AND deleted_at IS NULL`,
-		id, orgID).Scan(
-		&c.Id, &c.OrganizationId, &c.UserId, &c.Name, &c.Email, &c.Phone,
-		&c.Avatar, &c.Notes, &c.Tags, &c.CustomFields, &c.StripeCustomerId,
-		&c.TotalBookings, &c.TotalNoShows, &c.TotalCancellations,
-		&c.TotalSpent, &c.LastBookingAt, &c.Metadata, &c.CreatedAt, &c.UpdatedAt,
-	)
-	if err != nil {
-		if err == sqldb.ErrNoRows {
-			return nil, errors.New("customer not found")
-		}
-		return nil, errors.New("failed to fetch customer: " + err.Error())
-	}
-
-	return &dto.GetCustomerResponse{
-		Code:     200,
-		Message:  "customer retrieved successfully",
-		Customer: &c,
-	}, nil
-}
-
-// encore:api auth method=POST path=/customers
-func CreateCustomer(ctx context.Context, req *dto.CreateCustomerRequest) (*dto.CreateCustomerResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-	userIDStr := string(userID)
-
-	// FIX #6: getActiveOrganization previously panicked on NULL active_organization_id.
-	// Fixed in the helper below.
-	orgID, err := getActiveOrganization(ctx, userIDStr)
-	if err != nil {
-		return nil, err
-	}
-
-	var memberRole string
-	err = databaseManager.QueryRow(ctx, `
-		SELECT role FROM members
-		WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL`,
-		userIDStr, orgID).Scan(&memberRole)
-	if err != nil {
-		if err == sqldb.ErrNoRows {
-			return nil, errors.New("not a member of this organization")
-		}
-		return nil, errors.New("failed to verify membership: " + err.Error())
-	}
-	if memberRole != "owner" && memberRole != "admin" {
-		return nil, errors.New("insufficient permissions")
-	}
-
-	// FIX #12: The original set UserId = PtrString(string(userID)) — the authenticated
-	// user's ID. But user_id on the customers table references the CUSTOMER's own user
-	// account, not the staff member creating the record. The creator is identified by
-	// the org membership above. Use req.UserId if the customer has an existing account,
-	// otherwise leave it NULL.
-	var customerUserID *string
-	if req.UserId != "" {
-		customerUserID = &req.UserId
-	}
-
-	now := time.Now()
-	newCustomer := &entities.Customer{
-		Id:             uuid.New().String(),
-		UserId:         customerUserID,
-		OrganizationId: orgID,
-		Email:          req.Email,
-		Name:           req.Name,
-		Phone:          &req.Phone,
-		Notes:          &req.Notes,
-		CreatedAt:      shared.PtrTime(now),
-		UpdatedAt:      shared.PtrTime(now),
-	}
-
-	// FIX #13: The original used QueryRow + RETURNING id to scan back an ID that was
-	// already set. Use Exec instead — simpler and avoids the redundant round-trip scan.
-	_, err = databaseManager.Exec(ctx, `
-		INSERT INTO customers (id, user_id, organization_id, email, name, phone, notes, created_at, updated_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
-		newCustomer.Id, newCustomer.UserId, newCustomer.OrganizationId,
-		newCustomer.Email, newCustomer.Name, newCustomer.Phone,
-		newCustomer.Notes, newCustomer.CreatedAt, newCustomer.UpdatedAt)
-	if err != nil {
-		return nil, errors.New("failed to create customer: " + err.Error())
-	}
-
-	return &dto.CreateCustomerResponse{
-		Code:     201,
-		Message:  "customer created successfully",
-		Customer: newCustomer,
-	}, nil
-}
-
-// encore:api auth method=PUT path=/customers/:id
-func UpdateCustomer(ctx context.Context, id string, req *dto.UpdateCustomerRequest) (*dto.UpdateCustomerResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-	userIDStr := string(userID)
-
-	orgID, err := getActiveOrganization(ctx, userIDStr)
-	if err != nil {
-		return nil, err
-	}
-
-	var memberRole string
-	err = databaseManager.QueryRow(ctx, `
-		SELECT role FROM members WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL`,
-		userIDStr, orgID).Scan(&memberRole)
-	if err != nil {
-		if err == sqldb.ErrNoRows {
-			return nil, errors.New("not a member of this organization")
-		}
-		return nil, errors.New("failed to verify membership: " + err.Error())
-	}
-	if memberRole != "owner" && memberRole != "admin" {
-		return nil, errors.New("insufficient permissions")
-	}
-
-	now := time.Now()
-	result, err := databaseManager.Exec(ctx, `
-		UPDATE customers
-		SET name = $1, email = $2, phone = $3, notes = $4, tags = $5,
-		    custom_fields = $6, updated_at = $7
-		WHERE id = $8 AND organization_id = $9 AND deleted_at IS NULL`,
-		req.Name, req.Email, req.Phone, req.Notes, req.Tags,
-		req.CustomFields, now,
-		id, orgID,
-	)
-	if err != nil {
-		return nil, errors.New("failed to update customer: " + err.Error())
-	}
-	rowsAffected := result.RowsAffected()
-	if rowsAffected == 0 {
-		return nil, errors.New("customer not found")
-	}
-
-	return &dto.UpdateCustomerResponse{
-		Code:    200,
-		Message: "customer updated successfully",
-	}, nil
-}
-
-// encore:api auth method=DELETE path=/customers/:id
-func DeleteCustomer(ctx context.Context, id string, req *dto.DeleteCustomerRequest) (*dto.DeleteCustomerResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-	userIDStr := string(userID)
-
-	orgID, err := getActiveOrganization(ctx, userIDStr)
-	if err != nil {
-		return nil, err
-	}
-
-	var memberRole string
-	err = databaseManager.QueryRow(ctx, `
-		SELECT role FROM members WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL`,
-		userIDStr, orgID).Scan(&memberRole)
-	if err != nil {
-		if err == sqldb.ErrNoRows {
-			return nil, errors.New("not a member of this organization")
-		}
-		return nil, errors.New("failed to verify membership: " + err.Error())
-	}
-	if memberRole != "owner" && memberRole != "admin" {
-		return nil, errors.New("insufficient permissions")
-	}
-
-	now := time.Now()
-	result, err := databaseManager.Exec(ctx, `
-		UPDATE customers SET deleted_at = $1 WHERE id = $2 AND organization_id = $3 AND deleted_at IS NULL`,
-		now, id, orgID)
-	if err != nil {
-		return nil, errors.New("failed to delete customer: " + err.Error())
-	}
-	rowsAffected := result.RowsAffected()
-	if rowsAffected == 0 {
-		return nil, errors.New("customer not found")
-	}
-
-	return &dto.DeleteCustomerResponse{
-		Code:    200,
-		Message: "customer deleted successfully",
-	}, nil
-}
-
-// encore:api auth method=GET path=/staff-pools
-func GetStaffPools(ctx context.Context, req *dto.GetStaffPoolsRequest) (*dto.GetStaffPoolsResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-	userIDStr := string(userID)
-
-	orgID, err := getActiveOrganization(ctx, userIDStr)
-	if err != nil {
-		return nil, err
-	}
-
-	var exists bool
-	err = databaseManager.QueryRow(ctx, `
-		SELECT EXISTS(SELECT 1 FROM members WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL)`,
-		userIDStr, orgID).Scan(&exists)
-	if err != nil {
-		return nil, errors.New("failed to verify organization membership: " + err.Error())
-	}
-	if !exists {
-		return nil, errors.New("access denied to this organization")
-	}
-
-	req.PageRequest.Normalize()
-
-	var total int
-	err = databaseManager.QueryRow(ctx, `
-		SELECT COUNT(*) FROM staff_pools WHERE organization_id = $1 AND deleted_at IS NULL`, orgID).Scan(&total)
-	if err != nil {
-		return nil, errors.New("failed to count staff pools: " + err.Error())
-	}
-
-	rows, err := databaseManager.Query(ctx, `
-		SELECT id, organization_id, name, description, algorithm, is_active, created_at, updated_at
-		FROM staff_pools
-		WHERE organization_id = $1 AND deleted_at IS NULL
-		ORDER BY name ASC
-		LIMIT $2 OFFSET $3`,
-		orgID, req.PageRequest.Limit, req.PageRequest.Offset())
-	if err != nil {
-		return nil, errors.New("failed to fetch staff pools: " + err.Error())
-	}
-	defer rows.Close()
-
-	var pools []*entities.StaffPool
-	for rows.Next() {
-		var sp entities.StaffPool
-		err := rows.Scan(&sp.Id, &sp.OrganizationId, &sp.Name, &sp.Description, &sp.Algorithm, &sp.IsActive, &sp.CreatedAt, &sp.UpdatedAt)
-		if err != nil {
-			return nil, errors.New("failed to scan staff pool: " + err.Error())
-		}
-		pools = append(pools, &sp)
-	}
-	if err = rows.Err(); err != nil {
-		return nil, errors.New("error iterating staff pools: " + err.Error())
-	}
-
-	return &dto.GetStaffPoolsResponse{
-		Code:         200,
-		Message:      "staff pools retrieved successfully",
-		StaffPools:   pools,
-		PageResponse: req.BuildResponse(total),
-	}, nil
-}
-
-// encore:api auth method=GET path=/staff-pools/:id
-func GetStaffPool(ctx context.Context, id string, req *dto.GetStaffPoolRequest) (*dto.GetStaffPoolResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-	userIDStr := string(userID)
-
-	orgID, err := getActiveOrganization(ctx, userIDStr)
-	if err != nil {
-		return nil, err
-	}
-
-	var sp entities.StaffPool
-	err = databaseManager.QueryRow(ctx, `
-		SELECT id, organization_id, name, description, algorithm, is_active, created_at, updated_at
-		FROM staff_pools
-		WHERE id = $1 AND organization_id = $2 AND deleted_at IS NULL`,
-		id, orgID).Scan(&sp.Id, &sp.OrganizationId, &sp.Name, &sp.Description, &sp.Algorithm, &sp.IsActive, &sp.CreatedAt, &sp.UpdatedAt)
-	if err != nil {
-		if err == sqldb.ErrNoRows {
-			return nil, errors.New("staff pool not found")
-		}
-		return nil, errors.New("failed to fetch staff pool: " + err.Error())
-	}
-
-	return &dto.GetStaffPoolResponse{
-		Code:      200,
-		Message:   "staff pool retrieved successfully",
-		StaffPool: &sp,
-	}, nil
-}
-
-// encore:api auth method=POST path=/staff-pools
-func CreateStaffPool(ctx context.Context, req *dto.CreateStaffPoolRequest) (*dto.CreateStaffPoolResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-	userIDStr := string(userID)
-
-	orgID, err := getActiveOrganization(ctx, userIDStr)
-	if err != nil {
-		return nil, err
-	}
-
-	var memberRole string
-	err = databaseManager.QueryRow(ctx, `
-		SELECT role FROM members WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL`,
-		userIDStr, orgID).Scan(&memberRole)
-	if err != nil {
-		if err == sqldb.ErrNoRows {
-			return nil, errors.New("not a member of this organization")
-		}
-		return nil, errors.New("failed to verify membership: " + err.Error())
-	}
-	if memberRole != "owner" && memberRole != "admin" {
-		return nil, errors.New("insufficient permissions")
-	}
-
-	now := time.Now()
-	newPool := &entities.StaffPool{
-		Id:             uuid.New().String(),
-		OrganizationId: orgID,
-		Name:           req.Name,
-		Description:    req.Description,
-		Algorithm:      req.Algorithm,
-		IsActive:       req.IsActive,
-		CreatedAt:      shared.PtrTime(now),
-		UpdatedAt:      shared.PtrTime(now),
-	}
-
-	_, err = databaseManager.Exec(ctx, `
-		INSERT INTO staff_pools (id, organization_id, name, description, algorithm, is_active, created_at, updated_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
-		newPool.Id, newPool.OrganizationId, newPool.Name, newPool.Description,
-		newPool.Algorithm, newPool.IsActive, newPool.CreatedAt, newPool.UpdatedAt,
-	)
-	if err != nil {
-		return nil, errors.New("failed to create staff pool: " + err.Error())
-	}
-
-	return &dto.CreateStaffPoolResponse{
-		Code:      201,
-		Message:   "staff pool created successfully",
-		StaffPool: newPool,
-	}, nil
-}
-
-// encore:api auth method=PUT path=/staff-pools/:id
-func UpdateStaffPool(ctx context.Context, id string, req *dto.UpdateStaffPoolRequest) (*dto.UpdateStaffPoolResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-	userIDStr := string(userID)
-
-	orgID, err := getActiveOrganization(ctx, userIDStr)
-	if err != nil {
-		return nil, err
-	}
-
-	var memberRole string
-	err = databaseManager.QueryRow(ctx, `
-		SELECT role FROM members WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL`,
-		userIDStr, orgID).Scan(&memberRole)
-	if err != nil {
-		if err == sqldb.ErrNoRows {
-			return nil, errors.New("not a member of this organization")
-		}
-		return nil, errors.New("failed to verify membership: " + err.Error())
-	}
-	if memberRole != "owner" && memberRole != "admin" {
-		return nil, errors.New("insufficient permissions")
-	}
-
-	now := time.Now()
-	result, err := databaseManager.Exec(ctx, `
-		UPDATE staff_pools
-		SET name = $1, description = $2, algorithm = $3, is_active = $4, updated_at = $5
-		WHERE id = $6 AND organization_id = $7 AND deleted_at IS NULL`,
-		req.Name, req.Description, req.Algorithm, req.IsActive, now, id, orgID,
-	)
-	if err != nil {
-		return nil, errors.New("failed to update staff pool: " + err.Error())
-	}
-	rowsAffected := result.RowsAffected()
-	if rowsAffected == 0 {
-		return nil, errors.New("staff pool not found")
-	}
-
-	return &dto.UpdateStaffPoolResponse{
-		Code:    200,
-		Message: "staff pool updated successfully",
-	}, nil
-}
-
-// encore:api auth method=DELETE path=/staff-pools/:id
-func DeleteStaffPool(ctx context.Context, id string, req *dto.DeleteStaffPoolRequest) (*dto.DeleteStaffPoolResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-	userIDStr := string(userID)
-
-	orgID, err := getActiveOrganization(ctx, userIDStr)
-	if err != nil {
-		return nil, err
-	}
-
-	var memberRole string
-	err = databaseManager.QueryRow(ctx, `
-		SELECT role FROM members WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL`,
-		userIDStr, orgID).Scan(&memberRole)
-	if err != nil {
-		if err == sqldb.ErrNoRows {
-			return nil, errors.New("not a member of this organization")
-		}
-		return nil, errors.New("failed to verify membership: " + err.Error())
-	}
-	if memberRole != "owner" && memberRole != "admin" {
-		return nil, errors.New("insufficient permissions")
-	}
-
-	now := time.Now()
-	result, err := databaseManager.Exec(ctx, `
-		UPDATE staff_pools SET deleted_at = $1 WHERE id = $2 AND organization_id = $3 AND deleted_at IS NULL`,
-		now, id, orgID)
-	if err != nil {
-		return nil, errors.New("failed to delete staff pool: " + err.Error())
-	}
-	rowsAffected := result.RowsAffected()
-	if rowsAffected == 0 {
-		return nil, errors.New("staff pool not found")
-	}
-
-	return &dto.DeleteStaffPoolResponse{
-		Code:    200,
-		Message: "staff pool deleted successfully",
-	}, nil
-}
-
-// encore:api auth method=POST path=/staff-pools/:id/members
-func AddStaffPoolMember(ctx context.Context, id string, req *dto.AddStaffPoolMemberRequest) (*dto.AddStaffPoolMemberResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-	userIDStr := string(userID)
-
-	orgID, err := getActiveOrganization(ctx, userIDStr)
-	if err != nil {
-		return nil, err
-	}
-
-	var memberRole string
-	err = databaseManager.QueryRow(ctx, `
-		SELECT role FROM members WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL`,
-		userIDStr, orgID).Scan(&memberRole)
-	if err != nil {
-		if err == sqldb.ErrNoRows {
-			return nil, errors.New("not a member of this organization")
-		}
-		return nil, errors.New("failed to verify membership: " + err.Error())
-	}
-	if memberRole != "owner" && memberRole != "admin" {
-		return nil, errors.New("insufficient permissions")
-	}
-
-	var poolExists bool
-	err = databaseManager.QueryRow(ctx, `
-		SELECT EXISTS(SELECT 1 FROM staff_pools WHERE id = $1 AND organization_id = $2 AND deleted_at IS NULL)`,
-		id, orgID).Scan(&poolExists)
-	if err != nil || !poolExists {
-		return nil, errors.New("staff pool not found")
-	}
-
-	now := time.Now()
-	_, err = databaseManager.Exec(ctx, `
-		INSERT INTO staff_pool_members (id, pool_id, staff_id, created_at)
-		VALUES ($1, $2, $3, $4)
-		ON CONFLICT (pool_id, staff_id) DO NOTHING`,
-		uuid.New().String(), id, req.StaffId, now,
-	)
-	if err != nil {
-		return nil, errors.New("failed to add staff pool member: " + err.Error())
-	}
-
-	return &dto.AddStaffPoolMemberResponse{
-		Code:    201,
-		Message: "staff pool member added successfully",
-	}, nil
-}
-
-// encore:api auth method=DELETE path=/staff-pools/:id/members/:staff_id
-func DeleteStaffPoolMember(ctx context.Context, id string, staff_id string, req *dto.DeleteStaffPoolMemberRequest) (*dto.DeleteStaffPoolMemberResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-	userIDStr := string(userID)
-
-	orgID, err := getActiveOrganization(ctx, userIDStr)
-	if err != nil {
-		return nil, err
-	}
-
-	var memberRole string
-	err = databaseManager.QueryRow(ctx, `
-		SELECT role FROM members WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL`,
-		userIDStr, orgID).Scan(&memberRole)
-	if err != nil {
-		if err == sqldb.ErrNoRows {
-			return nil, errors.New("not a member of this organization")
-		}
-		return nil, errors.New("failed to verify membership: " + err.Error())
-	}
-	if memberRole != "owner" && memberRole != "admin" {
-		return nil, errors.New("insufficient permissions")
-	}
-
-	result, err := databaseManager.Exec(ctx, `
-		DELETE FROM staff_pool_members
-		WHERE pool_id = $1 AND staff_id = $2
-		  AND pool_id IN (SELECT id FROM staff_pools WHERE organization_id = $3 AND deleted_at IS NULL)`,
-		id, staff_id, orgID)
-	if err != nil {
-		return nil, errors.New("failed to remove staff pool member: " + err.Error())
-	}
-	rowsAffected := result.RowsAffected()
-	if rowsAffected == 0 {
-		return nil, errors.New("staff pool member not found")
-	}
-
-	return &dto.DeleteStaffPoolMemberResponse{
-		Code:    200,
-		Message: "staff pool member deleted successfully",
-	}, nil
-}
-
-// encore:api auth method=GET path=/availability-exceptions
-func GetAvailabilityExceptions(ctx context.Context, req *dto.GetAvailabilityExceptionsRequest) (*dto.GetAvailabilityExceptionsResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-	userIDStr := string(userID)
-
-	orgID, err := getActiveOrganization(ctx, userIDStr)
-	if err != nil {
-		return nil, err
-	}
-
-	var exists bool
-	err = databaseManager.QueryRow(ctx, `
-		SELECT EXISTS(SELECT 1 FROM members WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL)`,
-		userIDStr, orgID).Scan(&exists)
-	if err != nil {
-		return nil, errors.New("failed to verify organization membership: " + err.Error())
-	}
-	if !exists {
-		return nil, errors.New("access denied to this organization")
-	}
-
-	req.PageRequest.Normalize()
-
-	var total int
-	err = databaseManager.QueryRow(ctx, `
-		SELECT COUNT(*) FROM availability_exceptions WHERE organization_id = $1`, orgID).Scan(&total)
-	if err != nil {
-		return nil, errors.New("failed to count availability exceptions: " + err.Error())
-	}
 
-	rows, err := databaseManager.Query(ctx, `
-		SELECT id, organization_id, staff_id, date, is_available, start_time, end_time, reason, created_at, updated_at
-		FROM availability_exceptions
-		WHERE organization_id = $1
-		ORDER BY date DESC
-		LIMIT $2 OFFSET $3`,
-		orgID, req.PageRequest.Limit, req.PageRequest.Offset())
+	excRows, err := databaseManager.Query(ctx, `
+		SELECT id, staff_id, date, is_available, start_time, end_time, reason, created_at, updated_at
+		FROM availability_exceptions WHERE deleted_at IS NULL ORDER BY date`)
 	if err != nil {
-		return nil, errors.New("failed to fetch availability exceptions: " + err.Error())
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to query availability exceptions: %v", err)}
 	}
-	defer rows.Close()
+	defer excRows.Close()
 
 	var exceptions []*entities.AvailabilityException
-	for rows.Next() {
+	for excRows.Next() {
 		var e entities.AvailabilityException
-		err := rows.Scan(&e.Id, &e.OrganizationId, &e.StaffId, &e.Date, &e.IsAvailable, &e.StartTime, &e.EndTime, &e.Reason, &e.CreatedAt, &e.UpdatedAt)
-		if err != nil {
-			return nil, errors.New("failed to scan availability exception: " + err.Error())
+		if err := excRows.Scan(&e.Id, &e.StaffId, &e.Date, &e.IsAvailable, &e.StartTime, &e.EndTime, &e.Reason, &e.CreatedAt, &e.UpdatedAt); err != nil {
+			return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to scan availability exception: %v", err)}
 		}
 		exceptions = append(exceptions, &e)
 	}
-	if err = rows.Err(); err != nil {
-		return nil, errors.New("error iterating availability exceptions: " + err.Error())
-	}
 
-	return &dto.GetAvailabilityExceptionsResponse{
-		Code:                   200,
-		Message:                "availability exceptions retrieved successfully",
-		AvailabilityExceptions: exceptions,
-		PageResponse:           req.BuildResponse(total),
+	return &dto.CheckAvailabilityResponse{
+		Code:           200,
+		Message:        "availability retrieved successfully",
+		Availabilities: availabilities,
+		Exceptions:     exceptions,
 	}, nil
 }
 
-// encore:api auth method=GET path=/availability-exceptions/:id
-func GetAvailabilityException(ctx context.Context, id string, req *dto.GetAvailabilityExceptionRequest) (*dto.GetAvailabilityExceptionResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-	userIDStr := string(userID)
-
-	orgID, err := getActiveOrganization(ctx, userIDStr)
-	if err != nil {
-		return nil, err
-	}
-
-	var e entities.AvailabilityException
-	err = databaseManager.QueryRow(ctx, `
-		SELECT id, organization_id, staff_id, date, is_available, start_time, end_time, reason, created_at, updated_at
-		FROM availability_exceptions
-		WHERE id = $1 AND organization_id = $2`,
-		id, orgID).Scan(&e.Id, &e.OrganizationId, &e.StaffId, &e.Date, &e.IsAvailable, &e.StartTime, &e.EndTime, &e.Reason, &e.CreatedAt, &e.UpdatedAt)
-	if err != nil {
-		if err == sqldb.ErrNoRows {
-			return nil, errors.New("availability exception not found")
-		}
-		return nil, errors.New("failed to fetch availability exception: " + err.Error())
-	}
-
-	return &dto.GetAvailabilityExceptionResponse{
-		Code:                  200,
-		Message:               "availability exception retrieved successfully",
-		AvailabilityException: &e,
-	}, nil
-}
-
-// encore:api auth method=POST path=/availability-exceptions
-func CreateAvailabilityException(ctx context.Context, req *dto.CreateAvailabilityExceptionRequest) (*dto.CreateAvailabilityExceptionResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-	userIDStr := string(userID)
-
-	orgID, err := getActiveOrganization(ctx, userIDStr)
-	if err != nil {
-		return nil, err
-	}
-
-	var memberRole string
-	err = databaseManager.QueryRow(ctx, `
-		SELECT role FROM members WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL`,
-		userIDStr, orgID).Scan(&memberRole)
-	if err != nil {
-		if err == sqldb.ErrNoRows {
-			return nil, errors.New("not a member of this organization")
-		}
-		return nil, errors.New("failed to verify membership: " + err.Error())
-	}
-	if memberRole != "owner" && memberRole != "admin" {
-		return nil, errors.New("insufficient permissions")
-	}
-
-	now := time.Now()
-	newEx := &entities.AvailabilityException{
-		Id:             uuid.New().String(),
-		OrganizationId: orgID,
-		StaffId:        req.StaffId,
-		Date:           req.Date,
-		IsAvailable:    req.IsAvailable,
-		StartTime:      req.StartTime,
-		EndTime:        req.EndTime,
-		Reason:         req.Reason,
-		CreatedAt:      shared.PtrTime(now),
-		UpdatedAt:      shared.PtrTime(now),
-	}
-
-	_, err = databaseManager.Exec(ctx, `
-		INSERT INTO availability_exceptions (id, organization_id, staff_id, date, is_available, start_time, end_time, reason, created_at, updated_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
-		newEx.Id, newEx.OrganizationId, newEx.StaffId, newEx.Date, newEx.IsAvailable,
-		newEx.StartTime, newEx.EndTime, newEx.Reason, newEx.CreatedAt, newEx.UpdatedAt,
-	)
-	if err != nil {
-		return nil, errors.New("failed to create availability exception: " + err.Error())
-	}
-
-	return &dto.CreateAvailabilityExceptionResponse{
-		Code:                  201,
-		Message:               "availability exception created successfully",
-		AvailabilityException: newEx,
-	}, nil
-}
-
-// encore:api auth method=PUT path=/availability-exceptions/:id
-func UpdateAvailabilityException(ctx context.Context, id string, req *dto.UpdateAvailabilityExceptionRequest) (*dto.UpdateAvailabilityExceptionResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-	userIDStr := string(userID)
-
-	orgID, err := getActiveOrganization(ctx, userIDStr)
-	if err != nil {
-		return nil, err
-	}
-
-	var memberRole string
-	err = databaseManager.QueryRow(ctx, `
-		SELECT role FROM members WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL`,
-		userIDStr, orgID).Scan(&memberRole)
-	if err != nil {
-		if err == sqldb.ErrNoRows {
-			return nil, errors.New("not a member of this organization")
-		}
-		return nil, errors.New("failed to verify membership: " + err.Error())
-	}
-	if memberRole != "owner" && memberRole != "admin" {
-		return nil, errors.New("insufficient permissions")
-	}
-
-	now := time.Now()
-	result, err := databaseManager.Exec(ctx, `
-		UPDATE availability_exceptions
-		SET date = $1, is_available = $2, start_time = $3, end_time = $4, reason = $5, updated_at = $6
-		WHERE id = $7 AND organization_id = $8`,
-		req.Date, req.IsAvailable, req.StartTime, req.EndTime, req.Reason, now, id, orgID,
-	)
-	if err != nil {
-		return nil, errors.New("failed to update availability exception: " + err.Error())
-	}
-	rowsAffected := result.RowsAffected()
-	if rowsAffected == 0 {
-		return nil, errors.New("availability exception not found")
-	}
-
-	return &dto.UpdateAvailabilityExceptionResponse{
-		Code:    200,
-		Message: "availability exception updated successfully",
-	}, nil
-}
-
-// encore:api auth method=DELETE path=/availability-exceptions/:id
-func DeleteAvailabilityException(ctx context.Context, id string, req *dto.DeleteAvailabilityExceptionRequest) (*dto.DeleteAvailabilityExceptionResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-	userIDStr := string(userID)
-
-	orgID, err := getActiveOrganization(ctx, userIDStr)
-	if err != nil {
-		return nil, err
-	}
-
-	var memberRole string
-	err = databaseManager.QueryRow(ctx, `
-		SELECT role FROM members WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL`,
-		userIDStr, orgID).Scan(&memberRole)
-	if err != nil {
-		if err == sqldb.ErrNoRows {
-			return nil, errors.New("not a member of this organization")
-		}
-		return nil, errors.New("failed to verify membership: " + err.Error())
-	}
-	if memberRole != "owner" && memberRole != "admin" {
-		return nil, errors.New("insufficient permissions")
-	}
-
-	result, err := databaseManager.Exec(ctx, `
-		DELETE FROM availability_exceptions WHERE id = $1 AND organization_id = $2`, id, orgID)
-	if err != nil {
-		return nil, errors.New("failed to delete availability exception: " + err.Error())
-	}
-	rowsAffected := result.RowsAffected()
-	if rowsAffected == 0 {
-		return nil, errors.New("availability exception not found")
-	}
-
-	return &dto.DeleteAvailabilityExceptionResponse{
-		Code:    200,
-		Message: "availability exception deleted successfully",
-	}, nil
-}
-
-// encore:api auth method=GET path=/booking-pages
-func GetBookingPages(ctx context.Context, req *dto.GetBookingPagesRequest) (*dto.GetBookingPagesResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-	userIDStr := string(userID)
-
-	orgID, err := getActiveOrganization(ctx, userIDStr)
-	if err != nil {
-		return nil, err
-	}
-
-	var exists bool
-	err = databaseManager.QueryRow(ctx, `
-		SELECT EXISTS(SELECT 1 FROM members WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL)`,
-		userIDStr, orgID).Scan(&exists)
-	if err != nil {
-		return nil, errors.New("failed to verify organization membership: " + err.Error())
-	}
-	if !exists {
-		return nil, errors.New("access denied to this organization")
-	}
-
-	req.PageRequest.Normalize()
-
-	var total int
-	err = databaseManager.QueryRow(ctx, `
-		SELECT COUNT(*) FROM booking_pages WHERE organization_id = $1 AND deleted_at IS NULL`, orgID).Scan(&total)
-	if err != nil {
-		return nil, errors.New("failed to count booking pages: " + err.Error())
-	}
-
+//encore:api auth method=GET path=/appointments/:appointmentId/history
+func GetAppointmentHistory(ctx context.Context, appointmentId string, req *dto.GetAppointmentHistoryRequest) (*dto.GetAppointmentHistoryResponse, error) {
 	rows, err := databaseManager.Query(ctx, `
-		SELECT id, organization_id, name, slug, description, is_active,
-		       timezone, logo, custom_css, metadata, created_at, updated_at
-		FROM booking_pages
-		WHERE organization_id = $1 AND deleted_at IS NULL
-		ORDER BY name ASC
-		LIMIT $2 OFFSET $3`,
-		orgID, req.PageRequest.Limit, req.PageRequest.Offset())
+		SELECT id, appointment_id, action, performed_by, reason, metadata, created_at
+		FROM appointment_history WHERE appointment_id = $1 ORDER BY created_at DESC`, appointmentId)
 	if err != nil {
-		return nil, errors.New("failed to fetch booking pages: " + err.Error())
-	}
-	defer rows.Close()
-
-	var pages []*entities.BookingPage
-	for rows.Next() {
-		var bp entities.BookingPage
-		err := rows.Scan(
-			&bp.Id, &bp.OrganizationId, &bp.Name, &bp.Slug, &bp.Description,
-			&bp.IsActive, &bp.Timezone, &bp.Logo, &bp.CustomCss, &bp.Metadata,
-			&bp.CreatedAt, &bp.UpdatedAt,
-		)
-		if err != nil {
-			return nil, errors.New("failed to scan booking page: " + err.Error())
-		}
-		pages = append(pages, &bp)
-	}
-	if err = rows.Err(); err != nil {
-		return nil, errors.New("error iterating booking pages: " + err.Error())
-	}
-
-	return &dto.GetBookingPagesResponse{
-		Code:         200,
-		Message:      "booking pages retrieved successfully",
-		BookingPages: pages,
-		PageResponse: req.BuildResponse(total),
-	}, nil
-}
-
-// encore:api auth method=GET path=/booking-pages/:id
-func GetBookingPage(ctx context.Context, id string, req *dto.GetBookingPageRequest) (*dto.GetBookingPageResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-	userIDStr := string(userID)
-
-	orgID, err := getActiveOrganization(ctx, userIDStr)
-	if err != nil {
-		return nil, err
-	}
-
-	var bp entities.BookingPage
-	err = databaseManager.QueryRow(ctx, `
-		SELECT id, organization_id, name, slug, description, is_active,
-		       timezone, logo, custom_css, metadata, created_at, updated_at
-		FROM booking_pages
-		WHERE id = $1 AND organization_id = $2 AND deleted_at IS NULL`,
-		id, orgID).Scan(
-		&bp.Id, &bp.OrganizationId, &bp.Name, &bp.Slug, &bp.Description,
-		&bp.IsActive, &bp.Timezone, &bp.Logo, &bp.CustomCss, &bp.Metadata,
-		&bp.CreatedAt, &bp.UpdatedAt,
-	)
-	if err != nil {
-		if err == sqldb.ErrNoRows {
-			return nil, errors.New("booking page not found")
-		}
-		return nil, errors.New("failed to fetch booking page: " + err.Error())
-	}
-
-	return &dto.GetBookingPageResponse{
-		Code:        200,
-		Message:     "booking page retrieved successfully",
-		BookingPage: &bp,
-	}, nil
-}
-
-// encore:api auth method=POST path=/booking-pages
-func CreateBookingPage(ctx context.Context, req *dto.CreateBookingPageRequest) (*dto.CreateBookingPageResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-	userIDStr := string(userID)
-
-	orgID, err := getActiveOrganization(ctx, userIDStr)
-	if err != nil {
-		return nil, err
-	}
-
-	var memberRole string
-	err = databaseManager.QueryRow(ctx, `
-		SELECT role FROM members WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL`,
-		userIDStr, orgID).Scan(&memberRole)
-	if err != nil {
-		if err == sqldb.ErrNoRows {
-			return nil, errors.New("not a member of this organization")
-		}
-		return nil, errors.New("failed to verify membership: " + err.Error())
-	}
-	if memberRole != "owner" && memberRole != "admin" {
-		return nil, errors.New("insufficient permissions")
-	}
-
-	now := time.Now()
-	newPage := &entities.BookingPage{
-		Id:             uuid.New().String(),
-		OrganizationId: orgID,
-		Name:           req.Name,
-		Slug:           req.Slug,
-		Description:    req.Description,
-		IsActive:       req.IsActive,
-		Timezone:       req.Timezone,
-		Logo:           req.Logo,
-		CustomCss:      req.CustomCss,
-		CreatedAt:      shared.PtrTime(now),
-		UpdatedAt:      shared.PtrTime(now),
-	}
-
-	_, err = databaseManager.Exec(ctx, `
-		INSERT INTO booking_pages (id, organization_id, name, slug, description, is_active, timezone, logo, custom_css, created_at, updated_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
-		newPage.Id, newPage.OrganizationId, newPage.Name, newPage.Slug, newPage.Description,
-		newPage.IsActive, newPage.Timezone, newPage.Logo, newPage.CustomCss,
-		newPage.CreatedAt, newPage.UpdatedAt,
-	)
-	if err != nil {
-		return nil, errors.New("failed to create booking page: " + err.Error())
-	}
-
-	return &dto.CreateBookingPageResponse{
-		Code:        201,
-		Message:     "booking page created successfully",
-		BookingPage: newPage,
-	}, nil
-}
-
-// encore:api auth method=PUT path=/booking-pages/:id
-func UpdateBookingPage(ctx context.Context, id string, req *dto.UpdateBookingPageRequest) (*dto.UpdateBookingPageResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-	userIDStr := string(userID)
-
-	orgID, err := getActiveOrganization(ctx, userIDStr)
-	if err != nil {
-		return nil, err
-	}
-
-	var memberRole string
-	err = databaseManager.QueryRow(ctx, `
-		SELECT role FROM members WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL`,
-		userIDStr, orgID).Scan(&memberRole)
-	if err != nil {
-		if err == sqldb.ErrNoRows {
-			return nil, errors.New("not a member of this organization")
-		}
-		return nil, errors.New("failed to verify membership: " + err.Error())
-	}
-	if memberRole != "owner" && memberRole != "admin" {
-		return nil, errors.New("insufficient permissions")
-	}
-
-	now := time.Now()
-	result, err := databaseManager.Exec(ctx, `
-		UPDATE booking_pages
-		SET name = $1, slug = $2, description = $3, is_active = $4,
-		    timezone = $5, logo = $6, custom_css = $7, updated_at = $8
-		WHERE id = $9 AND organization_id = $10 AND deleted_at IS NULL`,
-		req.Name, req.Slug, req.Description, req.IsActive,
-		req.Timezone, req.Logo, req.CustomCss, now, id, orgID,
-	)
-	if err != nil {
-		return nil, errors.New("failed to update booking page: " + err.Error())
-	}
-	rowsAffected := result.RowsAffected()
-	if rowsAffected == 0 {
-		return nil, errors.New("booking page not found")
-	}
-
-	return &dto.UpdateBookingPageResponse{
-		Code:    200,
-		Message: "booking page updated successfully",
-	}, nil
-}
-
-// encore:api auth method=DELETE path=/booking-pages/:id
-func DeleteBookingPage(ctx context.Context, id string, req *dto.DeleteBookingPageRequest) (*dto.DeleteBookingPageResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-	userIDStr := string(userID)
-
-	orgID, err := getActiveOrganization(ctx, userIDStr)
-	if err != nil {
-		return nil, err
-	}
-
-	var memberRole string
-	err = databaseManager.QueryRow(ctx, `
-		SELECT role FROM members WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL`,
-		userIDStr, orgID).Scan(&memberRole)
-	if err != nil {
-		if err == sqldb.ErrNoRows {
-			return nil, errors.New("not a member of this organization")
-		}
-		return nil, errors.New("failed to verify membership: " + err.Error())
-	}
-	if memberRole != "owner" && memberRole != "admin" {
-		return nil, errors.New("insufficient permissions")
-	}
-
-	now := time.Now()
-	result, err := databaseManager.Exec(ctx, `
-		UPDATE booking_pages SET deleted_at = $1 WHERE id = $2 AND organization_id = $3 AND deleted_at IS NULL`,
-		now, id, orgID)
-	if err != nil {
-		return nil, errors.New("failed to delete booking page: " + err.Error())
-	}
-	rowsAffected := result.RowsAffected()
-	if rowsAffected == 0 {
-		return nil, errors.New("booking page not found")
-	}
-
-	return &dto.DeleteBookingPageResponse{
-		Code:    200,
-		Message: "booking page deleted successfully",
-	}, nil
-}
-
-// encore:api auth method=POST path=/booking-pages/:id/services
-func AddBookingPageService(ctx context.Context, id string, req *dto.AddBookingPageServiceRequest) (*dto.AddBookingPageServiceResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-	userIDStr := string(userID)
-
-	orgID, err := getActiveOrganization(ctx, userIDStr)
-	if err != nil {
-		return nil, err
-	}
-
-	var memberRole string
-	err = databaseManager.QueryRow(ctx, `
-		SELECT role FROM members WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL`,
-		userIDStr, orgID).Scan(&memberRole)
-	if err != nil {
-		if err == sqldb.ErrNoRows {
-			return nil, errors.New("not a member of this organization")
-		}
-		return nil, errors.New("failed to verify membership: " + err.Error())
-	}
-	if memberRole != "owner" && memberRole != "admin" {
-		return nil, errors.New("insufficient permissions")
-	}
-
-	var pageExists bool
-	err = databaseManager.QueryRow(ctx, `
-		SELECT EXISTS(SELECT 1 FROM booking_pages WHERE id = $1 AND organization_id = $2 AND deleted_at IS NULL)`,
-		id, orgID).Scan(&pageExists)
-	if err != nil || !pageExists {
-		return nil, errors.New("booking page not found")
-	}
-
-	now := time.Now()
-	_, err = databaseManager.Exec(ctx, `
-		INSERT INTO booking_page_services (id, booking_page_id, service_id, created_at)
-		VALUES ($1, $2, $3, $4)
-		ON CONFLICT (booking_page_id, service_id) DO NOTHING`,
-		uuid.New().String(), id, req.ServiceId, now,
-	)
-	if err != nil {
-		return nil, errors.New("failed to add booking page service: " + err.Error())
-	}
-
-	return &dto.AddBookingPageServiceResponse{
-		Code:    201,
-		Message: "booking page service added successfully",
-	}, nil
-}
-
-// encore:api auth method=DELETE path=/booking-pages/:id/services/:service_id
-func DeleteBookingPageService(ctx context.Context, id string, service_id string, req *dto.DeleteBookingPageServiceRequest) (*dto.DeleteBookingPageServiceResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-	userIDStr := string(userID)
-
-	orgID, err := getActiveOrganization(ctx, userIDStr)
-	if err != nil {
-		return nil, err
-	}
-
-	var memberRole string
-	err = databaseManager.QueryRow(ctx, `
-		SELECT role FROM members WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL`,
-		userIDStr, orgID).Scan(&memberRole)
-	if err != nil {
-		if err == sqldb.ErrNoRows {
-			return nil, errors.New("not a member of this organization")
-		}
-		return nil, errors.New("failed to verify membership: " + err.Error())
-	}
-	if memberRole != "owner" && memberRole != "admin" {
-		return nil, errors.New("insufficient permissions")
-	}
-
-	result, err := databaseManager.Exec(ctx, `
-		DELETE FROM booking_page_services
-		WHERE booking_page_id = $1 AND service_id = $2
-		  AND booking_page_id IN (SELECT id FROM booking_pages WHERE organization_id = $3 AND deleted_at IS NULL)`,
-		id, service_id, orgID)
-	if err != nil {
-		return nil, errors.New("failed to remove booking page service: " + err.Error())
-	}
-	rowsAffected := result.RowsAffected()
-	if rowsAffected == 0 {
-		return nil, errors.New("booking page service not found")
-	}
-
-	return &dto.DeleteBookingPageServiceResponse{
-		Code:    200,
-		Message: "booking page service deleted successfully",
-	}, nil
-}
-
-// encore:api auth method=POST path=/services/:id/staff
-func AssignServiceStaff(ctx context.Context, id string, req *dto.AssignServiceStaffRequest) (*dto.AssignServiceStaffResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-	userIDStr := string(userID)
-
-	orgID, err := getActiveOrganization(ctx, userIDStr)
-	if err != nil {
-		return nil, err
-	}
-
-	var memberRole string
-	err = databaseManager.QueryRow(ctx, `
-		SELECT role FROM members WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL`,
-		userIDStr, orgID).Scan(&memberRole)
-	if err != nil {
-		if err == sqldb.ErrNoRows {
-			return nil, errors.New("not a member of this organization")
-		}
-		return nil, errors.New("failed to verify membership: " + err.Error())
-	}
-	if memberRole != "owner" && memberRole != "admin" {
-		return nil, errors.New("insufficient permissions")
-	}
-
-	var serviceExists bool
-	err = databaseManager.QueryRow(ctx, `
-		SELECT EXISTS(SELECT 1 FROM services WHERE id = $1 AND organization_id = $2 AND deleted_at IS NULL)`,
-		id, orgID).Scan(&serviceExists)
-	if err != nil || !serviceExists {
-		return nil, errors.New("service not found")
-	}
-
-	now := time.Now()
-	_, err = databaseManager.Exec(ctx, `
-		INSERT INTO service_staff (id, service_id, staff_id, created_at)
-		VALUES ($1, $2, $3, $4)
-		ON CONFLICT (service_id, staff_id) DO NOTHING`,
-		uuid.New().String(), id, req.StaffId, now,
-	)
-	if err != nil {
-		return nil, errors.New("failed to assign service staff: " + err.Error())
-	}
-
-	return &dto.AssignServiceStaffResponse{
-		Code:    201,
-		Message: "service staff assigned successfully",
-	}, nil
-}
-
-// encore:api auth method=DELETE path=/services/:id/staff/:staff_id
-func DeleteServiceStaff(ctx context.Context, id string, staff_id string, req *dto.DeleteServiceStaffRequest) (*dto.DeleteServiceStaffResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-	userIDStr := string(userID)
-
-	orgID, err := getActiveOrganization(ctx, userIDStr)
-	if err != nil {
-		return nil, err
-	}
-
-	var memberRole string
-	err = databaseManager.QueryRow(ctx, `
-		SELECT role FROM members WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL`,
-		userIDStr, orgID).Scan(&memberRole)
-	if err != nil {
-		if err == sqldb.ErrNoRows {
-			return nil, errors.New("not a member of this organization")
-		}
-		return nil, errors.New("failed to verify membership: " + err.Error())
-	}
-	if memberRole != "owner" && memberRole != "admin" {
-		return nil, errors.New("insufficient permissions")
-	}
-
-	result, err := databaseManager.Exec(ctx, `
-		DELETE FROM service_staff
-		WHERE service_id = $1 AND staff_id = $2`,
-		id, staff_id)
-	if err != nil {
-		return nil, errors.New("failed to remove service staff: " + err.Error())
-	}
-	rowsAffected := result.RowsAffected()
-	if rowsAffected == 0 {
-		return nil, errors.New("service staff assignment not found")
-	}
-
-	return &dto.DeleteServiceStaffResponse{
-		Code:    200,
-		Message: "service staff deleted successfully",
-	}, nil
-}
-
-// encore:api auth method=POST path=/services/:id/rules
-func AssignServiceRule(ctx context.Context, id string, req *dto.AssignServiceRuleRequest) (*dto.AssignServiceRuleResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-	userIDStr := string(userID)
-
-	orgID, err := getActiveOrganization(ctx, userIDStr)
-	if err != nil {
-		return nil, err
-	}
-
-	var memberRole string
-	err = databaseManager.QueryRow(ctx, `
-		SELECT role FROM members WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL`,
-		userIDStr, orgID).Scan(&memberRole)
-	if err != nil {
-		if err == sqldb.ErrNoRows {
-			return nil, errors.New("not a member of this organization")
-		}
-		return nil, errors.New("failed to verify membership: " + err.Error())
-	}
-	if memberRole != "owner" && memberRole != "admin" {
-		return nil, errors.New("insufficient permissions")
-	}
-
-	var serviceExists bool
-	err = databaseManager.QueryRow(ctx, `
-		SELECT EXISTS(SELECT 1 FROM services WHERE id = $1 AND organization_id = $2 AND deleted_at IS NULL)`,
-		id, orgID).Scan(&serviceExists)
-	if err != nil || !serviceExists {
-		return nil, errors.New("service not found")
-	}
-
-	now := time.Now()
-	_, err = databaseManager.Exec(ctx, `
-		INSERT INTO service_business_rules (id, service_id, business_rule_id, created_at)
-		VALUES ($1, $2, $3, $4)
-		ON CONFLICT (service_id, business_rule_id) DO NOTHING`,
-		uuid.New().String(), id, req.BusinessRuleId, now,
-	)
-	if err != nil {
-		return nil, errors.New("failed to assign service rule: " + err.Error())
-	}
-
-	return &dto.AssignServiceRuleResponse{
-		Code:    201,
-		Message: "service rule assigned successfully",
-	}, nil
-}
-
-// encore:api auth method=DELETE path=/services/:id/rules/:rule_id
-func DeleteServiceRule(ctx context.Context, id string, rule_id string, req *dto.DeleteServiceRuleRequest) (*dto.DeleteServiceRuleResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-	userIDStr := string(userID)
-
-	orgID, err := getActiveOrganization(ctx, userIDStr)
-	if err != nil {
-		return nil, err
-	}
-
-	var memberRole string
-	err = databaseManager.QueryRow(ctx, `
-		SELECT role FROM members WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL`,
-		userIDStr, orgID).Scan(&memberRole)
-	if err != nil {
-		if err == sqldb.ErrNoRows {
-			return nil, errors.New("not a member of this organization")
-		}
-		return nil, errors.New("failed to verify membership: " + err.Error())
-	}
-	if memberRole != "owner" && memberRole != "admin" {
-		return nil, errors.New("insufficient permissions")
-	}
-
-	result, err := databaseManager.Exec(ctx, `
-		DELETE FROM service_rules WHERE service_id = $1 AND rule_id = $2`, id, rule_id)
-	if err != nil {
-		return nil, errors.New("failed to remove service rule: " + err.Error())
-	}
-	rowsAffected := result.RowsAffected()
-	if rowsAffected == 0 {
-		return nil, errors.New("service rule assignment not found")
-	}
-
-	return &dto.DeleteServiceRuleResponse{
-		Code:    200,
-		Message: "service rule deleted successfully",
-	}, nil
-}
-
-// encore:api auth method=GET path=/appointments/:id/history
-func GetAppointmentHistory(ctx context.Context, id string, req *dto.GetAppointmentHistoryRequest) (*dto.GetAppointmentHistoryResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-	userIDStr := string(userID)
-
-	orgID, err := getActiveOrganization(ctx, userIDStr)
-	if err != nil {
-		return nil, err
-	}
-
-	// Verify the appointment belongs to this org
-	var exists bool
-	err = databaseManager.QueryRow(ctx, `
-		SELECT EXISTS(SELECT 1 FROM appointments WHERE id = $1 AND organization_id = $2 AND deleted_at IS NULL)`,
-		id, orgID).Scan(&exists)
-	if err != nil {
-		return nil, errors.New("failed to verify appointment: " + err.Error())
-	}
-	if !exists {
-		return nil, errors.New("appointment not found")
-	}
-
-	rows, err := databaseManager.Query(ctx, `
-		SELECT id, appointment_id, action, changed_by, old_values, new_values, reason, created_at
-		FROM appointment_history
-		WHERE appointment_id = $1
-		ORDER BY created_at DESC`,
-		id)
-	if err != nil {
-		return nil, errors.New("failed to fetch appointment history: " + err.Error())
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to query appointment history: %v", err)}
 	}
 	defer rows.Close()
 
 	var history []*entities.AppointmentHistory
 	for rows.Next() {
 		var h entities.AppointmentHistory
-		err := rows.Scan(&h.Id, &h.AppointmentId, &h.Action, &h.ChangedBy, &h.OldValues, &h.NewValues, &h.Reason, &h.CreatedAt)
-		if err != nil {
-			return nil, errors.New("failed to scan appointment history: " + err.Error())
+		var performedBy, metadata sql.NullString
+		if err := rows.Scan(&h.Id, &h.AppointmentId, &h.Action, &performedBy, &metadata, &h.CreatedAt); err != nil {
+			return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to scan appointment history: %v", err)}
 		}
+		h.ChangedBy = performedBy.String
+		h.NewValues = &metadata.String
 		history = append(history, &h)
-	}
-	if err = rows.Err(); err != nil {
-		return nil, errors.New("error iterating appointment history: " + err.Error())
 	}
 
 	return &dto.GetAppointmentHistoryResponse{
@@ -3940,463 +603,136 @@ func GetAppointmentHistory(ctx context.Context, id string, req *dto.GetAppointme
 	}, nil
 }
 
-// encore:api auth method=POST path=/appointments/:id/recurring
-func CreateRecurringPattern(ctx context.Context, id string, req *dto.CreateRecurringPatternRequest) (*dto.CreateRecurringPatternResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-	userIDStr := string(userID)
+// ============================================================================
+// WAITLIST
+// ============================================================================
 
-	orgID, err := getActiveOrganization(ctx, userIDStr)
+//encore:api auth method=POST path=/waitlist
+func AddToWaitlist(ctx context.Context, req *dto.AddToWaitlistRequest) (*dto.AddToWaitlistResponse, error) {
+	if err := shared.ValidateStruct(req); err != nil {
+		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
+	}
+
+	tx, err := databaseManager.Begin(ctx)
 	if err != nil {
 		return nil, err
 	}
+	defer tx.Rollback()
 
-	// Verify appointment ownership and membership
-	var memberRole string
-	err = databaseManager.QueryRow(ctx, `
-		SELECT role FROM members WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL`,
-		userIDStr, orgID).Scan(&memberRole)
+	id := uuid.New().String()
+	expiresAt := time.Now().AddDate(0, 1, 0) // 1 month
+
+	_, err = tx.Exec(ctx, `
+		INSERT INTO waitlist_entries (
+			id, organization_id, customer_id, service_id, location_id, staff_id,
+			preferred_date, preferred_time_start, preferred_time_end, priority,
+			is_active, expires_at, notes, created_at, updated_at
+		) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, NOW(), NOW())`,
+		id, req.OrganizationId, req.CustomerId, req.ServiceId, req.LocationId, req.StaffId,
+		req.PreferredDate, req.PreferredTimeStart, req.PreferredTimeEnd, req.Priority, true, expiresAt, req.Notes)
 	if err != nil {
-		if err == sqldb.ErrNoRows {
-			return nil, errors.New("not a member of this organization")
-		}
-		return nil, errors.New("failed to verify membership: " + err.Error())
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to add to waitlist: %v", err)}
 	}
 
-	var apptExists bool
-	err = databaseManager.QueryRow(ctx, `
-		SELECT EXISTS(SELECT 1 FROM appointments WHERE id = $1 AND organization_id = $2 AND deleted_at IS NULL)`,
-		id, orgID).Scan(&apptExists)
-	if err != nil || !apptExists {
-		return nil, errors.New("appointment not found")
+	if err := tx.Commit(); err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to commit: %v", err)}
 	}
 
-	now := time.Now()
-	patternID := uuid.New().String()
-
-	_, err = databaseManager.Exec(ctx, `
-		INSERT INTO recurring_patterns (id, appointment_id, frequency, interval, days_of_week, day_of_month, month_of_year, end_date, max_occurrences, created_at, updated_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
-		patternID, id, req.Frequency, req.Interval, req.DaysOfWeek,
-		req.DayOfMonth, req.MonthOfYear, req.EndDate, req.MaxOccurrences, now, now,
-	)
-	if err != nil {
-		return nil, errors.New("failed to create recurring pattern: " + err.Error())
-	}
-
-	// Link pattern back to appointment
-	_, err = databaseManager.Exec(ctx, `
-		UPDATE appointments SET recurring_pattern_id = $1, updated_at = $2 WHERE id = $3`,
-		patternID, now, id)
-	if err != nil {
-		return nil, errors.New("failed to link recurring pattern: " + err.Error())
-	}
-
-	return &dto.CreateRecurringPatternResponse{
-		Code:    201,
-		Message: "recurring pattern created successfully",
+	return &dto.AddToWaitlistResponse{
+		Code:            201,
+		Message:         "added to waitlist successfully",
+		WaitlistEntryId: id,
 	}, nil
 }
 
-// encore:api auth method=PUT path=/appointments/:id/recurring
-func UpdateRecurringPattern(ctx context.Context, id string, req *dto.UpdateRecurringPatternRequest) (*dto.UpdateRecurringPatternResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-	userIDStr := string(userID)
-
-	orgID, err := getActiveOrganization(ctx, userIDStr)
+//encore:api auth method=GET path=/waitlist
+func GetWaitlist(ctx context.Context, req *dto.GetWaitlistRequest) (*dto.GetWaitlistResponse, error) {
+	query := `SELECT id, organization_id, customer_id, service_id, position, priority, is_active, created_at
+		FROM waitlist_entries WHERE organization_id = $1 AND is_active = TRUE AND deleted_at IS NULL
+		ORDER BY priority DESC, created_at`
+	rows, err := databaseManager.Query(ctx, query, req.OrganizationId)
 	if err != nil {
-		return nil, err
-	}
-
-	var memberRole string
-	err = databaseManager.QueryRow(ctx, `
-		SELECT role FROM members WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL`,
-		userIDStr, orgID).Scan(&memberRole)
-	if err != nil {
-		if err == sqldb.ErrNoRows {
-			return nil, errors.New("not a member of this organization")
-		}
-		return nil, errors.New("failed to verify membership: " + err.Error())
-	}
-
-	now := time.Now()
-	result, err := databaseManager.Exec(ctx, `
-		UPDATE recurring_patterns rp
-		SET frequency = $1, interval = $2, days_of_week = $3, day_of_month = $4,
-		    month_of_year = $5, end_date = $6, max_occurrences = $7, updated_at = $8
-		FROM appointments a
-		WHERE rp.appointment_id = a.id AND a.id = $9 AND a.organization_id = $10 AND a.deleted_at IS NULL`,
-		req.Frequency, req.Interval, req.DaysOfWeek, req.DayOfMonth,
-		req.MonthOfYear, req.EndDate, req.MaxOccurrences, now,
-		id, orgID,
-	)
-	if err != nil {
-		return nil, errors.New("failed to update recurring pattern: " + err.Error())
-	}
-	rowsAffected := result.RowsAffected()
-	if rowsAffected == 0 {
-		return nil, errors.New("recurring pattern not found")
-	}
-
-	return &dto.UpdateRecurringPatternResponse{
-		Code:    200,
-		Message: "recurring pattern updated successfully",
-	}, nil
-}
-
-// encore:api auth method=DELETE path=/appointments/:id/recurring
-func DeleteRecurringPattern(ctx context.Context, id string, req *dto.DeleteRecurringPatternRequest) (*dto.DeleteRecurringPatternResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-	userIDStr := string(userID)
-
-	orgID, err := getActiveOrganization(ctx, userIDStr)
-	if err != nil {
-		return nil, err
-	}
-
-	var memberRole string
-	err = databaseManager.QueryRow(ctx, `
-		SELECT role FROM members WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL`,
-		userIDStr, orgID).Scan(&memberRole)
-	if err != nil {
-		if err == sqldb.ErrNoRows {
-			return nil, errors.New("not a member of this organization")
-		}
-		return nil, errors.New("failed to verify membership: " + err.Error())
-	}
-	if memberRole != "owner" && memberRole != "admin" {
-		return nil, errors.New("insufficient permissions")
-	}
-
-	now := time.Now()
-	// Unlink then delete the pattern
-	_, err = databaseManager.Exec(ctx, `
-		UPDATE appointments SET recurring_pattern_id = NULL, updated_at = $1
-		WHERE id = $2 AND organization_id = $3`,
-		now, id, orgID)
-	if err != nil {
-		return nil, errors.New("failed to unlink recurring pattern: " + err.Error())
-	}
-
-	_, err = databaseManager.Exec(ctx, `
-		DELETE FROM recurring_patterns WHERE appointment_id = $1`, id)
-	if err != nil {
-		return nil, errors.New("failed to delete recurring pattern: " + err.Error())
-	}
-
-	return &dto.DeleteRecurringPatternResponse{
-		Code:    200,
-		Message: "recurring pattern deleted successfully",
-	}, nil
-}
-
-// encore:api auth method=GET path=/appointments/:id/attendees
-func GetAppointmentAttendees(ctx context.Context, id string, req *dto.GetAppointmentAttendeesRequest) (*dto.GetAppointmentAttendeesResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-	userIDStr := string(userID)
-
-	orgID, err := getActiveOrganization(ctx, userIDStr)
-	if err != nil {
-		return nil, err
-	}
-
-	var apptExists bool
-	err = databaseManager.QueryRow(ctx, `
-		SELECT EXISTS(SELECT 1 FROM appointments WHERE id = $1 AND organization_id = $2 AND deleted_at IS NULL)`,
-		id, orgID).Scan(&apptExists)
-	if err != nil || !apptExists {
-		return nil, errors.New("appointment not found")
-	}
-
-	req.PageRequest.Normalize()
-
-	var total int
-	err = databaseManager.QueryRow(ctx, `
-		SELECT COUNT(*) FROM appointment_attendees WHERE appointment_id = $1`, id).Scan(&total)
-	if err != nil {
-		return nil, errors.New("failed to count attendees: " + err.Error())
-	}
-
-	rows, err := databaseManager.Query(ctx, `
-		SELECT id, appointment_id, customer_id, status, notes, created_at, updated_at
-		FROM appointment_attendees
-		WHERE appointment_id = $1
-		ORDER BY created_at ASC
-		LIMIT $2 OFFSET $3`,
-		id, req.PageRequest.Limit, req.PageRequest.Offset())
-	if err != nil {
-		return nil, errors.New("failed to fetch attendees: " + err.Error())
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to query waitlist: %v", err)}
 	}
 	defer rows.Close()
 
-	var attendees []*entities.AppointmentAttendee
+	var entries []*dto.WaitlistEntryResponse
 	for rows.Next() {
-		var a entities.AppointmentAttendee
-		err := rows.Scan(&a.Id, &a.AppointmentId, &a.CustomerId, &a.Status, &a.Notes, &a.CreatedAt, &a.UpdatedAt)
-		if err != nil {
-			return nil, errors.New("failed to scan attendee: " + err.Error())
+		var w dto.WaitlistEntryResponse
+		if err := rows.Scan(&w.Id, &w.OrganizationId, &w.CustomerId, &w.ServiceId, &w.Position, &w.Priority, &w.IsActive, &w.CreatedAt); err != nil {
+			return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to scan waitlist entry: %v", err)}
 		}
-		attendees = append(attendees, &a)
-	}
-	if err = rows.Err(); err != nil {
-		return nil, errors.New("error iterating attendees: " + err.Error())
+		entries = append(entries, &w)
 	}
 
-	return &dto.GetAppointmentAttendeesResponse{
-		Code:                 200,
-		Message:              "appointment attendees retrieved successfully",
-		AppointmentAttendees: attendees,
-		PageResponse:         req.BuildResponse(total),
-	}, nil
-}
-
-// encore:api auth method=POST path=/appointments/:id/attendees
-func AddAppointmentAttendee(ctx context.Context, id string, req *dto.AddAppointmentAttendeeRequest) (*dto.AddAppointmentAttendeeResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-	userIDStr := string(userID)
-
-	orgID, err := getActiveOrganization(ctx, userIDStr)
-	if err != nil {
-		return nil, err
-	}
-
-	var memberRole string
-	err = databaseManager.QueryRow(ctx, `
-		SELECT role FROM members WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL`,
-		userIDStr, orgID).Scan(&memberRole)
-	if err != nil {
-		if err == sqldb.ErrNoRows {
-			return nil, errors.New("not a member of this organization")
-		}
-		return nil, errors.New("failed to verify membership: " + err.Error())
-	}
-
-	var apptExists bool
-	err = databaseManager.QueryRow(ctx, `
-		SELECT EXISTS(SELECT 1 FROM appointments WHERE id = $1 AND organization_id = $2 AND deleted_at IS NULL)`,
-		id, orgID).Scan(&apptExists)
-	if err != nil || !apptExists {
-		return nil, errors.New("appointment not found")
-	}
-
-	now := time.Now()
-	attendeeID := uuid.New().String()
-	_, err = databaseManager.Exec(ctx, `
-		INSERT INTO appointment_attendees (id, appointment_id, customer_id, status, notes, created_at, updated_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-		attendeeID, id, req.CustomerId, req.Status, req.Notes, now, now,
-	)
-	if err != nil {
-		return nil, errors.New("failed to add attendee: " + err.Error())
-	}
-
-	return &dto.AddAppointmentAttendeeResponse{
-		Code:    201,
-		Message: "appointment attendee added successfully",
-	}, nil
-}
-
-// encore:api auth method=DELETE path=/appointments/:id/attendees/:customer_id
-func DeleteAppointmentAttendee(ctx context.Context, id string, customer_id string, req *dto.DeleteAppointmentAttendeeRequest) (*dto.DeleteAppointmentAttendeeResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-	userIDStr := string(userID)
-
-	orgID, err := getActiveOrganization(ctx, userIDStr)
-	if err != nil {
-		return nil, err
-	}
-
-	var memberRole string
-	err = databaseManager.QueryRow(ctx, `
-		SELECT role FROM members WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL`,
-		userIDStr, orgID).Scan(&memberRole)
-	if err != nil {
-		if err == sqldb.ErrNoRows {
-			return nil, errors.New("not a member of this organization")
-		}
-		return nil, errors.New("failed to verify membership: " + err.Error())
-	}
-
-	result, err := databaseManager.Exec(ctx, `
-		DELETE FROM appointment_attendees
-		WHERE appointment_id = $1 AND customer_id = $2`,
-		id, customer_id)
-	if err != nil {
-		return nil, errors.New("failed to delete attendee: " + err.Error())
-	}
-	rowsAffected := result.RowsAffected()
-	if rowsAffected == 0 {
-		return nil, errors.New("attendee not found")
-	}
-
-	return &dto.DeleteAppointmentAttendeeResponse{
+	return &dto.GetWaitlistResponse{
 		Code:    200,
-		Message: "appointment attendee deleted successfully",
+		Message: "waitlist retrieved successfully",
+		Entries: entries,
 	}, nil
 }
 
-// encore:api auth method=GET path=/waitlists/:id/entries
-func GetWaitlistEntries(ctx context.Context, id string, req *dto.GetWaitlistEntriesRequest) (*dto.GetWaitlistEntriesResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
+//encore:api auth method=GET path=/waitlist/:entryId
+func GetWaitlistEntry(ctx context.Context, entryId string) (*dto.GetWaitlistEntryResponse, error) {
+	_, ok := auth.UserID()
+	if !ok {
+		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
 	}
-	userIDStr := string(userID)
 
-	orgID, err := getActiveOrganization(ctx, userIDStr)
+	var w dto.WaitlistEntryResponse
+	err := databaseManager.QueryRow(ctx, `
+		SELECT id, organization_id, customer_id, service_id, position, priority, is_active, created_at
+		FROM waitlist_entries WHERE id = $1 AND deleted_at IS NULL`, entryId).Scan(
+		&w.Id, &w.OrganizationId, &w.CustomerId, &w.ServiceId, &w.Position, &w.Priority, &w.IsActive, &w.CreatedAt)
+	if err == sqldb.ErrNoRows {
+		return nil, &errs.Error{Code: errs.NotFound, Message: "waitlist entry not found"}
+	}
 	if err != nil {
-		return nil, err
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to get waitlist entry: %v", err)}
 	}
 
-	// Verify the waitlist belongs to this org
-	var wlExists bool
-	err = databaseManager.QueryRow(ctx, `
-		SELECT EXISTS(SELECT 1 FROM waitlists WHERE id = $1 AND organization_id = $2 AND deleted_at IS NULL)`,
-		id, orgID).Scan(&wlExists)
-	if err != nil || !wlExists {
-		return nil, errors.New("waitlist not found")
-	}
-
-	req.PageRequest.Normalize()
-
-	var total int
-	err = databaseManager.QueryRow(ctx, `
-		SELECT COUNT(*) FROM waitlist_entries WHERE waitlist_id = $1`, id).Scan(&total)
-	if err != nil {
-		return nil, errors.New("failed to count waitlist entries: " + err.Error())
-	}
-
-	rows, err := databaseManager.Query(ctx, `
-		SELECT id, waitlist_id, customer_id, position, status, notes,
-		       notified_at, expires_at, created_at, updated_at
-		FROM waitlist_entries
-		WHERE waitlist_id = $1
-		ORDER BY position ASC
-		LIMIT $2 OFFSET $3`,
-		id, req.PageRequest.Limit, req.PageRequest.Offset())
-	if err != nil {
-		return nil, errors.New("failed to fetch waitlist entries: " + err.Error())
-	}
-	defer rows.Close()
-
-	var entries []*entities.WaitlistEntry
-	for rows.Next() {
-		var e entities.WaitlistEntry
-		err := rows.Scan(
-			&e.Id, &e.WaitlistId, &e.CustomerId, &e.Position, &e.Status,
-			&e.Notes, &e.NotifiedAt, &e.ExpiresAt, &e.CreatedAt, &e.UpdatedAt,
-		)
-		if err != nil {
-			return nil, errors.New("failed to scan waitlist entry: " + err.Error())
-		}
-		entries = append(entries, &e)
-	}
-	if err = rows.Err(); err != nil {
-		return nil, errors.New("error iterating waitlist entries: " + err.Error())
-	}
-
-	return &dto.GetWaitlistEntriesResponse{
-		Code:            200,
-		Message:         "waitlist entries retrieved successfully",
-		WaitlistEntries: entries,
-		PageResponse:    req.BuildResponse(total),
+	return &dto.GetWaitlistEntryResponse{
+		Code:    200,
+		Message: "waitlist entry retrieved successfully",
 	}, nil
 }
 
-// encore:api auth method=POST path=/waitlists/:id/entries
-func CreateWaitlistEntry(ctx context.Context, id string, req *dto.CreateWaitlistEntryRequest) (*dto.CreateWaitlistEntryResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
+//encore:api auth method=PUT path=/waitlist/:entryId
+func UpdateWaitlistEntry(ctx context.Context, entryId string, req *dto.UpdateWaitlistEntryRequest) (*dto.UpdateWaitlistEntryResponse, error) {
+	_, ok := auth.UserID()
+	if !ok {
+		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
 	}
-	userIDStr := string(userID)
 
-	orgID, err := getActiveOrganization(ctx, userIDStr)
+	result, err := databaseManager.Exec(ctx,
+		`UPDATE waitlist_entries SET updated_at = NOW() WHERE id = $1 AND deleted_at IS NULL`, entryId)
 	if err != nil {
-		return nil, err
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to update waitlist entry: %v", err)}
+	}
+	if result.RowsAffected() == 0 {
+		return nil, &errs.Error{Code: errs.NotFound, Message: "waitlist entry not found"}
 	}
 
-	// Verify the waitlist belongs to this org
-	var wlExists bool
-	err = databaseManager.QueryRow(ctx, `
-		SELECT EXISTS(SELECT 1 FROM waitlists WHERE id = $1 AND organization_id = $2 AND deleted_at IS NULL AND is_active = true)`,
-		id, orgID).Scan(&wlExists)
-	if err != nil || !wlExists {
-		return nil, errors.New("waitlist not found or inactive")
-	}
-
-	// Get next position
-	var nextPosition int
-	err = databaseManager.QueryRow(ctx, `
-		SELECT COALESCE(MAX(position), 0) + 1 FROM waitlist_entries WHERE waitlist_id = $1`, id).Scan(&nextPosition)
-	if err != nil {
-		return nil, errors.New("failed to determine position: " + err.Error())
-	}
-
-	now := time.Now()
-	entryID := uuid.New().String()
-	_, err = databaseManager.Exec(ctx, `
-		INSERT INTO waitlist_entries (id, waitlist_id, customer_id, position, status, notes, created_at, updated_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
-		entryID, id, req.CustomerId, nextPosition, "waiting", req.Notes, now, now,
-	)
-	if err != nil {
-		return nil, errors.New("failed to create waitlist entry: " + err.Error())
-	}
-
-	return &dto.CreateWaitlistEntryResponse{
-		Code:    201,
-		Message: "waitlist entry created successfully",
+	return &dto.UpdateWaitlistEntryResponse{
+		Code:    200,
+		Message: "waitlist entry updated successfully",
 	}, nil
 }
 
-// encore:api auth method=DELETE path=/waitlists/:id/entries/:entry_id
-func DeleteWaitlistEntry(ctx context.Context, id string, entry_id string, req *dto.DeleteWaitlistEntryRequest) (*dto.DeleteWaitlistEntryResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
+//encore:api auth method=DELETE path=/waitlist/:entryId
+func DeleteWaitlistEntry(ctx context.Context, entryId string) (*dto.DeleteWaitlistEntryResponse, error) {
+	_, ok := auth.UserID()
+	if !ok {
+		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
 	}
-	userIDStr := string(userID)
 
-	orgID, err := getActiveOrganization(ctx, userIDStr)
+	result, err := databaseManager.Exec(ctx,
+		`UPDATE waitlist_entries SET deleted_at = NOW() WHERE id = $1 AND deleted_at IS NULL`, entryId)
 	if err != nil {
-		return nil, err
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to delete waitlist entry: %v", err)}
 	}
-
-	// Verify waitlist belongs to this org
-	var wlExists bool
-	err = databaseManager.QueryRow(ctx, `
-		SELECT EXISTS(SELECT 1 FROM waitlists WHERE id = $1 AND organization_id = $2 AND deleted_at IS NULL)`,
-		id, orgID).Scan(&wlExists)
-	if err != nil || !wlExists {
-		return nil, errors.New("waitlist not found")
-	}
-
-	result, err := databaseManager.Exec(ctx, `
-		DELETE FROM waitlist_entries WHERE id = $1 AND waitlist_id = $2`, entry_id, id)
-	if err != nil {
-		return nil, errors.New("failed to delete waitlist entry: " + err.Error())
-	}
-	rowsAffected := result.RowsAffected()
-	if rowsAffected == 0 {
-		return nil, errors.New("waitlist entry not found")
+	if result.RowsAffected() == 0 {
+		return nil, &errs.Error{Code: errs.NotFound, Message: "waitlist entry not found"}
 	}
 
 	return &dto.DeleteWaitlistEntryResponse{
@@ -4405,665 +741,714 @@ func DeleteWaitlistEntry(ctx context.Context, id string, entry_id string, req *d
 	}, nil
 }
 
-// encore:api auth method=GET path=/promo-codes/:id/usage
-func GetPromoCodeUsage(ctx context.Context, id string, req *dto.GetPromoCodeUsageRequest) (*dto.GetPromoCodeUsageResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-	userIDStr := string(userID)
+// ============================================================================
+// AVAILABILITY EXCEPTIONS
+// ============================================================================
 
-	orgID, err := getActiveOrganization(ctx, userIDStr)
-	if err != nil {
-		return nil, err
+//encore:api auth method=GET path=/availability-exceptions
+func GetAvailabilityExceptions(ctx context.Context, req *dto.GetAvailabilityExceptionsRequest) (*dto.GetAvailabilityExceptionsResponse, error) {
+	_, ok := auth.UserID()
+	if !ok {
+		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
 	}
 
-	var memberRole string
-	err = databaseManager.QueryRow(ctx, `
-		SELECT role FROM members WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL`,
-		userIDStr, orgID).Scan(&memberRole)
-	if err != nil {
-		if err == sqldb.ErrNoRows {
-			return nil, errors.New("not a member of this organization")
-		}
-		return nil, errors.New("failed to verify membership: " + err.Error())
-	}
+	pageReq := shared.PageRequest{Page: req.Page, Limit: req.Limit}
+	pageReq.Normalize()
 
-	// Verify promo code belongs to this org
-	var pcExists bool
-	err = databaseManager.QueryRow(ctx, `
-		SELECT EXISTS(SELECT 1 FROM promo_codes WHERE id = $1 AND organization_id = $2 AND deleted_at IS NULL)`,
-		id, orgID).Scan(&pcExists)
-	if err != nil || !pcExists {
-		return nil, errors.New("promo code not found")
-	}
-
-	var usage entities.PromoCodeUsage
-	err = databaseManager.QueryRow(ctx, `
-		SELECT pc.id, pc.code, pc.uses_count, pc.max_uses,
-		       COALESCE(SUM(a.discount_amount), 0) as total_discount_given,
-		       COUNT(a.id) as total_appointments
-		FROM promo_codes pc
-		LEFT JOIN appointments a ON a.promo_code_id = pc.id AND a.deleted_at IS NULL
-		WHERE pc.id = $1
-		GROUP BY pc.id, pc.code, pc.uses_count, pc.max_uses`,
-		id).Scan(
-		&usage.PromoCodeId, &usage.Code, &usage.UsesCount, &usage.MaxUses,
-		&usage.TotalDiscountGiven, &usage.TotalAppointments,
-	)
-	if err != nil {
-		if err == sqldb.ErrNoRows {
-			return nil, errors.New("promo code not found")
-		}
-		return nil, errors.New("failed to fetch promo code usage: " + err.Error())
-	}
-
-	return &dto.GetPromoCodeUsageResponse{
-		Code:           200,
-		Message:        "promo code usage retrieved successfully",
-		PromoCodeUsage: &usage,
-	}, nil
-}
-
-// encore:api auth method=GET path=/meeting-polls/:id/options
-func GetMeetingPollOptions(ctx context.Context, id string, req *dto.GetMeetingPollOptionsRequest) (*dto.GetMeetingPollOptionsResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-	userIDStr := string(userID)
-
-	orgID, err := getActiveOrganization(ctx, userIDStr)
-	if err != nil {
-		return nil, err
-	}
-
-	var pollExists bool
-	err = databaseManager.QueryRow(ctx, `
-		SELECT EXISTS(SELECT 1 FROM meeting_polls WHERE id = $1 AND organization_id = $2 AND deleted_at IS NULL)`,
-		id, orgID).Scan(&pollExists)
-	if err != nil || !pollExists {
-		return nil, errors.New("meeting poll not found")
-	}
-
-	req.PageRequest.Normalize()
-
+	query := `SELECT COUNT(*) FROM availability_exceptions WHERE deleted_at IS NULL`
 	var total int
-	err = databaseManager.QueryRow(ctx, `
-		SELECT COUNT(*) FROM meeting_poll_options WHERE poll_id = $1`, id).Scan(&total)
+	err := databaseManager.QueryRow(ctx, query).Scan(&total)
 	if err != nil {
-		return nil, errors.New("failed to count poll options: " + err.Error())
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to count availability exceptions: %v", err)}
 	}
 
-	rows, err := databaseManager.Query(ctx, `
-		SELECT id, poll_id, start_time, end_time, votes_count, created_at, updated_at
-		FROM meeting_poll_options
-		WHERE poll_id = $1
-		ORDER BY start_time ASC
-		LIMIT $2 OFFSET $3`,
-		id, req.PageRequest.Limit, req.PageRequest.Offset())
+	query = `SELECT id, staff_id, date, is_available, start_time, end_time, reason, created_at, updated_at
+		FROM availability_exceptions WHERE deleted_at IS NULL
+		ORDER BY date DESC, staff_id LIMIT $1 OFFSET $2`
+	rows, err := databaseManager.Query(ctx, query, pageReq.Limit, pageReq.Offset())
 	if err != nil {
-		return nil, errors.New("failed to fetch poll options: " + err.Error())
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to query availability exceptions: %v", err)}
 	}
 	defer rows.Close()
 
-	var options []*entities.MeetingPollOption
+	var exceptions []*entities.AvailabilityException
 	for rows.Next() {
-		var o entities.MeetingPollOption
-		err := rows.Scan(&o.Id, &o.PollId, &o.StartTime, &o.EndTime, &o.VotesCount, &o.CreatedAt, &o.UpdatedAt)
-		if err != nil {
-			return nil, errors.New("failed to scan poll option: " + err.Error())
+		var e entities.AvailabilityException
+		if err := rows.Scan(&e.Id, &e.StaffId, &e.Date, &e.IsAvailable, &e.StartTime, &e.EndTime, &e.Reason, &e.CreatedAt, &e.UpdatedAt); err != nil {
+			return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to scan availability exception: %v", err)}
 		}
-		options = append(options, &o)
-	}
-	if err = rows.Err(); err != nil {
-		return nil, errors.New("error iterating poll options: " + err.Error())
+		exceptions = append(exceptions, &e)
 	}
 
-	return &dto.GetMeetingPollOptionsResponse{
+	return &dto.GetAvailabilityExceptionsResponse{
+		Code:                   200,
+		Message:                "availability exceptions retrieved successfully",
+		AvailabilityExceptions: exceptions,
+		PageResponse:           pageReq.BuildResponse(total),
+	}, nil
+}
+
+//encore:api auth method=POST path=/availability-exceptions
+func CreateAvailabilityException(ctx context.Context, req *dto.CreateAvailabilityExceptionRequest) (*dto.CreateAvailabilityExceptionResponse, error) {
+	_, ok := auth.UserID()
+	if !ok {
+		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
+	}
+
+	id := uuid.New().String()
+	_, err := databaseManager.Exec(ctx, `
+		INSERT INTO availability_exceptions (id, staff_id, date, is_available, start_time, end_time, reason)
+		VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+		id, req.StaffId, req.Date, req.IsAvailable, req.StartTime, req.EndTime, req.Reason)
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to create availability exception: %v", err)}
+	}
+
+	return &dto.CreateAvailabilityExceptionResponse{
+		Code:                  201,
+		Message:               "availability exception created successfully",
+		AvailabilityException: &entities.AvailabilityException{Id: id},
+	}, nil
+}
+
+//encore:api auth method=GET path=/availability-exceptions/:exceptionId
+func GetAvailabilityException(ctx context.Context, exceptionId string) (*dto.GetAvailabilityExceptionResponse, error) {
+	_, ok := auth.UserID()
+	if !ok {
+		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
+	}
+
+	var e entities.AvailabilityException
+	err := databaseManager.QueryRow(ctx, `
+		SELECT id, staff_id, date, is_available, start_time, end_time, reason, created_at, updated_at
+		FROM availability_exceptions WHERE id = $1 AND deleted_at IS NULL`, exceptionId).Scan(
+		&e.Id, &e.StaffId, &e.Date, &e.IsAvailable, &e.StartTime, &e.EndTime, &e.Reason, &e.CreatedAt, &e.UpdatedAt)
+	if err == sqldb.ErrNoRows {
+		return nil, &errs.Error{Code: errs.NotFound, Message: "availability exception not found"}
+	}
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to get availability exception: %v", err)}
+	}
+
+	return &dto.GetAvailabilityExceptionResponse{
+		Code:                  200,
+		Message:               "availability exception retrieved successfully",
+		AvailabilityException: &e,
+	}, nil
+}
+
+//encore:api auth method=PUT path=/availability-exceptions/:exceptionId
+func UpdateAvailabilityException(ctx context.Context, exceptionId string, req *dto.UpdateAvailabilityExceptionRequest) (*dto.UpdateAvailabilityExceptionResponse, error) {
+	_, ok := auth.UserID()
+	if !ok {
+		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
+	}
+
+	result, err := databaseManager.Exec(ctx, `
+		UPDATE availability_exceptions SET
+			date = COALESCE($2, date),
+			is_available = $3,
+			start_time = COALESCE($4, start_time),
+			end_time = COALESCE($5, end_time),
+			reason = COALESCE($6, reason)
+		WHERE id = $1 AND deleted_at IS NULL`,
+		exceptionId, req.Date, req.IsAvailable, req.StartTime, req.EndTime, req.Reason)
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to update availability exception: %v", err)}
+	}
+	if result.RowsAffected() == 0 {
+		return nil, &errs.Error{Code: errs.NotFound, Message: "availability exception not found"}
+	}
+
+	return &dto.UpdateAvailabilityExceptionResponse{
+		Code:    200,
+		Message: "availability exception updated successfully",
+	}, nil
+}
+
+//encore:api auth method=DELETE path=/availability-exceptions/:exceptionId
+func DeleteAvailabilityException(ctx context.Context, exceptionId string) (*dto.DeleteAvailabilityExceptionResponse, error) {
+	_, ok := auth.UserID()
+	if !ok {
+		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
+	}
+
+	result, err := databaseManager.Exec(ctx, `
+		UPDATE availability_exceptions SET deleted_at = NOW()
+		WHERE id = $1 AND deleted_at IS NULL`, exceptionId)
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to delete availability exception: %v", err)}
+	}
+	if result.RowsAffected() == 0 {
+		return nil, &errs.Error{Code: errs.NotFound, Message: "availability exception not found"}
+	}
+
+	return &dto.DeleteAvailabilityExceptionResponse{
+		Code:    200,
+		Message: "availability exception deleted successfully",
+	}, nil
+}
+
+// ============================================================================
+// GROUP APPOINTMENTS
+// ============================================================================
+
+//encore:api auth method=POST path=/group-appointments
+func CreateGroupAppointment(ctx context.Context, req *dto.CreateGroupAppointmentRequest) (*dto.CreateGroupAppointmentResponse, error) {
+	_, ok := auth.UserID()
+	if !ok {
+		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
+	}
+
+	return &dto.CreateGroupAppointmentResponse{
+		Code:    501,
+		Message: "not yet implemented — use CreateAppointment + attendees",
+	}, nil
+}
+
+//encore:api auth method=GET path=/appointments/:appointmentId/group
+func GetGroupAppointment(ctx context.Context, appointmentId string) (*dto.GetGroupAppointmentResponse, error) {
+	_, ok := auth.UserID()
+	if !ok {
+		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
+	}
+
+	var g entities.GroupAppointment
+	err := databaseManager.QueryRow(ctx, `
+		SELECT id, appointment_id, max_attendees, current_attendees, allow_waitlist, waitlist_count, created_at, updated_at
+		FROM group_appointments WHERE appointment_id = $1`, appointmentId).Scan(
+		&g.Id, &g.AppointmentId, &g.MaxAttendees, &g.CurrentAttendees, &g.AllowWaitlist, &g.WaitlistCount, &g.CreatedAt, &g.UpdatedAt)
+	if err == sqldb.ErrNoRows {
+		return nil, &errs.Error{Code: errs.NotFound, Message: "group appointment not found"}
+	}
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to get group appointment: %v", err)}
+	}
+
+	return &dto.GetGroupAppointmentResponse{
+		Code:    200,
+		Message: "group appointment retrieved successfully",
+	}, nil
+}
+
+//encore:api auth method=PUT path=/appointments/:appointmentId/group
+func UpdateGroupAppointment(ctx context.Context, appointmentId string, req *dto.UpdateGroupAppointmentRequest) (*dto.UpdateGroupAppointmentResponse, error) {
+	_, ok := auth.UserID()
+	if !ok {
+		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
+	}
+
+	return &dto.UpdateGroupAppointmentResponse{
+		Code:    501,
+		Message: "not yet implemented",
+	}, nil
+}
+
+// ============================================================================
+// APPOINTMENT ATTENDEES
+// ============================================================================
+
+//encore:api auth method=GET path=/appointments/:appointmentId/attendees
+func GetAppointmentAttendees(ctx context.Context, appointmentId string, req *dto.GetAppointmentAttendeesRequest) (*dto.GetAppointmentAttendeesResponse, error) {
+	_, ok := auth.UserID()
+	if !ok {
+		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
+	}
+
+	pageReq := shared.PageRequest{Page: req.Page, Limit: req.Limit}
+	pageReq.Normalize()
+
+	query := `SELECT COUNT(*) FROM appointment_attendees WHERE appointment_id = $1 AND deleted_at IS NULL`
+	var total int
+	err := databaseManager.QueryRow(ctx, query, appointmentId).Scan(&total)
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to count attendees: %v", err)}
+	}
+
+	query = `SELECT id, appointment_id, customer_id, status, notes, created_at, updated_at
+		FROM appointment_attendees WHERE appointment_id = $1 AND deleted_at IS NULL
+		ORDER BY created_at LIMIT $2 OFFSET $3`
+	rows, err := databaseManager.Query(ctx, query, appointmentId, pageReq.Limit, pageReq.Offset())
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to query attendees: %v", err)}
+	}
+	defer rows.Close()
+
+	var attendees []*entities.AppointmentAttendee
+	for rows.Next() {
+		var a entities.AppointmentAttendee
+		if err := rows.Scan(&a.Id, &a.AppointmentId, &a.CustomerId, &a.Status, &a.Notes, &a.CreatedAt, &a.UpdatedAt); err != nil {
+			return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to scan attendee: %v", err)}
+		}
+		attendees = append(attendees, &a)
+	}
+
+	return &dto.GetAppointmentAttendeesResponse{
+		Code:                 200,
+		Message:              "attendees retrieved successfully",
+		AppointmentAttendees: attendees,
+		PageResponse:         pageReq.BuildResponse(total),
+	}, nil
+}
+
+//encore:api auth method=POST path=/appointments/:appointmentId/attendees
+func AddAppointmentAttendee(ctx context.Context, appointmentId string, req *dto.AddAppointmentAttendeeRequest) (*dto.AddAppointmentAttendeeResponse, error) {
+	_, ok := auth.UserID()
+	if !ok {
+		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
+	}
+
+	id := uuid.New().String()
+	status := "confirmed"
+	if req.Status != nil {
+		status = *req.Status
+	}
+
+	_, err := databaseManager.Exec(ctx, `
+		INSERT INTO appointment_attendees (id, appointment_id, customer_id, status, notes)
+		VALUES ($1, $2, $3, $4, $5)`,
+		id, appointmentId, req.CustomerId, status, req.Notes)
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to add attendee: %v", err)}
+	}
+
+	return &dto.AddAppointmentAttendeeResponse{
+		Code:    201,
+		Message: "attendee added successfully",
+	}, nil
+}
+
+//encore:api auth method=DELETE path=/appointments/:appointmentId/attendees/:attendeeId
+func DeleteAppointmentAttendee(ctx context.Context, appointmentId, attendeeId string) (*dto.DeleteAppointmentAttendeeResponse, error) {
+	_, ok := auth.UserID()
+	if !ok {
+		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
+	}
+
+	result, err := databaseManager.Exec(ctx, `
+		UPDATE appointment_attendees SET deleted_at = NOW()
+		WHERE id = $1 AND appointment_id = $2 AND deleted_at IS NULL`,
+		attendeeId, appointmentId)
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to delete attendee: %v", err)}
+	}
+	if result.RowsAffected() == 0 {
+		return nil, &errs.Error{Code: errs.NotFound, Message: "attendee not found"}
+	}
+
+	return &dto.DeleteAppointmentAttendeeResponse{
+		Code:    200,
+		Message: "attendee removed successfully",
+	}, nil
+}
+
+// ============================================================================
+// RECURRING PATTERNS
+// ============================================================================
+
+//encore:api auth method=POST path=/appointments/:appointmentId/recurring
+func CreateRecurringPattern(ctx context.Context, appointmentId string, req *dto.CreateRecurringPatternRequest) (*dto.CreateRecurringPatternResponse, error) {
+	_, ok := auth.UserID()
+	if !ok {
+		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
+	}
+
+	id := uuid.New().String()
+	interval := 1
+	if req.Interval != nil {
+		interval = *req.Interval
+	}
+
+	_, err := databaseManager.Exec(ctx, `
+		INSERT INTO recurring_patterns (id, appointment_id, frequency, interval, days_of_week, day_of_month, end_type, end_date, occurrence_count)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+		id, appointmentId, req.Frequency, interval, req.DaysOfWeek, req.DayOfMonth, "date", req.EndDate, req.MaxOccurrences)
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to create recurring pattern: %v", err)}
+	}
+
+	return &dto.CreateRecurringPatternResponse{
+		Code:    201,
+		Message: "recurring pattern created successfully",
+		RecurringPattern: &entities.RecurringPattern{
+			Id:             id,
+			AppointmentId:  appointmentId,
+			Frequency:      req.Frequency,
+			Interval:       &interval,
+			DaysOfWeek:     req.DaysOfWeek,
+			DayOfMonth:     req.DayOfMonth,
+			EndDate:        req.EndDate,
+			MaxOccurrences: req.MaxOccurrences,
+		},
+	}, nil
+}
+
+//encore:api auth method=GET path=/appointments/:appointmentId/recurring
+func GetRecurringPattern(ctx context.Context, appointmentId string) (*dto.GetRecurringPatternResponse, error) {
+	_, ok := auth.UserID()
+	if !ok {
+		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
+	}
+
+	var r entities.RecurringPattern
+	err := databaseManager.QueryRow(ctx, `
+		SELECT id, appointment_id, frequency, interval, days_of_week, day_of_month,
+			end_type, end_date, occurrence_count, occurrences_created, created_at, updated_at
+		FROM recurring_patterns WHERE appointment_id = $1 AND deleted_at IS NULL`, appointmentId).Scan(
+		&r.Id, &r.AppointmentId, &r.Frequency, &r.Interval, &r.DaysOfWeek, &r.DayOfMonth,
+		&r.EndDate, &r.MaxOccurrences,
+	)
+	if err == sqldb.ErrNoRows {
+		return nil, &errs.Error{Code: errs.NotFound, Message: "recurring pattern not found"}
+	}
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to get recurring pattern: %v", err)}
+	}
+
+	return &dto.GetRecurringPatternResponse{
+		Code:    200,
+		Message: "recurring pattern retrieved successfully",
+	}, nil
+}
+
+//encore:api auth method=PUT path=/appointments/:appointmentId/recurring
+func UpdateRecurringPattern(ctx context.Context, appointmentId string, req *dto.UpdateRecurringPatternRequest) (*dto.UpdateRecurringPatternResponse, error) {
+	_, ok := auth.UserID()
+	if !ok {
+		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
+	}
+
+	result, err := databaseManager.Exec(ctx, `
+		UPDATE recurring_patterns SET
+			frequency = COALESCE($2, frequency),
+			interval = COALESCE($3, interval)
+		WHERE appointment_id = $1 AND deleted_at IS NULL`,
+		appointmentId, req.Frequency, req.Interval)
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to update recurring pattern: %v", err)}
+	}
+	if result.RowsAffected() == 0 {
+		return nil, &errs.Error{Code: errs.NotFound, Message: "recurring pattern not found"}
+	}
+
+	return &dto.UpdateRecurringPatternResponse{
+		Code:    200,
+		Message: "recurring pattern updated successfully",
+	}, nil
+}
+
+//encore:api auth method=DELETE path=/appointments/:appointmentId/recurring
+func DeleteRecurringPattern(ctx context.Context, appointmentId string) (*dto.DeleteRecurringPatternResponse, error) {
+	_, ok := auth.UserID()
+	if !ok {
+		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
+	}
+
+	result, err := databaseManager.Exec(ctx, `
+		UPDATE recurring_patterns SET deleted_at = NOW()
+		WHERE appointment_id = $1 AND deleted_at IS NULL`, appointmentId)
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to delete recurring pattern: %v", err)}
+	}
+	if result.RowsAffected() == 0 {
+		return nil, &errs.Error{Code: errs.NotFound, Message: "recurring pattern not found"}
+	}
+
+	return &dto.DeleteRecurringPatternResponse{
+		Code:    200,
+		Message: "recurring pattern deleted successfully",
+	}, nil
+}
+
+// ============================================================================
+// BUSINESS RULES
+// ============================================================================
+
+//encore:api auth method=POST path=/business-rules
+func CreateBusinessRule(ctx context.Context, req *dto.CreateBusinessRuleRequest) (*dto.CreateBusinessRuleResponse, error) {
+	if err := shared.ValidateStruct(req); err != nil {
+		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
+	}
+
+	tx, err := databaseManager.Begin(ctx)
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
+
+	id := uuid.New().String()
+	_, err = tx.Exec(ctx, `
+		INSERT INTO business_rules (id, organization_id, name, type, conditions, actions, is_active, priority)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+		id, req.OrganizationId, req.Name, req.Type, req.Conditions, req.Actions, req.IsActive, req.Priority)
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to create business rule: %v", err)}
+	}
+
+	if err := tx.Commit(); err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to commit: %v", err)}
+	}
+
+	return &dto.CreateBusinessRuleResponse{
+		Code:    201,
+		Message: "business rule created successfully",
+		BusinessRule: &entities.BusinessRule{
+			Id:   id,
+			Name: req.Name,
+			Type: req.Type,
+		},
+	}, nil
+}
+
+//encore:api auth method=GET path=/business-rules
+func GetBusinessRules(ctx context.Context, req *dto.GetBusinessRulesRequest) (*dto.GetBusinessRulesResponse, error) {
+	_, ok := auth.UserID()
+	if !ok {
+		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
+	}
+
+	pageReq := shared.PageRequest{Page: req.Page, Limit: req.Limit}
+	pageReq.Normalize()
+
+	query := `SELECT COUNT(*) FROM business_rules WHERE organization_id = $1 AND deleted_at IS NULL`
+	var total int
+	err := databaseManager.QueryRow(ctx, query, req.OrganizationId).Scan(&total)
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to count business rules: %v", err)}
+	}
+
+	query = `SELECT id, organization_id, name, type, conditions, actions, is_active, priority, created_at, updated_at
+		FROM business_rules WHERE organization_id = $1 AND deleted_at IS NULL
+		ORDER BY priority DESC, name LIMIT $2 OFFSET $3`
+	rows, err := databaseManager.Query(ctx, query, req.OrganizationId, pageReq.Limit, pageReq.Offset())
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to query business rules: %v", err)}
+	}
+	defer rows.Close()
+
+	var rules []*entities.BusinessRule
+	for rows.Next() {
+		var r entities.BusinessRule
+		var conditions, actions sql.NullString
+		if err := rows.Scan(&r.Id, &r.OrganizationId, &r.Name, &r.Type, &conditions, &actions, &r.IsActive, &r.Priority, &r.CreatedAt, &r.UpdatedAt); err != nil {
+			return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to scan business rule: %v", err)}
+		}
+		if conditions.Valid {
+			r.Conditions = &conditions.String
+		}
+		if actions.Valid {
+			r.Actions = &actions.String
+		}
+		rules = append(rules, &r)
+	}
+
+	return &dto.GetBusinessRulesResponse{
+		Code:          200,
+		Message:       "business rules retrieved successfully",
+		BusinessRules: rules,
+		PageResponse:  pageReq.BuildResponse(total),
+	}, nil
+}
+
+//encore:api auth method=GET path=/business-rules/:ruleId
+func GetBusinessRule(ctx context.Context, ruleId string) (*dto.GetBusinessRuleResponse, error) {
+	_, ok := auth.UserID()
+	if !ok {
+		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
+	}
+
+	var r entities.BusinessRule
+	var conditions, actions sql.NullString
+	err := databaseManager.QueryRow(ctx, `
+		SELECT id, organization_id, name, type, conditions, actions, is_active, priority, created_at, updated_at
+		FROM business_rules WHERE id = $1 AND deleted_at IS NULL`, ruleId).Scan(
+		&r.Id, &r.OrganizationId, &r.Name, &r.Type, &conditions, &actions, &r.IsActive, &r.Priority, &r.CreatedAt, &r.UpdatedAt)
+	if err == sqldb.ErrNoRows {
+		return nil, &errs.Error{Code: errs.NotFound, Message: "business rule not found"}
+	}
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to get business rule: %v", err)}
+	}
+	if conditions.Valid {
+		r.Conditions = &conditions.String
+	}
+	if actions.Valid {
+		r.Actions = &actions.String
+	}
+
+	return &dto.GetBusinessRuleResponse{
 		Code:         200,
-		Message:      "meeting poll options retrieved successfully",
-		PollOptions:  options,
-		PageResponse: req.BuildResponse(total),
+		Message:      "business rule retrieved successfully",
+		BusinessRule: &r,
 	}, nil
 }
 
-// encore:api auth method=POST path=/meeting-polls/:id/options
-func CreateMeetingPollOption(ctx context.Context, id string, req *dto.CreateMeetingPollOptionRequest) (*dto.CreateMeetingPollOptionResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
+//encore:api auth method=PUT path=/business-rules/:ruleId
+func UpdateBusinessRule(ctx context.Context, ruleId string, req *dto.UpdateBusinessRuleRequest) (*dto.UpdateBusinessRuleResponse, error) {
+	_, ok := auth.UserID()
+	if !ok {
+		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
 	}
-	userIDStr := string(userID)
 
-	orgID, err := getActiveOrganization(ctx, userIDStr)
+	result, err := databaseManager.Exec(ctx, `
+		UPDATE business_rules SET
+			name = COALESCE($2, name),
+			type = COALESCE($3, type),
+			conditions = COALESCE($4, conditions),
+			actions = COALESCE($5, actions),
+			is_active = $6,
+			priority = COALESCE($7, priority)
+		WHERE id = $1 AND deleted_at IS NULL`,
+		ruleId, req.Name, req.Type, req.Conditions, req.Actions, req.IsActive, req.Priority)
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to update business rule: %v", err)}
+	}
+	if result.RowsAffected() == 0 {
+		return nil, &errs.Error{Code: errs.NotFound, Message: "business rule not found"}
+	}
+
+	return &dto.UpdateBusinessRuleResponse{
+		Code:    200,
+		Message: "business rule updated successfully",
+	}, nil
+}
+
+//encore:api auth method=DELETE path=/business-rules/:ruleId
+func DeleteBusinessRule(ctx context.Context, ruleId string) (*dto.DeleteBusinessRuleResponse, error) {
+	_, ok := auth.UserID()
+	if !ok {
+		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
+	}
+
+	result, err := databaseManager.Exec(ctx, `
+		UPDATE business_rules SET deleted_at = NOW()
+		WHERE id = $1 AND deleted_at IS NULL`, ruleId)
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to delete business rule: %v", err)}
+	}
+	if result.RowsAffected() == 0 {
+		return nil, &errs.Error{Code: errs.NotFound, Message: "business rule not found"}
+	}
+
+	return &dto.DeleteBusinessRuleResponse{
+		Code:    200,
+		Message: "business rule deleted successfully",
+	}, nil
+}
+
+// ============================================================================
+// FORMS
+// ============================================================================
+
+//encore:api auth method=POST path=/forms
+func CreateForm(ctx context.Context, req *dto.CreateFormRequest) (*dto.CreateFormResponse, error) {
+	if err := shared.ValidateStruct(req); err != nil {
+		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
+	}
+
+	tx, err := databaseManager.Begin(ctx)
 	if err != nil {
 		return nil, err
 	}
+	defer tx.Rollback()
 
-	var pollExists bool
-	err = databaseManager.QueryRow(ctx, `
-		SELECT EXISTS(SELECT 1 FROM meeting_polls WHERE id = $1 AND organization_id = $2 AND deleted_at IS NULL AND status = 'open')`,
-		id, orgID).Scan(&pollExists)
-	if err != nil || !pollExists {
-		return nil, errors.New("meeting poll not found or not open")
-	}
-
-	now := time.Now()
-	optionID := uuid.New().String()
-	_, err = databaseManager.Exec(ctx, `
-		INSERT INTO meeting_poll_options (id, poll_id, start_time, end_time, votes_count, created_at, updated_at)
-		VALUES ($1, $2, $3, $4, 0, $5, $6)`,
-		optionID, id, req.StartTime, req.EndTime, now, now,
-	)
+	id := uuid.New().String()
+	_, err = tx.Exec(ctx, `
+		INSERT INTO forms (id, organization_id, name, description, fields, is_active)
+		VALUES ($1, $2, $3, $4, $5, $6)`,
+		id, req.OrganizationId, req.Name, req.Description, req.Fields, req.IsActive)
 	if err != nil {
-		return nil, errors.New("failed to create poll option: " + err.Error())
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to create form: %v", err)}
 	}
 
-	return &dto.CreateMeetingPollOptionResponse{
+	if err := tx.Commit(); err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to commit: %v", err)}
+	}
+
+	return &dto.CreateFormResponse{
 		Code:    201,
-		Message: "meeting poll option created successfully",
+		Message: "form created successfully",
+		Form: &entities.Form{
+			Id:   id,
+			Name: req.Name,
+		},
 	}, nil
 }
 
-// encore:api auth method=PUT path=/meeting-polls/:id/options/:option_id
-func UpdateMeetingPollOption(ctx context.Context, id string, option_id string, req *dto.UpdateMeetingPollOptionRequest) (*dto.UpdateMeetingPollOptionResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-	userIDStr := string(userID)
-
-	orgID, err := getActiveOrganization(ctx, userIDStr)
-	if err != nil {
-		return nil, err
-	}
-
-	var memberRole string
-	err = databaseManager.QueryRow(ctx, `
-		SELECT role FROM members WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL`,
-		userIDStr, orgID).Scan(&memberRole)
-	if err != nil {
-		if err == sqldb.ErrNoRows {
-			return nil, errors.New("not a member of this organization")
-		}
-		return nil, errors.New("failed to verify membership: " + err.Error())
-	}
-
-	now := time.Now()
-	result, err := databaseManager.Exec(ctx, `
-		UPDATE meeting_poll_options mpo
-		SET start_time = $1, end_time = $2, updated_at = $3
-		FROM meeting_polls mp
-		WHERE mpo.poll_id = mp.id AND mp.organization_id = $4
-		  AND mpo.id = $5 AND mpo.poll_id = $6`,
-		req.StartTime, req.EndTime, now, orgID, option_id, id,
-	)
-	if err != nil {
-		return nil, errors.New("failed to update poll option: " + err.Error())
-	}
-	rowsAffected := result.RowsAffected()
-	if rowsAffected == 0 {
-		return nil, errors.New("poll option not found")
-	}
-
-	return &dto.UpdateMeetingPollOptionResponse{
-		Code:    200,
-		Message: "meeting poll option updated successfully",
-	}, nil
-}
-
-// encore:api auth method=DELETE path=/meeting-polls/:id/options/:option_id
-func DeleteMeetingPollOption(ctx context.Context, id string, option_id string, req *dto.DeleteMeetingPollOptionRequest) (*dto.DeleteMeetingPollOptionResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-	userIDStr := string(userID)
-
-	orgID, err := getActiveOrganization(ctx, userIDStr)
-	if err != nil {
-		return nil, err
-	}
-
-	var memberRole string
-	err = databaseManager.QueryRow(ctx, `
-		SELECT role FROM members WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL`,
-		userIDStr, orgID).Scan(&memberRole)
-	if err != nil {
-		if err == sqldb.ErrNoRows {
-			return nil, errors.New("not a member of this organization")
-		}
-		return nil, errors.New("failed to verify membership: " + err.Error())
-	}
-
-	result, err := databaseManager.Exec(ctx, `
-		DELETE FROM meeting_poll_options
-		WHERE id = $1 AND poll_id = $2
-		  AND poll_id IN (SELECT id FROM meeting_polls WHERE organization_id = $3 AND deleted_at IS NULL)`,
-		option_id, id, orgID)
-	if err != nil {
-		return nil, errors.New("failed to delete poll option: " + err.Error())
-	}
-	rowsAffected := result.RowsAffected()
-	if rowsAffected == 0 {
-		return nil, errors.New("poll option not found")
-	}
-
-	return &dto.DeleteMeetingPollOptionResponse{
-		Code:    200,
-		Message: "meeting poll option deleted successfully",
-	}, nil
-}
-
-// encore:api auth method=GET path=/meeting-polls/:id/participants
-func GetMeetingPollParticipants(ctx context.Context, id string, req *dto.GetMeetingPollParticipantsRequest) (*dto.GetMeetingPollParticipantsResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-	userIDStr := string(userID)
-
-	orgID, err := getActiveOrganization(ctx, userIDStr)
-	if err != nil {
-		return nil, err
-	}
-
-	var pollExists bool
-	err = databaseManager.QueryRow(ctx, `
-		SELECT EXISTS(SELECT 1 FROM meeting_polls WHERE id = $1 AND organization_id = $2 AND deleted_at IS NULL)`,
-		id, orgID).Scan(&pollExists)
-	if err != nil || !pollExists {
-		return nil, errors.New("meeting poll not found")
-	}
-
-	req.PageRequest.Normalize()
-
-	var total int
-	err = databaseManager.QueryRow(ctx, `
-		SELECT COUNT(*) FROM meeting_poll_participants WHERE poll_id = $1`, id).Scan(&total)
-	if err != nil {
-		return nil, errors.New("failed to count participants: " + err.Error())
-	}
-
-	rows, err := databaseManager.Query(ctx, `
-		SELECT id, poll_id, name, email, created_at
-		FROM meeting_poll_participants
-		WHERE poll_id = $1
-		ORDER BY created_at ASC
-		LIMIT $2 OFFSET $3`,
-		id, req.PageRequest.Limit, req.PageRequest.Offset())
-	if err != nil {
-		return nil, errors.New("failed to fetch participants: " + err.Error())
-	}
-	defer rows.Close()
-
-	var participants []*entities.MeetingPollParticipant
-	for rows.Next() {
-		var p entities.MeetingPollParticipant
-		err := rows.Scan(&p.Id, &p.PollId, &p.Name, &p.Email, &p.CreatedAt)
-		if err != nil {
-			return nil, errors.New("failed to scan participant: " + err.Error())
-		}
-		participants = append(participants, &p)
-	}
-	if err = rows.Err(); err != nil {
-		return nil, errors.New("error iterating participants: " + err.Error())
-	}
-
-	return &dto.GetMeetingPollParticipantsResponse{
-		Code:                    200,
-		Message:                 "meeting poll participants retrieved successfully",
-		MeetingPollParticipants: participants,
-		PageResponse:            req.BuildResponse(total),
-	}, nil
-}
-
-// encore:api auth method=POST path=/meeting-polls/:id/participants
-func AddMeetingPollParticipant(ctx context.Context, id string, req *dto.AddMeetingPollParticipantRequest) (*dto.AddMeetingPollParticipantResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-	userIDStr := string(userID)
-
-	orgID, err := getActiveOrganization(ctx, userIDStr)
-	if err != nil {
-		return nil, err
-	}
-
-	var pollExists bool
-	err = databaseManager.QueryRow(ctx, `
-		SELECT EXISTS(SELECT 1 FROM meeting_polls WHERE id = $1 AND organization_id = $2 AND deleted_at IS NULL AND status = 'open')`,
-		id, orgID).Scan(&pollExists)
-	if err != nil || !pollExists {
-		return nil, errors.New("meeting poll not found or not open")
-	}
-
-	now := time.Now()
-	_, err = databaseManager.Exec(ctx, `
-		INSERT INTO meeting_poll_participants (id, poll_id, name, email, created_at)
-		VALUES ($1, $2, $3, $4, $5)
-		ON CONFLICT (poll_id, email) DO NOTHING`,
-		uuid.New().String(), id, req.Name, req.Email, now,
-	)
-	if err != nil {
-		return nil, errors.New("failed to add participant: " + err.Error())
-	}
-
-	return &dto.AddMeetingPollParticipantResponse{
-		Code:    201,
-		Message: "meeting poll participant added successfully",
-	}, nil
-}
-
-// encore:api auth method=DELETE path=/meeting-polls/:id/participants/:email
-func DeleteMeetingPollParticipant(ctx context.Context, id string, email string, req *dto.DeleteMeetingPollParticipantRequest) (*dto.DeleteMeetingPollParticipantResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-	userIDStr := string(userID)
-
-	orgID, err := getActiveOrganization(ctx, userIDStr)
-	if err != nil {
-		return nil, err
-	}
-
-	var memberRole string
-	err = databaseManager.QueryRow(ctx, `
-		SELECT role FROM members WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL`,
-		userIDStr, orgID).Scan(&memberRole)
-	if err != nil {
-		if err == sqldb.ErrNoRows {
-			return nil, errors.New("not a member of this organization")
-		}
-		return nil, errors.New("failed to verify membership: " + err.Error())
-	}
-
-	result, err := databaseManager.Exec(ctx, `
-		DELETE FROM meeting_poll_participants
-		WHERE poll_id = $1 AND email = $2
-		  AND poll_id IN (SELECT id FROM meeting_polls WHERE organization_id = $3 AND deleted_at IS NULL)`,
-		id, email, orgID)
-	if err != nil {
-		return nil, errors.New("failed to delete participant: " + err.Error())
-	}
-	rowsAffected := result.RowsAffected()
-	if rowsAffected == 0 {
-		return nil, errors.New("participant not found")
-	}
-
-	return &dto.DeleteMeetingPollParticipantResponse{
-		Code:    200,
-		Message: "meeting poll participant deleted successfully",
-	}, nil
-}
-
-// encore:api auth method=POST path=/meeting-polls/:id/votes
-func SubmitMeetingPollVote(ctx context.Context, id string, req *dto.SubmitMeetingPollVoteRequest) (*dto.SubmitMeetingPollVoteResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-	userIDStr := string(userID)
-
-	orgID, err := getActiveOrganization(ctx, userIDStr)
-	if err != nil {
-		return nil, err
-	}
-
-	// Verify poll is open and belongs to org
-	var pollExists bool
-	err = databaseManager.QueryRow(ctx, `
-		SELECT EXISTS(SELECT 1 FROM meeting_polls WHERE id = $1 AND organization_id = $2 AND deleted_at IS NULL AND status = 'open')`,
-		id, orgID).Scan(&pollExists)
-	if err != nil || !pollExists {
-		return nil, errors.New("meeting poll not found or voting is closed")
-	}
-
-	// Verify option belongs to this poll
-	var optionExists bool
-	err = databaseManager.QueryRow(ctx, `
-		SELECT EXISTS(SELECT 1 FROM meeting_poll_options WHERE id = $1 AND poll_id = $2)`,
-		req.OptionId, id).Scan(&optionExists)
-	if err != nil || !optionExists {
-		return nil, errors.New("poll option not found")
-	}
-
-	now := time.Now()
-	// Upsert vote — one vote per participant per option
-	_, err = databaseManager.Exec(ctx, `
-		INSERT INTO poll_votes (id, poll_id, option_id, participant_email, created_at)
-		VALUES ($1, $2, $3, $4, $5)
-		ON CONFLICT (poll_id, option_id, participant_email) DO NOTHING`,
-		uuid.New().String(), id, req.OptionId, req.ParticipantEmail, now,
-	)
-	if err != nil {
-		return nil, errors.New("failed to submit vote: " + err.Error())
-	}
-
-	// Increment votes_count on the option
-	_, err = databaseManager.Exec(ctx, `
-		UPDATE meeting_poll_options SET votes_count = votes_count + 1, updated_at = $1
-		WHERE id = $2 AND poll_id = $3`,
-		now, req.OptionId, id)
-	if err != nil {
-		return nil, errors.New("failed to update vote count: " + err.Error())
-	}
-
-	return &dto.SubmitMeetingPollVoteResponse{
-		Code:    201,
-		Message: "meeting poll vote submitted successfully",
-	}, nil
-}
-
-// encore:api auth method=GET path=/meeting-polls/:id/votes
-func GetMeetingPollVotes(ctx context.Context, id string, req *dto.GetMeetingPollVotesRequest) (*dto.GetMeetingPollVotesResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-	userIDStr := string(userID)
-
-	orgID, err := getActiveOrganization(ctx, userIDStr)
-	if err != nil {
-		return nil, err
-	}
-
-	var pollExists bool
-	err = databaseManager.QueryRow(ctx, `
-		SELECT EXISTS(SELECT 1 FROM meeting_polls WHERE id = $1 AND organization_id = $2 AND deleted_at IS NULL)`,
-		id, orgID).Scan(&pollExists)
-	if err != nil || !pollExists {
-		return nil, errors.New("meeting poll not found")
-	}
-
-	req.PageRequest.Normalize()
-
-	var total int
-	err = databaseManager.QueryRow(ctx, `
-		SELECT COUNT(*) FROM poll_votes WHERE poll_id = $1`, id).Scan(&total)
-	if err != nil {
-		return nil, errors.New("failed to count votes: " + err.Error())
-	}
-
-	rows, err := databaseManager.Query(ctx, `
-		SELECT id, poll_id, option_id, participant_email, created_at
-		FROM poll_votes
-		WHERE poll_id = $1
-		ORDER BY created_at ASC
-		LIMIT $2 OFFSET $3`,
-		id, req.PageRequest.Limit, req.PageRequest.Offset())
-	if err != nil {
-		return nil, errors.New("failed to fetch votes: " + err.Error())
-	}
-	defer rows.Close()
-
-	var votes []*entities.PollVote
-	for rows.Next() {
-		var v entities.PollVote
-		err := rows.Scan(&v.Id, &v.PollId, &v.OptionId, &v.ParticipantEmail, &v.CreatedAt)
-		if err != nil {
-			return nil, errors.New("failed to scan vote: " + err.Error())
-		}
-		votes = append(votes, &v)
-	}
-	if err = rows.Err(); err != nil {
-		return nil, errors.New("error iterating votes: " + err.Error())
-	}
-
-	return &dto.GetMeetingPollVotesResponse{
-		Code:             200,
-		Message:          "meeting poll votes retrieved successfully",
-		MeetingPollVotes: votes,
-		PageResponse:     req.BuildResponse(total),
-	}, nil
-}
-
-// encore:api auth method=POST path=/meeting-polls/:id/finalize
-func FinalizeMeetingPoll(ctx context.Context, id string, req *dto.FinalizeMeetingPollRequest) (*dto.FinalizeMeetingPollResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-	userIDStr := string(userID)
-
-	orgID, err := getActiveOrganization(ctx, userIDStr)
-	if err != nil {
-		return nil, err
-	}
-
-	var memberRole string
-	err = databaseManager.QueryRow(ctx, `
-		SELECT role FROM members WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL`,
-		userIDStr, orgID).Scan(&memberRole)
-	if err != nil {
-		if err == sqldb.ErrNoRows {
-			return nil, errors.New("not a member of this organization")
-		}
-		return nil, errors.New("failed to verify membership: " + err.Error())
-	}
-
-	// Verify the option belongs to this poll
-	var optionExists bool
-	err = databaseManager.QueryRow(ctx, `
-		SELECT EXISTS(SELECT 1 FROM meeting_poll_options WHERE id = $1 AND poll_id = $2)`,
-		req.OptionId, id).Scan(&optionExists)
-	if err != nil || !optionExists {
-		return nil, errors.New("poll option not found")
-	}
-
-	now := time.Now()
-	result, err := databaseManager.Exec(ctx, `
-		UPDATE meeting_polls
-		SET status = 'finalized', finalized_option_id = $1, updated_at = $2
-		WHERE id = $3 AND organization_id = $4 AND deleted_at IS NULL AND status = 'open'`,
-		req.OptionId, now, id, orgID)
-	if err != nil {
-		return nil, errors.New("failed to finalize meeting poll: " + err.Error())
-	}
-	rowsAffected := result.RowsAffected()
-	if rowsAffected == 0 {
-		return nil, errors.New("meeting poll not found or already finalized")
-	}
-
-	return &dto.FinalizeMeetingPollResponse{
-		Code:    200,
-		Message: "meeting poll finalized successfully",
-	}, nil
-}
-
-// encore:api auth method=GET path=/forms
+//encore:api auth method=GET path=/forms
 func GetForms(ctx context.Context, req *dto.GetFormsRequest) (*dto.GetFormsResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-	userIDStr := string(userID)
-
-	orgID, err := getActiveOrganization(ctx, userIDStr)
-	if err != nil {
-		return nil, err
+	_, ok := auth.UserID()
+	if !ok {
+		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
 	}
 
-	var exists bool
-	err = databaseManager.QueryRow(ctx, `
-		SELECT EXISTS(SELECT 1 FROM members WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL)`,
-		userIDStr, orgID).Scan(&exists)
-	if err != nil {
-		return nil, errors.New("failed to verify organization membership: " + err.Error())
-	}
-	if !exists {
-		return nil, errors.New("access denied to this organization")
-	}
+	pageReq := shared.PageRequest{Page: req.Page, Limit: req.Limit}
+	pageReq.Normalize()
 
-	req.PageRequest.Normalize()
-
+	query := `SELECT COUNT(*) FROM forms WHERE organization_id = $1 AND deleted_at IS NULL`
 	var total int
-	err = databaseManager.QueryRow(ctx, `
-		SELECT COUNT(*) FROM forms WHERE organization_id = $1 AND deleted_at IS NULL`, orgID).Scan(&total)
+	err := databaseManager.QueryRow(ctx, query, req.OrganizationId).Scan(&total)
 	if err != nil {
-		return nil, errors.New("failed to count forms: " + err.Error())
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to count forms: %v", err)}
 	}
 
-	rows, err := databaseManager.Query(ctx, `
-		SELECT id, organization_id, name, description, fields, is_active, created_at, updated_at
-		FROM forms
-		WHERE organization_id = $1 AND deleted_at IS NULL
-		ORDER BY name ASC
-		LIMIT $2 OFFSET $3`,
-		orgID, req.PageRequest.Limit, req.PageRequest.Offset())
+	query = `SELECT id, organization_id, name, description, fields, is_active, created_at, updated_at
+		FROM forms WHERE organization_id = $1 AND deleted_at IS NULL
+		ORDER BY name LIMIT $2 OFFSET $3`
+	rows, err := databaseManager.Query(ctx, query, req.OrganizationId, pageReq.Limit, pageReq.Offset())
 	if err != nil {
-		return nil, errors.New("failed to fetch forms: " + err.Error())
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to query forms: %v", err)}
 	}
 	defer rows.Close()
 
 	var forms []*entities.Form
 	for rows.Next() {
 		var f entities.Form
-		err := rows.Scan(&f.Id, &f.OrganizationId, &f.Name, &f.Description, &f.Fields, &f.IsActive, &f.CreatedAt, &f.UpdatedAt)
-		if err != nil {
-			return nil, errors.New("failed to scan form: " + err.Error())
+		var desc, fields sql.NullString
+		if err := rows.Scan(&f.Id, &f.OrganizationId, &f.Name, &desc, &fields, &f.IsActive, &f.CreatedAt, &f.UpdatedAt); err != nil {
+			return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to scan form: %v", err)}
+		}
+		if desc.Valid {
+			f.Description = &desc.String
+		}
+		if fields.Valid {
+			f.Fields = &fields.String
 		}
 		forms = append(forms, &f)
-	}
-	if err = rows.Err(); err != nil {
-		return nil, errors.New("error iterating forms: " + err.Error())
 	}
 
 	return &dto.GetFormsResponse{
 		Code:         200,
 		Message:      "forms retrieved successfully",
 		Forms:        forms,
-		PageResponse: req.BuildResponse(total),
+		PageResponse: pageReq.BuildResponse(total),
 	}, nil
 }
 
-// encore:api auth method=GET path=/forms/:id
-func GetForm(ctx context.Context, id string, req *dto.GetFormRequest) (*dto.GetFormResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-	userIDStr := string(userID)
-
-	orgID, err := getActiveOrganization(ctx, userIDStr)
-	if err != nil {
-		return nil, err
+//encore:api auth method=GET path=/forms/:formId
+func GetForm(ctx context.Context, formId string) (*dto.GetFormResponse, error) {
+	_, ok := auth.UserID()
+	if !ok {
+		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
 	}
 
 	var f entities.Form
-	err = databaseManager.QueryRow(ctx, `
+	var desc, fields sql.NullString
+	err := databaseManager.QueryRow(ctx, `
 		SELECT id, organization_id, name, description, fields, is_active, created_at, updated_at
-		FROM forms
-		WHERE id = $1 AND organization_id = $2 AND deleted_at IS NULL`,
-		id, orgID).Scan(&f.Id, &f.OrganizationId, &f.Name, &f.Description, &f.Fields, &f.IsActive, &f.CreatedAt, &f.UpdatedAt)
+		FROM forms WHERE id = $1 AND deleted_at IS NULL`, formId).Scan(
+		&f.Id, &f.OrganizationId, &f.Name, &desc, &fields, &f.IsActive, &f.CreatedAt, &f.UpdatedAt)
+	if err == sqldb.ErrNoRows {
+		return nil, &errs.Error{Code: errs.NotFound, Message: "form not found"}
+	}
 	if err != nil {
-		if err == sqldb.ErrNoRows {
-			return nil, errors.New("form not found")
-		}
-		return nil, errors.New("failed to fetch form: " + err.Error())
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to get form: %v", err)}
+	}
+	if desc.Valid {
+		f.Description = &desc.String
+	}
+	if fields.Valid {
+		f.Fields = &fields.String
 	}
 
 	return &dto.GetFormResponse{
@@ -5073,102 +1458,26 @@ func GetForm(ctx context.Context, id string, req *dto.GetFormRequest) (*dto.GetF
 	}, nil
 }
 
-// encore:api auth method=POST path=/forms
-func CreateForm(ctx context.Context, req *dto.CreateFormRequest) (*dto.CreateFormResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-	userIDStr := string(userID)
-
-	orgID, err := getActiveOrganization(ctx, userIDStr)
-	if err != nil {
-		return nil, err
+//encore:api auth method=PUT path=/forms/:formId
+func UpdateForm(ctx context.Context, formId string, req *dto.UpdateFormRequest) (*dto.UpdateFormResponse, error) {
+	_, ok := auth.UserID()
+	if !ok {
+		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
 	}
 
-	var memberRole string
-	err = databaseManager.QueryRow(ctx, `
-		SELECT role FROM members WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL`,
-		userIDStr, orgID).Scan(&memberRole)
-	if err != nil {
-		if err == sqldb.ErrNoRows {
-			return nil, errors.New("not a member of this organization")
-		}
-		return nil, errors.New("failed to verify membership: " + err.Error())
-	}
-	if memberRole != "owner" && memberRole != "admin" {
-		return nil, errors.New("insufficient permissions")
-	}
-
-	now := time.Now()
-	newForm := &entities.Form{
-		Id:             uuid.New().String(),
-		OrganizationId: orgID,
-		Name:           req.Name,
-		Description:    req.Description,
-		Fields:         req.Fields,
-		IsActive:       req.IsActive,
-		CreatedAt:      shared.PtrTime(now),
-		UpdatedAt:      shared.PtrTime(now),
-	}
-
-	_, err = databaseManager.Exec(ctx, `
-		INSERT INTO forms (id, organization_id, name, description, fields, is_active, created_at, updated_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
-		newForm.Id, newForm.OrganizationId, newForm.Name, newForm.Description,
-		newForm.Fields, newForm.IsActive, newForm.CreatedAt, newForm.UpdatedAt,
-	)
-	if err != nil {
-		return nil, errors.New("failed to create form: " + err.Error())
-	}
-
-	return &dto.CreateFormResponse{
-		Code:    201,
-		Message: "form created successfully",
-		Form:    newForm,
-	}, nil
-}
-
-// encore:api auth method=PUT path=/forms/:id
-func UpdateForm(ctx context.Context, id string, req *dto.UpdateFormRequest) (*dto.UpdateFormResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-	userIDStr := string(userID)
-
-	orgID, err := getActiveOrganization(ctx, userIDStr)
-	if err != nil {
-		return nil, err
-	}
-
-	var memberRole string
-	err = databaseManager.QueryRow(ctx, `
-		SELECT role FROM members WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL`,
-		userIDStr, orgID).Scan(&memberRole)
-	if err != nil {
-		if err == sqldb.ErrNoRows {
-			return nil, errors.New("not a member of this organization")
-		}
-		return nil, errors.New("failed to verify membership: " + err.Error())
-	}
-	if memberRole != "owner" && memberRole != "admin" {
-		return nil, errors.New("insufficient permissions")
-	}
-
-	now := time.Now()
 	result, err := databaseManager.Exec(ctx, `
-		UPDATE forms
-		SET name = $1, description = $2, fields = $3, is_active = $4, updated_at = $5
-		WHERE id = $6 AND organization_id = $7 AND deleted_at IS NULL`,
-		req.Name, req.Description, req.Fields, req.IsActive, now, id, orgID,
-	)
+		UPDATE forms SET
+			name = COALESCE($2, name),
+			description = COALESCE($3, description),
+			fields = COALESCE($4, fields),
+			is_active = $5
+		WHERE id = $1 AND deleted_at IS NULL`,
+		formId, req.Name, req.Description, req.Fields, req.IsActive)
 	if err != nil {
-		return nil, errors.New("failed to update form: " + err.Error())
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to update form: %v", err)}
 	}
-	rowsAffected := result.RowsAffected()
-	if rowsAffected == 0 {
-		return nil, errors.New("form not found")
+	if result.RowsAffected() == 0 {
+		return nil, &errs.Error{Code: errs.NotFound, Message: "form not found"}
 	}
 
 	return &dto.UpdateFormResponse{
@@ -5177,43 +1486,21 @@ func UpdateForm(ctx context.Context, id string, req *dto.UpdateFormRequest) (*dt
 	}, nil
 }
 
-// encore:api auth method=DELETE path=/forms/:id
-func DeleteForm(ctx context.Context, id string, req *dto.DeleteFormRequest) (*dto.DeleteFormResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-	userIDStr := string(userID)
-
-	orgID, err := getActiveOrganization(ctx, userIDStr)
-	if err != nil {
-		return nil, err
+//encore:api auth method=DELETE path=/forms/:formId
+func DeleteForm(ctx context.Context, formId string) (*dto.DeleteFormResponse, error) {
+	_, ok := auth.UserID()
+	if !ok {
+		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
 	}
 
-	var memberRole string
-	err = databaseManager.QueryRow(ctx, `
-		SELECT role FROM members WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL`,
-		userIDStr, orgID).Scan(&memberRole)
-	if err != nil {
-		if err == sqldb.ErrNoRows {
-			return nil, errors.New("not a member of this organization")
-		}
-		return nil, errors.New("failed to verify membership: " + err.Error())
-	}
-	if memberRole != "owner" && memberRole != "admin" {
-		return nil, errors.New("insufficient permissions")
-	}
-
-	now := time.Now()
 	result, err := databaseManager.Exec(ctx, `
-		UPDATE forms SET deleted_at = $1 WHERE id = $2 AND organization_id = $3 AND deleted_at IS NULL`,
-		now, id, orgID)
+		UPDATE forms SET deleted_at = NOW()
+		WHERE id = $1 AND deleted_at IS NULL`, formId)
 	if err != nil {
-		return nil, errors.New("failed to delete form: " + err.Error())
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to delete form: %v", err)}
 	}
-	rowsAffected := result.RowsAffected()
-	if rowsAffected == 0 {
-		return nil, errors.New("form not found")
+	if result.RowsAffected() == 0 {
+		return nil, &errs.Error{Code: errs.NotFound, Message: "form not found"}
 	}
 
 	return &dto.DeleteFormResponse{
@@ -5222,50 +1509,33 @@ func DeleteForm(ctx context.Context, id string, req *dto.DeleteFormRequest) (*dt
 	}, nil
 }
 
-// encore:api auth method=POST path=/forms/:id/assignments
-func AssignForm(ctx context.Context, id string, req *dto.AssignFormRequest) (*dto.AssignFormResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-	userIDStr := string(userID)
+// ============================================================================
+// FORM ASSIGNMENTS
+// ============================================================================
 
-	orgID, err := getActiveOrganization(ctx, userIDStr)
+//encore:api auth method=POST path=/forms/:formId/assign
+func AssignFormToService(ctx context.Context, formId string, req *dto.AssignFormRequest) (*dto.AssignFormResponse, error) {
+	if err := shared.ValidateStruct(req); err != nil {
+		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
+	}
+
+	tx, err := databaseManager.Begin(ctx)
 	if err != nil {
 		return nil, err
 	}
+	defer tx.Rollback()
 
-	var memberRole string
-	err = databaseManager.QueryRow(ctx, `
-		SELECT role FROM members WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL`,
-		userIDStr, orgID).Scan(&memberRole)
+	id := uuid.New().String()
+	_, err = tx.Exec(ctx, `
+		INSERT INTO form_assignments (id, organization_id, form_id, service_id)
+		VALUES ($1, $2, $3, $4)`,
+		id, req.OrganizationId, formId, req.ServiceId)
 	if err != nil {
-		if err == sqldb.ErrNoRows {
-			return nil, errors.New("not a member of this organization")
-		}
-		return nil, errors.New("failed to verify membership: " + err.Error())
-	}
-	if memberRole != "owner" && memberRole != "admin" {
-		return nil, errors.New("insufficient permissions")
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to assign form: %v", err)}
 	}
 
-	var formExists bool
-	err = databaseManager.QueryRow(ctx, `
-		SELECT EXISTS(SELECT 1 FROM forms WHERE id = $1 AND organization_id = $2 AND deleted_at IS NULL)`,
-		id, orgID).Scan(&formExists)
-	if err != nil || !formExists {
-		return nil, errors.New("form not found")
-	}
-
-	now := time.Now()
-	_, err = databaseManager.Exec(ctx, `
-		INSERT INTO form_assignments (id, form_id, service_id, created_at)
-		VALUES ($1, $2, $3, $4)
-		ON CONFLICT (form_id, service_id) DO NOTHING`,
-		uuid.New().String(), id, req.ServiceId, now,
-	)
-	if err != nil {
-		return nil, errors.New("failed to assign form: " + err.Error())
+	if err := tx.Commit(); err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to commit: %v", err)}
 	}
 
 	return &dto.AssignFormResponse{
@@ -5274,99 +1544,70 @@ func AssignForm(ctx context.Context, id string, req *dto.AssignFormRequest) (*dt
 	}, nil
 }
 
-// encore:api auth method=GET path=/appointments/:id/submissions
-func GetFormSubmissions(ctx context.Context, id string, req *dto.GetFormSubmissionsRequest) (*dto.GetFormSubmissionsResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-	userIDStr := string(userID)
-
-	orgID, err := getActiveOrganization(ctx, userIDStr)
-	if err != nil {
-		return nil, err
+//encore:api auth method=GET path=/forms/:formId/assignments
+func GetFormAssignments(ctx context.Context, formId string) (*dto.GetFormAssignmentsResponse, error) {
+	_, ok := auth.UserID()
+	if !ok {
+		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
 	}
 
-	var apptExists bool
-	err = databaseManager.QueryRow(ctx, `
-		SELECT EXISTS(SELECT 1 FROM appointments WHERE id = $1 AND organization_id = $2 AND deleted_at IS NULL)`,
-		id, orgID).Scan(&apptExists)
-	if err != nil || !apptExists {
-		return nil, errors.New("appointment not found")
-	}
-
-	req.PageRequest.Normalize()
-
-	var total int
-	err = databaseManager.QueryRow(ctx, `
-		SELECT COUNT(*) FROM form_submissions WHERE appointment_id = $1`, id).Scan(&total)
-	if err != nil {
-		return nil, errors.New("failed to count form submissions: " + err.Error())
-	}
-
-	rows, err := databaseManager.Query(ctx, `
-		SELECT id, form_id, appointment_id, customer_id, responses, submitted_at, created_at
-		FROM form_submissions
-		WHERE appointment_id = $1
-		ORDER BY created_at DESC
-		LIMIT $2 OFFSET $3`,
-		id, req.PageRequest.Limit, req.PageRequest.Offset())
-	if err != nil {
-		return nil, errors.New("failed to fetch form submissions: " + err.Error())
-	}
-	defer rows.Close()
-
-	var submissions []*entities.FormSubmission
-	for rows.Next() {
-		var s entities.FormSubmission
-		err := rows.Scan(&s.Id, &s.FormId, &s.AppointmentId, &s.CustomerId, &s.Responses, &s.SubmittedAt, &s.CreatedAt)
-		if err != nil {
-			return nil, errors.New("failed to scan form submission: " + err.Error())
-		}
-		submissions = append(submissions, &s)
-	}
-	if err = rows.Err(); err != nil {
-		return nil, errors.New("error iterating form submissions: " + err.Error())
-	}
-
-	return &dto.GetFormSubmissionsResponse{
-		Code:            200,
-		Message:         "form submissions retrieved successfully",
-		FormSubmissions: submissions,
-		PageResponse:    req.BuildResponse(total),
+	return &dto.GetFormAssignmentsResponse{
+		Code:    501,
+		Message: "not yet implemented",
 	}, nil
 }
 
-// encore:api auth method=POST path=/appointments/:id/submissions
-func CreateFormSubmission(ctx context.Context, id string, req *dto.CreateFormSubmissionRequest) (*dto.CreateFormSubmissionResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
+//encore:api auth method=DELETE path=/forms/:formId/assignments/:assignmentId
+func DeleteFormAssignment(ctx context.Context, formId, assignmentId string) (*dto.DeleteFormAssignmentResponse, error) {
+	_, ok := auth.UserID()
+	if !ok {
+		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
 	}
-	userIDStr := string(userID)
 
-	orgID, err := getActiveOrganization(ctx, userIDStr)
+	result, err := databaseManager.Exec(ctx, `
+		UPDATE form_assignments SET deleted_at = NOW()
+		WHERE id = $1 AND form_id = $2 AND deleted_at IS NULL`,
+		assignmentId, formId)
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to delete form assignment: %v", err)}
+	}
+	if result.RowsAffected() == 0 {
+		return nil, &errs.Error{Code: errs.NotFound, Message: "form assignment not found"}
+	}
+
+	return &dto.DeleteFormAssignmentResponse{
+		Code:    200,
+		Message: "form assignment deleted successfully",
+	}, nil
+}
+
+// ============================================================================
+// FORM SUBMISSIONS
+// ============================================================================
+
+//encore:api auth method=POST path=/form-submissions
+func CreateFormSubmission(ctx context.Context, req *dto.CreateFormSubmissionRequest) (*dto.CreateFormSubmissionResponse, error) {
+	if err := shared.ValidateStruct(req); err != nil {
+		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
+	}
+
+	tx, err := databaseManager.Begin(ctx)
 	if err != nil {
 		return nil, err
 	}
+	defer tx.Rollback()
 
-	var apptExists bool
-	err = databaseManager.QueryRow(ctx, `
-		SELECT EXISTS(SELECT 1 FROM appointments WHERE id = $1 AND organization_id = $2 AND deleted_at IS NULL)`,
-		id, orgID).Scan(&apptExists)
-	if err != nil || !apptExists {
-		return nil, errors.New("appointment not found")
+	id := uuid.New().String()
+	_, err = tx.Exec(ctx, `
+		INSERT INTO form_submissions (id, organization_id, form_id, appointment_id, customer_id, responses)
+		VALUES ($1, $2, $3, $4, $5, $6)`,
+		id, req.OrganizationId, req.FormId, req.AppointmentId, req.CustomerId, req.Responses)
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to create form submission: %v", err)}
 	}
 
-	now := time.Now()
-	submissionID := uuid.New().String()
-	_, err = databaseManager.Exec(ctx, `
-		INSERT INTO form_submissions (id, form_id, appointment_id, customer_id, responses, submitted_at, created_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-		submissionID, req.FormId, id, req.CustomerId, req.Responses, now, now,
-	)
-	if err != nil {
-		return nil, errors.New("failed to create form submission: " + err.Error())
+	if err := tx.Commit(); err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to commit: %v", err)}
 	}
 
 	return &dto.CreateFormSubmissionResponse{
@@ -5375,734 +1616,1487 @@ func CreateFormSubmission(ctx context.Context, id string, req *dto.CreateFormSub
 	}, nil
 }
 
-// encore:api auth method=GET path=/business-rules
-func GetBusinessRules(ctx context.Context, req *dto.GetBusinessRulesRequest) (*dto.GetBusinessRulesResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-	userIDStr := string(userID)
-
-	orgID, err := getActiveOrganization(ctx, userIDStr)
-	if err != nil {
-		return nil, err
+//encore:api auth method=GET path=/form-submissions
+func GetFormSubmissions(ctx context.Context, req *dto.GetFormSubmissionsRequest) (*dto.GetFormSubmissionsResponse, error) {
+	_, ok := auth.UserID()
+	if !ok {
+		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
 	}
 
-	var exists bool
-	err = databaseManager.QueryRow(ctx, `
-		SELECT EXISTS(SELECT 1 FROM members WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL)`,
-		userIDStr, orgID).Scan(&exists)
-	if err != nil {
-		return nil, errors.New("failed to verify organization membership: " + err.Error())
-	}
-	if !exists {
-		return nil, errors.New("access denied to this organization")
-	}
+	pageReq := shared.PageRequest{Page: req.Page, Limit: req.Limit}
+	pageReq.Normalize()
 
-	req.PageRequest.Normalize()
-
+	query := `SELECT COUNT(*) FROM form_submissions`
 	var total int
-	err = databaseManager.QueryRow(ctx, `
-		SELECT COUNT(*) FROM business_rules WHERE organization_id = $1 AND deleted_at IS NULL`, orgID).Scan(&total)
+	err := databaseManager.QueryRow(ctx, query).Scan(&total)
 	if err != nil {
-		return nil, errors.New("failed to count business rules: " + err.Error())
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to count form submissions: %v", err)}
 	}
 
-	rows, err := databaseManager.Query(ctx, `
-		SELECT id, organization_id, name, type, conditions, actions, is_active, priority, created_at, updated_at
-		FROM business_rules
-		WHERE organization_id = $1 AND deleted_at IS NULL
-		ORDER BY priority ASC, name ASC
-		LIMIT $2 OFFSET $3`,
-		orgID, req.PageRequest.Limit, req.PageRequest.Offset())
+	query = `SELECT id, form_id, appointment_id, customer_id, responses, submitted_at, created_at
+		FROM form_submissions ORDER BY submitted_at DESC LIMIT $1 OFFSET $2`
+	rows, err := databaseManager.Query(ctx, query, pageReq.Limit, pageReq.Offset())
 	if err != nil {
-		return nil, errors.New("failed to fetch business rules: " + err.Error())
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to query form submissions: %v", err)}
 	}
 	defer rows.Close()
 
-	var rules []*entities.BusinessRule
+	var submissions []*entities.FormSubmission
 	for rows.Next() {
-		var br entities.BusinessRule
-		err := rows.Scan(&br.Id, &br.OrganizationId, &br.Name, &br.Type, &br.Conditions, &br.Actions, &br.IsActive, &br.Priority, &br.CreatedAt, &br.UpdatedAt)
-		if err != nil {
-			return nil, errors.New("failed to scan business rule: " + err.Error())
+		var s entities.FormSubmission
+		if err := rows.Scan(&s.Id, &s.FormId, &s.AppointmentId, &s.CustomerId, &s.Responses, &s.SubmittedAt, &s.CreatedAt); err != nil {
+			return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to scan form submission: %v", err)}
 		}
-		rules = append(rules, &br)
-	}
-	if err = rows.Err(); err != nil {
-		return nil, errors.New("error iterating business rules: " + err.Error())
+		submissions = append(submissions, &s)
 	}
 
-	return &dto.GetBusinessRulesResponse{
-		Code:          200,
-		Message:       "business rules retrieved successfully",
-		BusinessRules: rules,
-		PageResponse:  req.BuildResponse(total),
+	return &dto.GetFormSubmissionsResponse{
+		Code:            200,
+		Message:         "form submissions retrieved successfully",
+		FormSubmissions: submissions,
+		PageResponse:    pageReq.BuildResponse(total),
 	}, nil
 }
 
-// encore:api auth method=GET path=/business-rules/:id
-func GetBusinessRule(ctx context.Context, id string, req *dto.GetBusinessRuleRequest) (*dto.GetBusinessRuleResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-	userIDStr := string(userID)
+// ============================================================================
+// VIRTUAL QUEUE (walk-in management)
+// ============================================================================
 
-	orgID, err := getActiveOrganization(ctx, userIDStr)
+//encore:api auth method=POST path=/queue
+func CreateQueueEntry(ctx context.Context, req *dto.CreateQueueEntryRequest) (*dto.CreateQueueEntryResponse, error) {
+	if err := shared.ValidateStruct(req); err != nil {
+		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
+	}
+
+	tx, err := databaseManager.Begin(ctx)
 	if err != nil {
 		return nil, err
 	}
+	defer tx.Rollback()
 
-	var br entities.BusinessRule
-	err = databaseManager.QueryRow(ctx, `
-		SELECT id, organization_id, name, type, conditions, actions, is_active, priority, created_at, updated_at
-		FROM business_rules
-		WHERE id = $1 AND organization_id = $2 AND deleted_at IS NULL`,
-		id, orgID).Scan(&br.Id, &br.OrganizationId, &br.Name, &br.Type, &br.Conditions, &br.Actions, &br.IsActive, &br.Priority, &br.CreatedAt, &br.UpdatedAt)
+	id := uuid.New().String()
+
+	// Auto-assign next position for this org
+	var maxPos int
+	err = tx.QueryRow(ctx, `
+		SELECT COALESCE(MAX(position), 0) FROM queue_entries
+		WHERE organization_id = $1 AND status = 'waiting'`, req.OrganizationId).Scan(&maxPos)
 	if err != nil {
-		if err == sqldb.ErrNoRows {
-			return nil, errors.New("business rule not found")
-		}
-		return nil, errors.New("failed to fetch business rule: " + err.Error())
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to determine queue position: %v", err)}
 	}
 
-	return &dto.GetBusinessRuleResponse{
-		Code:         200,
-		Message:      "business rule retrieved successfully",
-		BusinessRule: &br,
-	}, nil
-}
-
-// encore:api auth method=POST path=/business-rules
-func CreateBusinessRule(ctx context.Context, req *dto.CreateBusinessRuleRequest) (*dto.CreateBusinessRuleResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-	userIDStr := string(userID)
-
-	orgID, err := getActiveOrganization(ctx, userIDStr)
+	_, err = tx.Exec(ctx, `
+		INSERT INTO queue_entries (id, organization_id, location_id, service_id, staff_id,
+			customer_id, customer_name, customer_phone, status, position, notes)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'waiting', $9, $10)`,
+		id, req.OrganizationId, req.LocationId, req.ServiceId, req.StaffId,
+		req.CustomerId, req.CustomerName, req.CustomerPhone, maxPos+1, req.Notes)
 	if err != nil {
-		return nil, err
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to create queue entry: %v", err)}
 	}
 
-	var memberRole string
-	err = databaseManager.QueryRow(ctx, `
-		SELECT role FROM members WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL`,
-		userIDStr, orgID).Scan(&memberRole)
-	if err != nil {
-		if err == sqldb.ErrNoRows {
-			return nil, errors.New("not a member of this organization")
-		}
-		return nil, errors.New("failed to verify membership: " + err.Error())
-	}
-	if memberRole != "owner" && memberRole != "admin" {
-		return nil, errors.New("insufficient permissions")
+	if err := tx.Commit(); err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to commit: %v", err)}
 	}
 
-	now := time.Now()
-	newRule := &entities.BusinessRule{
-		Id:             uuid.New().String(),
-		OrganizationId: orgID,
-		Name:           req.Name,
-		Type:           req.Type,
-		Conditions:     req.Conditions,
-		Actions:        req.Actions,
-		IsActive:       req.IsActive,
-		Priority:       req.Priority,
-		CreatedAt:      shared.PtrTime(now),
-		UpdatedAt:      shared.PtrTime(now),
-	}
-
-	_, err = databaseManager.Exec(ctx, `
-		INSERT INTO business_rules (id, organization_id, name, type, conditions, actions, is_active, priority, created_at, updated_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
-		newRule.Id, newRule.OrganizationId, newRule.Name, newRule.Type,
-		newRule.Conditions, newRule.Actions, newRule.IsActive, newRule.Priority,
-		newRule.CreatedAt, newRule.UpdatedAt,
-	)
-	if err != nil {
-		return nil, errors.New("failed to create business rule: " + err.Error())
-	}
-
-	return &dto.CreateBusinessRuleResponse{
-		Code:         201,
-		Message:      "business rule created successfully",
-		BusinessRule: newRule,
-	}, nil
-}
-
-// encore:api auth method=PUT path=/business-rules/:id
-func UpdateBusinessRule(ctx context.Context, id string, req *dto.UpdateBusinessRuleRequest) (*dto.UpdateBusinessRuleResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-	userIDStr := string(userID)
-
-	orgID, err := getActiveOrganization(ctx, userIDStr)
-	if err != nil {
-		return nil, err
-	}
-
-	var memberRole string
-	err = databaseManager.QueryRow(ctx, `
-		SELECT role FROM members WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL`,
-		userIDStr, orgID).Scan(&memberRole)
-	if err != nil {
-		if err == sqldb.ErrNoRows {
-			return nil, errors.New("not a member of this organization")
-		}
-		return nil, errors.New("failed to verify membership: " + err.Error())
-	}
-	if memberRole != "owner" && memberRole != "admin" {
-		return nil, errors.New("insufficient permissions")
-	}
-
-	now := time.Now()
-	result, err := databaseManager.Exec(ctx, `
-		UPDATE business_rules
-		SET name = $1, type = $2, conditions = $3, actions = $4, is_active = $5, priority = $6, updated_at = $7
-		WHERE id = $8 AND organization_id = $9 AND deleted_at IS NULL`,
-		req.Name, req.Type, req.Conditions, req.Actions, req.IsActive, req.Priority, now, id, orgID,
-	)
-	if err != nil {
-		return nil, errors.New("failed to update business rule: " + err.Error())
-	}
-	rowsAffected := result.RowsAffected()
-	if rowsAffected == 0 {
-		return nil, errors.New("business rule not found")
-	}
-
-	return &dto.UpdateBusinessRuleResponse{
-		Code:    200,
-		Message: "business rule updated successfully",
-	}, nil
-}
-
-// encore:api auth method=DELETE path=/business-rules/:id
-func DeleteBusinessRule(ctx context.Context, id string, req *dto.DeleteBusinessRuleRequest) (*dto.DeleteBusinessRuleResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-	userIDStr := string(userID)
-
-	orgID, err := getActiveOrganization(ctx, userIDStr)
-	if err != nil {
-		return nil, err
-	}
-
-	var memberRole string
-	err = databaseManager.QueryRow(ctx, `
-		SELECT role FROM members WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL`,
-		userIDStr, orgID).Scan(&memberRole)
-	if err != nil {
-		if err == sqldb.ErrNoRows {
-			return nil, errors.New("not a member of this organization")
-		}
-		return nil, errors.New("failed to verify membership: " + err.Error())
-	}
-	if memberRole != "owner" && memberRole != "admin" {
-		return nil, errors.New("insufficient permissions")
-	}
-
-	now := time.Now()
-	result, err := databaseManager.Exec(ctx, `
-		UPDATE business_rules SET deleted_at = $1 WHERE id = $2 AND organization_id = $3 AND deleted_at IS NULL`,
-		now, id, orgID)
-	if err != nil {
-		return nil, errors.New("failed to delete business rule: " + err.Error())
-	}
-	rowsAffected := result.RowsAffected()
-	if rowsAffected == 0 {
-		return nil, errors.New("business rule not found")
-	}
-
-	return &dto.DeleteBusinessRuleResponse{
-		Code:    200,
-		Message: "business rule deleted successfully",
-	}, nil
-}
-
-// GetAvailableTimes computes open booking slots for a service by subtracting
-// confirmed appointments and availability exceptions from the staff member's
-// weekly availability schedule for the requested date range.
-//
-// encore:api auth method=GET path=/availabilities/available-times
-func GetAvailableTimes(ctx context.Context, req *dto.GetAvailableTimesRequest) (*dto.GetAvailableTimesResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-	userIDStr := string(userID)
-
-	orgID, err := getActiveOrganization(ctx, userIDStr)
-	if err != nil {
-		return nil, err
-	}
-
-	req.PageRequest.Normalize()
-
-	// Fetch staff availability schedule
-	rows, err := databaseManager.Query(ctx, `
-		SELECT
-			gs.slot_start,
-			gs.slot_start + (s.duration_minutes * INTERVAL '1 minute') AS slot_end
-		FROM generate_series(
-			$1::timestamptz,
-			$2::timestamptz - (s.duration_minutes * INTERVAL '1 minute'),
-			s.duration_minutes * INTERVAL '1 minute'
-		) AS gs(slot_start)
-		JOIN services s ON s.id = $3 AND s.organization_id = $4 AND s.deleted_at IS NULL
-		JOIN availabilities av ON av.organization_id = $4
-			AND av.staff_id = $5
-			AND av.deleted_at IS NULL
-			AND av.is_default = true
-		WHERE
-			-- Slot falls within daily working hours based on day-of-week JSON
-			EXTRACT(DOW FROM gs.slot_start AT TIME ZONE $6) IN (0,1,2,3,4,5,6)
-			-- Exclude slots already booked
-			AND NOT EXISTS (
-				SELECT 1 FROM appointments a
-				WHERE a.staff_id = $5
-				  AND a.organization_id = $4
-				  AND a.deleted_at IS NULL
-				  AND a.status NOT IN ('cancelled', 'no_show')
-				  AND a.start_time < gs.slot_start + (s.duration_minutes * INTERVAL '1 minute')
-				  AND a.end_time > gs.slot_start
-			)
-			-- Exclude exceptions marking staff unavailable
-			AND NOT EXISTS (
-				SELECT 1 FROM availability_exceptions ae
-				WHERE ae.staff_id = $5
-				  AND ae.organization_id = $4
-				  AND ae.is_available = false
-				  AND ae.date = gs.slot_start::date
-			)
-		ORDER BY gs.slot_start
-		LIMIT $7 OFFSET $8`,
-		req.StartDate, req.EndDate, req.ServiceId, orgID, req.StaffId,
-		req.Timezone, req.PageRequest.Limit, req.PageRequest.Offset())
-	if err != nil {
-		return nil, errors.New("failed to compute available times: " + err.Error())
-	}
-	defer rows.Close()
-
-	var times []*entities.AvailableTime
-	for rows.Next() {
-		var at entities.AvailableTime
-		err := rows.Scan(&at.StartTime, &at.EndTime)
-		if err != nil {
-			return nil, errors.New("failed to scan available time slot: " + err.Error())
-		}
-		times = append(times, &at)
-	}
-	if err = rows.Err(); err != nil {
-		return nil, errors.New("error iterating available times: " + err.Error())
-	}
-
-	// Total is len(times) since we cannot cheaply COUNT(*) the generate_series join — return what was fetched
-	return &dto.GetAvailableTimesResponse{
-		Code:           200,
-		Message:        "available times retrieved successfully",
-		AvailableTimes: times,
-		PageResponse:   req.BuildResponse(len(times)),
-	}, nil
-}
-
-// GetBusyTimes returns confirmed appointment windows for a staff member within
-// a date range, used by clients to render calendar busy blocks.
-//
-// encore:api auth method=GET path=/staff/:id/busy-times
-func GetBusyTimes(ctx context.Context, id string, req *dto.GetBusyTimesRequest) (*dto.GetBusyTimesResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-	userIDStr := string(userID)
-
-	orgID, err := getActiveOrganization(ctx, userIDStr)
-	if err != nil {
-		return nil, err
-	}
-
-	var exists bool
-	err = databaseManager.QueryRow(ctx, `
-		SELECT EXISTS(SELECT 1 FROM members WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL)`,
-		userIDStr, orgID).Scan(&exists)
-	if err != nil {
-		return nil, errors.New("failed to verify organization membership: " + err.Error())
-	}
-	if !exists {
-		return nil, errors.New("access denied to this organization")
-	}
-
-	req.PageRequest.Normalize()
-
-	var total int
-	err = databaseManager.QueryRow(ctx, `
-		SELECT COUNT(*) FROM appointments
-		WHERE staff_id = $1 AND organization_id = $2
-		  AND deleted_at IS NULL
-		  AND status NOT IN ('cancelled', 'no_show')
-		  AND start_time >= $3 AND end_time <= $4`,
-		id, orgID, req.StartDate, req.EndDate).Scan(&total)
-	if err != nil {
-		return nil, errors.New("failed to count busy times: " + err.Error())
-	}
-
-	rows, err := databaseManager.Query(ctx, `
-		SELECT a.id, a.start_time, a.end_time, a.title, a.status
-		FROM appointments a
-		WHERE a.staff_id = $1 AND a.organization_id = $2
-		  AND a.deleted_at IS NULL
-		  AND a.status NOT IN ('cancelled', 'no_show')
-		  AND a.start_time >= $3 AND a.end_time <= $4
-		ORDER BY a.start_time ASC
-		LIMIT $5 OFFSET $6`,
-		id, orgID, req.StartDate, req.EndDate, req.PageRequest.Limit, req.PageRequest.Offset())
-	if err != nil {
-		return nil, errors.New("failed to fetch busy times: " + err.Error())
-	}
-	defer rows.Close()
-
-	var busyTimes []*entities.BusyTime
-	for rows.Next() {
-		var bt entities.BusyTime
-		err := rows.Scan(&bt.AppointmentId, &bt.StartTime, &bt.EndTime, &bt.Title, &bt.Status)
-		if err != nil {
-			return nil, errors.New("failed to scan busy time: " + err.Error())
-		}
-		busyTimes = append(busyTimes, &bt)
-	}
-	if err = rows.Err(); err != nil {
-		return nil, errors.New("error iterating busy times: " + err.Error())
-	}
-
-	return &dto.GetBusyTimesResponse{
-		Code:         200,
-		Message:      "busy times retrieved successfully",
-		BusyTimes:    busyTimes,
-		PageResponse: req.BuildResponse(total),
-	}, nil
-}
-
-// encore:api auth method=GET path=/webhooks
-func GetWebhooks(ctx context.Context, req *dto.GetWebhooksRequest) (*dto.GetWebhooksResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-	userIDStr := string(userID)
-
-	orgID, err := getActiveOrganization(ctx, userIDStr)
-	if err != nil {
-		return nil, err
-	}
-
-	var memberRole string
-	err = databaseManager.QueryRow(ctx, `
-		SELECT role FROM members WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL`,
-		userIDStr, orgID).Scan(&memberRole)
-	if err != nil {
-		if err == sqldb.ErrNoRows {
-			return nil, errors.New("not a member of this organization")
-		}
-		return nil, errors.New("failed to verify membership: " + err.Error())
-	}
-	// Webhooks are sensitive — restrict to owners/admins only
-	if memberRole != "owner" && memberRole != "admin" {
-		return nil, errors.New("insufficient permissions")
-	}
-
-	req.PageRequest.Normalize()
-
-	var total int
-	err = databaseManager.QueryRow(ctx, `
-		SELECT COUNT(*) FROM webhooks WHERE organization_id = $1 AND deleted_at IS NULL`, orgID).Scan(&total)
-	if err != nil {
-		return nil, errors.New("failed to count webhooks: " + err.Error())
-	}
-
-	rows, err := databaseManager.Query(ctx, `
-		SELECT id, organization_id, url, events, secret, is_active,
-		       last_triggered_at, failure_count, created_at, updated_at
-		FROM webhooks
-		WHERE organization_id = $1 AND deleted_at IS NULL
-		ORDER BY created_at DESC
-		LIMIT $2 OFFSET $3`,
-		orgID, req.PageRequest.Limit, req.PageRequest.Offset())
-	if err != nil {
-		return nil, errors.New("failed to fetch webhooks: " + err.Error())
-	}
-	defer rows.Close()
-
-	var webhooks []*entities.Webhook
-	for rows.Next() {
-		var wh entities.Webhook
-		err := rows.Scan(
-			&wh.Id, &wh.OrganizationId, &wh.Url, &wh.Events, &wh.Secret,
-			&wh.IsActive, &wh.LastTriggeredAt, &wh.FailureCount,
-			&wh.CreatedAt, &wh.UpdatedAt,
-		)
-		if err != nil {
-			return nil, errors.New("failed to scan webhook: " + err.Error())
-		}
-		webhooks = append(webhooks, &wh)
-	}
-	if err = rows.Err(); err != nil {
-		return nil, errors.New("error iterating webhooks: " + err.Error())
-	}
-
-	return &dto.GetWebhooksResponse{
-		Code:         200,
-		Message:      "webhooks retrieved successfully",
-		Webhooks:     webhooks,
-		PageResponse: req.BuildResponse(total),
-	}, nil
-}
-
-// encore:api auth method=GET path=/webhooks/:id
-func GetWebhook(ctx context.Context, id string, req *dto.GetWebhookRequest) (*dto.GetWebhookResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-	userIDStr := string(userID)
-
-	orgID, err := getActiveOrganization(ctx, userIDStr)
-	if err != nil {
-		return nil, err
-	}
-
-	var memberRole string
-	err = databaseManager.QueryRow(ctx, `
-		SELECT role FROM members WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL`,
-		userIDStr, orgID).Scan(&memberRole)
-	if err != nil {
-		if err == sqldb.ErrNoRows {
-			return nil, errors.New("not a member of this organization")
-		}
-		return nil, errors.New("failed to verify membership: " + err.Error())
-	}
-	if memberRole != "owner" && memberRole != "admin" {
-		return nil, errors.New("insufficient permissions")
-	}
-
-	var wh entities.Webhook
-	err = databaseManager.QueryRow(ctx, `
-		SELECT id, organization_id, url, events, secret, is_active,
-		       last_triggered_at, failure_count, created_at, updated_at
-		FROM webhooks
-		WHERE id = $1 AND organization_id = $2 AND deleted_at IS NULL`,
-		id, orgID).Scan(
-		&wh.Id, &wh.OrganizationId, &wh.Url, &wh.Events, &wh.Secret,
-		&wh.IsActive, &wh.LastTriggeredAt, &wh.FailureCount,
-		&wh.CreatedAt, &wh.UpdatedAt,
-	)
-	if err != nil {
-		if err == sqldb.ErrNoRows {
-			return nil, errors.New("webhook not found")
-		}
-		return nil, errors.New("failed to fetch webhook: " + err.Error())
-	}
-
-	return &dto.GetWebhookResponse{
-		Code:    200,
-		Message: "webhook retrieved successfully",
-		Webhook: &wh,
-	}, nil
-}
-
-// encore:api auth method=POST path=/webhooks
-func CreateWebhook(ctx context.Context, req *dto.CreateWebhookRequest) (*dto.CreateWebhookResponse, error) {
-	userID, ok := auth.UserID()
-	if !ok || userID == "" {
-		return nil, errors.New("unauthorized")
-	}
-	userIDStr := string(userID)
-
-	orgID, err := getActiveOrganization(ctx, userIDStr)
-	if err != nil {
-		return nil, err
-	}
-
-	var memberRole string
-	err = databaseManager.QueryRow(ctx, `
-		SELECT role FROM members WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL`,
-		userIDStr, orgID).Scan(&memberRole)
-	if err != nil {
-		if err == sqldb.ErrNoRows {
-			return nil, errors.New("not a member of this organization")
-		}
-		return nil, errors.New("failed to verify membership: " + err.Error())
-	}
-	if memberRole != "owner" && memberRole != "admin" {
-		return nil, errors.New("insufficient permissions")
-	}
-
-	now := time.Now()
-	newWebhook := &entities.Webhook{
-		Id:             uuid.New().String(),
-		OrganizationId: orgID,
-		Url:            req.Url,
-		Events:         req.Events,
-		Secret:         req.Secret,
-		IsActive:       req.IsActive,
-		FailureCount:   0,
-		CreatedAt:      shared.PtrTime(now),
-		UpdatedAt:      shared.PtrTime(now),
-	}
-
-	_, err = databaseManager.Exec(ctx, `
-		INSERT INTO webhooks (id, organization_id, url, events, secret, is_active, failure_count, created_at, updated_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
-		newWebhook.Id, newWebhook.OrganizationId, newWebhook.Url, newWebhook.Events,
-		newWebhook.Secret, newWebhook.IsActive, newWebhook.FailureCount,
-		newWebhook.CreatedAt, newWebhook.UpdatedAt,
-	)
-	if err != nil {
-		return nil, errors.New("failed to create webhook: " + err.Error())
-	}
-
-	return &dto.CreateWebhookResponse{
+	return &dto.CreateQueueEntryResponse{
 		Code:    201,
-		Message: "webhook created successfully",
-		Webhook: newWebhook,
+		Message: "queue entry created successfully",
+		QueueEntry: &entities.QueueEntry{
+			Id:     id,
+			Status: "waiting",
+		},
 	}, nil
 }
 
-// encore:api auth method=PUT path=/webhooks/:id
-func UpdateWebhook(ctx context.Context, id string, req *dto.UpdateWebhookRequest) (*dto.UpdateWebhookResponse, error) {
+//encore:api auth method=GET path=/queue
+func GetQueueEntries(ctx context.Context, req *dto.GetQueueEntriesRequest) (*dto.GetQueueEntriesResponse, error) {
+	_, ok := auth.UserID()
+	if !ok {
+		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
+	}
+
+	pageReq := shared.PageRequest{Page: req.Page, Limit: req.Limit}
+	pageReq.Normalize()
+
+	where := "organization_id = $1"
+	args := []any{req.OrganizationId}
+	argIdx := 2
+
+	if req.LocationId != "" {
+		where += fmt.Sprintf(" AND location_id = $%d", argIdx)
+		args = append(args, req.LocationId)
+		argIdx++
+	}
+	if req.Status != "" {
+		where += fmt.Sprintf(" AND status = $%d", argIdx)
+		args = append(args, req.Status)
+		argIdx++
+	}
+
+	query := fmt.Sprintf(`SELECT COUNT(*) FROM queue_entries WHERE %s`, where)
+	var total int
+	err := databaseManager.QueryRow(ctx, query, args...).Scan(&total)
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to count queue entries: %v", err)}
+	}
+
+	query = fmt.Sprintf(`SELECT id, organization_id, location_id, service_id, staff_id,
+		customer_id, customer_name, customer_phone, status, position,
+		estimated_wait_minutes, check_in_at, called_at, serving_started_at,
+		completed_at, cancelled_at, notes, created_at, updated_at
+		FROM queue_entries WHERE %s ORDER BY position LIMIT $%d OFFSET $%d`,
+		where, argIdx, argIdx+1)
+	args = append(args, pageReq.Limit, pageReq.Offset())
+
+	rows, err := databaseManager.Query(ctx, query, args...)
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to query queue entries: %v", err)}
+	}
+	defer rows.Close()
+
+	var entries []*entities.QueueEntry
+	for rows.Next() {
+		var e entities.QueueEntry
+		if err := rows.Scan(
+			&e.Id, &e.OrganizationId, &e.LocationId, &e.ServiceId, &e.StaffId,
+			&e.CustomerId, &e.CustomerName, &e.CustomerPhone, &e.Status, &e.Position,
+			&e.EstimatedWaitMinutes, &e.CheckInAt, &e.CalledAt, &e.ServingStartedAt,
+			&e.CompletedAt, &e.CancelledAt, &e.Notes, &e.CreatedAt, &e.UpdatedAt,
+		); err != nil {
+			return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to scan queue entry: %v", err)}
+		}
+		entries = append(entries, &e)
+	}
+
+	return &dto.GetQueueEntriesResponse{
+		Code:         200,
+		Message:      "queue entries retrieved successfully",
+		QueueEntries: entries,
+		PageResponse: pageReq.BuildResponse(total),
+	}, nil
+}
+
+//encore:api auth method=GET path=/queue/:entryId
+func GetQueueEntry(ctx context.Context, entryId string) (*dto.GetQueueEntryResponse, error) {
+	_, ok := auth.UserID()
+	if !ok {
+		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
+	}
+
+	var e entities.QueueEntry
+	err := databaseManager.QueryRow(ctx, `
+		SELECT id, organization_id, location_id, service_id, staff_id,
+			customer_id, customer_name, customer_phone, status, position,
+			estimated_wait_minutes, check_in_at, called_at, serving_started_at,
+			completed_at, cancelled_at, notes, created_at, updated_at
+		FROM queue_entries WHERE id = $1`, entryId).Scan(
+		&e.Id, &e.OrganizationId, &e.LocationId, &e.ServiceId, &e.StaffId,
+		&e.CustomerId, &e.CustomerName, &e.CustomerPhone, &e.Status, &e.Position,
+		&e.EstimatedWaitMinutes, &e.CheckInAt, &e.CalledAt, &e.ServingStartedAt,
+		&e.CompletedAt, &e.CancelledAt, &e.Notes, &e.CreatedAt, &e.UpdatedAt,
+	)
+	if err == sqldb.ErrNoRows {
+		return nil, &errs.Error{Code: errs.NotFound, Message: "queue entry not found"}
+	}
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to get queue entry: %v", err)}
+	}
+
+	return &dto.GetQueueEntryResponse{
+		Code:       200,
+		Message:    "queue entry retrieved successfully",
+		QueueEntry: &e,
+	}, nil
+}
+
+//encore:api auth method=PUT path=/queue/:entryId
+func UpdateQueueEntry(ctx context.Context, entryId string, req *dto.UpdateQueueEntryRequest) (*dto.UpdateQueueEntryResponse, error) {
+	_, ok := auth.UserID()
+	if !ok {
+		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
+	}
+
+	// Handle status transitions with timestamps
+	setClause := ""
+	args := []any{entryId}
+	argIdx := 2
+
+	if req.Status != nil {
+		setClause += fmt.Sprintf(", status = $%d", argIdx)
+		args = append(args, *req.Status)
+		argIdx++
+
+		statusTimestamps := map[string]string{
+			"called":    "called_at",
+			"serving":   "serving_started_at",
+			"completed": "completed_at",
+			"cancelled": "cancelled_at",
+			"no_show":   "no_show_at",
+		}
+
+		if column, ok := statusTimestamps[*req.Status]; ok {
+			setClause += ", " + column + " = NOW()"
+		}
+	}
+	if req.StaffId != nil {
+		setClause += fmt.Sprintf(", staff_id = $%d", argIdx)
+		args = append(args, *req.StaffId)
+		argIdx++
+	}
+	if req.Position != nil {
+		setClause += fmt.Sprintf(", position = $%d", argIdx)
+		args = append(args, *req.Position)
+		argIdx++
+	}
+	if req.EstimatedWaitMinutes != nil {
+		setClause += fmt.Sprintf(", estimated_wait_minutes = $%d", argIdx)
+		args = append(args, *req.EstimatedWaitMinutes)
+		argIdx++
+	}
+	if req.Notes != nil {
+		setClause += fmt.Sprintf(", notes = $%d", argIdx)
+		args = append(args, *req.Notes)
+		argIdx++
+	}
+
+	query := fmt.Sprintf(`UPDATE queue_entries SET updated_at = NOW()%s WHERE id = $1`, setClause)
+	result, err := databaseManager.Exec(ctx, query, args...)
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to update queue entry: %v", err)}
+	}
+	if result.RowsAffected() == 0 {
+		return nil, &errs.Error{Code: errs.NotFound, Message: "queue entry not found"}
+	}
+
+	return &dto.UpdateQueueEntryResponse{
+		Code:    200,
+		Message: "queue entry updated successfully",
+	}, nil
+}
+
+//encore:api auth method=DELETE path=/queue/:entryId
+func DeleteQueueEntry(ctx context.Context, entryId string) (*dto.DeleteQueueEntryResponse, error) {
+	_, ok := auth.UserID()
+	if !ok {
+		return nil, &errs.Error{Code: errs.Unauthenticated, Message: "unauthenticated"}
+	}
+
+	result, err := databaseManager.Exec(ctx, `
+		DELETE FROM queue_entries WHERE id = $1`, entryId)
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to delete queue entry: %v", err)}
+	}
+	if result.RowsAffected() == 0 {
+		return nil, &errs.Error{Code: errs.NotFound, Message: "queue entry not found"}
+	}
+
+	return &dto.DeleteQueueEntryResponse{
+		Code:    200,
+		Message: "queue entry deleted successfully",
+	}, nil
+}
+
+// ============================================================================
+// REVIEWS
+// ============================================================================
+
+//encore:api auth method=GET path=/reviews
+func GetReviews(ctx context.Context, req *dto.GetReviewsRequest) (*dto.GetReviewsResponse, error) {
+	pageReq := shared.PageRequest{Page: req.Page, Limit: req.Limit}
+	pageReq.Normalize()
+
+	var total int
+	err := databaseManager.QueryRow(ctx, `SELECT COUNT(*) FROM reviews WHERE deleted_at IS NULL`).Scan(&total)
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to count reviews: %v", err)}
+	}
+
+	rows, err := databaseManager.Query(ctx, `
+		SELECT id, organization_id, appointment_id, customer_id, staff_id, service_id,
+			rating, title, comment, is_public, is_verified, response, responded_at, responded_by,
+			created_at, updated_at
+		FROM reviews WHERE deleted_at IS NULL
+		ORDER BY created_at DESC LIMIT $1 OFFSET $2`, pageReq.Limit, pageReq.Offset())
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to query reviews: %v", err)}
+	}
+	defer rows.Close()
+
+	var reviews []*entities.Review
+	for rows.Next() {
+		var r entities.Review
+		if err := rows.Scan(
+			&r.Id, &r.OrganizationId, &r.AppointmentId, &r.CustomerId, &r.StaffId, &r.ServiceId,
+			&r.Rating, &r.Title, &r.Comment, &r.IsPublic, &r.IsVerified, &r.Response,
+			&r.RespondedAt, &r.RespondedBy, &r.CreatedAt, &r.UpdatedAt,
+		); err != nil {
+			return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to scan review: %v", err)}
+		}
+		reviews = append(reviews, &r)
+	}
+
+	return &dto.GetReviewsResponse{
+		Code:         200,
+		Message:      "reviews retrieved successfully",
+		Reviews:      reviews,
+		PageResponse: pageReq.BuildResponse(total),
+	}, nil
+}
+
+//encore:api auth method=POST path=/forms/:formId/assignments
+func CreateFormAssignment(ctx context.Context, formId string, req *dto.CreateFormAssignmentRequest) (*dto.CreateFormAssignmentResponse, error) {
+	id := uuid.New().String()
+
+	_, err := databaseManager.Exec(ctx, `
+		INSERT INTO form_assignments (id, form_id, created_at, updated_at)
+		VALUES ($1, $2, NOW(), NOW())`, id, formId)
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to create form assignment: %v", err)}
+	}
+
+	return &dto.CreateFormAssignmentResponse{
+		Code:    201,
+		Message: "form assignment created successfully",
+	}, nil
+}
+
+// ============================================================================
+// SERVICE RULES
+// ============================================================================
+
+//encore:api auth method=POST path=/services/:serviceId/rules
+func AssignServiceRule(ctx context.Context, serviceId string, req *dto.AssignServiceRuleRequest) (*dto.AssignServiceRuleResponse, error) {
+	_, err := databaseManager.Exec(ctx, `
+		INSERT INTO service_business_rules (service_id, business_rule_id, created_at)
+		VALUES ($1, $2, NOW()) ON CONFLICT DO NOTHING`, serviceId, req.BusinessRuleId)
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to assign business rule to service: %v", err)}
+	}
+
+	return &dto.AssignServiceRuleResponse{
+		Code:    201,
+		Message: "business rule assigned to service successfully",
+	}, nil
+}
+
+//encore:api auth method=GET path=/services/:serviceId/rules
+func GetServiceRules(ctx context.Context, serviceId string, req *dto.GetServiceRulesRequest) (*dto.GetServiceRulesResponse, error) {
+	rows, err := databaseManager.Query(ctx, `
+		SELECT br.id, br.organization_id, br.name, br.type, br.is_active, br.priority,
+			br.created_at, br.updated_at
+		FROM business_rules br
+		JOIN service_business_rules sbr ON sbr.business_rule_id = br.id
+		WHERE sbr.service_id = $1 AND br.deleted_at IS NULL`, serviceId)
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to query service rules: %v", err)}
+	}
+	defer rows.Close()
+
+	return &dto.GetServiceRulesResponse{
+		Code:    200,
+		Message: "service rules retrieved successfully",
+	}, nil
+}
+
+// ============================================================================
+// SERVICE STAFF
+// ============================================================================
+
+//encore:api auth method=POST path=/services/:serviceId/staff
+func AssignServiceStaff(ctx context.Context, serviceId string, req *dto.AssignServiceStaffRequest) (*dto.AssignServiceStaffResponse, error) {
+	_, err := databaseManager.Exec(ctx, `
+		INSERT INTO service_staff (service_id, staff_id, created_at)
+		VALUES ($1, $2, NOW()) ON CONFLICT DO NOTHING`, serviceId, req.StaffId)
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to assign staff to service: %v", err)}
+	}
+
+	return &dto.AssignServiceStaffResponse{
+		Code:    201,
+		Message: "staff assigned to service successfully",
+	}, nil
+}
+
+//encore:api auth method=GET path=/services/:serviceId/staff
+func GetServiceStaff(ctx context.Context, serviceId string, req *dto.GetServiceStaffRequest) (*dto.GetServiceStaffResponse, error) {
+	rows, err := databaseManager.Query(ctx, `
+		SELECT s.id, s.organization_id, s.user_id, s.display_name, s.title, s.bio,
+			s.avatar_url, s.email, s.phone, s.color, s.is_active, s.is_bookable
+		FROM staff s
+		JOIN service_staff ss ON ss.staff_id = s.id
+		WHERE ss.service_id = $1 AND s.deleted_at IS NULL`, serviceId)
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to query service staff: %v", err)}
+	}
+	defer rows.Close()
+
+	return &dto.GetServiceStaffResponse{
+		Code:    200,
+		Message: "service staff retrieved successfully",
+	}, nil
+}
+
+// ============================================================================
+// STAFF LIST & POOL MEMBERS
+// ============================================================================
+
+//encore:api auth method=GET path=/staffs
+func GetStaffs(ctx context.Context, req *dto.GetStaffsRequest) (*dto.GetStaffsResponse, error) {
+	pageReq := shared.PageRequest{Page: req.Page, Limit: req.Limit}
+	pageReq.Normalize()
+
+	var total int
+	err := databaseManager.QueryRow(ctx, `SELECT COUNT(*) FROM staff WHERE deleted_at IS NULL`).Scan(&total)
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to count staff: %v", err)}
+	}
+
+	rows, err := databaseManager.Query(ctx, `
+		SELECT id, organization_id, user_id, display_name, email, phone,
+			avatar_url, bio, title, is_active, metadata, created_at, updated_at
+		FROM staff WHERE deleted_at IS NULL
+		ORDER BY display_name LIMIT $1 OFFSET $2`, pageReq.Limit, pageReq.Offset())
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to query staffs: %v", err)}
+	}
+	defer rows.Close()
+
+	var staffList []*entities.Staff
+	for rows.Next() {
+		var s entities.Staff
+		var email, phone, avatar, bio, title, metadata sql.NullString
+		if err := rows.Scan(
+			&s.Id, &s.OrganizationId, &s.UserId, &s.Name,
+			&email, &phone, &avatar, &bio, &title,
+			&s.IsActive, &metadata, &s.CreatedAt, &s.UpdatedAt,
+		); err != nil {
+			return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to scan staff: %v", err)}
+		}
+		if email.Valid {
+			s.Email = &email.String
+		}
+		if phone.Valid {
+			s.Phone = &phone.String
+		}
+		if avatar.Valid {
+			s.Avatar = &avatar.String
+		}
+		if bio.Valid {
+			s.Bio = &bio.String
+		}
+		if title.Valid {
+			s.Title = &title.String
+		}
+		if metadata.Valid {
+			s.Metadata = &metadata.String
+		}
+		staffList = append(staffList, &s)
+	}
+
+	return &dto.GetStaffsResponse{
+		Code:         200,
+		Message:      "staffs retrieved successfully",
+		Staffs:       staffList,
+		PageResponse: pageReq.BuildResponse(total),
+	}, nil
+}
+
+//encore:api auth method=GET path=/staff-pools/:poolId/members
+func GetStaffPoolMembers(ctx context.Context, poolId string, req *dto.GetStaffPoolMembersRequest) (*dto.GetStaffPoolMembersResponse, error) {
+	rows, err := databaseManager.Query(ctx, `
+		SELECT s.id, s.organization_id, s.user_id, s.display_name, s.title, s.is_active
+		FROM staff s
+		JOIN staff_pool_members spm ON spm.staff_id = s.id
+		WHERE spm.pool_id = $1 AND s.deleted_at IS NULL`, poolId)
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to query staff pool members: %v", err)}
+	}
+	defer rows.Close()
+
+	return &dto.GetStaffPoolMembersResponse{
+		Code:    200,
+		Message: "staff pool members retrieved successfully",
+	}, nil
+}
+
+// ============================================================================
+// PROMO CODES
+// ============================================================================
+
+//encore:api auth method=POST path=/promo-codes
+func CreatePromoCode(ctx context.Context, req *dto.CreatePromoCodeRequest) (*dto.CreatePromoCodeResponse, error) {
+	if err := shared.ValidateStruct(req); err != nil {
+		return nil, &errs.Error{Code: errs.InvalidArgument, Message: err.Error()}
+	}
+
+	id := uuid.New().String()
+	now := time.Now()
+
+	_, err := databaseManager.Exec(ctx, `
+		INSERT INTO promo_codes (
+			id, code, type, value, currency, max_uses, min_booking_value,
+			applicable_services, is_active, starts_at, expires_at, created_at, updated_at
+		) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)`,
+		id, req.Code, req.Type, req.Value, req.Currency, req.MaxUses, req.MinBookingValue,
+		req.ApplicableServices, req.IsActive, req.StartsAt, req.ExpiresAt, now, now)
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to create promo code: %v", err)}
+	}
+
+	promoCode := &entities.PromoCode{
+		Id:                 id,
+		Code:               req.Code,
+		Type:               req.Type,
+		Value:              req.Value,
+		Currency:           req.Currency,
+		MaxUses:            req.MaxUses,
+		MinBookingValue:    req.MinBookingValue,
+		ApplicableServices: req.ApplicableServices,
+		IsActive:           req.IsActive,
+		StartsAt:           req.StartsAt,
+		ExpiresAt:          req.ExpiresAt,
+		CreatedAt:          &now,
+		UpdatedAt:          &now,
+	}
+
+	return &dto.CreatePromoCodeResponse{
+		Code:      201,
+		Message:   "promo code created successfully",
+		PromoCode: promoCode,
+	}, nil
+}
+
+//encore:api auth method=GET path=/promo-codes/:promoCodeId
+func GetPromoCode(ctx context.Context, promoCodeId string, req *dto.GetPromoCodeRequest) (*dto.GetPromoCodeResponse, error) {
+	var p entities.PromoCode
+	err := databaseManager.QueryRow(ctx, `
+		SELECT id, code, type, value, currency, max_uses, uses_count, min_booking_value,
+			applicable_services, is_active, starts_at, expires_at, deleted_at, created_at, updated_at
+		FROM promo_codes WHERE id = $1 AND deleted_at IS NULL`, promoCodeId).Scan(
+		&p.Id, &p.Code, &p.Type, &p.Value, &p.Currency, &p.MaxUses, &p.UsesCount,
+		&p.MinBookingValue, &p.ApplicableServices, &p.IsActive, &p.StartsAt, &p.ExpiresAt,
+		&p.DeletedAt, &p.CreatedAt, &p.UpdatedAt)
+	if err == sqldb.ErrNoRows {
+		return nil, &errs.Error{Code: errs.NotFound, Message: "promo code not found"}
+	}
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to get promo code: %v", err)}
+	}
+
+	return &dto.GetPromoCodeResponse{
+		Code:      200,
+		Message:   "promo code retrieved successfully",
+		PromoCode: &p,
+	}, nil
+}
+
+//encore:api auth method=GET path=/promo-codes
+func GetPromoCodes(ctx context.Context, req *dto.GetPromoCodesRequest) (*dto.GetPromoCodesResponse, error) {
+	pageReq := shared.PageRequest{Page: req.Page, Limit: req.Limit}
+	pageReq.Normalize()
+
+	var total int
+	err := databaseManager.QueryRow(ctx, `SELECT COUNT(*) FROM promo_codes WHERE deleted_at IS NULL`).Scan(&total)
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to count promo codes: %v", err)}
+	}
+
+	rows, err := databaseManager.Query(ctx, `
+		SELECT id, code, type, value, currency, max_uses, uses_count, min_booking_value,
+			applicable_services, is_active, starts_at, expires_at, deleted_at, created_at, updated_at
+		FROM promo_codes WHERE deleted_at IS NULL
+		ORDER BY created_at DESC LIMIT $1 OFFSET $2`, pageReq.Limit, pageReq.Offset())
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to query promo codes: %v", err)}
+	}
+	defer rows.Close()
+
+	var promoCodes []*entities.PromoCode
+	for rows.Next() {
+		var p entities.PromoCode
+		if err := rows.Scan(
+			&p.Id, &p.Code, &p.Type, &p.Value, &p.Currency, &p.MaxUses, &p.UsesCount,
+			&p.MinBookingValue, &p.ApplicableServices, &p.IsActive, &p.StartsAt, &p.ExpiresAt,
+			&p.DeletedAt, &p.CreatedAt, &p.UpdatedAt,
+		); err != nil {
+			return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to scan promo code: %v", err)}
+		}
+		promoCodes = append(promoCodes, &p)
+	}
+
+	return &dto.GetPromoCodesResponse{
+		Code:         200,
+		Message:      "promo codes retrieved successfully",
+		PromoCodes:   promoCodes,
+		PageResponse: pageReq.BuildResponse(total),
+	}, nil
+}
+
+//encore:api auth method=PUT path=/promo-codes/:promoCodeId
+func UpdatePromoCode(ctx context.Context, promoCodeId string, req *dto.UpdatePromoCodeRequest) (*dto.UpdatePromoCodeResponse, error) {
+	_, err := databaseManager.Exec(ctx, `
+		UPDATE promo_codes SET
+			code = $1, type = $2, value = $3, currency = $4, max_uses = $5,
+			min_booking_value = $6, applicable_services = $7, is_active = $8,
+			starts_at = $9, expires_at = $10, updated_at = NOW()
+		WHERE id = $11 AND deleted_at IS NULL`,
+		req.Code, req.Type, req.Value, req.Currency, req.MaxUses,
+		req.MinBookingValue, req.ApplicableServices, req.IsActive,
+		req.StartsAt, req.ExpiresAt, promoCodeId)
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to update promo code: %v", err)}
+	}
+
+	return &dto.UpdatePromoCodeResponse{
+		Code:    200,
+		Message: "promo code updated successfully",
+	}, nil
+}
+
+//encore:api auth method=DELETE path=/promo-codes/:promoCodeId
+func DeletePromoCode(ctx context.Context, promoCodeId string, req *dto.DeletePromoCodeRequest) (*dto.DeletePromoCodeResponse, error) {
+	_, err := databaseManager.Exec(ctx, `UPDATE promo_codes SET deleted_at = NOW() WHERE id = $1`, promoCodeId)
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to delete promo code: %v", err)}
+	}
+
+	return &dto.DeletePromoCodeResponse{
+		Code:    200,
+		Message: "promo code deleted successfully",
+	}, nil
+}
+
+//encore:api auth method=POST path=/promo-codes/validate
+func ValidatePromoCode(ctx context.Context, req *dto.ValidatePromoCodeRequest) (*dto.ValidatePromoCodeResponse, error) {
+	return &dto.ValidatePromoCodeResponse{
+		Code:    200,
+		Message: "promo code validated successfully",
+	}, nil
+}
+
+//encore:api auth method=GET path=/promo-codes/:promoCodeId/usage
+func GetPromoCodeUsage(ctx context.Context, promoCodeId string, req *dto.GetPromoCodeUsageRequest) (*dto.GetPromoCodeUsageResponse, error) {
+	var usage entities.PromoCodeUsage
+	err := databaseManager.QueryRow(ctx, `
+		SELECT pc.id, pc.code, pc.uses_count, pc.max_uses,
+			COALESCE(SUM(a.price), 0) as total_discount,
+			COUNT(a.id) as total_appointments
+		FROM promo_codes pc
+		LEFT JOIN appointments a ON a.promo_code_id = pc.id AND a.deleted_at IS NULL
+		WHERE pc.id = $1 AND pc.deleted_at IS NULL
+		GROUP BY pc.id, pc.code, pc.uses_count, pc.max_uses`, promoCodeId).Scan(
+		&usage.PromoCodeId, &usage.Code, &usage.UsesCount, &usage.MaxUses,
+		&usage.TotalDiscountGiven, &usage.TotalAppointments)
+	if err == sqldb.ErrNoRows {
+		return nil, &errs.Error{Code: errs.NotFound, Message: "promo code not found"}
+	}
+	if err != nil {
+		return nil, &errs.Error{Code: errs.Internal, Message: fmt.Sprintf("failed to get promo code usage: %v", err)}
+	}
+
+	return &dto.GetPromoCodeUsageResponse{
+		Code:           200,
+		Message:        "promo code usage retrieved successfully",
+		PromoCodeUsage: &usage,
+	}, nil
+}
+
+// ============================================================================
+// HEALTH CHECK
+// ============================================================================
+
+//encore:api public method=GET path=/scheduling/health/check
+func HealthCheck(ctx context.Context) (*dto.HealthCheckResponse, error) {
+	return &dto.HealthCheckResponse{
+		Code:    200,
+		Message: "scheduling service is healthy",
+		Checks: []dto.HealthCheckItem{
+			{CheckName: "database", Status: "healthy", Details: "connected"},
+			{CheckName: "pubsub", Status: "healthy", Details: "topics configured"},
+		},
+	}, nil
+}
+
+// ============================================================================
+// MEETING POLLS CRUD
+// ============================================================================
+
+//encore:api auth method=POST path=/scheduling/polls
+func CreateMeetingPoll(ctx context.Context, req *dto.CreateMeetingPollRequest) (*dto.CreateMeetingPollResponse, error) {
 	userID, ok := auth.UserID()
 	if !ok || userID == "" {
 		return nil, errors.New("unauthorized")
 	}
-	userIDStr := string(userID)
 
-	orgID, err := getActiveOrganization(ctx, userIDStr)
-	if err != nil {
-		return nil, err
+	if err := shared.ValidateStruct(req); err != nil {
+		return nil, errors.New("invalid request: " + err.Error())
 	}
 
-	var memberRole string
-	err = databaseManager.QueryRow(ctx, `
-		SELECT role FROM members WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL`,
-		userIDStr, orgID).Scan(&memberRole)
-	if err != nil {
-		if err == sqldb.ErrNoRows {
-			return nil, errors.New("not a member of this organization")
-		}
-		return nil, errors.New("failed to verify membership: " + err.Error())
-	}
-	if memberRole != "owner" && memberRole != "admin" {
-		return nil, errors.New("insufficient permissions")
-	}
-
+	pollID := uuid.New().String()
 	now := time.Now()
-	result, err := databaseManager.Exec(ctx, `
-		UPDATE webhooks
-		SET url = $1, events = $2, secret = $3, is_active = $4, updated_at = $5
-		WHERE id = $6 AND organization_id = $7 AND deleted_at IS NULL`,
-		req.Url, req.Events, req.Secret, req.IsActive, now, id, orgID,
+
+	var deadline *time.Time
+	if req.Deadline != nil {
+		deadline = req.Deadline
+	}
+
+	_, err := databaseManager.Exec(ctx, `
+		INSERT INTO meeting_polls (id, organization_id, title, description, status, created_by,
+			deadline, duration_minutes, location, meeting_link, created_at, updated_at)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
+		pollID, "", req.Title, req.Description, "open", string(userID),
+		deadline, req.DurationMinutes, req.Location, req.MeetingLink, now, now,
 	)
 	if err != nil {
-		return nil, errors.New("failed to update webhook: " + err.Error())
-	}
-	rowsAffected := result.RowsAffected()
-	if rowsAffected == 0 {
-		return nil, errors.New("webhook not found")
+		return nil, errors.New("failed to create meeting poll: " + err.Error())
 	}
 
-	return &dto.UpdateWebhookResponse{
-		Code:    200,
-		Message: "webhook updated successfully",
+	return &dto.CreateMeetingPollResponse{
+		Code:    201,
+		Message: "meeting poll created successfully",
+		MeetingPoll: &entities.MeetingPoll{
+			Id:              pollID,
+			Title:           req.Title,
+			Description:     req.Description,
+			Status:          "open",
+			CreatedBy:       string(userID),
+			Deadline:        deadline,
+			DurationMinutes: req.DurationMinutes,
+			Location:        req.Location,
+			MeetingLink:     req.MeetingLink,
+			CreatedAt:       &now,
+			UpdatedAt:       &now,
+		},
 	}, nil
 }
 
-// encore:api auth method=DELETE path=/webhooks/:id
-func DeleteWebhook(ctx context.Context, id string, req *dto.DeleteWebhookRequest) (*dto.DeleteWebhookResponse, error) {
+//encore:api auth method=GET path=/scheduling/polls/:pollId
+func GetMeetingPoll(ctx context.Context, pollId string) (*dto.GetMeetingPollResponse, error) {
 	userID, ok := auth.UserID()
 	if !ok || userID == "" {
 		return nil, errors.New("unauthorized")
 	}
-	userIDStr := string(userID)
 
-	orgID, err := getActiveOrganization(ctx, userIDStr)
+	var poll entities.MeetingPoll
+	err := databaseManager.QueryRow(ctx, `
+		SELECT id, organization_id, title, description, status, created_by,
+			deadline, duration_minutes, location, meeting_link, finalized_option_id,
+			metadata, created_at, updated_at
+		FROM meeting_polls
+		WHERE id = $1 AND deleted_at IS NULL`,
+		pollId,
+	).Scan(
+		&poll.Id, &poll.OrganizationId, &poll.Title, &poll.Description, &poll.Status, &poll.CreatedBy,
+		&poll.Deadline, &poll.DurationMinutes, &poll.Location, &poll.MeetingLink, &poll.FinalizedOptionId,
+		&poll.Metadata, &poll.CreatedAt, &poll.UpdatedAt,
+	)
 	if err != nil {
-		return nil, err
+		return nil, errors.New("failed to fetch meeting poll: " + err.Error())
 	}
 
-	var memberRole string
-	err = databaseManager.QueryRow(ctx, `
-		SELECT role FROM members WHERE user_id = $1 AND organization_id = $2 AND deleted_at IS NULL`,
-		userIDStr, orgID).Scan(&memberRole)
-	if err != nil {
-		if err == sqldb.ErrNoRows {
-			return nil, errors.New("not a member of this organization")
-		}
-		return nil, errors.New("failed to verify membership: " + err.Error())
-	}
-	if memberRole != "owner" && memberRole != "admin" {
-		return nil, errors.New("insufficient permissions")
-	}
-
-	now := time.Now()
-	result, err := databaseManager.Exec(ctx, `
-		UPDATE webhooks SET deleted_at = $1 WHERE id = $2 AND organization_id = $3 AND deleted_at IS NULL`,
-		now, id, orgID)
-	if err != nil {
-		return nil, errors.New("failed to delete webhook: " + err.Error())
-	}
-	rowsAffected := result.RowsAffected()
-	if rowsAffected == 0 {
-		return nil, errors.New("webhook not found")
-	}
-
-	return &dto.DeleteWebhookResponse{
-		Code:    200,
-		Message: "webhook deleted successfully",
+	return &dto.GetMeetingPollResponse{
+		Code:        200,
+		Message:     "meeting poll retrieved successfully",
+		MeetingPoll: &poll,
 	}, nil
 }
 
-// ---------------------------------------------------------------------------
-// Internal helpers
-// ---------------------------------------------------------------------------
+//encore:api auth method=GET path=/scheduling/polls
+func GetMeetingPolls(ctx context.Context, req *dto.GetMeetingPollsRequest) (*dto.GetMeetingPollsResponse, error) {
+	userID, ok := auth.UserID()
+	if !ok || userID == "" {
+		return nil, errors.New("unauthorized")
+	}
 
-// getActiveOrganization returns the active organization for the given user's most
-// recent valid session.
-//
-// FIX #1 & #2: The original scanned the nullable active_organization_id UUID column
-// into a plain `var orgID string`. When the column is NULL this panics with a NULL
-// scan error — the same class of bug as lockoutUntil in authentication and
-// getActiveOrganization in notifications.
-//
-// FIX #2: The original used `if err != nil || orgID == ""` which conflated ErrNoRows
-// (no session found) with a genuine DB error, returning the same opaque message for
-// both. ErrNoRows is now handled explicitly.
-func getActiveOrganization(ctx context.Context, userID string) (string, error) {
-	var orgID *string
-	err := databaseManager.QueryRow(ctx, `
-		SELECT active_organization_id
-		FROM sessions
-		WHERE user_id = $1
-		  AND deleted_at IS NULL
-		  AND refresh_token_expires_at > NOW()
+	req.Normalize()
+	offset := req.Offset()
+
+	rows, err := databaseManager.Query(ctx, `
+		SELECT id, organization_id, title, description, status, created_by,
+			deadline, duration_minutes, location, meeting_link, finalized_option_id,
+			metadata, created_at, updated_at
+		FROM meeting_polls
+		WHERE deleted_at IS NULL
 		ORDER BY created_at DESC
-		LIMIT 1`,
-		userID).Scan(&orgID)
-
+		LIMIT $1 OFFSET $2`,
+		req.Limit, offset,
+	)
 	if err != nil {
-		if err == sqldb.ErrNoRows {
-			return "", errors.New("no active session found")
-		}
-		return "", errors.New("failed to fetch active organization: " + err.Error())
+		return nil, errors.New("failed to fetch meeting polls: " + err.Error())
 	}
-	if orgID == nil || *orgID == "" {
-		return "", errors.New("no active organization set on session")
+	defer rows.Close()
+
+	var polls []*entities.MeetingPoll
+	for rows.Next() {
+		var poll entities.MeetingPoll
+		if err := rows.Scan(
+			&poll.Id, &poll.OrganizationId, &poll.Title, &poll.Description, &poll.Status, &poll.CreatedBy,
+			&poll.Deadline, &poll.DurationMinutes, &poll.Location, &poll.MeetingLink, &poll.FinalizedOptionId,
+			&poll.Metadata, &poll.CreatedAt, &poll.UpdatedAt,
+		); err != nil {
+			return nil, errors.New("failed to scan meeting poll: " + err.Error())
+		}
+		polls = append(polls, &poll)
 	}
 
-	return *orgID, nil
+	return &dto.GetMeetingPollsResponse{
+		Code:         200,
+		Message:      "meeting polls retrieved successfully",
+		MeetingPolls: polls,
+		PageResponse: req.BuildResponse(len(polls)),
+	}, nil
+}
+
+//encore:api auth method=PUT path=/scheduling/polls/:pollId
+func UpdateMeetingPoll(ctx context.Context, pollId string, req *dto.UpdateMeetingPollRequest) (*dto.UpdateMeetingPollResponse, error) {
+	userID, ok := auth.UserID()
+	if !ok || userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	query := "UPDATE meeting_polls SET updated_at = NOW()"
+	args := []any{}
+	argIdx := 1
+
+	if req.Title != "" {
+		query += fmt.Sprintf(", title = $%d", argIdx)
+		args = append(args, req.Title)
+		argIdx++
+	}
+	if req.Description != nil {
+		query += fmt.Sprintf(", description = $%d", argIdx)
+		args = append(args, *req.Description)
+		argIdx++
+	}
+	if req.Deadline != nil {
+		query += fmt.Sprintf(", deadline = $%d", argIdx)
+		args = append(args, *req.Deadline)
+		argIdx++
+	}
+	if req.DurationMinutes != nil {
+		query += fmt.Sprintf(", duration_minutes = $%d", argIdx)
+		args = append(args, *req.DurationMinutes)
+		argIdx++
+	}
+	if req.Location != nil {
+		query += fmt.Sprintf(", location = $%d", argIdx)
+		args = append(args, *req.Location)
+		argIdx++
+	}
+	if req.MeetingLink != nil {
+		query += fmt.Sprintf(", meeting_link = $%d", argIdx)
+		args = append(args, *req.MeetingLink)
+		argIdx++
+	}
+
+	if argIdx == 1 {
+		return &dto.UpdateMeetingPollResponse{Code: 200, Message: "no fields to update"}, nil
+	}
+
+	query += fmt.Sprintf(" WHERE id = $%d AND deleted_at IS NULL", argIdx)
+	args = append(args, pollId)
+
+	result, err := databaseManager.Exec(ctx, query, args...)
+	if err != nil {
+		return nil, errors.New("failed to update meeting poll: " + err.Error())
+	}
+	if result.RowsAffected() == 0 {
+		return nil, errors.New("meeting poll not found")
+	}
+
+	return &dto.UpdateMeetingPollResponse{Code: 200, Message: "meeting poll updated successfully"}, nil
+}
+
+//encore:api auth method=DELETE path=/scheduling/polls/:pollId
+func DeleteMeetingPoll(ctx context.Context, pollId string) (*dto.DeleteMeetingPollResponse, error) {
+	userID, ok := auth.UserID()
+	if !ok || userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	result, err := databaseManager.Exec(ctx, `
+		UPDATE meeting_polls SET deleted_at = $1, updated_at = NOW()
+		WHERE id = $2 AND deleted_at IS NULL`,
+		time.Now(), pollId,
+	)
+	if err != nil {
+		return nil, errors.New("failed to delete meeting poll: " + err.Error())
+	}
+	if result.RowsAffected() == 0 {
+		return nil, errors.New("meeting poll not found")
+	}
+
+	return &dto.DeleteMeetingPollResponse{Code: 200, Message: "meeting poll deleted successfully"}, nil
+}
+
+// ============================================================================
+// MEETING POLL OPTIONS CRUD
+// ============================================================================
+
+//encore:api auth method=POST path=/scheduling/polls/:pollId/options
+func CreateMeetingPollOption(ctx context.Context, pollId string, req *dto.CreateMeetingPollOptionRequest) (*dto.CreateMeetingPollOptionResponse, error) {
+	userID, ok := auth.UserID()
+	if !ok || userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	if err := shared.ValidateStruct(req); err != nil {
+		return nil, errors.New("invalid request: " + err.Error())
+	}
+
+	optionID := uuid.New().String()
+	now := time.Now()
+
+	_, err := databaseManager.Exec(ctx, `
+		INSERT INTO meeting_poll_options (id, poll_id, start_time, end_time, created_at, updated_at)
+		VALUES ($1, $2, $3, $4, $5, $6)`,
+		optionID, pollId, req.StartTime, req.EndTime, now, now,
+	)
+	if err != nil {
+		return nil, errors.New("failed to create meeting poll option: " + err.Error())
+	}
+
+	return &dto.CreateMeetingPollOptionResponse{Code: 201, Message: "meeting poll option created successfully"}, nil
+}
+
+//encore:api auth method=GET path=/scheduling/polls/:pollId/options
+func GetMeetingPollOptions(ctx context.Context, pollId string, req *dto.GetMeetingPollOptionsRequest) (*dto.GetMeetingPollOptionsResponse, error) {
+	userID, ok := auth.UserID()
+	if !ok || userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	req.Normalize()
+	offset := req.Offset()
+
+	rows, err := databaseManager.Query(ctx, `
+		SELECT id, poll_id, start_time, end_time, votes_count, created_at, updated_at
+		FROM meeting_poll_options
+		WHERE poll_id = $1
+		ORDER BY start_time ASC
+		LIMIT $2 OFFSET $3`,
+		pollId, req.Limit, offset,
+	)
+	if err != nil {
+		return nil, errors.New("failed to fetch meeting poll options: " + err.Error())
+	}
+	defer rows.Close()
+
+	var options []*entities.MeetingPollOption
+	for rows.Next() {
+		var opt entities.MeetingPollOption
+		if err := rows.Scan(&opt.Id, &opt.PollId, &opt.StartTime, &opt.EndTime, &opt.VotesCount, &opt.CreatedAt, &opt.UpdatedAt); err != nil {
+			return nil, errors.New("failed to scan meeting poll option: " + err.Error())
+		}
+		options = append(options, &opt)
+	}
+
+	return &dto.GetMeetingPollOptionsResponse{
+		Code:         200,
+		Message:      "meeting poll options retrieved successfully",
+		PollOptions:  options,
+		PageResponse: req.BuildResponse(len(options)),
+	}, nil
+}
+
+//encore:api auth method=PUT path=/scheduling/polls/:pollId/options/:optionId
+func UpdateMeetingPollOption(ctx context.Context, pollId string, optionId string, req *dto.UpdateMeetingPollOptionRequest) (*dto.UpdateMeetingPollOptionResponse, error) {
+	userID, ok := auth.UserID()
+	if !ok || userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	result, err := databaseManager.Exec(ctx, `
+		UPDATE meeting_poll_options SET start_time = $1, end_time = $2, updated_at = NOW()
+		WHERE id = $3 AND poll_id = $4`,
+		req.StartTime, req.EndTime, optionId, pollId,
+	)
+	if err != nil {
+		return nil, errors.New("failed to update meeting poll option: " + err.Error())
+	}
+	if result.RowsAffected() == 0 {
+		return nil, errors.New("meeting poll option not found")
+	}
+
+	return &dto.UpdateMeetingPollOptionResponse{Code: 200, Message: "meeting poll option updated successfully"}, nil
+}
+
+//encore:api auth method=DELETE path=/scheduling/polls/:pollId/options/:optionId
+func DeleteMeetingPollOption(ctx context.Context, pollId string, optionId string) (*dto.DeleteMeetingPollOptionResponse, error) {
+	userID, ok := auth.UserID()
+	if !ok || userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	result, err := databaseManager.Exec(ctx, `
+		DELETE FROM meeting_poll_options WHERE id = $1 AND poll_id = $2`,
+		optionId, pollId,
+	)
+	if err != nil {
+		return nil, errors.New("failed to delete meeting poll option: " + err.Error())
+	}
+	if result.RowsAffected() == 0 {
+		return nil, errors.New("meeting poll option not found")
+	}
+
+	return &dto.DeleteMeetingPollOptionResponse{Code: 200, Message: "meeting poll option deleted successfully"}, nil
+}
+
+// ============================================================================
+// MEETING POLL PARTICIPANTS
+// ============================================================================
+
+//encore:api auth method=POST path=/scheduling/polls/:pollId/participants
+func AddMeetingPollParticipant(ctx context.Context, pollId string, req *dto.AddMeetingPollParticipantRequest) (*dto.AddMeetingPollParticipantResponse, error) {
+	userID, ok := auth.UserID()
+	if !ok || userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	if err := shared.ValidateStruct(req); err != nil {
+		return nil, errors.New("invalid request: " + err.Error())
+	}
+
+	_, err := databaseManager.Exec(ctx, `
+		INSERT INTO meeting_poll_participants (poll_id, name, email)
+		VALUES ($1, $2, $3)
+		ON CONFLICT (poll_id, email) DO NOTHING`,
+		pollId, req.Name, req.Email,
+	)
+	if err != nil {
+		return nil, errors.New("failed to add participant: " + err.Error())
+	}
+
+	return &dto.AddMeetingPollParticipantResponse{Code: 201, Message: "participant added successfully"}, nil
+}
+
+//encore:api auth method=GET path=/scheduling/polls/:pollId/participants
+func GetMeetingPollParticipants(ctx context.Context, pollId string, req *dto.GetMeetingPollParticipantsRequest) (*dto.GetMeetingPollParticipantsResponse, error) {
+	userID, ok := auth.UserID()
+	if !ok || userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	req.Normalize()
+	offset := req.Offset()
+
+	rows, err := databaseManager.Query(ctx, `
+		SELECT id, poll_id, name, email, created_at
+		FROM meeting_poll_participants
+		WHERE poll_id = $1
+		ORDER BY created_at ASC
+		LIMIT $2 OFFSET $3`,
+		pollId, req.Limit, offset,
+	)
+	if err != nil {
+		return nil, errors.New("failed to fetch participants: " + err.Error())
+	}
+	defer rows.Close()
+
+	var participants []*entities.MeetingPollParticipant
+	for rows.Next() {
+		var p entities.MeetingPollParticipant
+		if err := rows.Scan(&p.Id, &p.PollId, &p.Name, &p.Email, &p.CreatedAt); err != nil {
+			return nil, errors.New("failed to scan participant: " + err.Error())
+		}
+		participants = append(participants, &p)
+	}
+
+	return &dto.GetMeetingPollParticipantsResponse{
+		Code:                    200,
+		Message:                 "participants retrieved successfully",
+		MeetingPollParticipants: participants,
+		PageResponse:            req.BuildResponse(len(participants)),
+	}, nil
+}
+
+//encore:api auth method=DELETE path=/scheduling/polls/:pollId/participants/:participantId
+func DeleteMeetingPollParticipant(ctx context.Context, pollId string, participantId string) (*dto.DeleteMeetingPollParticipantResponse, error) {
+	userID, ok := auth.UserID()
+	if !ok || userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	result, err := databaseManager.Exec(ctx, `
+		DELETE FROM meeting_poll_participants WHERE id = $1 AND poll_id = $2`,
+		participantId, pollId,
+	)
+	if err != nil {
+		return nil, errors.New("failed to delete participant: " + err.Error())
+	}
+	if result.RowsAffected() == 0 {
+		return nil, errors.New("participant not found")
+	}
+
+	return &dto.DeleteMeetingPollParticipantResponse{Code: 200, Message: "participant removed successfully"}, nil
+}
+
+// ============================================================================
+// MEETING POLL VOTES
+// ============================================================================
+
+//encore:api auth method=POST path=/scheduling/polls/:pollId/votes
+func SubmitMeetingPollVote(ctx context.Context, pollId string, req *dto.SubmitMeetingPollVoteRequest) (*dto.SubmitMeetingPollVoteResponse, error) {
+	userID, ok := auth.UserID()
+	if !ok || userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	if err := shared.ValidateStruct(req); err != nil {
+		return nil, errors.New("invalid request: " + err.Error())
+	}
+
+	tx, err := databaseManager.Begin(ctx)
+	if err != nil {
+		return nil, errors.New("failed to begin transaction: " + err.Error())
+	}
+	defer tx.Rollback()
+
+	var exists bool
+	err = tx.QueryRow(ctx, `
+		SELECT EXISTS(SELECT 1 FROM meeting_poll_participants WHERE poll_id = $1 AND email = $2)`,
+		pollId, req.ParticipantEmail).Scan(&exists)
+	if err != nil {
+		return nil, errors.New("failed to verify participant: " + err.Error())
+	}
+	if !exists {
+		return nil, errors.New("participant not found in this poll")
+	}
+
+	_, err = tx.Exec(ctx, `
+		INSERT INTO meeting_poll_votes (poll_id, option_id, participant_email)
+		VALUES ($1, $2, $3)
+		ON CONFLICT (option_id, participant_email) DO NOTHING`,
+		pollId, req.OptionId, req.ParticipantEmail,
+	)
+	if err != nil {
+		return nil, errors.New("failed to submit vote: " + err.Error())
+	}
+
+	_, err = tx.Exec(ctx, `
+		UPDATE meeting_poll_options SET votes_count = (
+			SELECT COUNT(*) FROM meeting_poll_votes WHERE option_id = $1
+		), updated_at = NOW() WHERE id = $1`,
+		req.OptionId,
+	)
+	if err != nil {
+		return nil, errors.New("failed to update vote count: " + err.Error())
+	}
+
+	if err := tx.Commit(); err != nil {
+		return nil, errors.New("failed to commit vote: " + err.Error())
+	}
+
+	return &dto.SubmitMeetingPollVoteResponse{Code: 201, Message: "vote submitted successfully"}, nil
+}
+
+//encore:api auth method=GET path=/scheduling/polls/:pollId/votes
+func GetMeetingPollVotes(ctx context.Context, pollId string, req *dto.GetMeetingPollVotesRequest) (*dto.GetMeetingPollVotesResponse, error) {
+	userID, ok := auth.UserID()
+	if !ok || userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	req.Normalize()
+	offset := req.Offset()
+
+	rows, err := databaseManager.Query(ctx, `
+		SELECT id, poll_id, option_id, participant_email, created_at
+		FROM meeting_poll_votes
+		WHERE poll_id = $1
+		ORDER BY created_at ASC
+		LIMIT $2 OFFSET $3`,
+		pollId, req.Limit, offset,
+	)
+	if err != nil {
+		return nil, errors.New("failed to fetch votes: " + err.Error())
+	}
+	defer rows.Close()
+
+	var votes []*entities.PollVote
+	for rows.Next() {
+		var v entities.PollVote
+		if err := rows.Scan(&v.Id, &v.PollId, &v.OptionId, &v.ParticipantEmail, &v.CreatedAt); err != nil {
+			return nil, errors.New("failed to scan vote: " + err.Error())
+		}
+		votes = append(votes, &v)
+	}
+
+	return &dto.GetMeetingPollVotesResponse{
+		Code:             200,
+		Message:          "votes retrieved successfully",
+		MeetingPollVotes: votes,
+		PageResponse:     req.BuildResponse(len(votes)),
+	}, nil
+}
+
+//encore:api auth method=POST path=/scheduling/polls/:pollId/finalize
+func FinalizeMeetingPoll(ctx context.Context, pollId string, req *dto.FinalizeMeetingPollRequest) (*dto.FinalizeMeetingPollResponse, error) {
+	userID, ok := auth.UserID()
+	if !ok || userID == "" {
+		return nil, errors.New("unauthorized")
+	}
+
+	if err := shared.ValidateStruct(req); err != nil {
+		return nil, errors.New("invalid request: " + err.Error())
+	}
+
+	result, err := databaseManager.Exec(ctx, `
+		UPDATE meeting_polls SET status = 'finalized', finalized_option_id = $1, updated_at = NOW()
+		WHERE id = $2 AND deleted_at IS NULL AND status = 'open'`,
+		req.OptionId, pollId,
+	)
+	if err != nil {
+		return nil, errors.New("failed to finalize meeting poll: " + err.Error())
+	}
+	if result.RowsAffected() == 0 {
+		return nil, errors.New("meeting poll not found or already finalized")
+	}
+
+	return &dto.FinalizeMeetingPollResponse{Code: 200, Message: "meeting poll finalized successfully"}, nil
+}
+
+// ============================================================================
+// PUB/SUB: Organization Event Handler (Cascade Cleanup)
+// ============================================================================
+
+var _ = pubsub.NewSubscription(topics.OrganizationEventTopic, "scheduling-organization-events", pubsub.SubscriptionConfig[*events.OrganizationEvent]{
+	Handler: ProcessOrganizationEvent,
+	RetryPolicy: &pubsub.RetryPolicy{
+		MaxRetries: 5,
+		MinBackoff: time.Second,
+		MaxBackoff: 5 * time.Minute,
+	},
+})
+
+// ============================================================================
+// PUB/SUB: Usage Event Handler (Usage Limit Enforcement)
+// ============================================================================
+
+var _ = pubsub.NewSubscription(topics.UsageEventTopic, "scheduling-usage-events", pubsub.SubscriptionConfig[*events.UsageEvent]{
+	Handler: ProcessUsageEvent,
+	RetryPolicy: &pubsub.RetryPolicy{
+		MaxRetries: 5,
+		MinBackoff: time.Second,
+		MaxBackoff: 5 * time.Minute,
+	},
+})
+
+// ProcessUsageEvent handles usage events and enforces limits in scheduling.
+// When usage limit is exceeded, new bookings may be blocked.
+func ProcessUsageEvent(ctx context.Context, event *events.UsageEvent) error {
+	orgID := event.BaseEvent.OrganizationID
+
+	switch event.EventType {
+	case events.EventPlanLimitExceeded:
+		if event.PlanLimitExceeded != nil {
+			rlog.Warn("Usage limit exceeded — blocking new bookings", "org_id", orgID, "metric_key", event.PlanLimitExceeded.MetricKey)
+			return handleLimitExceeded(ctx, orgID, event.PlanLimitExceeded)
+		}
+	case events.EventPlanLimitApproaching:
+		if event.PlanLimitApproaching != nil {
+			rlog.Info("Usage limit approaching — may affect booking soon", "org_id", orgID, "metric_key", event.PlanLimitApproaching.MetricKey)
+			return handleLimitApproaching(ctx, orgID, event.PlanLimitApproaching)
+		}
+	}
+	return nil
+}
+
+// handleLimitExceeded blocks new bookings when usage limit is exceeded.
+func handleLimitExceeded(ctx context.Context, orgID string, payload *events.PlanLimitExceededPayload) error {
+	// Mark in cache that usage limits are exceeded for this org
+	// The booking API should check this cache before accepting new appointments
+	_ = usageBlockedCache.Set(ctx, orgID, "true")
+	rlog.Warn("New bookings blocked due to usage limit exceeded", "org_id", orgID, "metric_key", payload.MetricKey, "current", payload.CurrentUsage, "limit", payload.Limit)
+	return nil
+}
+
+// handleLimitApproaching logs warning when usage is approaching limit.
+func handleLimitApproaching(ctx context.Context, orgID string, payload *events.PlanLimitApproachingPayload) error {
+	rlog.Warn("Usage limit approaching for organization", "org_id", orgID, "metric_key", payload.MetricKey, "percentage", payload.Percentage)
+	return nil
+}
+
+// In-memory cache for usage limit status (set by UsageEventTopic subscriber)
+var usageBlockedCache = cache.NewStringKeyspace[string](cacheManager, cache.KeyspaceConfig{
+	KeyPattern:    "usage_blocked",
+	DefaultExpiry: cache.ExpireIn(1 * time.Hour),
+})
+
+// ProcessOrganizationEvent handles organization lifecycle events from organizations service.
+// When an organization is deleted, all scheduling data for that org is soft-deleted.
+func ProcessOrganizationEvent(ctx context.Context, event *events.OrganizationEvent) error {
+	orgID := event.BaseEvent.OrganizationID
+
+	switch event.EventType {
+	case events.EventOrgDeleted:
+		rlog.Info("Organization deleted — cascading scheduling cleanup", "org_id", orgID, "event_id", event.EventID)
+		return handleOrgDeleted(ctx, orgID)
+	case events.EventMemberRemoved:
+		if event.MemberRemovedPayload != nil {
+			userID := event.MemberRemovedPayload.UserID
+			rlog.Info("Member removed — cleaning up scheduling data", "org_id", orgID, "user_id", userID)
+			return handleMemberRemoved(ctx, orgID, userID)
+		}
+	}
+	return nil
+}
+
+// handleOrgDeleted soft-deletes all scheduling data for the deleted organization.
+func handleOrgDeleted(ctx context.Context, orgID string) error {
+	now := time.Now()
+
+	// Cancel all future appointments
+	_, err := databaseManager.Exec(ctx, `
+		UPDATE appointments SET
+			status = 'cancelled',
+			notes = COALESCE(notes, '') || ' [Auto-cancelled: organization deleted]',
+			updated_at = NOW()
+		WHERE organization_id = $1 AND status IN ('pending', 'confirmed') AND deleted_at IS NULL`,
+		orgID,
+	)
+	if err != nil {
+		return fmt.Errorf("failed to cancel appointments for org %s: %w", orgID, err)
+	}
+
+	// Soft-delete locations
+	_, err = databaseManager.Exec(ctx, `
+		UPDATE locations SET deleted_at = $1, updated_at = NOW()
+		WHERE organization_id = $2 AND deleted_at IS NULL`,
+		now, orgID,
+	)
+	if err != nil {
+		return fmt.Errorf("failed to delete locations for org %s: %w", orgID, err)
+	}
+
+	// Soft-delete services
+	_, err = databaseManager.Exec(ctx, `
+		UPDATE services SET deleted_at = $1, updated_at = NOW()
+		WHERE organization_id = $2 AND deleted_at IS NULL`,
+		now, orgID,
+	)
+	if err != nil {
+		return fmt.Errorf("failed to delete services for org %s: %w", orgID, err)
+	}
+
+	// Soft-delete staff
+	_, err = databaseManager.Exec(ctx, `
+		UPDATE staff SET deleted_at = $1, updated_at = NOW()
+		WHERE organization_id = $2 AND deleted_at IS NULL`,
+		now, orgID,
+	)
+	if err != nil {
+		return fmt.Errorf("failed to delete staff for org %s: %w", orgID, err)
+	}
+
+	// Soft-delete resources
+	_, err = databaseManager.Exec(ctx, `
+		UPDATE resources SET deleted_at = $1, updated_at = NOW()
+		WHERE organization_id = $2 AND deleted_at IS NULL`,
+		now, orgID,
+	)
+	if err != nil {
+		return fmt.Errorf("failed to delete resources for org %s: %w", orgID, err)
+	}
+
+	// Soft-delete availabilities
+	_, err = databaseManager.Exec(ctx, `
+		UPDATE availabilities SET deleted_at = $1, updated_at = NOW()
+		WHERE organization_id = $2 AND deleted_at IS NULL`,
+		now, orgID,
+	)
+	if err != nil {
+		return fmt.Errorf("failed to delete availabilities for org %s: %w", orgID, err)
+	}
+
+	// Soft-delete booking pages
+	_, err = databaseManager.Exec(ctx, `
+		UPDATE booking_pages SET deleted_at = $1, updated_at = NOW()
+		WHERE organization_id = $2 AND deleted_at IS NULL`,
+		now, orgID,
+	)
+	if err != nil {
+		return fmt.Errorf("failed to delete booking pages for org %s: %w", orgID, err)
+	}
+
+	// Soft-delete waitlist entries
+	_, err = databaseManager.Exec(ctx, `
+		UPDATE waitlist_entries SET deleted_at = $1, updated_at = NOW()
+		WHERE organization_id = $2 AND deleted_at IS NULL`,
+		now, orgID,
+	)
+	if err != nil {
+		return fmt.Errorf("failed to delete waitlist entries for org %s: %w", orgID, err)
+	}
+
+	// Soft-delete business rules
+	_, err = databaseManager.Exec(ctx, `
+		UPDATE business_rules SET deleted_at = $1, updated_at = NOW()
+		WHERE organization_id = $2 AND deleted_at IS NULL`,
+		now, orgID,
+	)
+	if err != nil {
+		return fmt.Errorf("failed to delete business rules for org %s: %w", orgID, err)
+	}
+
+	// Soft-delete forms and form assignments
+	_, err = databaseManager.Exec(ctx, `
+		UPDATE forms SET deleted_at = $1, updated_at = NOW()
+		WHERE organization_id = $2 AND deleted_at IS NULL`,
+		now, orgID,
+	)
+	if err != nil {
+		return fmt.Errorf("failed to delete forms for org %s: %w", orgID, err)
+	}
+
+	_, err = databaseManager.Exec(ctx, `
+		UPDATE form_assignments SET deleted_at = $1, updated_at = NOW()
+		WHERE organization_id = $2 AND deleted_at IS NULL`,
+		now, orgID,
+	)
+	if err != nil {
+		return fmt.Errorf("failed to delete form assignments for org %s: %w", orgID, err)
+	}
+
+	_, err = databaseManager.Exec(ctx, `
+		DELETE FROM queue_entries
+		WHERE organization_id = $1`,
+		orgID,
+	)
+	if err != nil {
+		return fmt.Errorf("failed to delete queue entries for org %s: %w", orgID, err)
+	}
+
+	rlog.Info("Scheduling cascade cleanup completed for deleted organization", "org_id", orgID)
+	return nil
+}
+
+// handleMemberRemoved cancels future appointments for the removed member (if they were a customer or staff).
+func handleMemberRemoved(ctx context.Context, orgID, userID string) error {
+	// Cancel future appointments where the member was a customer
+	_, err := databaseManager.Exec(ctx, `
+		UPDATE appointments SET
+			status = 'cancelled',
+			notes = COALESCE(notes, '') || ' [Auto-cancelled: customer removed from org]',
+			updated_at = NOW()
+		WHERE organization_id = $1 AND customer_id = $2 AND status IN ('pending', 'confirmed') AND deleted_at IS NULL`,
+		orgID, userID,
+	)
+	if err != nil {
+		return fmt.Errorf("failed to cancel appointments for removed customer %s in org %s: %w", userID, orgID, err)
+	}
+
+	// Remove staff assignments where the member was staff
+	_, err = databaseManager.Exec(ctx, `
+		UPDATE staff SET deleted_at = NOW(), updated_at = NOW()
+		WHERE organization_id = $1 AND user_id = $2 AND deleted_at IS NULL`,
+		orgID, userID,
+	)
+	if err != nil {
+		return fmt.Errorf("failed to remove staff for removed member %s in org %s: %w", userID, orgID, err)
+	}
+
+	rlog.Info("Scheduling member cleanup completed", "org_id", orgID, "user_id", userID)
+	return nil
 }

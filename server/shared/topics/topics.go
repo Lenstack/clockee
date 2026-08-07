@@ -49,3 +49,23 @@ var InvoiceEventTopic = pubsub.NewTopic[*events.InvoiceEvent](
 	"invoice-events",
 	pubsub.TopicConfig{DeliveryGuarantee: pubsub.AtLeastOnce},
 )
+
+var SubscriptionEventTopic = pubsub.NewTopic[*events.SubscriptionEvent](
+	"subscription-events",
+	pubsub.TopicConfig{DeliveryGuarantee: pubsub.AtLeastOnce},
+)
+
+var OrganizationEventTopic = pubsub.NewTopic[*events.OrganizationEvent](
+	"organization-events",
+	pubsub.TopicConfig{DeliveryGuarantee: pubsub.AtLeastOnce},
+)
+
+var AuthenticationEventTopic = pubsub.NewTopic[*events.AuthenticationEvent](
+	"authentication-events",
+	pubsub.TopicConfig{DeliveryGuarantee: pubsub.AtLeastOnce},
+)
+
+var IntegrationEventTopic = pubsub.NewTopic[*events.IntegrationEvent](
+	"integration-events",
+	pubsub.TopicConfig{DeliveryGuarantee: pubsub.AtLeastOnce},
+)

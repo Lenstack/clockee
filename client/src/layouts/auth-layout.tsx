@@ -1,0 +1,21 @@
+import { AppLogo } from "@/components/custom/app-logo";
+import { Outlet } from "react-router";
+
+export const AuthLayout = () => {
+  return (
+    <div className="min-h-screen flex items-center justify-center p-4">
+      <div className="w-full max-w-5xl bg-card rounded-2xl shadow-xl overflow-hidden grid grid-cols-1 lg:grid-cols-[380px_1fr] border">
+        <div className="hidden lg:block border-r border-border bg-card p-8">
+          <AppLogo />
+        </div>
+        <div className="flex flex-col min-h-150 lg:min-h-175">
+          <div className="flex-1 p-8 lg:p-12">
+            <div>
+              <Outlet />
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};

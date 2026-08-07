@@ -37,12 +37,40 @@ func NewStaffAssigned(orgID, correlationID string, causedBy *string, p StaffAssi
 	}
 }
 
+func NewAppointmentConfirmed(orgID, correlationID string, causedBy *string, p AppointmentConfirmedPayload) *SchedulingEvent {
+	return &SchedulingEvent{
+		BaseEvent:            NewBase(EventAppointmentConfirmed, orgID, correlationID, causedBy),
+		AppointmentConfirmed: &p,
+	}
+}
+
+func NewAppointmentNoShow(orgID, correlationID string, causedBy *string, p AppointmentNoShowPayload) *SchedulingEvent {
+	return &SchedulingEvent{
+		BaseEvent:         NewBase(EventAppointmentNoShow, orgID, correlationID, causedBy),
+		AppointmentNoShow: &p,
+	}
+}
+
 // ── Payment constructors ─────────────────────────────────────────────────────
 
 func NewPaymentSucceeded(orgID, correlationID string, causedBy *string, p PaymentSucceededPayload) *PaymentEvent {
 	return &PaymentEvent{
 		BaseEvent:        NewBase(EventPaymentSucceeded, orgID, correlationID, causedBy),
 		PaymentSucceeded: &p,
+	}
+}
+
+func NewPaymentInitiated(orgID, correlationID string, p PaymentInitiatedPayload) *PaymentEvent {
+	return &PaymentEvent{
+		BaseEvent:        NewBase(EventPaymentInitiated, orgID, correlationID, nil),
+		PaymentInitiated: &p,
+	}
+}
+
+func NewRefundIssued(orgID, correlationID string, causedBy *string, p RefundIssuedPayload) *PaymentEvent {
+	return &PaymentEvent{
+		BaseEvent:    NewBase(EventRefundIssued, orgID, correlationID, causedBy),
+		RefundIssued: &p,
 	}
 }
 
@@ -92,6 +120,20 @@ func NewUsageRecorded(orgID, correlationID string, causedBy *string, p UsageReco
 	}
 }
 
+func NewPlanLimitApproaching(orgID, correlationID string, causedBy *string, p PlanLimitApproachingPayload) *UsageEvent {
+	return &UsageEvent{
+		BaseEvent:            NewBase(EventPlanLimitApproaching, orgID, correlationID, causedBy),
+		PlanLimitApproaching: &p,
+	}
+}
+
+func NewPlanLimitExceeded(orgID, correlationID string, causedBy *string, p PlanLimitExceededPayload) *UsageEvent {
+	return &UsageEvent{
+		BaseEvent:         NewBase(EventPlanLimitExceeded, orgID, correlationID, causedBy),
+		PlanLimitExceeded: &p,
+	}
+}
+
 // ── Messaging constructors ───────────────────────────────────────────────────
 
 func NewInboundMessageReceived(orgID, correlationID string, p InboundMessageReceivedPayload) *MessagingEvent {
@@ -105,6 +147,27 @@ func NewConversationEscalated(orgID, correlationID string, causedBy *string, p C
 	return &MessagingEvent{
 		BaseEvent:             NewBase(EventConversationEscalated, orgID, correlationID, causedBy),
 		ConversationEscalated: &p,
+	}
+}
+
+func NewOutboundMessageSent(orgID, correlationID string, causedBy *string, p OutboundMessageSentPayload) *MessagingEvent {
+	return &MessagingEvent{
+		BaseEvent:          NewBase(EventOutboundMessageSent, orgID, correlationID, causedBy),
+		OutboundMessageSent: &p,
+	}
+}
+
+func NewMessageDeliveryFailed(orgID, correlationID string, causedBy *string, p MessageDeliveryFailedPayload) *MessagingEvent {
+	return &MessagingEvent{
+		BaseEvent:             NewBase(EventMessageDeliveryFailed, orgID, correlationID, causedBy),
+		MessageDeliveryFailed: &p,
+	}
+}
+
+func NewConversationResolved(orgID, correlationID string, causedBy *string, p ConversationResolvedPayload) *MessagingEvent {
+	return &MessagingEvent{
+		BaseEvent:            NewBase(EventConversationResolved, orgID, correlationID, causedBy),
+		ConversationResolved: &p,
 	}
 }
 
@@ -149,6 +212,13 @@ func NewAgentResponseGenerated(orgID, correlationID string, causedBy *string, p 
 	}
 }
 
+func NewAgentBookingCreated(orgID, correlationID string, causedBy *string, p AgentBookingCreatedPayload) *AgentEvent {
+	return &AgentEvent{
+		BaseEvent:      NewBase(EventAgentBookingCreated, orgID, correlationID, causedBy),
+		BookingCreated: &p,
+	}
+}
+
 // ── Knowledge constructors ───────────────────────────────────────────────────
 
 func NewKnowledgeSourceUploaded(orgID, correlationID string, p KnowledgeSourceUploadedPayload) *KnowledgeEvent {
@@ -169,5 +239,49 @@ func NewKnowledgeSourceFailed(orgID, correlationID string, causedBy *string, p K
 	return &KnowledgeEvent{
 		BaseEvent:    NewBase(EventKnowledgeSourceFailed, orgID, correlationID, causedBy),
 		SourceFailed: &p,
+	}
+}
+
+// ── Subscription constructors ─────────────────────────────────────────────────
+
+func NewSubscriptionCreated(orgID, correlationID string, p SubscriptionCreatedPayload) *SubscriptionEvent {
+	return &SubscriptionEvent{
+		BaseEvent:           NewBase(EventSubscriptionCreated, orgID, correlationID, nil),
+		SubscriptionCreated: &p,
+	}
+}
+
+func NewSubscriptionUpdated(orgID, correlationID string, p SubscriptionUpdatedPayload) *SubscriptionEvent {
+	return &SubscriptionEvent{
+		BaseEvent:           NewBase(EventSubscriptionUpdated, orgID, correlationID, nil),
+		SubscriptionUpdated: &p,
+	}
+}
+
+func NewSubscriptionPaused(orgID, correlationID string, p SubscriptionPausedPayload) *SubscriptionEvent {
+	return &SubscriptionEvent{
+		BaseEvent:          NewBase(EventSubscriptionPaused, orgID, correlationID, nil),
+		SubscriptionPaused: &p,
+	}
+}
+
+func NewSubscriptionResumed(orgID, correlationID string, p SubscriptionResumedPayload) *SubscriptionEvent {
+	return &SubscriptionEvent{
+		BaseEvent:           NewBase(EventSubscriptionResumed, orgID, correlationID, nil),
+		SubscriptionResumed: &p,
+	}
+}
+
+func NewSubscriptionCancelled(orgID, correlationID string, p SubscriptionCancelledPayload) *SubscriptionEvent {
+	return &SubscriptionEvent{
+		BaseEvent:             NewBase(EventSubscriptionCancelled, orgID, correlationID, nil),
+		SubscriptionCancelled: &p,
+	}
+}
+
+func NewSubscriptionRenewed(orgID, correlationID string, p SubscriptionRenewedPayload) *SubscriptionEvent {
+	return &SubscriptionEvent{
+		BaseEvent:           NewBase(EventSubscriptionRenewed, orgID, correlationID, nil),
+		SubscriptionRenewed: &p,
 	}
 }

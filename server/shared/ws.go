@@ -83,10 +83,10 @@ type topicClients struct {
 }
 
 // clientIDCounter generates unique client IDs.
-var clientIDCounter uint64
+var clientIDCounter atomic.Uint64
 
 func generateClientID() string {
-	id := atomic.AddUint64(&clientIDCounter, 1)
+	id := clientIDCounter.Add(1)
 	return fmt.Sprintf("client_%d", id)
 }
 

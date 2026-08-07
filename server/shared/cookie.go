@@ -295,3 +295,53 @@ func NewSessionCookie(name, value string) CookieSecure {
 		SameSite: http.SameSiteLaxMode,
 	}
 }
+
+// =============================================================================
+// SESSION COOKIE HELPERS
+// =============================================================================
+
+// SetAllSessionCookies creates access_token, refresh_token, and XSRF-TOKEN cookies in one call.
+// This is the recommended way to set all session cookies after login/token refresh.
+//
+// Parameters:
+//   - cm: CookieManager instance
+//   - at: access token value
+//   - rt: refresh token value
+//   - ct: CSRF token value (from GenerateCSRFToken)
+//   - domain: cookie domain (empty string for current domain)
+func SetAllSessionCookies(cm *CookieManager, at, rt, ct, domain string) ([]string, error) {
+	cookies := []CookieSecure{
+		{
+			Name:     JWTAccess,
+			Value:    at,
+			Path:     "/",
+			Domain:   domain,
+			Expires:  time.Now().Add(JWTAccessTTL),
+			Secure:   true,
+			HttpOnly: true,
+			SameSite: http.SameSiteStrictMode,
+		},
+		{
+			Name:     JWTRefresh,
+			Value:    rt,
+			Path:     "/",
+			Domain:   domain,
+			Expires:  time.Now().Add(JWTRefreshTTL),
+			Secure:   true,
+			HttpOnly: true,
+			SameSite: http.SameSiteStrictMode,
+		},
+		CSRFCookie(ct, domain),
+	}
+	return cm.SetCookies(cookies)
+}
+
+// DeleteAllSessionCookies returns headers to clear all session cookies (for logout).
+// This clears access_token, refresh_token, and XSRF-TOKEN.
+//
+// Parameters:
+//   - cm: CookieManager instance
+//   - domain: cookie domain (empty string for current domain)
+func DeleteAllSessionCookies(cm *CookieManager, domain string) []string {
+	return cm.DeleteCookiesByNames([]string{JWTAccess, JWTRefresh, CSRFCookieName})
+}

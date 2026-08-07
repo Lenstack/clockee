@@ -7,13 +7,8 @@ import (
 type MeResponse struct {
 	Code    int        `json:"code"`
 	Message string     `json:"message"`
+	User    *MeUser    `json:"user"`
 	Session *MeSession `json:"session"`
-}
-
-type MeSession struct {
-	User         *MeUser         `json:"user"`
-	Organization *MeOrganization `json:"organization,omitempty"`
-	Subscription *MeSubscription `json:"subscription,omitempty"`
 }
 
 type MeUser struct {
@@ -22,8 +17,7 @@ type MeUser struct {
 	Email            string     `json:"email"`
 	EmailVerified    bool       `json:"email_verified"`
 	Image            *string    `json:"image,omitempty"`
-	Role             string     `json:"roles"`
-	Permissions      []string   `json:"permissions,omitempty"`
+	Role             string     `json:"role"`
 	TwoFactorEnabled bool       `json:"two_factor_enabled"`
 	Timezone         string     `json:"timezone"`
 	Locale           string     `json:"locale"`
@@ -31,23 +25,13 @@ type MeUser struct {
 	CreatedAt        *time.Time `json:"created_at"`
 }
 
-type MeOrganization struct {
-	Id                  string  `json:"id"`
-	Name                string  `json:"name"`
-	Slug                string  `json:"slug"`
-	Image               *string `json:"image,omitempty"`
-	Timezone            string  `json:"timezone"`
-	Locale              string  `json:"locale"`
-	OnboardingCompleted bool    `json:"onboarding_completed"`
-	StripeConnectStatus string  `json:"stripe_connect_status,omitempty"`
-}
-
-type MeSubscription struct {
-	PlanName           string     `json:"plan_name"`
-	Status             string     `json:"status"`
-	CurrentPeriodStart time.Time  `json:"current_period_start"`
-	CurrentPeriodEnd   time.Time  `json:"current_period_end"`
-	Seats              int        `json:"seats"`
-	TrialEnd           *time.Time `json:"trial_end,omitempty"`
-	CancelAtPeriodEnd  bool       `json:"cancel_at_period_end"`
+type MeSession struct {
+	Id                   string     `json:"id"`
+	UserId               string     `json:"user_id"`
+	UserAgent            string     `json:"user_agent"`
+	IpAddress            string     `json:"ip_address"`
+	ActiveOrganizationId string     `json:"active_organization_id"`
+	ExpiresAt            *time.Time `json:"expires_at"`
+	CreatedAt            *time.Time `json:"created_at"`
+	UpdatedAt            *time.Time `json:"updated_at"`
 }

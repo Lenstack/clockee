@@ -8,4 +8,5 @@ type CreateOrganizationRequest struct {
 type CreateOrganizationResponse struct {
 	Code    int    `json:"code"`
 	Message string `json:"message"`
+	ID      string `json:"id,omitempty"`
 }

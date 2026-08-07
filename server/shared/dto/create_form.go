@@ -3,10 +3,11 @@ package dto
 import "encore.app/server/shared/entities"
 
 type CreateFormRequest struct {
-	Name        string  `json:"name"`
-	Description *string `json:"description"`
-	Fields      *string `json:"fields"`
-	IsActive    bool    `json:"is_active"`
+	OrganizationId string  `json:"organization_id" validate:"required,uuid"`
+	Name           string  `json:"name"`
+	Description    *string `json:"description"`
+	Fields         *string `json:"fields"`
+	IsActive       bool    `json:"is_active"`
 }
 
 type CreateFormResponse struct {

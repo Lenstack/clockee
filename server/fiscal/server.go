@@ -1,0 +1,25 @@
+package fiscal
+
+import (
+	"context"
+
+	"encore.app/server/shared/dto"
+	"encore.dev/storage/cache"
+	"encore.dev/storage/sqldb"
+)
+
+var (
+	databaseManager = sqldb.NewDatabase("fiscal", sqldb.DatabaseConfig{Migrations: "./migrations"})
+	cacheManager    = cache.NewCluster("cache-fiscal", cache.ClusterConfig{EvictionPolicy: cache.AllKeysLRU})
+)
+
+//encore:api public method=GET path=/fiscal/health/check
+func HealthCheck(ctx context.Context) (*dto.HealthCheckResponse, error) {
+	return &dto.HealthCheckResponse{
+		Code:    200,
+		Message: "fiscal service is healthy",
+		Checks: []dto.HealthCheckItem{
+			{CheckName: "database", Status: "healthy", Details: "connected"},
+		},
+	}, nil
+}

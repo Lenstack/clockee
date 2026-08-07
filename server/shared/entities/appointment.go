@@ -62,6 +62,17 @@ type AppointmentAttendee struct {
 	UpdatedAt     *time.Time `json:"updated_at"`
 }
 
+type GroupAppointment struct {
+	Id               string     `json:"id"`
+	AppointmentId    string     `json:"appointment_id"`
+	MaxAttendees     int        `json:"max_attendees"`
+	CurrentAttendees int        `json:"current_attendees"`
+	AllowWaitlist    bool       `json:"allow_waitlist"`
+	WaitlistCount    int        `json:"waitlist_count"`
+	CreatedAt        *time.Time `json:"created_at"`
+	UpdatedAt        *time.Time `json:"updated_at"`
+}
+
 type RecurringPattern struct {
 	Id             string     `json:"id"`
 	AppointmentId  string     `json:"appointment_id"`

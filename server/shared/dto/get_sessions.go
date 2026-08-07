@@ -15,3 +15,19 @@ type GetSessionsResponse struct {
 	Sessions []*entities.Session `json:"sessions"`
 	shared.PageResponse
 }
+
+type GetSessionResponse struct {
+	Code    int               `json:"code"`
+	Message string            `json:"message"`
+	Session *entities.Session `json:"session"`
+}
+
+type RevokeSessionResponse struct {
+	Code    int    `json:"code"`
+	Message string `json:"message"`
+}
+
+type RevokeAllSessionsResponse struct {
+	Code    int    `json:"code"`
+	Message string `json:"message"`
+}

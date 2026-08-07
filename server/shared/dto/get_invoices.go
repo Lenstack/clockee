@@ -10,8 +10,8 @@ type GetInvoicesRequest struct {
 }
 
 type GetInvoicesResponse struct {
-	Code     int                 `json:"code"`
-	Message  string              `json:"message"`
-	Invoices []*entities.Invoice `json:"invoices"`
-	shared.PageResponse
+	Code         int                 `json:"code"`
+	Message      string              `json:"message"`
+	Invoices     []*entities.Invoice `json:"invoices"`
+	PageResponse shared.PageResponse `json:"pagination"`
 }

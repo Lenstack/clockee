@@ -6,6 +6,7 @@ import (
 )
 
 type GetBusinessRulesRequest struct {
+	OrganizationId string `json:"organization_id" validate:"required,uuid"`
 	shared.PageRequest
 }
 

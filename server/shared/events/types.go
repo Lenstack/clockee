@@ -81,3 +81,37 @@ const (
 	EventInvoiceGenerated = "invoice.invoice.generated"
 	EventInvoiceDelivered = "invoice.invoice.delivered"
 )
+
+// ── Auth ────────────────────────────────────────────────────────────────────
+const (
+	EventUserCreated              = "auth.user.created"
+	EventUserUpdated              = "auth.user.updated"
+	EventUserDeleted              = "auth.user.deleted"
+	EventUserLoggedIn             = "auth.user.logged_in"
+	EventUserLoggedOut            = "auth.user.logged_out"
+	EventSwitchActiveOrganization = "auth.session.switch_active_organization"
+)
+
+// ── Organization ─────────────────────────────────────────────────────────────
+const (
+	EventOrgCreated         = "organization.created"
+	EventOrgUpdated         = "organization.updated"
+	EventOrgDeleted         = "organization.deleted"
+	EventOrgOnboarded       = "organization.onboarded"
+	EventMemberInvited      = "organization.member.invited"
+	EventMemberJoined       = "organization.member.joined"
+	EventMemberUpdated      = "organization.member.updated"
+	EventMemberRemoved      = "organization.member.removed"
+	EventInvitationSent     = "organization.invitation.sent"
+	EventInvitationAccepted = "organization.invitation.accepted"
+	EventInvitationDeclined = "organization.invitation.declined"
+)
+
+// ── Integration ───────────────────────────────────────────────────────────────
+const (
+	EventIntegrationCreated  = "integration.created"
+	EventIntegrationUpdated  = "integration.updated"
+	EventIntegrationDeleted  = "integration.deleted"
+	EventIntegrationEnabled  = "integration.enabled"
+	EventIntegrationDisabled = "integration.disabled"
+)
