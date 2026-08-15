@@ -96,7 +96,7 @@ export const AppSidebar = ({
   };
 
   return (
-    <Sidebar collapsible="icon">
+    <Sidebar collapsible="icon" variant="floating">
       <SidebarHeader className="border-b">
         <SidebarMenu>
           <SidebarMenuItem>
